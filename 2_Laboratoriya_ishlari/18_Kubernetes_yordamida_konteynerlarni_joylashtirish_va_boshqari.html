@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>18-laboratoriya ishi. Kubernetes yordamida konteynerlarni joylashtirish va boshqarish — Bulutli texnologiyalar</title>
+<meta name="description" content="Bitta konteynerni docker run bilan ishga tushirish oson. Lekin Uzum’dagi chegirma kunida bir xil konteynerdan 50 ta kerak bo‘lsa, ulardan biri yiqilsa, yangi versiyani foydalanuvchilar sezmasdan chiqarish kerak bo‘lsa-chi? Bu ishni Kubernetes qiladi. Bugun kubectl trenajorida klasterni «jonli» boshq">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html">
+<meta name="theme-color" content="#F3F7FC">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('bt26:theme')||'light')}catch(e){}</script>
+<script src="../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:nowrap}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+.pager a{display:block;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+
+/* «Bulut konsoli — provayder boshqaruv paneli» mavzusi */
+:root{--accent:#38BDF8;--accent-2:#FB923C;--accent-rgb:56,189,248;--bg:#0A1220;--bg-2:#101B2E;--text:#E8F1FC;--text-2:#A9BDD6;--muted:#7086A3;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Outfit","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Source Code Pro",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#0369A1;--accent-2:#EA580C;--accent-rgb:3,105,161;--bg:#F3F7FC;--bg-2:#E6EEF8;--text:#0D1B2E;--text-2:#3C506B;--muted:#6C7F99;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 85% -15%,rgba(56,189,248,.16),transparent 60%),radial-gradient(800px 380px at -10% 30%,rgba(251,146,60,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+</head>
+<body data-prog="bulut">
+<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "laboratoriya", "num": 18, "prog": "bulut", "title": "Kubernetes yordamida konteynerlarni joylashtirish va boshqarish", "lead": "Bitta konteynerni <code>docker run</code> bilan ishga tushirish oson. Lekin Uzum’dagi chegirma kunida bir xil konteynerdan 50 ta kerak bo‘lsa, ulardan biri yiqilsa, yangi versiyani foydalanuvchilar sezmasdan chiqarish kerak bo‘lsa-chi? Bu ishni <b>Kubernetes</b> qiladi. Bugun kubectl trenajorida klasterni «jonli» boshqarasiz: Deployment yaratasiz, masshtablaysiz, Service bilan ochasiz, versiyani yangilab-qaytarasiz, podni o‘chirib o‘z-o‘zini tiklashini kuzatasiz va avtomasshtablashni sinaysiz.", "duration": "2 akademik soat (80 daqiqa)", "goals": ["Kubernetes klasteri tarkibini (control plane, tugunlar, pod, Deployment, ReplicaSet, Service) tushuntira olasiz", "kubectl bilan Deployment yaratish, masshtablash, Service orqali ochish, loglar va holatni ko‘rish buyruqlarini bajara olasiz", "rolling update va rollback’ni bajarib, maxSurge/maxUnavailable parametrlarini hisoblay olasiz", "Deployment YAML manifestini yozib, uning xatolarini (selector, teglar, image tegi, resurslar) topa olasiz", "HPA avtomasshtablash formulasini va rejalashtiruvchi (scheduler) mantig‘ini Python’da modellashtira olasiz", "boshqariladigan Kubernetes xizmatlari (EKS, AKS, GKE) va mahalliy vositalar (minikube, kind) farqini ayta olasiz"], "plan": ["Kubernetes yordamida konteynerlarni joylashtirish va boshqarish"], "file": "18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Mundarija"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">BT</span><span>Bulutli texnologiyalar</span></a>
+  <span class="crumb">/ Laboratoriya ishi / 18-laboratoriya ishi</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Bosh sahifa" title="Bosh sahifa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Mavzu rangini almashtirish" title="Qorong‘i / yorug‘ rejim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Mundarija">
+  <div class="toc-title">Mundarija</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">O‘zlashtirish: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Laboratoriya ishi · Bulutli texnologiyalar</span>
+  <h1>Kubernetes yordamida konteynerlarni joylashtirish va boshqarish</h1>
+  <p class="lead">Bitta konteynerni <code>docker run</code> bilan ishga tushirish oson. Lekin Uzum’dagi chegirma kunida bir xil konteynerdan 50 ta kerak bo‘lsa, ulardan biri yiqilsa, yangi versiyani foydalanuvchilar sezmasdan chiqarish kerak bo‘lsa-chi? Bu ishni <b>Kubernetes</b> qiladi. Bugun kubectl trenajorida klasterni «jonli» boshqarasiz: Deployment yaratasiz, masshtablaysiz, Service bilan ochasiz, versiyani yangilab-qaytarasiz, podni o‘chirib o‘z-o‘zini tiklashini kuzatasiz va avtomasshtablashni sinaysiz.</p>
+  <div class="meta">
+    <span class="chip">:ik-kitob: <b>18-laboratoriya ishi</b></span>
+    <span class="chip">⏱ <b>2 akademik soat (80 daqiqa)</b></span>
+    <span class="chip">:ik-bulut: <b>Bulut simulyatorlari</b> · konsol</span>
+    <span class="chip">⚡ Siz «nima» deysiz — klaster «qanday»ni topadi</span>
+  </div>
+  <div class="num">18</div>
+</header>
+<section class="sec" data-toc="Maqsad va reja" data-no="★"><h2>Dars maqsadi va rejasi</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">Dars yakunida siz…</h4><ul class="clean"><li>Kubernetes klasteri tarkibini (control plane, tugunlar, pod, Deployment, ReplicaSet, Service) tushuntira olasiz</li><li>kubectl bilan Deployment yaratish, masshtablash, Service orqali ochish, loglar va holatni ko‘rish buyruqlarini bajara olasiz</li><li>rolling update va rollback’ni bajarib, maxSurge/maxUnavailable parametrlarini hisoblay olasiz</li><li>Deployment YAML manifestini yozib, uning xatolarini (selector, teglar, image tegi, resurslar) topa olasiz</li><li>HPA avtomasshtablash formulasini va rejalashtiruvchi (scheduler) mantig‘ini Python’da modellashtira olasiz</li><li>boshqariladigan Kubernetes xizmatlari (EKS, AKS, GKE) va mahalliy vositalar (minikube, kind) farqini ayta olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Reja (fan dasturi bo‘yicha)</h4><ol class="plan"><li>Kubernetes yordamida konteynerlarni joylashtirish va boshqarish</li></ol></div></div><div class="pyto"><p>Kubernetes’da buyruq bermaysiz, <b>istalgan holatni</b> e’lon qilasiz: «web’dan 3 ta nusxa bo‘lsin». Shundan keyin kontrollerlar haqiqiy holatni istalganiga tinimsiz yaqinlashtiradi — pod o‘lsa ham, tugun yiqilsa ham.</p></div></section>
+<style>
+  #a18-k8s .a18-cl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+  @media (max-width:700px){#a18-k8s .a18-cl{grid-template-columns:1fr}}
+  #a18-k8s .a18-node{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surface-2);min-height:110px}
+  #a18-k8s .a18-node.down{opacity:.45;border-style:dashed}
+  #a18-k8s .a18-node h5{margin:0 0 6px;font:700 .8rem var(--f-mono);display:flex;justify-content:space-between}
+  #a18-k8s .a18-pods{display:flex;flex-wrap:wrap;gap:5px}
+  #a18-k8s .a18-pod{font:600 .66rem var(--f-mono);padding:4px 6px;border-radius:8px;border:1px solid;line-height:1.2}
+  #a18-k8s .a18-pod.v1{background:rgba(14,165,233,.15);border-color:#0EA5E9}
+  #a18-k8s .a18-pod.v2{background:rgba(234,88,12,.15);border-color:#EA580C}
+  #a18-k8s .a18-pod.v3{background:rgba(139,92,246,.15);border-color:#8B5CF6}
+  #a18-k8s .a18-pod.pend{background:transparent;border-style:dashed;border-color:var(--muted);color:var(--muted)}
+  #a18-k8s .a18-pod.term{opacity:.4;text-decoration:line-through}
+  #a18-k8s .a18-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px;font-size:.84rem}
+  #a18-k8s .a18-bar input[type=range]{width:160px}
+  #a18-k8s .a18-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:280px;overflow:auto;white-space:pre-wrap}
+  #a18-k8s .a18-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a18-k8s .a18-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a18-k8s .a18-in input{flex:1;font-family:var(--f-mono)}
+  #a18-k8s .a18-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:4px 14px}
+  #a18-k8s .a18-tasks li{color:var(--text-2)}
+  #a18-k8s .a18-tasks li.ok{color:var(--ok);font-weight:600}
+  #a18-k8s .a18-tasks code{font-size:.76rem}
+  #a18-k8s .a18-svc{font:600 .8rem var(--f-mono);color:var(--accent);margin-bottom:6px}
+  #a18-ym textarea{width:100%;min-height:360px;font:13px/1.5 var(--f-mono);background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;border:1px solid var(--line);tab-size:2}
+  #a18-ym .a18-chk{list-style:none;padding:0;margin:10px 0 0;font-size:.88rem}
+  #a18-ym .a18-chk li{padding:2px 0}
+  #a18-ym .a18-chk li.ok{color:var(--ok)}
+  #a18-ym .a18-chk li.bad{color:#DC2626}
+  .a18-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Kecha soat 23:59 da Uzum’da «11.11» chegirmasi boshlandi. Serverlar soni 3 tadan 40 taga chiqdi, yarim tunda yana 3 taga tushdi. Buni kim qildi?</b><p>Hech kim tunda turib server qo‘shmagan. Bunday tizimlarda odatda <b>konteyner orkestratori</b> ishlaydi — eng mashhuri Kubernetes (qisqacha K8s). U yuklamaga qarab konteyner nusxalarini ko‘paytiradi va kamaytiradi, ishdan chiqqanini yangisi bilan almashtiradi, yangi versiyani asta-sekin chiqaradi va xato bo‘lsa bir buyruq bilan orqaga qaytaradi. 8-laboratoriyada Docker bilan bitta konteyner yaratdingiz; bugun ularni <b>bir jamoa</b> sifatida boshqarishni o‘rganasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Klaster (cluster)","d":"Kubernetes boshqaradigan mashinalar to‘plami: boshqaruv qismi (control plane: API server, scheduler, kontrollerlar, etcd) va ishchi tugunlar (worker nodes), ularda podlar ishlaydi."},
+   {"t":"Pod","d":"Kubernetes’dagi eng kichik ishga tushirish birligi: bir yoki bir nechta konteyner, umumiy IP manzil va disklar bilan. Pod «yakkama-yakka» qo‘lda emas, odatda Deployment orqali yaratiladi."},
+   {"t":"Deployment","d":"Istalgan holatni e’lon qiluvchi obyekt: qaysi obraz, nechta nusxa (replicas), qanday yangilash strategiyasi. U ReplicaSet orqali podlar sonini kerakli darajada ushlab turadi."},
+   {"t":"ReplicaSet","d":"Belgilangan selector’ga mos podlardan aynan N tasi ishlab turishini ta’minlaydi. Har yangi versiya (image) uchun Deployment yangi ReplicaSet yaratadi — rollback shu tufayli mumkin."},
+   {"t":"Service","d":"O‘zgarib turadigan podlar guruhiga doimiy nom va IP beruvchi obyekt; trafikni teglar (labels) bo‘yicha podlarga taqsimlaydi. Turlari: ClusterIP (ichki), NodePort, LoadBalancer (tashqi)."},
+   {"t":"Teg va selector (label, selector)","d":"Teg — obyektga yopishtirilgan «kalit=qiymat» (app=web). Selector — shu teglar bo‘yicha obyektlarni tanlash qoidasi. Deployment va Service podlarni aynan teglar orqali «taniydi»."},
+   {"t":"Rolling update va rollback","d":"Yangi versiyaga bosqichma-bosqich o‘tish: eski podlar asta-sekin yangilari bilan almashtiriladi, xizmat to‘xtamaydi. Rollback — oldingi ReplicaSet’ga qaytish (kubectl rollout undo)."},
+   {"t":"HPA (Horizontal Pod Autoscaler)","d":"Podlar sonini metrikaga (masalan, CPU yuklamasi) qarab avtomatik o‘zgartiruvchi obyekt. Formula: kerakli = ⌈joriy × joriy_yuklama / maqsad_yuklama⌉, min va max chegaralarda."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>11-ma’ruzada mikroxizmatlar va Kubernetes arxitekturasini ko‘rdik. Eng muhim g‘oya — <b>deklarativ boshqaruv</b>: siz YAML faylda «qanday bo‘lishi kerak»ligini yozasiz (<code>kubectl apply -f</code>), Kubernetes esa «qanday qilib» erishishni o‘zi hal qiladi va natijani doimiy kuzatib turadi (reconciliation loop).</p>
+  <figure class="fig">
+    <svg class="a18-svg" viewBox="0 0 740 250" role="img" aria-label="Kubernetes klasteri: kubectl API serverga, scheduler podlarni tugunlarga joylaydi, Service trafikni podlarga taqsimlaydi">
+      <defs><marker id="a18-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="20" width="120" height="50" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="70" y="50" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">kubectl</text>
+      <path d="M130 45 L180 45" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a18-ar)"/>
+      <rect x="182" y="10" width="250" height="75" rx="12" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="307" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Control plane</text>
+      <text x="196" y="52" font-size="10.5" fill="currentColor">API server · etcd (holat)</text><text x="196" y="72" font-size="10.5" fill="currentColor">scheduler · kontrollerlar</text>
+      <rect x="470" y="10" width="260" height="75" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="600" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Service: web (LoadBalancer)</text><text x="600" y="54" text-anchor="middle" font-size="10.5" fill="currentColor">selector: app=web</text><text x="600" y="72" text-anchor="middle" font-size="10.5" fill="currentColor">tashqi IP → podlarga taqsimlash</text>
+      <rect x="20" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="130" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-1 (kubelet)</text>
+      <rect x="260" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="370" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-2 (kubelet)</text>
+      <rect x="500" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="610" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-3 (kubelet)</text>
+      <rect x="40" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="80" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <rect x="135" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="175" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod api</text>
+      <rect x="290" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="330" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <rect x="530" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="570" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <path d="M307 85 L307 118" stroke="#EA580C" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a18-ar)"/><text x="315" y="108" font-size="10" fill="currentColor">joylash</text>
+      <path d="M560 85 L90 158 M590 85 L330 158 M620 85 L570 158" stroke="#059669" stroke-width="1.2" fill="none" stroke-dasharray="3 3"/>
+    </svg>
+    <figcaption>18.1-rasm. kubectl istalgan holatni API serverga yozadi; scheduler podlarni bo‘sh resursli tugunlarga joylaydi; Service esa <code>app=web</code> tegli podlarni topib, trafikni ularga taqsimlaydi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">18.1-jadval. Kubernetes’ni qayerda ishga tushirish mumkin</div>
+  <table><thead><tr><th>Variant</th><th>Misollar</th><th>Kim boshqaradi</th><th>Qachon qulay</th></tr></thead><tbody>
+    <tr><td>Mahalliy (o‘quv)</td><td>minikube, kind, Docker Desktop’dagi Kubernetes, k3d</td><td>Siz, o‘z kompyuteringizda</td><td>O‘rganish, test</td></tr>
+    <tr><td>Boshqariladigan (managed)</td><td>Amazon EKS, Azure AKS, Google GKE, Yandex Managed Service for Kubernetes</td><td>Provayder control plane’ni boshqaradi, siz — tugunlar va ilovalarni</td><td>Production</td></tr>
+    <tr><td>O‘z serverlaringizda</td><td>kubeadm, k3s, Rancher</td><td>To‘liq siz</td><td>Maxsus talablar, o‘z ma’lumotlar markazi</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Deployment’dagi bitta podni qo‘lda o‘chirsangiz, Kubernetes uning o‘rniga yangisini yaratadi.","a":true,"e":"ReplicaSet istalgan nusxalar sonini ushlab turadi — haqiqiy holat istalganidan kam bo‘lsa, yangi pod yaratiladi."},
+   {"s":"Service podlarni ularning IP manzili bo‘yicha topadi.","a":false,"e":"Pod IP’lari o‘zgarib turadi. Service ularni teglar (selector) bo‘yicha topadi."},
+   {"s":"Rolling update vaqtida xizmat to‘liq to‘xtaydi.","a":false,"e":"Eski podlar yangilari tayyor bo‘lgani sari asta-sekin almashtiriladi — foydalanuvchi uchun uzilish bo‘lmaydi (to‘g‘ri sozlansa)."},
+   {"s":"Boshqariladigan Kubernetes’da (EKS, AKS, GKE) control plane’ni provayder boshqaradi.","a":true,"e":"API server, etcd va boshqa boshqaruv komponentlari provayder zimmasida; siz ilovalar va tugunlar bilan ishlaysiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="18-laboratoriya">
+  <h2>Kubernetes yordamida konteynerlarni joylashtirish va boshqarish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Kubernetes klasterida konteynerlashtirilgan ilovani Deployment sifatida joylashtirish, uni masshtablash, Service orqali tashqi tarmoqqa chiqarish, versiyani bosqichma-bosqich yangilash va orqaga qaytarish, o‘z-o‘zini tiklash va avtomatik masshtablash mexanizmlarini amalda kuzatish; Deployment YAML manifestini to‘g‘ri yozish ko‘nikmasini hosil qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">18.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer</td><td>Klaster simulyatori, YAML tekshiruvchi va Python topshiriqlari</td><td>Ha</td></tr>
+    <tr><td><code>kubectl</code></td><td>Klaster bilan ishlash uchun buyruq satri vositasi</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>minikube yoki kind (Docker Desktop bilan), yoki Docker Desktop’dagi o‘rnatilgan Kubernetes</td><td>Kompyuterda bir tugunli o‘quv klasteri</td><td>Uy vazifasi uchun (kamida 8 GB RAM tavsiya etiladi)</td></tr>
+    <tr><td>Boshqariladigan klaster: GKE, AKS, EKS yoki Yandex Managed Kubernetes</td><td>Haqiqiy bulutli klaster</td><td>Ixtiyoriy — tez qimmatlashadi, ish oxirida o‘chiring</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Pul eslatmasi</span><p>Bulutdagi klasterda tugunlar — oddiy virtual serverlar, LoadBalancer turidagi Service esa alohida pullik balanslagich yaratadi. Ish tugagach <code>kubectl delete svc web</code> va klasterning o‘zini o‘chiring; aks holda bo‘sh klaster ham pul oladi.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Klasterni ishga tushirish</div><p>Mahalliy: <code>minikube start</code> yoki <code>kind create cluster</code>. Bulutda: masalan, <code>gcloud container clusters create-auto lab --region=europe-west3</code>, so‘ng <code>get-credentials</code>.</p></li>
+    <li><div class="st-title">Ulanishni tekshirish</div><p><code>kubectl get nodes</code> — tugunlar <i>Ready</i> holatda bo‘lishi kerak.</p></li>
+    <li><div class="st-title">Deployment yaratish</div><p><code>kubectl create deployment web --image=nginx:1.27 --replicas=3</code> yoki YAML fayl bilan <code>kubectl apply -f deployment.yaml</code>.</p></li>
+    <li><div class="st-title">Holatni ko‘rish</div><p><code>kubectl get pods -o wide</code>, <code>kubectl describe pod NOM</code>, <code>kubectl logs NOM</code>.</p></li>
+    <li><div class="st-title">Tashqariga ochish</div><p><code>kubectl expose deployment web --port=80 --type=LoadBalancer</code>; minikube’da <code>minikube service web</code>.</p></li>
+    <li><div class="st-title">Masshtablash</div><p><code>kubectl scale deployment web --replicas=5</code>; avtomatik: <code>kubectl autoscale deployment web --min=2 --max=8 --cpu-percent=60</code> (metrics-server kerak).</p></li>
+    <li><div class="st-title">Yangilash va qaytarish</div><p><code>kubectl set image deployment/web nginx=nginx:1.28</code>, <code>kubectl rollout status deployment/web</code>, muammo bo‘lsa <code>kubectl rollout undo deployment/web</code>.</p></li>
+    <li><div class="st-title">O‘z-o‘zini tiklashni sinash</div><p>Bitta podni o‘chiring: <code>kubectl delete pod NOM</code> — bir necha soniyada yangisi paydo bo‘ladi.</p></li>
+    <li><div class="st-title">Tozalash</div><p><code>kubectl delete svc web</code>, <code>kubectl delete deployment web</code>; mahalliy klasterni <code>minikube delete</code>, bulutdagisini konsoldan o‘chiring.</p></li>
+  </ol>
+
+  <h3>Simulyator: kubectl va jonli klaster</h3>
+  <p>Quyida 3 tugunli klaster. Buyruqlar natijasi terminalda, podlar esa tugunlar ichida «jonli» ko‘rinadi: rangi — versiya, punktir — kutilmoqda (Pending/yaratilmoqda). Pastdagi tugmalar bilan tugun nosozligini va trafikni o‘zgartiring. <code>help</code> — buyruqlar ro‘yxati, yuqori strelka — oldingi buyruq.</p>
+  <div class="card" id="a18-k8s">
+    <ul class="a18-tasks"></ul>
+    <div class="a18-svc">Service: hali yo‘q</div>
+    <div class="a18-cl"></div>
+    <div class="a18-bar">
+      <button class="btn sm a18-fail" type="button">node-2 ishdan chiqdi</button>
+      <button class="btn sm a18-heal" type="button">node-2 ni tiklash</button>
+      <span>Trafik: <input type="range" class="a18-rps" min="0" max="3000" step="100" value="300"> <b class="a18-rpsv">300</b> so‘rov/s · CPU: <b class="a18-cpu">—</b></span>
+    </div>
+    <div class="a18-scr" aria-live="polite"></div>
+    <div class="a18-in"><span>$</span><input type="text" class="a18-cmd" autocomplete="off" spellcheck="false" aria-label="kubectl buyrug‘i"><button class="btn sm primary a18-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a18-k8s'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var scr=q('.a18-scr'), inp=q('.a18-cmd'), hist=[], hi=0;
+    var NODES=[{n:'node-1',up:true},{n:'node-2',up:true},{n:'node-3',up:true}], CAP=6;
+    var deps={}, pods=[], svcs={}, done={}, t0=Date.now(), deleted=null, failSeen=false, hpaMoved=false, rps=300;
+    var T=[['nodes','<code>kubectl get nodes</code> — tugunlar Ready'],['create','<code>kubectl create deployment web --image=nginx:1.27</code>'],['scale','<code>kubectl scale</code> — web’ni 5 nusxaga'],['expose','<code>kubectl expose … --type=LoadBalancer --port=80</code>'],['wide','<code>kubectl get pods -o wide</code> — podlar qaysi tugunda'],['heal','<code>kubectl delete pod …</code> — o‘z-o‘zini tiklashni ko‘ring'],['update','<code>kubectl set image deployment/web nginx=nginx:1.28</code> — yangilash yakunlansin'],['undo','<code>kubectl rollout undo deployment/web</code>'],['hpa','<code>kubectl autoscale …</code> + trafikni oshirib HPA ishlashini ko‘ring'],['node','«node-2 ishdan chiqdi» — barcha nusxalar boshqa tugunlarda tiklansin']];
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=q('.a18-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 10 topshiriq bajarildi — siz klasterni boshqardingiz!'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; tasks();} }
+    function hsh(s){var x=5381; for(var i=0;i<s.length;i++) x=((x<<5)+x+s.charCodeAt(i))>>>0; return x.toString(16).slice(0,9).padEnd(9,'0');}
+    function rnd5(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s=''; for(var i=0;i<5;i++) s+=a[Math.floor(Math.random()*a.length)]; return s;}
+    function goodImg(i){ return /^nginx:1\.(2[4-8])(\.\d+)?(-alpine)?$/.test(i)||/^nginx:(stable|alpine)$/.test(i)||/^httpd:2\.4(-alpine)?$/.test(i)||/^(hashicorp\/http-echo|traefik\/whoami)(:[\w.-]+)?$/.test(i); }
+    function age(p){var s=Math.floor((Date.now()-p.t)/1000); return s<60?s+'s':Math.floor(s/60)+'m';}
+    function live(d){return pods.filter(function(p){return p.dep===d && p.st!=='Terminating';});}
+    function place(){ var best=null, bc=1e9; NODES.forEach(function(nd){ if(!nd.up) return; var c=pods.filter(function(p){return p.node===nd.n && p.st!=='Terminating';}).length; if(c<CAP && c<bc){best=nd.n; bc=c;} }); return best; }
+    function mk(d){ var D=deps[d]; var p={name:d+'-'+hsh(D.image)+'-'+rnd5(),dep:d,image:D.image,ver:D.ver[D.image]||1,node:null,st:'Pending',t:Date.now(),rs:0}; var nd=place(); if(nd){p.node=nd; p.st=goodImg(D.image)?'ContainerCreating':'ErrImagePull';} pods.push(p); return p; }
+    function reconcile(){
+      Object.keys(deps).forEach(function(d){ var D=deps[d], L=live(d);
+        var nw=L.filter(function(p){return p.image===D.image;}), old=L.filter(function(p){return p.image!==D.image;});
+        var readyNew=nw.filter(function(p){return p.st==='Running';}).length, readyOld=old.filter(function(p){return p.st==='Running';}).length;
+        if(old.length){ if(nw.length<D.replicas && L.length<D.replicas+1) mk(d);
+          if(old.length && readyNew+readyOld>D.replicas-0 && readyNew>0){ var o=old[old.length-1]; o.st='Terminating'; o.tt=Date.now(); }
+          else if(old.length && readyNew>=D.replicas){ old[0].st='Terminating'; old[0].tt=Date.now(); } }
+        else { if(nw.length<D.replicas){ for(var i=nw.length;i<D.replicas;i++) mk(d); }
+          else if(nw.length>D.replicas){ nw.slice(D.replicas).forEach(function(p){p.st='Terminating'; p.tt=Date.now();}); } }
+      }); }
+    function tick(){
+      pods.forEach(function(p){ if(p.st==='Pending'){ var nd=place(); if(nd){p.node=nd; p.st=goodImg(p.image)?'ContainerCreating':'ErrImagePull';} }
+        else if(p.st==='ContainerCreating' && Date.now()-p.t>700) p.st='Running';
+        else if(p.st==='ErrImagePull' && Date.now()-p.t>1500) p.st='ImagePullBackOff'; });
+      pods=pods.filter(function(p){ return !(p.st==='Terminating' && Date.now()-p.tt>600); });
+      reconcile(); hpa(); draw(); checks(); }
+    var lastH=0;
+    function hpa(){ var D=deps.web; var ready=D?live('web').filter(function(p){return p.st==='Running';}).length:0;
+      var cpu=ready?Math.round(rps/(ready*250)*100):0; q('.a18-cpu').textContent=D?cpu+'%'+(D.hpa?' (maqsad '+D.hpa.t+'%)':''):'—';
+      if(!D||!D.hpa||Date.now()-lastH<2500||!ready) return; lastH=Date.now();
+      var want=Math.max(D.hpa.min,Math.min(D.hpa.max,Math.ceil(ready*cpu/D.hpa.t)));
+      if(want!==D.replicas && !live('web').some(function(p){return p.st!=='Running';})){ out('[HPA] web: CPU '+cpu+'% (maqsad '+D.hpa.t+'%) → replikalar '+D.replicas+' → '+want); D.replicas=want; hpaMoved=true; } }
+    function checks(){ var D=deps.web; if(!D) return; var L=live('web'), run=L.filter(function(p){return p.st==='Running';});
+      if(deleted && run.length>=D.replicas && L.length===D.replicas && !L.some(function(p){return p.name===deleted;})){ ok('heal'); deleted=null; out('[kontroller] O‘chirilgan pod o‘rniga yangisi yaratildi — haqiqiy holat istalgan holatga qaytdi.'); }
+      if(D.upd && run.length===D.replicas && L.length===D.replicas && L.every(function(p){return p.image===D.image;})){ D.upd=false; out('[rollout] deployment "web" successfully rolled out ('+D.image+')'); if(D.image!==D.hist[0]) ok('update'); if(D.undo){ok('undo'); D.undo=false;} }
+      if(failSeen && !NODES[1].up && run.length>=D.replicas && L.every(function(p){return p.node!=='node-2' && p.st==='Running';})){ ok('node'); failSeen=false; out('[scheduler] Barcha nusxalar node-1 va node-3 da qayta ishga tushdi.'); }
+      if(hpaMoved && D.hpa){ ok('hpa'); } }
+    function draw(){ var cl=q('.a18-cl'); cl.innerHTML=''; NODES.forEach(function(nd){ var box=document.createElement('div'); box.className='a18-node'+(nd.up?'':' down'); var ps=pods.filter(function(p){return p.node===nd.n;});
+        box.innerHTML='<h5><span>'+nd.n+'</span><span>'+(nd.up?'Ready':'NotReady')+' · '+ps.filter(function(p){return p.st!=='Terminating';}).length+'/'+CAP+'</span></h5><div class="a18-pods"></div>';
+        var pc=box.querySelector('.a18-pods'); ps.forEach(function(p){ var e=document.createElement('span'); e.className='a18-pod '+(p.st==='Running'?'v'+(((p.ver-1)%3)+1):p.st==='Terminating'?'v'+(((p.ver-1)%3)+1)+' term':'pend'); e.textContent=p.name.split('-').slice(-1)[0]+' '+(p.st==='Running'?p.image.split(':')[1]||p.image:p.st); e.title=p.name+' · '+p.image+' · '+p.st; pc.appendChild(e); }); cl.appendChild(box); });
+      var pend=pods.filter(function(p){return !p.node;}); if(pend.length){ var b=document.createElement('div'); b.className='a18-node'; b.innerHTML='<h5><span>Pending (joy yo‘q)</span><span>'+pend.length+'</span></h5>'; cl.appendChild(b); }
+      var s=svcs.web; q('.a18-svc').textContent=s?('Service web ('+s.type+') → '+(s.type==='LoadBalancer'?'EXTERNAL-IP 34.89.12.7:':'ClusterIP 10.96.14.22:')+s.port+' · endpointlar: '+live('web').filter(function(p){return p.st==='Running';}).length):'Service: hali yo‘q'; }
+    function pad(s,n){s=String(s); while(s.length<n) s+=' '; return s;}
+    function getPods(wide,sel){ var L=pods.filter(function(p){ return !sel || p.dep===sel; }); if(!L.length){out('No resources found in default namespace.');return;}
+      out(pad('NAME',26)+pad('READY',8)+pad('STATUS',19)+pad('RESTARTS',10)+pad('AGE',6)+(wide?pad('IP',13)+'NODE':''));
+      L.forEach(function(p,i){ out(pad(p.name,26)+pad(p.st==='Running'?'1/1':'0/1',8)+pad(p.st,19)+pad(p.rs,10)+pad(age(p),6)+(wide?pad(p.node?'10.244.'+(NODES.findIndex(function(n){return n.n===p.node;})+1)+'.'+(10+i):'<none>',13)+(p.node||'<none>'):'')); }); }
+    function depName(a,b){ if(!a) return null; if(a.indexOf('deployment/')===0||a.indexOf('deploy/')===0) return a.split('/')[1]; if((a==='deployment'||a==='deploy'||a==='deployments')&&b) return b; return null; }
+    function fv(tk,name){ for(var i=0;i<tk.length;i++){ if(tk[i].indexOf('--'+name+'=')===0) return tk[i].slice(name.length+3); if(tk[i]==='--'+name && tk[i+1]) return tk[i+1]; } return null; }
+    function run(c){ var s=c.trim().replace(/\s+/g,' '); out('$ '+c); if(!s) return; var tk=s.split(' ');
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('kubectl get nodes|pods [-o wide] [-l app=web]|deploy|rs|svc|hpa|all\nkubectl create deployment NOM --image=OBRAZ [--replicas=N]\nkubectl apply -f deployment.yaml   (pastdagi YAML muharriridan)\nkubectl scale deployment NOM --replicas=N\nkubectl expose deployment NOM --port=80 --type=LoadBalancer|NodePort|ClusterIP\nkubectl set image deployment/NOM nginx=nginx:1.28\nkubectl rollout status|history|undo deployment/NOM\nkubectl delete pod|deployment|svc NOM\nkubectl describe pod NOM | kubectl logs NOM\nkubectl autoscale deployment NOM --min=2 --max=8 --cpu-percent=60');return;}
+      if(tk[0]!=='kubectl'){ out('bash: '+tk[0]+': command not found (Kubernetes buyruqlari kubectl bilan boshlanadi)'); return; }
+      var v=tk[1], a=tk[2], b=tk[3];
+      if(v==='version'){out('Client Version: v1.3x (trenajor)\nServer Version: v1.3x');return;}
+      if(v==='cluster-info'){out('Kubernetes control plane is running at https://34.89.0.10 (trenajor)');return;}
+      if(v==='get'){
+        if(a==='nodes'||a==='node'||a==='no'){ out(pad('NAME',10)+pad('STATUS',11)+pad('ROLES',9)+pad('AGE',6)+'VERSION'); NODES.forEach(function(n){out(pad(n.n,10)+pad(n.up?'Ready':'NotReady',11)+pad('<none>',9)+pad('2d',6)+'v1.3x');}); ok('nodes'); return; }
+        if(a==='pods'||a==='pod'||a==='po'){ var wd=s.indexOf('-o wide')>=0, sl=(s.match(/-l app=([\w-]+)/)||[])[1]; getPods(wd,sl); if(wd&&deps.web) ok('wide'); return; }
+        if(a==='deploy'||a==='deployment'||a==='deployments'){ var ks=Object.keys(deps); if(!ks.length){out('No resources found in default namespace.');return;} out(pad('NAME',8)+pad('READY',8)+pad('UP-TO-DATE',12)+pad('AVAILABLE',11)+'AGE'); ks.forEach(function(k){var L=live(k), r=L.filter(function(p){return p.st==='Running';}).length; out(pad(k,8)+pad(r+'/'+deps[k].replicas,8)+pad(L.filter(function(p){return p.image===deps[k].image;}).length,12)+pad(r,11)+'5m');}); return; }
+        if(a==='rs'||a==='replicasets'||a==='replicaset'){ var any=false; out(pad('NAME',20)+pad('DESIRED',9)+pad('CURRENT',9)+'READY'); Object.keys(deps).forEach(function(k){ deps[k].hist.forEach(function(im){ any=true; var L=live(k).filter(function(p){return p.image===im;}); var des=im===deps[k].image?deps[k].replicas:0; out(pad(k+'-'+hsh(im),20)+pad(des,9)+pad(L.length,9)+L.filter(function(p){return p.st==='Running';}).length); }); }); if(!any) out('No resources found.'); return; }
+        if(a==='svc'||a==='services'||a==='service'){ out(pad('NAME',12)+pad('TYPE',14)+pad('CLUSTER-IP',13)+pad('EXTERNAL-IP',14)+'PORT(S)'); out(pad('kubernetes',12)+pad('ClusterIP',14)+pad('10.96.0.1',13)+pad('<none>',14)+'443/TCP'); Object.keys(svcs).forEach(function(k){var x=svcs[k]; out(pad(k,12)+pad(x.type,14)+pad('10.96.14.22',13)+pad(x.type==='LoadBalancer'?'34.89.12.7':'<none>',14)+x.port+(x.type!=='ClusterIP'?':3'+(1000+x.port)+'/TCP':'/TCP'));}); return; }
+        if(a==='hpa'){ var D=deps.web; if(!D||!D.hpa){out('No resources found in default namespace.');return;} out('NAME  REFERENCE        TARGETS          MINPODS  MAXPODS  REPLICAS\nweb   Deployment/web   cpu: '+q('.a18-cpu').textContent.split(' ')[0]+'/'+D.hpa.t+'%   '+D.hpa.min+'        '+D.hpa.max+'        '+D.replicas); return; }
+        if(a==='all'){ getPods(false); run('kubectl get svc'); run('kubectl get deploy'); return; }
+        out('error: the server doesn\'t have a resource type "'+(a||'')+'"'); return; }
+      if(v==='create'&&a==='deployment'){ var nm=b, im=fv(tk,'image'), rp=parseInt(fv(tk,'replicas')||'1',10);
+        if(!nm||!/^[a-z][a-z0-9-]*$/.test(nm)){out('error: deployment nomi kichik harf, raqam va chiziqchadan iborat bo‘lsin');return;}
+        if(!im){out('error: required flag(s) "image" not set');return;} if(deps[nm]){out('Error from server (AlreadyExists): deployments.apps "'+nm+'" already exists');return;}
+        if(!(rp>=1&&rp<=12)){out('error: --replicas 1..12 oralig‘ida bo‘lsin (trenajor cheklovi)');return;}
+        deps[nm]={image:im,replicas:rp,hist:[im],revs:[im],ver:{},cont:im.split(':')[0].split('/').pop()}; deps[nm].ver[im]=1; reconcile(); draw(); out('deployment.apps/'+nm+' created'+(im.indexOf(':')<0||/:latest$/.test(im)?'\n(trenajor) Obrazni aniq teg bilan yozing (nginx:1.27). «latest» qaysi versiya ishlayotganini noaniq qiladi.':'')+(goodImg(im)?'':'\n(trenajor) Bu obraz registrda topilmaydi — podlar ImagePullBackOff holatiga tushadi. get pods bilan ko‘ring.'));
+        if(nm==='web'&&goodImg(im)) ok('create'); return; }
+      if(v==='apply'){ var Y=window.a18Yaml; if(!/-f (\S+\.ya?ml)/.test(s)){out('error: must specify one of -f and -k');return;}
+        if(!Y||!Y.ok){out('error: error validating "deployment.yaml": manifestda xatolar bor — pastdagi YAML muharririda hammasini yashil qiling.');return;}
+        if(deps[Y.name]){ var D0=deps[Y.name]; D0.replicas=Y.replicas; if(D0.image!==Y.image){ D0.image=Y.image; if(D0.hist.indexOf(Y.image)<0){D0.hist.push(Y.image); D0.ver[Y.image]=D0.hist.length;} D0.revs=D0.revs.filter(function(x){return x!==Y.image;}); D0.revs.push(Y.image); D0.upd=true; } out('deployment.apps/'+Y.name+' configured'); }
+        else { deps[Y.name]={image:Y.image,replicas:Y.replicas,hist:[Y.image],revs:[Y.image],ver:{},cont:'nginx'}; deps[Y.name].ver[Y.image]=1; out('deployment.apps/'+Y.name+' created'); if(Y.name==='web'&&goodImg(Y.image)) ok('create'); }
+        reconcile(); draw(); return; }
+      if(v==='scale'){ var dn=depName(a,b), r=parseInt(fv(tk,'replicas'),10); if(!dn||!deps[dn]){out('Error from server (NotFound): deployments.apps "'+(dn||a)+'" not found');return;} if(!(r>=0&&r<=20)){out('error: --replicas=N (0..20)');return;}
+        if(deps[dn].hpa) out('(trenajor) Diqqat: HPA yoqilgan — u replikalar sonini o‘zi qayta o‘zgartiradi.');
+        deps[dn].replicas=r; out('deployment.apps/'+dn+' scaled'); if(r>3*CAP) out('(trenajor) Tugunlarda joy yetmasa, ortiqcha podlar Pending holatida qoladi.'); if(dn==='web'&&r===5) ok('scale'); return; }
+      if(v==='expose'){ var dn2=depName(a,b), pt=parseInt(fv(tk,'port'),10), ty=fv(tk,'type')||'ClusterIP'; if(!dn2||!deps[dn2]){out('Error from server (NotFound): deployments.apps "'+(dn2||a)+'" not found');return;} if(!pt){out('error: couldn\'t find port via --port flag or introspection');return;} if(['ClusterIP','NodePort','LoadBalancer'].indexOf(ty)<0){out('error: --type ClusterIP, NodePort yoki LoadBalancer');return;}
+        svcs[dn2]={type:ty,port:pt}; out('service/'+dn2+' exposed'+(ty==='LoadBalancer'?'\n(trenajor) Bulutda bu tashqi IP’li balanslagich yaratadi (alohida to‘lov). EXTERNAL-IP bir necha daqiqada paydo bo‘ladi.':'')); if(dn2==='web'&&ty==='LoadBalancer'&&pt===80) ok('expose'); draw(); return; }
+      if(v==='set'&&a==='image'){ var dn3=depName(b,null), asg=tk[4]||''; if(!dn3||!deps[dn3]){out('error: deployment/NOM ko‘rinishida yozing: kubectl set image deployment/web nginx=nginx:1.28');return;} var m=asg.match(/^([\w-]+)=(\S+)$/); if(!m){out('error: KONTEYNER=OBRAZ ko‘rinishida: nginx=nginx:1.28');return;}
+        var D3=deps[dn3]; if(m[1]!==D3.cont){out('error: unable to find container named "'+m[1]+'" (bu deploymentdagi konteyner nomi: '+D3.cont+')');return;} if(m[2]===D3.image){out('deployment.apps/'+dn3+' image updated (o‘zgarish yo‘q)');return;}
+        D3.image=m[2]; if(D3.hist.indexOf(m[2])<0){D3.hist.push(m[2]); D3.ver[m[2]]=D3.hist.length;} D3.revs=D3.revs.filter(function(x){return x!==m[2];}); D3.revs.push(m[2]); D3.upd=true; out('deployment.apps/'+dn3+' image updated'+(goodImg(m[2])?'':'\n(trenajor) Bu teg mavjud emas: yangi podlar ImagePullBackOff bo‘ladi, eski podlar esa ishlashda davom etadi (maxUnavailable=0). rollout undo bilan qaytaring.')); return; }
+      if(v==='rollout'){ var dn4=depName(b,tk[4]); if(!dn4||!deps[dn4]){out('error: kubectl rollout status|history|undo deployment/NOM');return;} var D4=deps[dn4];
+        if(a==='status'){ var L4=live(dn4), r4=L4.filter(function(p){return p.st==='Running'&&p.image===D4.image;}).length; out(r4===D4.replicas&&L4.length===D4.replicas?'deployment "'+dn4+'" successfully rolled out':'Waiting for deployment "'+dn4+'" rollout to finish: '+r4+' of '+D4.replicas+' updated replicas are available...'+(L4.some(function(p){return /ImagePull|ErrImage/.test(p.st);})?'\n(trenajor) Yangi podlar obrazni yuklay olmayapti — rollout to‘xtab qoldi.':'')); return; }
+        if(a==='history'){ out('deployment.apps/'+dn4+'\nREVISION  CHANGE-CAUSE'); D4.revs.forEach(function(im,i){out(pad(i+1,10)+'image='+im+(im===D4.image?'  (joriy)':''));}); return; }
+        if(a==='undo'){ if(D4.revs.length<2){out('error: no rollout history found for deployment "'+dn4+'"');return;} var prev=D4.revs[D4.revs.length-2]; D4.revs=D4.revs.filter(function(x){return x!==prev;}); D4.revs.push(prev); D4.image=prev; D4.upd=true; D4.undo=true; out('deployment.apps/'+dn4+' rolled back (→ '+prev+')'); return; }
+        out('error: rollout status|history|undo'); return; }
+      if(v==='delete'){ if(a==='pod'||a==='pods'||a==='po'){ var p=pods.filter(function(x){return x.name===b && x.st!=='Terminating';})[0]; if(!p){out('Error from server (NotFound): pods "'+(b||'')+'" not found\n(trenajor: nomni get pods natijasidan to‘liq nusxalang)');return;} p.st='Terminating'; p.tt=Date.now(); out('pod "'+b+'" deleted'); deleted=b; return; }
+        var dn5=depName(a,b); if(dn5){ if(!deps[dn5]){out('Error from server (NotFound): deployments.apps "'+dn5+'" not found');return;} delete deps[dn5]; pods.forEach(function(x){ if(x.dep===dn5){x.st='Terminating'; x.tt=Date.now();} }); out('deployment.apps "'+dn5+'" deleted'); return; }
+        if(a==='svc'||a==='service'){ if(!svcs[b]){out('Error from server (NotFound): services "'+(b||'')+'" not found');return;} delete svcs[b]; out('service "'+b+'" deleted'); draw(); return; }
+        out('error: kubectl delete pod|deployment|svc NOM'); return; }
+      if(v==='describe'&&(a==='pod'||a==='pods')){ var p2=pods.filter(function(x){return x.name===b;})[0]; if(!p2){out('Error from server (NotFound): pods "'+(b||'')+'" not found');return;}
+        out('Name:         '+p2.name+'\nNode:         '+(p2.node||'<none>')+'\nLabels:       app='+p2.dep+'\nStatus:       '+p2.st+'\nContainers:\n  '+deps[p2.dep].cont+':\n    Image:      '+p2.image+'\nEvents:\n  Normal  Scheduled  default-scheduler  Successfully assigned default/'+p2.name+' to '+(p2.node||'?')+(/ImagePull|ErrImage/.test(p2.st)?'\n  Warning Failed     kubelet  Failed to pull image "'+p2.image+'": not found\n  Normal  BackOff    kubelet  Back-off pulling image':'\n  Normal  Pulled     kubelet  Container image "'+p2.image+'" already present on machine\n  Normal  Started    kubelet  Started container')); return; }
+      if(v==='logs'){ var p3=pods.filter(function(x){return x.name===a;})[0]; if(!p3){out('error: pod nomini ko‘rsating: kubectl logs NOM');return;} if(p3.st!=='Running'){out('Error from server (BadRequest): container is waiting to start: '+p3.st);return;} out('/docker-entrypoint.sh: Configuration complete; ready for start up\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "kube-probe"\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "Mozilla/5.0"'); return; }
+      if(v==='autoscale'){ var dn6=depName(a,b), mn=parseInt(fv(tk,'min'),10), mx=parseInt(fv(tk,'max'),10), cp=parseInt(fv(tk,'cpu-percent'),10); if(!dn6||!deps[dn6]){out('Error from server (NotFound): deployment topilmadi');return;} if(!(mx>=1)){out('error: --max majburiy');return;} mn=mn||1; cp=cp||80; if(mn>mx){out('error: --min --max dan katta bo‘lmasin');return;}
+        deps[dn6].hpa={min:mn,max:Math.min(mx,15),t:cp}; out('horizontalpodautoscaler.autoscaling/'+dn6+' autoscaled\n(trenajor) Endi «Trafik» slayderini 2000+ ga suring va kuting.'); return; }
+      out('error: unknown command "'+s.replace(/^kubectl /,'')+'" for "kubectl" (help)'); }
+    function go(){ var v2=inp.value; if(v2.trim()){hist.push(v2); hi=hist.length;} run(v2); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1); inp.value=hist[hi]; e.preventDefault();} else if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1); inp.value=hist[hi]||''; e.preventDefault();} });
+    q('.a18-run').addEventListener('click',go);
+    q('.a18-fail').addEventListener('click',function(){ if(!NODES[1].up) return; NODES[1].up=false; var lost=pods.filter(function(p){return p.node==='node-2';}); pods=pods.filter(function(p){return p.node!=='node-2';}); out('[klaster] node-2 NotReady. U yerdagi '+lost.length+' ta pod yo‘qoldi — kontroller ularni boshqa tugunlarda qayta yaratadi.'); failSeen=deps.web?true:false; if(!deps.web) out('(trenajor) Avval web deploymentini yarating, keyin bu tajribani takrorlang.'); });
+    q('.a18-heal').addEventListener('click',function(){ if(NODES[1].up) return; NODES[1].up=true; out('[klaster] node-2 yana Ready. Mavjud podlar ko‘chirilmaydi — yangi podlar u yerga joylasha boshlaydi.'); });
+    q('.a18-rps').addEventListener('input',function(){ rps=+this.value; q('.a18-rpsv').textContent=rps; });
+    out('Klaster: 3 tugun (trenajor). Boshlash uchun: kubectl get nodes'); tasks(); draw(); setInterval(tick,400);
+  })();
+  </script>
+
+  <h3>Deployment manifestini tuzatish</h3>
+  <p>Quyidagi <code>deployment.yaml</code>da bir nechta xato bor. Matnni tahrirlang — tekshiruv ro‘yxati darhol yangilanadi. Hammasi yashil bo‘lgach, yuqoridagi terminalda <code>kubectl apply -f deployment.yaml</code> buyrug‘ini bajaring: manifest klasterga qo‘llanadi. YAML’da bo‘sh joylar (2 tadan) muhim, tab belgisi ishlatilmaydi.</p>
+  <div class="card" id="a18-ym">
+    <textarea class="a18-ta" spellcheck="false" aria-label="deployment.yaml">apiVersion: v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: uch
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: veb
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          ports:
+            - containerPort: 80
+</textarea>
+    <ul class="a18-chk"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a18-ym'); if(!w) return;
+    var ta=w.querySelector('.a18-ta'), ul=w.querySelector('.a18-chk');
+    function chk(){ var t=ta.value.replace(/\r/g,''), r=[];
+      var tabs=/\t/.test(t), odd=t.split('\n').some(function(l){ var m=l.match(/^( *)\S/); return m && m[1].length%2===1; });
+      r.push([!tabs&&!odd,'Chekinishlar: faqat bo‘sh joy, 2 tadan (tab yo‘q)']);
+      r.push([/^apiVersion:\s*apps\/v1\s*$/m.test(t),'apiVersion: apps/v1 (Deployment «apps» guruhida)']);
+      r.push([/^kind:\s*Deployment\s*$/m.test(t),'kind: Deployment']);
+      var nm=(t.match(/^metadata:\s*\n\s+name:\s*([a-z][a-z0-9-]*)\s*$/m)||[])[1];
+      r.push([!!nm,'metadata.name — kichik harfli nom (masalan, web)']);
+      var rp=(t.match(/^\s+replicas:\s*(\S+)\s*$/m)||[])[1]; var rpn=/^\d+$/.test(rp||'')?+rp:NaN;
+      r.push([rpn>=1&&rpn<=12,'spec.replicas — butun son (1–12), masalan 3']);
+      var sel=(t.match(/matchLabels:\s*\n\s+app:\s*([\w-]+)/)||[])[1], lab=(t.match(/template:\s*\n\s+metadata:\s*\n\s+labels:\s*\n\s+app:\s*([\w-]+)/)||[])[1];
+      r.push([!!sel&&sel===lab,'selector.matchLabels.app = template.metadata.labels.app'+(sel&&lab&&sel!==lab?' (hozir: «'+sel+'» va «'+lab+'»)':'')]);
+      var im=(t.match(/^\s+image:\s*(\S+)\s*$/m)||[])[1]||'';
+      r.push([/^[\w.\/-]+:[\w.-]+$/.test(im)&&!/:latest$/.test(im),'image — aniq teg bilan (nginx:1.27), «latest» emas']);
+      r.push([/containerPort:\s*\d+/.test(t),'ports.containerPort ko‘rsatilgan']);
+      r.push([/resources:\s*\n\s+requests:\s*\n[\s\S]*?cpu:\s*["']?\d+m?["']?[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t) && /limits:\s*\n[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t),'resources.requests (cpu, memory) va limits.memory — HPA va scheduler uchun shart']);
+      ul.innerHTML=''; var all=true; r.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]?'ok':'bad'; li.textContent=(x[0]?'✓ ':'✗ ')+x[1]; ul.appendChild(li); if(!x[0]) all=false; });
+      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Manifest to‘g‘ri! Endi terminalda: kubectl apply -f deployment.yaml'; ul.appendChild(li); }
+      window.a18Yaml={ok:all,name:nm||'web',replicas:rpn||1,image:im}; }
+    ta.addEventListener('input',chk); ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; chk(); } });
+    chk();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Maslahat: resources bloki</span><p>Konteyner ostiga (image va ports bilan bir darajada) qo‘shing:</p>
+  <pre class="code">          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              memory: "128Mi"</pre></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Mavjud bo‘lmagan teg","task":"<p>3 ta nusxali web ishlab turibdi (nginx:1.27). <code>kubectl set image deployment/web nginx=nginx:9.9</code> bajarildi — bunday teg registrda yo‘q. Strategiya: maxSurge 1, maxUnavailable 0.</p>","predict":{"q":"Foydalanuvchilar uchun nima bo‘ladi?","o":["Sayt to‘liq to‘xtaydi","Sayt ishlashda davom etadi: eski 3 pod qoladi, yangi pod ImagePullBackOff’da osilib turadi","Kubernetes avtomatik eski versiyaga qaytaradi va xabar bermaydi","Barcha podlar CrashLoopBackOff bo‘ladi"],"a":1},"result":"Eski podlar ishlaydi, rollout to‘xtaydi","why":"maxUnavailable 0 — yangi pod tayyor bo‘lmaguncha eski pod o‘chirilmaydi.","more":"Avtomatik qaytish yo‘q: <code>kubectl rollout undo</code> ni o‘zingiz bajarasiz. Simulyatorda sinab ko‘ring!"},
+   {"t":"Teglar mos emas","task":"<p>Deployment’da <code>selector.matchLabels: app=web</code>, shablonda esa <code>labels: app=veb</code>.</p>","predict":{"q":"kubectl apply nima qiladi?","o":["Deployment yaratiladi va ishlaydi","API server manifestni rad etadi: selector shablon teglariga mos emas","Podlar yaratiladi, lekin Service ularni topadi","Teg avtomatik tuzatiladi"],"a":1},"result":"Rad etiladi","why":"Deployment o‘zi yaratadigan podlarni selector bo‘yicha topishi kerak; mos bo‘lmasa validatsiya xatosi qaytadi.","more":"Service selector’i ham xuddi shu teglarga mos bo‘lishi kerak, aks holda endpointlar bo‘sh qoladi."},
+   {"t":"Joy yetmadi","task":"<p>Har tugunga ko‘pi bilan 6 pod sig‘adi, tugunlar 3 ta. <code>kubectl scale deployment web --replicas=20</code>.</p>","predict":{"q":"Nechta pod Running bo‘ladi?","o":["20","18, qolgan 2 tasi Pending","0 — buyruq rad etiladi","6"],"a":1},"result":"18 Running, 2 Pending","why":"Scheduler podni faqat resursi yetarli tugunga joylaydi; joy bo‘lmasa pod Pending holatida kutadi.","more":"Bulutda Cluster Autoscaler bunday holatda yangi tugun qo‘shishi mumkin."},
+   {"t":"HPA formulasi","task":"<p>HPA: maqsad CPU 60%, min 2, max 10. Hozir 3 pod, o‘rtacha CPU 90%.</p>","predict":{"q":"HPA nechta replikani tanlaydi?","o":["3","5","9","10"],"a":1},"result":"5","why":"⌈3 × 90 / 60⌉ = ⌈4.5⌉ = 5, bu min va max oralig‘ida.","more":"3-mustaqil topshiriqda shu formulani Python’da yozasiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida Kubernetes ichidagi mexanizmlarni (HPA, rolling update, teg-selektor, kvota) modellashtirasiz. <code>input()</code> ni taklif matnisiz yozing.</p>
+
+  <h3>1. Ilovani klasterga chiqarish tartibi</h3>
+  <div class="w-order" data-title="Kubernetes’da ilovani joylashtirish ketma-ketligi"><script type="application/json">
+  ["Ilova uchun konteyner obrazini yig‘ish va registrga yuklash (docker build, docker push)","Klasterga ulanishni tekshirish (kubectl get nodes)","Deployment manifestini yozish (obraz, replicas, teglar, resurslar)","kubectl apply -f deployment.yaml bilan qo‘llash","kubectl get pods bilan podlar Running ekanini tekshirish","Service yaratib (expose) ilovani tarmoqqa ochish","Yangi versiyani set image yoki yangilangan manifest bilan chiqarish","Muammo bo‘lsa kubectl rollout undo bilan qaytarish"]
+  </script></div>
+
+  <h3>2. Obyekt ↔ vazifasi</h3>
+  <div class="w-match" data-title="Kubernetes obyektlarini vazifasiga bog‘lang"><script type="application/json">
+  [["Pod","Bir yoki bir nechta konteyner: umumiy IP va disklar"],["Deployment","Istalgan obraz va nusxalar soni, yangilash strategiyasi"],["ReplicaSet","Aynan N ta pod ishlab turishini ta’minlash"],["Service (LoadBalancer)","Podlar guruhiga doimiy tashqi manzil"],["HorizontalPodAutoscaler","Yuklamaga qarab nusxalar sonini o‘zgartirish"],["ConfigMap / Secret","Sozlamalar va maxfiy ma’lumotlarni obrazdan ajratib saqlash"],["Namespace","Klaster ichida resurslarni guruhlarga (jamoalar, muhitlar) ajratish"]]
+  </script></div>
+
+  <h3>3. HPA formulasi</h3>
+  <div class="w-py" id="py-1" data-title="3. Avtomasshtablash qarori" data-desc="Kiritiladi: joriy replikalar, o‘rtacha CPU yuklama (%), maqsad (%), bir qatorda min va max. kerakli = ⌈joriy × yuklama / maqsad⌉, so‘ng [min, max] oralig‘iga keltiriladi. «Kerakli replikalar: N» va «Amal: ko‘paytirish / kamaytirish / o‘zgarishsiz» chiqaring." data-stdin="3\n90\n60\n2 10">
+  <script type="text/plain" class="kod">
+import math
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5\nAmal: ko‘paytirish"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2\nAmal: kamaytirish"},{"in":"2\n60\n60\n1 5","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8\nAmal: ko‘paytirish","nom":"max chegarasi"},{"in":"2\n10\n70\n2 6","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz","nom":"min chegarasi"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+kerak = math.ceil(joriy * yuk / maqsad)
+kerak = max(mn, min(mx, kerak))
+print(f"Kerakli replikalar: {kerak}")
+if kerak > joriy:
+    print("Amal: ko‘paytirish")
+elif kerak < joriy:
+    print("Amal: kamaytirish")
+else:
+    print("Amal: o‘zgarishsiz")
+  </script></div>
+
+  <h3>4. Rolling update chegaralari</h3>
+  <div class="w-py" id="py-2" data-title="4. maxSurge va maxUnavailable" data-desc="Kiritiladi: replicas, maxSurge, maxUnavailable (son yoki foiz, masalan 25%). Foizdagi maxSurge yuqoriga, maxUnavailable pastga yaxlitlanadi (Kubernetes qoidasi). «Eng ko‘p pod: R+S» va «Eng kam tayyor pod: R−U» chiqaring." data-stdin="4\n25%\n25%">
+  <script type="text/plain" class="kod">
+import math
+r = int(input())
+surge = input().strip()
+unav = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n25%\n25%","out":"Eng ko‘p pod: 5\nEng kam tayyor pod: 3","nom":"standart qiymatlar"},{"in":"10\n25%\n25%","out":"Eng ko‘p pod: 13\nEng kam tayyor pod: 8"},{"in":"3\n1\n0","out":"Eng ko‘p pod: 4\nEng kam tayyor pod: 3","nom":"simulyatordagi sozlama"},{"in":"5\n50%\n0","out":"Eng ko‘p pod: 8\nEng kam tayyor pod: 5"},{"in":"1\n25%\n25%","out":"Eng ko‘p pod: 2\nEng kam tayyor pod: 1","nom":"yaxlitlash"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+r = int(input())
+surge = input().strip()
+unav = input().strip()
+s = math.ceil(r * int(surge[:-1]) / 100) if surge.endswith("%") else int(surge)
+u = math.floor(r * int(unav[:-1]) / 100) if unav.endswith("%") else int(unav)
+print(f"Eng ko‘p pod: {r + s}")
+print(f"Eng kam tayyor pod: {r - u}")
+  </script></div>
+
+  <h3>5. kubectl get pods natijasini tahlil qilish</h3>
+  <div class="w-py" id="py-3" data-title="5. Pod holatlari statistikasi" data-desc="Birinchi qator — sarlavha (NAME READY STATUS RESTARTS AGE), keyin podlar qatorlari, oxirida «tamom». Har bir holat (STATUS) uchun podlar sonini holat nomi bo‘yicha alifbo tartibida «Holat: n» ko‘rinishida, so‘ng «Jami qayta ishga tushishlar: k» chiqaring." data-stdin="NAME READY STATUS RESTARTS AGE\nweb-7d4b9-abcde 1/1 Running 0 5m\nweb-7d4b9-fghij 1/1 Running 1 5m\napi-55c8f-klmno 0/1 CrashLoopBackOff 6 9m\nworker-6bd7-pqrst 0/1 Pending 0 1m\ntamom">
+  <script type="text/plain" class="kod">
+input()  # sarlavha
+holat = {}
+restart = 0
+  </script>
+  <script type="application/json" class="testlar">[{"in":"NAME READY STATUS RESTARTS AGE\nweb-7d4b9-abcde 1/1 Running 0 5m\nweb-7d4b9-fghij 1/1 Running 1 5m\napi-55c8f-klmno 0/1 CrashLoopBackOff 6 9m\nworker-6bd7-pqrst 0/1 Pending 0 1m\ntamom","out":"CrashLoopBackOff: 1\nPending: 1\nRunning: 2\nJami qayta ishga tushishlar: 7"},{"in":"NAME READY STATUS RESTARTS AGE\na 1/1 Running 0 1m\ntamom","out":"Running: 1\nJami qayta ishga tushishlar: 0"},{"in":"NAME READY STATUS RESTARTS AGE\nx 0/1 ImagePullBackOff 0 2m\ny 0/1 ImagePullBackOff 0 2m\nz 1/1 Running 3 2d\ntamom","out":"ImagePullBackOff: 2\nRunning: 1\nJami qayta ishga tushishlar: 3"}]</script>
+  <script type="text/plain" class="yechim">
+input()
+holat = {}
+restart = 0
+while True:
+    s = input().split()
+    if s[0] == "tamom":
+        break
+    holat[s[2]] = holat.get(s[2], 0) + 1
+    restart += int(s[3])
+for h in sorted(holat):
+    print(f"{h}: {holat[h]}")
+print(f"Jami qayta ishga tushishlar: {restart}")
+  </script></div>
+
+  <h3>6. Teg-selektor</h3>
+  <div class="w-py" id="py-4" data-title="6. kubectl get pods -l …" data-desc="Birinchi qatorda selector «k=v,k2=v2», keyin n va n qatorda «pod_nomi k=v,k=v». Selector’dagi BARCHA juftliklar mos keladigan podlar nomlarini bir qatorda bo‘sh joy bilan chiqaring; hech biri bo‘lmasa «No resources found»." data-stdin="app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db">
+  <script type="text/plain" class="kod">
+sel = dict(x.split("=") for x in input().split(","))
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db","out":"web-1 web-2"},{"in":"app=web,tier=frontend\n3\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=canary\napi-1 app=api,tier=frontend","out":"web-1","nom":"ikki shart"},{"in":"env=prod\n2\na app=x,env=dev\nb app=y","out":"No resources found"}]</script>
+  <script type="text/plain" class="yechim">
+sel = dict(x.split("=") for x in input().split(","))
+n = int(input())
+topildi = []
+for _ in range(n):
+    q = input().split()
+    nom = q[0]
+    teg = dict(x.split("=") for x in q[1].split(","))
+    if all(teg.get(k) == v for k, v in sel.items()):
+        topildi.append(nom)
+print(" ".join(topildi) if topildi else "No resources found")
+  </script></div>
+
+  <h3>7. Namespace kvotasi</h3>
+  <div class="w-py" id="py-5" data-title="7. CPU kvotasini tekshirish" data-desc="Birinchi qatorda namespace CPU kvotasi («4», «1.5» yadro yoki «2000m»), keyin n va n qatorda «replikalar cpu_request» (masalan, 3 250m yoki 1 1). Jami so‘ralgan CPU’ni millikorlarda «So‘ralgan: Xm / Km» va «Ruxsat» yoki «Rad: kvotadan Ym oshdi» chiqaring." data-stdin="4\n3\n3 250m\n2 500m\n1 1">
+  <script type="text/plain" class="kod">
+def m(s):
+    # "250m" -> 250, "1" -> 1000, "1.5" -> 1500
+    pass
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n3\n3 250m\n2 500m\n1 1","out":"So‘ralgan: 2750m / 4000m\nRuxsat"},{"in":"2000m\n2\n4 250m\n2 600m","out":"So‘ralgan: 2200m / 2000m\nRad: kvotadan 200m oshdi"},{"in":"1.5\n1\n3 500m","out":"So‘ralgan: 1500m / 1500m\nRuxsat","nom":"aynan kvota"}]</script>
+  <script type="text/plain" class="yechim">
+def m(s):
+    return int(s[:-1]) if s.endswith("m") else int(float(s) * 1000)
+kvota = m(input().strip())
+n = int(input())
+jami = 0
+for _ in range(n):
+    replika, cpu = input().split()
+    jami += int(replika) * m(cpu)
+print(f"So‘ralgan: {jami}m / {kvota}m")
+print("Ruxsat" if jami <= kvota else f"Rad: kvotadan {jami - kvota}m oshdi")
+  </script></div>
+
+  <h3>8. Holat ↔ sabab</h3>
+  <div class="w-quiz" data-title="8. Pod nega ishlamayapti? (diagnostika)"><script type="application/json">
+  [{"q":"Pod holati <b>ImagePullBackOff</b>. Eng ehtimolli sabab?","o":["Obraz nomi yoki tegi xato, yoki yopiq registrga kirish yo‘q","Tugunda CPU yetmayapti","Ilova ishga tushib, darhol xato bilan chiqib ketmoqda","Service yaratilmagan"],"a":0,"e":"Kubelet obrazni yuklay olmayapti — <code>kubectl describe pod</code> Events bo‘limida aniq xabar bo‘ladi."},
+   {"q":"Pod holati <b>CrashLoopBackOff</b>, RESTARTS soni o‘sib bormoqda. Birinchi qadam?","o":["kubectl logs POD --previous bilan ilova xatosini o‘qish","Obraz tegini o‘zgartirish","Tugunni qayta yuklash","Service turini LoadBalancer qilish"],"a":0,"e":"Konteyner ishga tushib yiqilmoqda — sabab odatda ilova logida (sozlama, parol, port)."},
+   {"q":"Pod holati <b>Pending</b> va Events’da «Insufficient cpu». Nima qilinadi?","o":["requests’ni kamaytirish yoki klasterga tugun qo‘shish","Obrazni qayta yuklash","Podni qo‘lda boshqa tugunga ko‘chirish","Namespace’ni o‘chirish"],"a":0,"e":"Scheduler requests’ga sig‘adigan tugun topa olmayapti."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Belgisi</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>image: nginx:latest</code> yoki tegsiz obraz</td><td>Qaysi versiya ishlayotgani noma’lum, rollback ishonchsiz</td><td>Aniq teg (nginx:1.27) yoki digest</td></tr>
+    <tr><td>Selector va shablon teglari mos emas</td><td>apply xatosi yoki Service endpointlari bo‘sh</td><td>Bir xil <code>app: web</code> teglari</td></tr>
+    <tr><td>resources.requests ko‘rsatilmagan</td><td>HPA ishlamaydi, scheduler noto‘g‘ri joylaydi</td><td>Har konteynerga requests (cpu, memory) va limits.memory</td></tr>
+    <tr><td>Podlarni qo‘lda (kubectl run) yaratish</td><td>O‘chsa — qayta tiklanmaydi</td><td>Deployment orqali</td></tr>
+    <tr><td>YAML’da tab yoki noto‘g‘ri chekinish</td><td>«mapping values are not allowed» kabi xatolar</td><td>Faqat bo‘sh joy, 2 tadan; muharrirda YAML rejimi</td></tr>
+    <tr><td>Parol va kalitlarni obrazga yoki manifestga ochiq yozish</td><td>Repozitoriy orqali sizib chiqish</td><td>Secret obyekti yoki bulutdagi maxfiy ma’lumotlar xizmati</td></tr>
+    <tr><td>Laboratoriyadan keyin bulut klasterini qoldirish</td><td>Tugunlar va LoadBalancer uchun to‘lov davom etadi</td><td>Service, deployment va klasterni o‘chirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" id="py-6" data-bug data-title="Bug hunt: HPA hisoblagichi" data-desc="Dastur joriy replikalar, CPU yuklama (%), maqsad (%) va bir qatorda min, max ni o‘qib, «Kerakli replikalar: N» chiqarishi kerak: N = ⌈joriy × yuklama / maqsad⌉, so‘ng [min, max] oralig‘iga keltiriladi. Kodda 3 ta xato bor." data-stdin="3\n90\n60\n2 10">
+  <script type="text/plain" class="kod">
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+kerak = round(joriy * maqsad / yuk)
+kerak = min(mn, max(mx, kerak))
+print(f"Kerakli replikalar: {kerak}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8"},{"in":"3\n65\n60\n1 10","out":"Kerakli replikalar: 4","nom":"yuqoriga yaxlitlash"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+kerak = math.ceil(joriy * yuk / maqsad)
+kerak = max(mn, min(mx, kerak))
+print(f"Kerakli replikalar: {kerak}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: o‘z scheduler’ingiz <span class="xp">+60 XP</span></h3>
+    <p>Kubernetes scheduler’i har bir podni resurslari yetadigan tugunga joylaydi. Uning soddalashtirilgan «eng kam band» (least allocated) strategiyasini yozing. Kirish: tugunlar soni k, keyin k qatorda «<code>nom cpu_m ram_Mi</code>» (sig‘im), so‘ng podlar soni n va n qatorda «<code>pod cpu_m ram_Mi</code>» (requests).</p>
+    <ul class="checklist">
+      <li data-pts="1">har podni kiritilgan tartibda, CPU va RAM ikkalasi sig‘adigan tugunlar orasidan <b>bo‘sh CPU’si eng ko‘p</b> bo‘lganiga joylang (teng bo‘lsa — ro‘yxatda birinchisi): «<code>pod -> tugun</code>»;</li>
+      <li data-pts="1">sig‘adigan tugun bo‘lmasa: «<code>pod -> Pending</code>»;</li>
+      <li data-pts="1">oxirida har tugun uchun: «<code>nom: CPU band/jami m, RAM band/jami Mi</code>».</li>
+    </ul>
+    <div class="w-py" id="py-7" data-title="Mini scheduler" data-stdin="3\nnode-1 2000 4096\nnode-2 2000 4096\nnode-3 1000 2048\n5\nweb-1 500 512\nweb-2 500 512\napi-1 1000 1024\ndb-1 1500 3072\nml-1 2000 2048" data-rows="16">
+    <script type="text/plain" class="kod">
+k = int(input())
+tugun = []
+for _ in range(k):
+    nom, cpu, mem = input().split()
+    tugun.append([nom, int(cpu), int(mem), 0, 0])   # nom, cpu, ram, band_cpu, band_ram
+    </script>
+    <script type="application/json" class="testlar">[{"in":"3\nnode-1 2000 4096\nnode-2 2000 4096\nnode-3 1000 2048\n5\nweb-1 500 512\nweb-2 500 512\napi-1 1000 1024\ndb-1 1500 3072\nml-1 2000 2048","out":"web-1 -> node-1\nweb-2 -> node-2\napi-1 -> node-1\ndb-1 -> node-2\nml-1 -> Pending\nnode-1: CPU 1500/2000m, RAM 1536/4096Mi\nnode-2: CPU 2000/2000m, RAM 3584/4096Mi\nnode-3: CPU 0/1000m, RAM 0/2048Mi"},{"in":"2\nn1 1000 1024\nn2 1000 1024\n3\na 600 256\nb 600 256\nc 600 256","out":"a -> n1\nb -> n2\nc -> Pending\nn1: CPU 600/1000m, RAM 256/1024Mi\nn2: CPU 600/1000m, RAM 256/1024Mi"},{"in":"1\nsolo 4000 8192\n2\nbig 3000 9000\nok 3000 8000","out":"big -> Pending\nok -> solo\nsolo: CPU 3000/4000m, RAM 8000/8192Mi","nom":"RAM yetmaydi"}]</script>
+    <script type="text/plain" class="yechim">
+k = int(input())
+tugun = []
+for _ in range(k):
+    nom, cpu, mem = input().split()
+    tugun.append([nom, int(cpu), int(mem), 0, 0])
+n = int(input())
+for _ in range(n):
+    pod, cpu, mem = input().split()
+    cpu, mem = int(cpu), int(mem)
+    eng = None
+    for t in tugun:
+        if t[1] - t[3] >= cpu and t[2] - t[4] >= mem:
+            if eng is None or t[1] - t[3] > eng[1] - eng[3]:
+                eng = t
+    if eng:
+        eng[3] += cpu
+        eng[4] += mem
+        print(f"{pod} -> {eng[0]}")
+    else:
+        print(f"{pod} -> Pending")
+for t in tugun:
+    print(f"{t[0]}: CPU {t[3]}/{t[1]}m, RAM {t[4]}/{t[2]}Mi")
+    </script></div>
+    <p style="font-size:.9rem;color:var(--muted)">E’tibor bering: 1-testda <code>ml-1</code> uchun klasterda jami 1500m bo‘sh CPU bor, lekin u bir nechta tugunga bo‘lingan — bitta pod bo‘laklarga bo‘linmaydi. Shu sababli real klasterlarda Cluster Autoscaler yangi tugun qo‘shadi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Deployment → ReplicaSet → Pod; Service podlarni teg bo‘yicha topadi.</li>
+    <li>create / apply, get, describe, logs, scale, expose, set image, rollout status | undo, delete.</li>
+    <li>O‘chirilgan pod o‘rniga yangisi yaratiladi — istalgan holat doim tiklanadi.</li>
+    <li>Rolling update: maxSurge (yuqoriga), maxUnavailable (pastga); xato tegda rollout to‘xtaydi, undo qaytaradi.</li>
+    <li>HPA: ⌈joriy × yuklama / maqsad⌉, [min, max]; requests ko‘rsatilmasa ishlamaydi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Chegirma kunlari</b>Marketplace’larda yuklama bir necha baravar oshadi — HPA va klaster avtomasshtablashi podlar va tugunlarni qo‘shadi.</div>
+    <div><span class="e">:ik-takror:</span><b>Ilova yangilanishi</b>Bank yoki to‘lov ilovasi yangilanganda xizmat to‘xtamaydi — rolling update shu uchun.</div>
+    <div><span class="e">:ik-qalqon:</span><b>Server yiqilsa</b>Bitta tugun ishdan chiqsa ham Kubernetes podlarni boshqa tugunlarda qayta ko‘taradi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Deployment’dagi bitta pod qo‘lda o‘chirildi. Nima bo‘ladi?","o":["ReplicaSet yangi pod yaratib, nusxalar sonini tiklaydi","Deployment ham o‘chadi","Service ishlamay qoladi","Hech narsa — endi 1 ta kam pod ishlaydi"],"a":0,"e":"Istalgan holat (replicas) o‘zgarmagan — kontroller farqni darhol to‘ldiradi."},
+   {"q":"Ilovani klasterdan tashqariga bulutdagi balanslagich orqali chiqaruvchi Service turi?","o":["LoadBalancer","ClusterIP","Headless","ExternalName"],"a":0,"e":"LoadBalancer provayderning tashqi balanslagichini yaratadi; ClusterIP faqat klaster ichida."},
+   {"q":"Yangi versiya xato chiqdi. Eng tez qaytish buyrug‘i?","o":["kubectl rollout undo deployment/web","kubectl delete deployment web","kubectl scale deployment web --replicas=0","kubectl expose deployment web"],"a":0,"e":"undo oldingi ReplicaSet’ga qaytaradi, xizmat to‘xtamaydi."},
+   {"q":"HPA: 4 pod, CPU 30%, maqsad 60%, min 2, max 10. Natija?","o":["2","4","1","8"],"a":0,"e":"⌈4 × 30 / 60⌉ = 2, min chegarasi ham 2."},
+   {"q":"Service endpointlari bo‘sh (podlarga trafik bormayapti). Avvalo nimani tekshirasiz?","o":["Service selector’i podlar teglariga mosligini","Tugunlar sonini","Obraz hajmini","kubectl versiyasini"],"a":0,"e":"Service podlarni faqat teglar orqali topadi; bitta harf farqi ham hamma narsani uzadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Kubernetes klasteri qanday qismlardan iborat?</summary><p>Control plane (API server, etcd, scheduler, controller manager) va ishchi tugunlar (kubelet, konteyner muhiti, kube-proxy). Ilovalar podlar ko‘rinishida tugunlarda ishlaydi.</p></details>
+    <details class="qa"><summary>Pod, ReplicaSet va Deployment o‘rtasidagi bog‘liqlikni tushuntiring.</summary><p>Deployment istalgan holatni (obraz, nusxalar soni, strategiya) belgilaydi va har versiya uchun ReplicaSet yaratadi; ReplicaSet aniq N ta podni ushlab turadi; pod — konteyner(lar)ning o‘zi.</p></details>
+    <details class="qa"><summary>Deklarativ va imperativ boshqaruv farqi nimada?</summary><p>Imperativ — «buni qil» (kubectl create, scale). Deklarativ — «shunday bo‘lsin» (YAML + kubectl apply), Kubernetes farqni o‘zi topib bartaraf etadi. Production’da manifestlar Git’da saqlanadi.</p></details>
+    <details class="qa"><summary>Service turlari va ularning vazifasi qanday?</summary><p>ClusterIP — faqat klaster ichida doimiy manzil; NodePort — har tugunning porti orqali; LoadBalancer — bulut balanslagichi bilan tashqi IP. Hammasi podlarni selector bo‘yicha topadi.</p></details>
+    <details class="qa"><summary>Rolling update qanday ishlaydi, maxSurge va maxUnavailable nimani bildiradi?</summary><p>Eski podlar yangilari bilan bosqichma-bosqich almashtiriladi. maxSurge — istalgandan ortiq qancha pod bo‘lishi mumkin; maxUnavailable — yangilash vaqtida qancha pod mavjud bo‘lmasligi mumkin.</p></details>
+    <details class="qa"><summary>Rollback qanday bajariladi va nega u mumkin?</summary><p><code>kubectl rollout undo deployment/NOM</code>. Deployment eski ReplicaSet’larni (tarixni) saqlaydi, shuning uchun oldingi versiyaga qaytish — eski ReplicaSet’ni kattalashtirish demak.</p></details>
+    <details class="qa"><summary>HPA qanday ishlaydi va unga nima kerak?</summary><p>Metrikani (masalan, CPU) davriy o‘lchaydi va kerakli = ⌈joriy × joriy_metrika / maqsad⌉ formulasi bilan replikalarni [min, max] oralig‘ida o‘zgartiradi. Metrics-server va konteynerlarda resources.requests kerak.</p></details>
+    <details class="qa"><summary>Pod holatlari ImagePullBackOff, CrashLoopBackOff va Pending nimani bildiradi?</summary><p>ImagePullBackOff — obrazni yuklab bo‘lmayapti; CrashLoopBackOff — konteyner ishga tushib yiqilmoqda; Pending — scheduler joy topa olmayapti yoki obraz hali yuklanmoqda.</p></details>
+    <details class="qa"><summary>EKS, AKS, GKE nima va mahalliy minikube/kind’dan farqi?</summary><p>Bular boshqariladigan Kubernetes xizmatlari: control plane’ni provayder boshqaradi, tugunlar bulut serverlari, LoadBalancer va disklar bulut xizmatlariga ulanadi. minikube/kind — o‘quv va test uchun kompyuterdagi kichik klaster.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Simulyatorda 10 ta topshiriq bajarilgani skrinshoti va ishlatilgan kubectl buyruqlari ro‘yxati (har biriga 1 qator izoh).</li>
+    <li data-pts="1">Mavjud bo‘lmagan teg bilan yangilash tajribasi: get pods natijasi, rollout status xabari va undo’dan keyingi holat.</li>
+    <li data-pts="1">Tuzatilgan deployment.yaml to‘liq matni va apply natijasi.</li>
+    <li data-pts="1">HPA tajribasi: trafik qiymati, CPU foizi va replikalar soni jadvali (kamida 3 qator).</li>
+    <li data-pts="1">3–7-Python topshiriqlari va boss level kodi, tekshiruv natijalari; bug hunt’dagi 3 ta xato izohi.</li>
+    <li data-pts="1">Uy vazifasi (ixtiyoriy, qo‘shimcha ball): minikube yoki kind’da xuddi shu buyruqlar skrinshoti.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Docker va Kubernetes asosida konteyner texnologiyalarini o‘rganish»</b> (6 soat). Variantingizdagi ilova uchun: 1) konteynerlarga bo‘lish sxemasi (qaysi xizmat alohida konteyner); 2) har biri uchun Dockerfile g‘oyasi (asosiy obraz, port); 3) Kubernetes manifestlari: Deployment (replicas, resources, teglar) va Service (turi); 4) masshtablash rejasi (qaysi xizmatga HPA, min/max, maqsad CPU); 5) yangilash strategiyasi va rollback rejasi; 6) mahalliy klaster (minikube/kind) yoki boshqariladigan (EKS/AKS/GKE) tanlovi va asoslanishi.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Telegram-bot + PostgreSQL + Redis (navbat).","Onlayn do‘kon: frontend, katalog API, buyurtmalar API, to‘lov xizmati.","Universitet LMS: veb-ilova, test xizmati, fayl yuklash xizmati.","Taksi buyurtma tizimi: mijoz API, haydovchi API, xarita/marshrut xizmati.","Yangiliklar portali: sayt, izohlar xizmati, qidiruv (Elasticsearch).","Shifoxona navbat tizimi: navbat API, SMS bildirishnoma xizmati, admin panel.","Onlayn kinoteatr: katalog, foydalanuvchi profillari, tavsiya xizmati.","Restoran yetkazib berish: menyu API, buyurtma, kuryer kuzatuvi.","IoT monitoring: datchik qabul qiluvchi xizmat, tahlil xizmati, dashboard.","Kutubxona: katalog, bron qilish, eslatma xizmati.","Fintech hamyon: autentifikatsiya, hisoblar, tranzaksiyalar xizmati.","Ta’lim platformasi: video xizmati, kurslar API, sertifikat generatori."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Konteynerlarga bo‘lish sxemasi va Dockerfile g‘oyalari</td><td>1</td></tr>
+    <tr><td>Deployment va Service manifestlari to‘g‘ri (teglar, resources, turi)</td><td>1</td></tr>
+    <tr><td>HPA va masshtablash rejasi asoslangan</td><td>1</td></tr>
+    <tr><td>Yangilash/rollback strategiyasi va klaster tanlovi</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, diagramma, manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Deklarativ</b>Istalgan holatni yozasiz — klaster uni doimiy tiklab turadi.</div>
+    <div><b>Uch qavat</b>Deployment → ReplicaSet → Pod; Service — teglar orqali doimiy manzil.</div>
+    <div><b>O‘z-o‘zini tiklash</b>Pod yoki tugun yiqilsa, nusxalar boshqa joyda qayta ko‘tariladi.</div>
+    <div><b>Xavfsiz yangilash</b>Rolling update bilan uzilishsiz; xato bo‘lsa — rollout undo.</div>
+    <div><b>Avtomasshtab</b>HPA formulasi oddiy, lekin requests’siz ishlamaydi.</div>
+    <div><b>YAML intizomi</b>Aniq teg, mos teglar, resurslar, to‘g‘ri chekinish.</div>
+    <div><b>Pulni unutmang</b>Bulut klasteri va LoadBalancer ish tugagach o‘chiriladi.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Darsdagi natijangiz</h2>
+  <p style="color:var(--text-2);margin:0">Natijalar shu brauzerda saqlanadi. Barcha bo‘limlarni o‘qing, mashqlar va topshiriqlarni bajaring.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Shaxsiy eslatmalarim</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Natijalarni tozalash</button></div>
+</section>
+<nav class="pager"><a class="prev" href="17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html"><small>← Oldingi dars</small><b>17-laboratoriya ishi. AWS, Microsoft Azure yoki Google Cloud platformasida virtual server yaratish</b></a><a class="next" href="19_Serverless_funksiya_FaaS_yaratish_va_ishga_tushirish.html"><small>Keyingi dars →</small><b>19-laboratoriya ishi. Serverless funksiya (FaaS) yaratish va ishga tushirish</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · «Bulutli texnologiyalar» fan dasturi (BT1506) asosida · Andijon davlat universiteti · <a href="../index.html">Kurs sahifasi</a> · <a href="https://eduhakimov.github.io/" rel="author">:ik-uy: Bosh sahifa · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Yuqoriga">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'bt26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'bt26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('bt26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('bt26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Bo\'lim'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' bo\'lim'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Tab '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Test','Bilimingizni tekshiring');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Savol '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>To\'g\'ri!</b> ':'<b>Noto\'g\'ri.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Oldingi'); var nextBtn=el('button','btn sm primary','Keyingi →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Natija':'Keyingi →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Test'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'A\'lo! Mavzuni yaxshi o\'zlashtirgansiz.':p>=71?'Yaxshi natija. Xato qilgan savollaringizni qayta ko\'rib chiqing.':p>=56?'Qoniqarli. Mavzuni yana bir bor o\'qib chiqing.':'Mavzuni qaytadan o\'qib, testni yana ishlang.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' ta to\'g\'ri javob ('+data.length+' tadan)</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Qayta ishlash</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Oldingi natija: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'To\'g\'ri / Noto\'g\'ri','Fikr to\'g\'rimi?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">To\'g\'ri</button><button class="btn sm" type="button" data-v="0">Noto\'g\'ri</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'To\'g\'ri':'Noto\'g\'ri')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'To\'g\'ri/Noto\'g\'ri'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Qayta'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Moslashtirish','Juftini toping');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Chap ustundagi elementni, so\'ng unga mos keladigan o\'ng ustundagi elementni bosing.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Avval chap ustundan tanlang'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Barakalla!</b> Hammasi moslashtirildi. Xatolar soni: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Moslashtirish'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Ketma-ketlik','To\'g\'ri tartibga keltiring');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Elementlarni sudrab yoki ↑ ↓ tugmalari bilan to\'g\'ri tartibga joylashtiring, so\'ng «Tekshirish»ni bosing.'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Tekshirish'), rs=el('button','btn sm','↻ Aralashtirish'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>To\'g\'ri tartib!</b> Ajoyib.':'<b>'+got+' / '+data.length+'</b> ta element o\'z joyida. Qizil belgilanganlarni qayta joylashtiring.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Ketma-ketlik'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Tayanch iboralar','Kartani bosib, ta\'rifini ko\'ring');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>bosing — ta\'rifi</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Hammasini ochish'), b=el('button','btn sm','Hammasini yopish'), s=el('button','btn sm','↻ Aralashtirish'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Tezkor tugmalarni yodlang');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Barcha tezkor tugmalar ro\'yxati</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Amal</th><th>Tugma</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Qaysi tugma?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>To\'g\'ri: <b>'+right+'</b> / '+total+'</span><span>Ketma-ket: <b>'+streak+'</b></span><span>Rekord: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Tezkor tugmalar'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Interfeys xaritasi','Nuqtalarni bosib o\'rganing');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Nuqtani tanlang</b><p>Rasm ustidagi raqamli nuqtalarni bosing — har bir element vazifasi shu yerda chiqadi.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' o\'rganildi'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Individual topshiriq','Variantingizni toping');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Jurnaldagi tartib raqamingiz:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="masalan, 7"><button class="btn primary sm" type="button">Ko\'rsatish</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Raqam kiriting');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Sizning variantingiz — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+'-raqam ro\'yxatning qaytadan takrorlanishi bo\'yicha '+(k+1)+'-variantga to\'g\'ri keladi.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Bajardim'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Bajarildi':'Bajardim'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' ball'):(n+' / '+items.length+' bajarildi'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' b</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Boshlash</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Davom etish';return;} bs[0].textContent='Pauza'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Boshlash';toast('⏰ Vaqt tugadi!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Boshlash'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Saqlanmoqda…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Saqlandi'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>o\'qilgan bo\'limlar</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>bajarilgan mashqlar</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>mashqlardagi umumiy natija</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>bajarilgan amaliy qadamlar</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Shu darsdagi barcha natija va belgilarni o\'chirasizmi?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Sinov ishlari</span><span class="w-title">'+esc(w.dataset.title||'Sinab koʻring va izohlang')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Har bir sinovni dasturda bajaring: avval natijani <b>bashorat qiling</b>, soʻng <b>kuzating</b>, keyin <b>izohni</b> oching va oʻz xulosangizni yozing. Barcha belgilar shu brauzerda saqlanadi.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Hammasini ochish</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Bajarildi: <b>'+d+' / '+data.length+'</b>'+(p?' · Toʻgʻri bashorat: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Sinov bashoratlari'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Hammasini yopish':'Hammasini ochish'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Sinov '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Topshiriq — bajaring</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Kuzating</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Avval bashorat qiling</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Natija</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Nima uchun shunday? — izoh</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Yana sinab koʻring</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">✎ Mening kuzatishim va xulosam</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Natija va izohni koʻrsatish</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Bajarildi':'Bajardim')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Avval bashorat qilsangiz, oʻrganish samaraliroq boʻladi. Baribir izohni ochasizmi?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Bajarildi':'Bajardim'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>

@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>20-laboratoriya ishi. Bulutli muhitda CI/CD pipeline yaratish va avtomatik deployment — Bulutli texnologiyalar</title>
+<meta name="description" content="Dasturchi «git push» qiladi — va 10 daqiqadan so‘ng yangi versiya foydalanuvchilarda. Orada hech kim qo‘lda serverga kirmaydi: kodni tekshirish, testlar, Docker obraz yig‘ish, staging’ga chiqarish va production’ga ehtiyotkor o‘tish avtomatik bajariladi. Bugun CI/CD pipeline simulyatorida bosqichlarn">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html">
+<meta name="theme-color" content="#F3F7FC">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('bt26:theme')||'light')}catch(e){}</script>
+<script src="../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:nowrap}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+.pager a{display:block;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+
+/* «Bulut konsoli — provayder boshqaruv paneli» mavzusi */
+:root{--accent:#38BDF8;--accent-2:#FB923C;--accent-rgb:56,189,248;--bg:#0A1220;--bg-2:#101B2E;--text:#E8F1FC;--text-2:#A9BDD6;--muted:#7086A3;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Outfit","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Source Code Pro",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#0369A1;--accent-2:#EA580C;--accent-rgb:3,105,161;--bg:#F3F7FC;--bg-2:#E6EEF8;--text:#0D1B2E;--text-2:#3C506B;--muted:#6C7F99;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 85% -15%,rgba(56,189,248,.16),transparent 60%),radial-gradient(800px 380px at -10% 30%,rgba(251,146,60,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+</head>
+<body data-prog="bulut">
+<script type="application/json" id="lesson-meta">{"id": "A20", "kind": "laboratoriya", "num": 20, "prog": "bulut", "title": "Bulutli muhitda CI/CD pipeline yaratish va avtomatik deployment", "lead": "Dasturchi «git push» qiladi — va 10 daqiqadan so‘ng yangi versiya foydalanuvchilarda. Orada hech kim qo‘lda serverga kirmaydi: kodni tekshirish, testlar, Docker obraz yig‘ish, staging’ga chiqarish va production’ga ehtiyotkor o‘tish avtomatik bajariladi. Bugun <b>CI/CD pipeline</b> simulyatorida bosqichlarni o‘zingiz yig‘asiz, testni buzuvchi kommit production’ga yetib bormasligini ta’minlaysiz, canary deploy bilan xavfni kamaytirasiz va GitHub Actions workflow faylini tuzatasiz.", "duration": "2 akademik soat (80 daqiqa)", "goals": ["Continuous Integration, Continuous Delivery va Continuous Deployment farqini tushuntira olasiz", "pipeline bosqichlarini (checkout, lint, test, build, push, deploy, approval) to‘g‘ri tartibda loyihalay olasiz", "GitHub Actions workflow faylining tuzilmasini (on, jobs, runs-on, steps, needs, secrets) yoza va xatolarini topa olasiz", "rolling, blue-green va canary deploy strategiyalarini taqqoslab, mosini tanlay olasiz", "semantik versiyalash, test hisobotlari, DORA metrikalari va pipeline kritik yo‘lini Python’da hisoblay olasiz", "maxfiy ma’lumotlarni pipeline’da xavfsiz saqlash qoidalarini qo‘llay olasiz"], "plan": ["Bulutli muhitda CI/CD pipeline yaratish va avtomatik deployment"], "file": "20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Mundarija"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">BT</span><span>Bulutli texnologiyalar</span></a>
+  <span class="crumb">/ Laboratoriya ishi / 20-laboratoriya ishi</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Bosh sahifa" title="Bosh sahifa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Mavzu rangini almashtirish" title="Qorong‘i / yorug‘ rejim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Mundarija">
+  <div class="toc-title">Mundarija</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">O‘zlashtirish: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Laboratoriya ishi · Bulutli texnologiyalar</span>
+  <h1>Bulutli muhitda CI/CD pipeline yaratish va avtomatik deployment</h1>
+  <p class="lead">Dasturchi «git push» qiladi — va 10 daqiqadan so‘ng yangi versiya foydalanuvchilarda. Orada hech kim qo‘lda serverga kirmaydi: kodni tekshirish, testlar, Docker obraz yig‘ish, staging’ga chiqarish va production’ga ehtiyotkor o‘tish avtomatik bajariladi. Bugun <b>CI/CD pipeline</b> simulyatorida bosqichlarni o‘zingiz yig‘asiz, testni buzuvchi kommit production’ga yetib bormasligini ta’minlaysiz, canary deploy bilan xavfni kamaytirasiz va GitHub Actions workflow faylini tuzatasiz.</p>
+  <div class="meta">
+    <span class="chip">:ik-kitob: <b>20-laboratoriya ishi</b></span>
+    <span class="chip">⏱ <b>2 akademik soat (80 daqiqa)</b></span>
+    <span class="chip">:ik-bulut: <b>Bulut simulyatorlari</b> · konsol</span>
+    <span class="chip">⚡ Push qildingizmi — robot tekshiradi</span>
+  </div>
+  <div class="num">20</div>
+</header>
+<section class="sec" data-toc="Maqsad va reja" data-no="★"><h2>Dars maqsadi va rejasi</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">Dars yakunida siz…</h4><ul class="clean"><li>Continuous Integration, Continuous Delivery va Continuous Deployment farqini tushuntira olasiz</li><li>pipeline bosqichlarini (checkout, lint, test, build, push, deploy, approval) to‘g‘ri tartibda loyihalay olasiz</li><li>GitHub Actions workflow faylining tuzilmasini (on, jobs, runs-on, steps, needs, secrets) yoza va xatolarini topa olasiz</li><li>rolling, blue-green va canary deploy strategiyalarini taqqoslab, mosini tanlay olasiz</li><li>semantik versiyalash, test hisobotlari, DORA metrikalari va pipeline kritik yo‘lini Python’da hisoblay olasiz</li><li>maxfiy ma’lumotlarni pipeline’da xavfsiz saqlash qoidalarini qo‘llay olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Reja (fan dasturi bo‘yicha)</h4><ol class="plan"><li>Bulutli muhitda CI/CD pipeline yaratish va avtomatik deployment</li></ol></div></div><div class="pyto"><p>CI/CD’ning maqsadi tezlik emas, <b>ishonch</b>: har kommit bir xil yo‘ldan o‘tadi, xato erta ushlanadi, chiqarish esa zerikarli darajada oddiy bo‘ladi. Zerikarli deploy — yaxshi deploy.</p></div></section>
+<style>
+  #a20-pipe .a20-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a20-pipe .a20-top b{font-family:var(--f-display)}
+  #a20-pipe .a20-pool{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+  #a20-pipe .a20-pool button{font:600 .78rem var(--f-mono)}
+  #a20-pipe .a20-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:54px;padding:8px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2)}
+  #a20-pipe .a20-st{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 .76rem var(--f-mono)}
+  #a20-pipe .a20-st button{border:0;background:transparent;color:var(--muted);cursor:pointer;font:700 .8rem var(--f-mono);padding:0 2px}
+  #a20-pipe .a20-st.run{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.25)}
+  #a20-pipe .a20-st.ok{border-color:#059669;background:rgba(5,150,105,.12)}
+  #a20-pipe .a20-st.bad{border-color:#DC2626;background:rgba(220,38,38,.12)}
+  #a20-pipe .a20-st.skip{opacity:.45}
+  #a20-pipe .a20-arr{color:var(--muted);font:700 .8rem var(--f-mono)}
+  #a20-pipe label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a20-pipe select{width:100%}
+  #a20-pipe .a20-log{margin-top:10px;max-height:200px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a20-pipe .a20-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+  #a20-pipe .a20-kpi div{padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a20-pipe .a20-kpi small{display:block;color:var(--muted);font-size:.7rem}
+  #a20-pipe .a20-kpi b{font:700 .98rem var(--f-mono)}
+  #a20-pipe .a20-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a20-pipe .a20-mis li{color:var(--text-2)}
+  #a20-pipe .a20-mis li.ok{color:var(--ok);font-weight:600}
+  #a20-pipe .a20-users{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+  #a20-pipe .a20-users i{width:12px;height:12px;border-radius:3px;background:rgba(5,150,105,.55);display:inline-block}
+  #a20-pipe .a20-users i.bad{background:#DC2626}
+  #a20-pipe .a20-users i.new{background:#EA580C}
+  #a20-yml textarea{width:100%;min-height:380px;font:13px/1.5 var(--f-mono);background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;border:1px solid var(--line);tab-size:2}
+  #a20-yml .a20-chk{list-style:none;padding:0;margin:10px 0 0;font-size:.88rem}
+  #a20-yml .a20-chk li{padding:2px 0}
+  #a20-yml .a20-chk li.ok{color:var(--ok)}
+  #a20-yml .a20-chk li.bad{color:#DC2626}
+  .a20-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Juma kuni kechqurun «kichik o‘zgarish» qo‘lda serverga yuklandi. Shanba ertalab to‘lov sahifasi ishlamayapti, kim nima o‘zgartirganini hech kim bilmaydi. Tanish manzarami?</b><p>Qo‘lda deploy qilishning uchta og‘riqli nuqtasi bor: testlar unutiladi, qadamlar har safar biroz boshqacha bajariladi va orqaga qaytish yo‘li noma’lum. CI/CD bularning hammasini <b>kod</b> ko‘rinishidagi pipeline bilan almashtiradi: har kommitda bir xil tekshiruvlar, bir xil yig‘ish, bir xil chiqarish. Payme, Uzum, bank ilovalari kabi kuniga bir necha marta yangilanadigan tizimlar aynan shu yo‘l bilan ishlaydi. 13-ma’ruzada nazariyasini ko‘rdik — bugun qo‘l bilan quramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lugʻat">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Continuous Integration (CI)","d":"Har bir kommit yoki pull request’da kodni avtomatik yig‘ish va testlash. Maqsad — xatoni u boshqalar kodiga aralashmasdan, darhol topish."},
+   {"t":"Continuous Delivery","d":"Har muvaffaqiyatli o‘zgarish production’ga chiqarishga tayyor holga keltiriladi (staging’da sinalgan); production’ga chiqarish — bir tugma yoki tasdiq bilan."},
+   {"t":"Continuous Deployment","d":"Barcha tekshiruvlardan o‘tgan o‘zgarish inson tasdig‘isiz avtomatik production’ga chiqadi. Kuchli testlar va monitoring talab qiladi."},
+   {"t":"Pipeline, stage, job, step","d":"Pipeline — butun avtomatik jarayon; stage/job — mantiqiy bosqich (test, build, deploy); step — bitta buyruq yoki tayyor action. Job’lar parallel yoki ketma-ket (needs) ishlaydi."},
+   {"t":"Runner (agent)","d":"Pipeline qadamlarini bajaradigan mashina: provayder beradigan (GitHub-hosted runner, Microsoft-hosted agent) yoki o‘zingizning serveringiz (self-hosted)."},
+   {"t":"Artefakt va registr","d":"Artefakt — build natijasi (Docker obraz, paket, zip). Registr — ularni saqlash joyi: Docker Hub, GitHub Container Registry, Amazon ECR, Azure Container Registry, Google Artifact Registry."},
+   {"t":"Blue-green va canary","d":"Blue-green — yangi versiya alohida muhitda ko‘tarilib, trafik birdan o‘tkaziladi (orqaga qaytish oson). Canary — avval foydalanuvchilarning kichik qismi (masalan, 5%) yangi versiyaga yo‘naltiriladi, metrikalar yaxshi bo‘lsa — asta-sekin hammasi."},
+   {"t":"Secrets (maxfiy o‘zgaruvchilar)","d":"Token, parol, kalitlar pipeline sozlamalarida shifrlangan holda saqlanadi va <code>${{ secrets.NOMI }}</code> kabi havola bilan ishlatiladi; loglarda yashiriladi. Kodga hech qachon yozilmaydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Pipeline — bu «konveyer»: har kommit bir qator darvozadan o‘tadi va qaysidir darvozada to‘xtasa, keyingilariga o‘tmaydi. Qoida oddiy: <b>tez va arzon tekshiruvlar oldinda</b> (lint, unit test), sekin va qimmatlari keyin (integratsion test, deploy).</p>
+  <figure class="fig">
+    <svg class="a20-svg" viewBox="0 0 740 200" role="img" aria-label="CI/CD pipeline: commit, lint, test, build, push, staging, tasdiq, production">
+      <defs><marker id="a20-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="5" y="20" width="350" height="30" rx="8" fill="rgba(14,165,233,.10)" stroke="#0EA5E9"/><text x="180" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">CI — har kommitda</text>
+      <rect x="370" y="20" width="365" height="30" rx="8" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="552" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">CD — chiqarish</text>
+      <g font-size="11" fill="currentColor" text-anchor="middle">
+        <rect x="5" y="80" width="80" height="44" rx="10" fill="rgba(148,163,184,.14)" stroke="#94A3B8"/><text x="45" y="106">git push</text>
+        <rect x="100" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="137" y="106">lint</text>
+        <rect x="190" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="227" y="106">test</text>
+        <rect x="280" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="317" y="100">build</text><text x="317" y="115">obraz</text>
+        <rect x="370" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="407" y="100">push</text><text x="407" y="115">registr</text>
+        <rect x="460" y="80" width="80" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="500" y="106">staging</text>
+        <rect x="555" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="592" y="106">tasdiq</text>
+        <rect x="645" y="80" width="90" height="44" rx="10" fill="rgba(5,150,105,.16)" stroke="#059669"/><text x="690" y="100">production</text><text x="690" y="115">canary → 100%</text>
+      </g>
+      <path d="M85 102 L98 102 M175 102 L188 102 M265 102 L278 102 M355 102 L368 102 M445 102 L458 102 M540 102 L553 102 M630 102 L643 102" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a20-ar)"/>
+      <text x="227" y="150" text-anchor="middle" font-size="10.5" fill="#DC2626">test yiqilsa — to‘xtaydi</text>
+      <text x="592" y="150" text-anchor="middle" font-size="10.5" fill="currentColor">Delivery: inson</text>
+      <text x="592" y="166" text-anchor="middle" font-size="10.5" fill="currentColor">Deployment: avtomatik</text>
+    </svg>
+    <figcaption>20.1-rasm. Har bosqich — darvoza. Continuous Delivery va Continuous Deployment farqi bitta joyda: production oldidagi tasdiq inson tomonidanmi yoki avtomatikmi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">20.1-jadval. CI/CD vositalari (umumiy ma’lumot uchun)</div>
+  <table><thead><tr><th>Vosita</th><th>Pipeline fayli</th><th>Qayerda ishlaydi</th></tr></thead><tbody>
+    <tr><td>GitHub Actions</td><td><code>.github/workflows/*.yml</code></td><td>GitHub-hosted yoki self-hosted runner</td></tr>
+    <tr><td>GitLab CI/CD</td><td><code>.gitlab-ci.yml</code></td><td>GitLab runner</td></tr>
+    <tr><td>Azure Pipelines (Azure DevOps)</td><td><code>azure-pipelines.yml</code></td><td>Microsoft-hosted yoki o‘z agentlari</td></tr>
+    <tr><td>AWS CodePipeline + CodeBuild</td><td><code>buildspec.yml</code></td><td>AWS ichida</td></tr>
+    <tr><td>Google Cloud Build</td><td><code>cloudbuild.yaml</code></td><td>Google Cloud ichida</td></tr>
+    <tr><td>Jenkins</td><td><code>Jenkinsfile</code></td><td>O‘z serveringizda</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Continuous Delivery’da har o‘zgarish production’ga inson tasdig‘isiz avtomatik chiqadi.","a":false,"e":"Bu Continuous Deployment. Delivery’da o‘zgarish chiqarishga tayyor, lekin production’ga o‘tish tasdiq bilan."},
+   {"s":"Lint va unit testlarni pipeline boshida qo‘yish mantiqli.","a":true,"e":"Ular tez va arzon — xatoni sekin build va deploy’dan oldin ushlaydi."},
+   {"s":"Bulut kalitini workflow fayliga to‘g‘ridan-to‘g‘ri yozish qulay va xavfsiz.","a":false,"e":"Repozitoriyni ko‘rgan har kim kalitni oladi. Kalit secrets’da saqlanadi yoki OIDC orqali qisqa muddatli ruxsat olinadi."},
+   {"s":"Canary deploy’da yangi versiyadagi xato faqat foydalanuvchilarning bir qismiga ta’sir qiladi.","a":true,"e":"Avval kichik foiz yangi versiyaga yo‘naltiriladi; metrikalar yomonlashsa — rollback."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="20-laboratoriya">
+  <h2>Bulutli muhitda CI/CD pipeline yaratish va avtomatik deployment</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulutli CI/CD vositasi (GitHub Actions, GitLab CI, Azure Pipelines, Cloud Build yoki CodePipeline) yordamida ilova uchun pipeline yaratish: kodni avtomatik tekshirish, testlash, konteyner obrazini yig‘ish va registrga yuklash, staging va production muhitlariga avtomatik deployment qilish; deploy strategiyalari va maxfiy ma’lumotlarni xavfsiz boshqarishni o‘rganish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">20.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer</td><td>Pipeline simulyatori, workflow tekshiruvchi, Python topshiriqlari</td><td>Ha</td></tr>
+    <tr><td>Git va GitHub (yoki GitLab) hisobi</td><td>Repozitoriy, workflow fayllari, Actions</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>Docker Desktop</td><td>Obrazni kompyuterda yig‘ib sinash</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Deploy manzili: bulutdagi konteyner xizmati (Cloud Run, Azure Container Apps, AWS App Runner/ECS) yoki 18-laboratoriyadagi Kubernetes</td><td>Avtomatik deployment</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Maxfiy ma’lumotlar</span><p>Bulut kalitlari, Telegram bot tokeni, baza paroli — faqat repozitoriy <i>Settings → Secrets</i> bo‘limida (yoki provayderning maxfiy ma’lumotlar xizmatida). Iloji bo‘lsa, uzoq muddatli kalit o‘rniga OIDC bilan qisqa muddatli ruxsatdan foydalaning. Ochiq repozitoriyda secrets fork’lardan kelgan pull request’larga berilmasligini tekshiring.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Repozitoriy va ilova</div><p>Kichik ilova (masalan, Python Flask yoki Node.js API) va uning unit testlari bilan GitHub repozitoriy yarating; <code>Dockerfile</code> qo‘shing.</p></li>
+    <li><div class="st-title">Workflow fayli</div><p><code>.github/workflows/ci.yml</code> yarating: <code>on: push</code> va <code>pull_request</code>, <code>jobs: test</code> (checkout, setup, o‘rnatish, lint, pytest).</p></li>
+    <li><div class="st-title">Birinchi ishga tushirish</div><p>Kommit qiling va <i>Actions</i> yorlig‘ida pipeline loglarini kuzating. Ataylab testni buzib, pipeline qizil bo‘lishini ko‘ring.</p></li>
+    <li><div class="st-title">Build va push</div><p><code>build</code> job’i (<code>needs: test</code>): Docker obrazni kommit SHA tegi bilan yig‘ish va registrga (masalan, GitHub Container Registry) yuklash.</p></li>
+    <li><div class="st-title">Secrets</div><p>Deploy uchun kerakli ma’lumotlarni Secrets’ga qo‘shing; workflow’da <code>${{ secrets.NOMI }}</code> bilan ishlating.</p></li>
+    <li><div class="st-title">Staging deploy</div><p><code>deploy-staging</code> job’i: obrazni staging muhitiga chiqarish va tutun testi (smoke test: <code>curl -f https://staging…/health</code>).</p></li>
+    <li><div class="st-title">Production — tasdiq bilan</div><p>GitHub <i>Environments</i>’da production uchun «required reviewers» qo‘ying — bu Continuous Delivery. Faqat <code>main</code> filialdan deploy (<code>if: github.ref == 'refs/heads/main'</code>).</p></li>
+    <li><div class="st-title">Strategiya va qaytish</div><p>Canary yoki blue-green strategiyasini tanlang, xatoda avtomatik qaytish shartini yozing (xato foizi, health check).</p></li>
+    <li><div class="st-title">Metrikalar</div><p>Bir necha deploy’dan so‘ng deploy chastotasi, o‘zgarish muvaffaqiyatsizligi foizi va tiklash vaqtini hisoblang (DORA).</p></li>
+  </ol>
+
+  <h3>Simulyator: pipeline quruvchi</h3>
+  <p>Yuqoridagi tugmalardan bosqichlarni tanlab, pipeline yig‘ing (× — o‘chirish). Keyin kommit turini va deploy strategiyasini tanlab, «Ishga tushirish»ni bosing. Bosqich vaqtlari daqiqada va <b>shartli</b>. Pastdagi 40 ta kvadrat — foydalanuvchilar: yashil — eski versiya, to‘q sariq — yangi versiya, qizil — xatoga duch kelganlar.</p>
+  <div class="card" id="a20-pipe">
+    <div class="a20-top"><b>:ik-takror: CI/CD · uzshop-api</b><span style="font:600 .8rem var(--f-mono)">filial: main</span></div>
+    <div class="a20-pool"></div>
+    <div class="a20-flow"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm a20-clear" type="button">Tozalash</button><button class="btn sm a20-sample" type="button">Namuna pipeline</button></div>
+    <div class="grid c2">
+      <div><label>Kommit</label><select class="a20-sc"><option value="clean">feat: yangi chegirma sahifasi (toza)</option><option value="test">fix: narxni yaxlitlash (testni buzadi)</option><option value="lint">style: formatlanmagan kod</option><option value="secret">chore: sozlama — kodda AWS kaliti qolgan</option><option value="prod">feat: kesh (faqat real trafikda xato beradi)</option></select></div>
+      <div><label>Production strategiyasi</label><select class="a20-str"><option value="recreate">Recreate (hammasini o‘chirib yoqish)</option><option value="rolling">Rolling update</option><option value="bluegreen">Blue-green</option><option value="canary">Canary (5% → 25% → 100%)</option></select></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary a20-run" type="button">Ishga tushirish</button></div>
+    <div class="a20-users"></div>
+    <div class="a20-kpi"><div><small>Deploylar (prod)</small><b class="a20-k1">0</b></div><div><small>Change failure rate</small><b class="a20-k2">—</b></div><div><small>Oxirgi lead time</small><b class="a20-k3">—</b></div><div><small>O‘rtacha MTTR</small><b class="a20-k4">—</b></div></div>
+    <div class="a20-log">Pipeline bo‘sh. Bosqichlarni qo‘shing yoki «Namuna pipeline» ni bosing.</div>
+    <h4 style="margin:14px 0 4px">Missiyalar</h4>
+    <ul class="a20-mis"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a20-pipe'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var ST={checkout:['checkout',1],install:['install deps',2],lint:['lint',1],unit:['unit-test',4],scan:['secret-scan',1],build:['build image',3],push:['push registry',1],stg:['deploy-staging',2],integ:['integration-test',5],approve:['approval',10],prod:['deploy-prod',3]};
+    var ORDER=['checkout','install','lint','unit','scan','build','push','stg','integ','approve','prod'];
+    var flow=[], busy=false, done={}, M={deploys:0,fails:0,mttr:[],runs:0};
+    var MIS=[['ORDER','To‘g‘ri tartib: checkout → … unit-test … → build → push → … deploy-prod'],['BLOCK','Testni buzuvchi kommit production’ga yetmasin'],['SECRET','Koddagi kalit secret-scan’da to‘xtatilsin'],['CANARY','«Faqat real trafikda xato» kommitida zarar 5% foydalanuvchidan oshmasin'],['CLEAN','Toza kommit staging, integration-test va approval orqali production’ga chiqsin'],['DORA','Kamida 5 marta ishga tushiring va DORA metrikalarini ko‘ring']];
+    function mis(){var ul=q('.a20-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Pipeline ishonchli — endi juma kechqurun ham deploy qo‘rqinchli emas!'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function log(t){var l=q('.a20-log'); l.textContent+='\n'+t; l.scrollTop=l.scrollHeight;}
+    function pool(){ var p=q('.a20-pool'); p.innerHTML=''; ORDER.forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='+ '+ST[k][0]; b.disabled=flow.indexOf(k)>=0||busy; b.addEventListener('click',function(){ flow.push(k); draw(); }); p.appendChild(b); }); }
+    function draw(cls){ var f=q('.a20-flow'); f.innerHTML=''; if(!flow.length){ f.innerHTML='<span style="color:var(--muted);font-size:.85rem">(bo‘sh pipeline)</span>'; }
+      flow.forEach(function(k,i){ if(i){ var a=document.createElement('span'); a.className='a20-arr'; a.textContent='→'; f.appendChild(a);} var s=document.createElement('span'); s.className='a20-st'+(cls&&cls[i]?' '+cls[i]:''); s.textContent=ST[k][0]+' '; var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.title='o‘chirish'; x.addEventListener('click',function(){ if(busy) return; flow.splice(i,1); draw(); }); s.appendChild(x); f.appendChild(s); }); pool(); }
+    function users(nw,bad){ var u=q('.a20-users'); u.innerHTML=''; for(var i=0;i<40;i++){ var e=document.createElement('i'); if(i<Math.round(bad*40)) e.className='bad'; else if(i<Math.round(nw*40)) e.className='new'; u.appendChild(e);} }
+    function kpi(){ q('.a20-k1').textContent=M.deploys; q('.a20-k2').textContent=M.deploys?Math.round(M.fails/M.deploys*100)+'%':'—'; q('.a20-k4').textContent=M.mttr.length?Math.round(M.mttr.reduce(function(a,b){return a+b;},0)/M.mttr.length)+' daq':'—'; }
+    function validate(){ var e=[], ix=function(k){return flow.indexOf(k);};
+      if(!flow.length) e.push('pipeline bo‘sh');
+      if(flow.length && flow[0]!=='checkout') e.push('birinchi bosqich checkout bo‘lishi kerak (kodsiz hech narsa qilib bo‘lmaydi)');
+      if(ix('push')>=0 && (ix('build')<0||ix('build')>ix('push'))) e.push('push’dan oldin build bo‘lishi kerak');
+      ['stg','prod'].forEach(function(d){ if(ix(d)>=0 && (ix('push')<0||ix('push')>ix(d))) e.push(ST[d][0]+' uchun avval obraz registrga push qilinishi kerak'); });
+      if(ix('integ')>=0 && (ix('stg')<0||ix('stg')>ix('integ'))) e.push('integration-test staging’dan keyin bo‘ladi');
+      if(ix('prod')>=0 && ix('prod')!==flow.length-1) e.push('deploy-prod — oxirgi bosqich');
+      ['lint','unit','scan'].forEach(function(t){ if(ix(t)>=0 && ix('build')>=0 && ix(t)>ix('build')) e.push(ST[t][0]+' build’dan oldin bo‘lsin (tez tekshiruvlar oldinda)'); });
+      if(ix('approve')>=0 && ix('prod')>=0 && ix('approve')>ix('prod')) e.push('approval deploy-prod’dan oldin');
+      return e; }
+    q('.a20-clear').addEventListener('click',function(){ if(busy) return; flow=[]; draw(); });
+    q('.a20-sample').addEventListener('click',function(){ if(busy) return; flow=ORDER.slice(); draw(); });
+    q('.a20-run').addEventListener('click',function(){ if(busy) return; var e=validate(); if(e.length){ log('\nPipeline xato tuzilgan:\n  - '+e.join('\n  - ')); return; }
+      var sc=q('.a20-sc').value, str=q('.a20-str').value, has=function(k){return flow.indexOf(k)>=0;};
+      if(has('unit')&&has('build')&&has('push')&&has('prod')) ok('ORDER');
+      busy=true; M.runs++; pool(); var cls=[], i=0, t=0; log('\n=== Run #'+M.runs+': '+q('.a20-sc').selectedOptions[0].text+' ===');
+      function step(){ if(i>=flow.length){ finish(true); return; } var k=flow[i]; cls[i]='run'; draw(cls);
+        setTimeout(function(){ t+=ST[k][1]; var fail=null;
+          if(k==='lint'&&sc==='lint') fail='lint: 14 ta uslub xatosi (flake8/eslint)';
+          if(k==='unit'&&sc==='test') fail='unit-test: test_narx_yaxlitlash FAILED — kutilgan 12500, olindi 12499.99';
+          if(k==='scan'&&sc==='secret') fail='secret-scan: config.py:12 da AWS access key topildi (AKIA…). Kalitni darhol bekor qiling va secrets’ga o‘tkazing';
+          if(k==='integ'&&sc==='test') fail='integration-test: /api/savat 500 qaytardi (narx hisobi xato)';
+          if(fail){ cls[i]='bad'; for(var j=i+1;j<flow.length;j++) cls[j]='skip'; draw(cls); log('✗ '+fail+'\n  Keyingi bosqichlar o‘tkazib yuborildi. Production o‘zgarmadi.'); finish(false,k); return; }
+          if(k==='approve') log('✓ approval: jamoa yetakchisi tasdiqladi (simulyatsiya) — kutish '+ST[k][1]+' daq');
+          else if(k==='prod') log('✓ deploy-prod ('+str+')');
+          else log('✓ '+ST[k][0]+' ('+ST[k][1]+' daq)');
+          cls[i]='ok'; draw(cls); i++; step(); },380); }
+      function finish(passed,at){ busy=false; draw(cls); q('.a20-k3').textContent=t+' daq';
+        if(!passed){ if(sc==='test') ok('BLOCK'); if(sc==='secret'&&at==='scan') ok('SECRET'); kpi(); if(M.runs>=5) ok('DORA'); return; }
+        if(!has('prod')){ log('Pipeline tugadi, lekin deploy-prod yo‘q — o‘zgarish foydalanuvchilarga yetmadi.'); if(M.runs>=5) ok('DORA'); return; }
+        M.deploys++; var bad=0, nw=1, mt=0;
+        if(sc==='lint') log('Diqqat: lint bosqichi yo‘q edi — formatlanmagan kod production’ga tushdi (ishlaydi, lekin texnik qarz).');
+        if(sc==='secret') log('XAVF: secret-scan yo‘q — kodda qolgan AWS kaliti repozitoriy va obraz ichida! Kalitni bekor qilish shart.');
+        if(sc==='test'||sc==='prod'){ M.fails++;
+          if(str==='canary'){ bad=0.05; nw=0.05; mt=3; log('Canary 5%: xato foizi 0.2% → 6.1% ga oshdi. Avtomatik rollback! Zarar ko‘rganlar: ~5% foydalanuvchi, tiklash ~3 daq.'); if(sc==='prod') ok('CANARY'); }
+          else if(str==='bluegreen'){ bad=1; nw=1; mt=2; log('Blue-green: trafik to‘liq «green»ga o‘tdi — 100% foydalanuvchi xatoga duch keldi. «Blue»ga qaytarildi: tiklash ~2 daq.'); }
+          else if(str==='rolling'){ bad=1; nw=1; mt=15; log('Rolling: barcha podlar asta-sekin yangilandi — oxir-oqibat 100% foydalanuvchi xatoni ko‘rdi. Rollback ~15 daq.'); }
+          else { bad=1; nw=1; mt=25; log('Recreate: avval qisqa uzilish, keyin 100% foydalanuvchida xato. Qayta deploy ~25 daq.'); }
+          M.mttr.push(mt); if(sc==='test') log('Saboq: testni buzuvchi kommit production’ga yetdi — pipeline’da unit-test yoki integration-test yo‘q.');
+          users(nw,bad); }
+        else { if(str==='canary'){ t+=10; q('.a20-k3').textContent=t+' daq'; log('Canary: 5% → 25% → 100%, xato foizi me’yorda (0.2%). +10 daq kuzatuv.'); }
+          log('Yangi versiya production’da. Foydalanuvchilar 100% yangi versiyada.'); users(1,0);
+          if(sc==='clean'&&has('stg')&&has('integ')&&has('approve')) ok('CLEAN'); }
+        kpi(); if(M.runs>=5) ok('DORA'); }
+      step(); });
+    draw(); users(0,0); mis(); kpi();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>Bir xil «faqat real trafikda xato beradi» kommitini to‘rtta strategiya bilan ishga tushiring va foydalanuvchilar kvadratlari, MTTR va change failure rate’ni jadvalga yozing. Testlar hamma xatoni ushlay olmaydi — shuning uchun production’ga ehtiyotkor chiqish (canary, blue-green) va tez qaytish ham pipeline’ning bir qismi.</p></div>
+
+  <h3>GitHub Actions workflow’ini tuzatish</h3>
+  <p>Quyidagi <code>.github/workflows/ci.yml</code> faylida xatolar va xavfli joylar bor. Matnni tahrirlang — tekshiruv ro‘yxati darhol yangilanadi. YAML’da chekinish — 2 ta bo‘sh joy.</p>
+  <div class="card" id="a20-yml">
+    <textarea class="a20-ta" spellcheck="false" aria-label="ci.yml">name: CI
+
+on: push
+
+jobs:
+  test:
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy.sh
+        env:
+          CLOUD_TOKEN: "sk-live-9f8a7c6b5d4e3f2a1b0c"
+</textarea>
+    <ul class="a20-chk"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a20-yml'); if(!w) return;
+    var ta=w.querySelector('.a20-ta'), ul=w.querySelector('.a20-chk');
+    function blk(t,name){ var m=t.match(new RegExp('^  '+name+':\\s*\\n((?:    .*\\n?|\\s*\\n)*)','m')); return m?m[1]:''; }
+    function chk(){ var t=ta.value.replace(/\r/g,'')+'\n', r=[];
+      var tabs=/\t/.test(t), odd=t.split('\n').some(function(l){var m=l.match(/^( *)\S/); return m&&m[1].length%2===1;});
+      r.push([!tabs&&!odd,'Chekinishlar: faqat bo‘sh joy, 2 tadan']);
+      r.push([/^on:\s*\n(\s+.*\n)*?\s+push:\s*\n\s+branches:\s*\[?\s*["']?main["']?/m.test(t)&&/pull_request/.test(t),'on: push (faqat main filiali) va pull_request triggerlari']);
+      var T=blk(t,'test'), D=blk(t,'deploy');
+      r.push([/runs-on:\s*\S+/.test(T),'test job’ida runs-on (masalan, ubuntu-latest) — runner’siz job ishlamaydi']);
+      r.push([/actions\/checkout@v\d/.test(T)&&/run:\s*pytest/.test(T),'test: checkout va pytest qadamlari bor']);
+      r.push([/run:\s*(flake8|ruff|pylint)/.test(T),'test: lint qadami (flake8, ruff yoki pylint) pytest’dan oldin']);
+      r.push([/needs:\s*\[?\s*test/.test(D),'deploy: needs: test — testlar o‘tmasa deploy boshlanmaydi']);
+      r.push([/if:\s*github\.ref\s*==\s*'refs\/heads\/main'/.test(D),'deploy: if: github.ref == \'refs/heads/main\' — faqat main’dan']);
+      r.push([!/sk-live-|AKIA[0-9A-Z]{12,}|["'][A-Za-z0-9_\-]{20,}["']\s*$/m.test(t)&&/\$\{\{\s*secrets\.CLOUD_TOKEN\s*\}\}/.test(D),'token kodda emas: CLOUD_TOKEN: ${{ secrets.CLOUD_TOKEN }}']);
+      r.push([/environment:\s*\S+/.test(D),'deploy: environment: production (tasdiqlovchilar shu yerda sozlanadi)']);
+      ul.innerHTML=''; var all=true; r.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]?'ok':'bad'; li.textContent=(x[0]?'✓ ':'✗ ')+x[1]; ul.appendChild(li); if(!x[0]) all=false; });
+      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Workflow tayyor! Uni hisobotga ko‘chiring — uyda o‘z repozitoriyingizda sinab ko‘ring.'; ul.appendChild(li);} }
+    ta.addEventListener('input',chk); ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; chk(); } });
+    chk();
+  })();
+  </script>
+  <details class="qa"><summary>Maslahat: to‘g‘ri workflow qanday ko‘rinadi? (avval o‘zingiz urinib ko‘ring)</summary>
+  <pre class="code">name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: flake8 .
+      - run: pytest
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy.sh
+        env:
+          CLOUD_TOKEN: ${{ secrets.CLOUD_TOKEN }}</pre></details>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"needs yo‘q","task":"<p>Workflow’da <code>test</code> va <code>deploy</code> job’lari bor, lekin deploy’da <code>needs: test</code> yozilmagan. Kommitda test yiqildi.</p>","predict":{"q":"Deploy nima qiladi?","o":["Kutadi va bajarilmaydi","Test bilan parallel ishlab, buzilgan kodni chiqarib yuboradi","Avtomatik test qiladi","Workflow umuman ishlamaydi"],"a":1},"result":"Parallel ishlaydi va deploy qiladi","why":"GitHub Actions’da job’lar standart holatda parallel; bog‘liqlik faqat needs bilan beriladi.","more":"Shuning uchun deploy har doim needs: [test, build] kabi bog‘liqliklar bilan yoziladi."},
+   {"t":"Secret logda","task":"<p>Qadamda <code>run: echo ${{ secrets.CLOUD_TOKEN }}</code> yozilgan.</p>","predict":{"q":"Logda nima ko‘rinadi?","o":["Token to‘liq","*** (yashirilgan qiymat)","Bo‘sh satr","Xato"],"a":1},"result":"***","why":"GitHub Actions secrets qiymatlarini loglarda niqoblaydi.","more":"Lekin bu kafolat emas: qiymat o‘zgartirilib (masalan, base64) chiqarilsa, niqob ishlamasligi mumkin. Secrets’ni umuman chop etmang."},
+   {"t":"latest tegi","task":"<p>Pipeline har safar obrazni <code>uzshop-api:latest</code> tegi bilan push qiladi. Yangi versiyada xato chiqdi.</p>","predict":{"q":"Tez qaytish oson bo‘ladimi?","o":["Ha, latest — har doim eng yaxshisi","Qiyin: oldingi versiya qaysi obraz ekanini aniq bilib bo‘lmaydi","Registr avtomatik qaytaradi","Obraz o‘chib ketadi"],"a":1},"result":"Qiyin","why":"latest har push’da ustidan yoziladi — tarix yo‘qoladi.","more":"Obrazga kommit SHA yoki semantik versiya tegini bering: uzshop-api:1.4.3, uzshop-api:3f2c1ab."},
+   {"t":"Canary signal","task":"<p>Canary 5% trafikda: asosiy versiya xato foizi 0.2%, canary’da 1.5%. Avtomatik qaror qoidasi: canary &gt; 2 × asosiy VA farq &gt; 0.5 punkt bo‘lsa — rollback.</p>","predict":{"q":"Qaror?","o":["Davom ettirish","Rollback","Trafikni 100% ga oshirish","Qoida ishlamaydi"],"a":1},"result":"Rollback","why":"1.5 &gt; 0.4 va 1.5 − 0.2 = 1.3 &gt; 0.5 — ikkala shart bajarildi.","more":"Shu qoidani 5-mustaqil topshiriqda Python’da yozasiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida CI/CD vositalari ichida ishlaydigan kichik mexanizmlarni yozasiz: versiya raqami, test hisoboti, DORA metrikalari, canary qarori va pipeline vaqti.</p>
+
+  <h3>1. Pipeline bosqichlari tartibi</h3>
+  <div class="w-order" data-title="Kommitdan production’gacha"><script type="application/json">
+  ["Dasturchi kommit qilib, pull request ochadi","Runner kodni checkout qiladi va bog‘liqliklarni o‘rnatadi","Lint va unit testlar bajariladi","Secret-scan va zaiflik tekshiruvi","Docker obraz kommit SHA tegi bilan yig‘iladi","Obraz registrga push qilinadi","Staging’ga deploy va integratsion/smoke testlar","Production’ga tasdiq va canary bilan chiqarish"]
+  </script></div>
+
+  <h3>2. Tushuncha ↔ ta’rif</h3>
+  <div class="w-match" data-title="Juftlarni toping"><script type="application/json">
+  [["Continuous Integration","Har kommitda avtomatik yig‘ish va testlash"],["Continuous Delivery","Production’ga chiqarishga tayyor, chiqarish — tasdiq bilan"],["Continuous Deployment","Testlardan o‘tgan o‘zgarish avtomatik production’ga"],["Blue-green","Ikki muhit: trafik birdan almashtiriladi, qaytish oson"],["Canary","Avval kichik foiz foydalanuvchiga, keyin hammaga"],["needs (GitHub Actions)","Job’lar orasidagi bog‘liqlik va tartib"],["Artifact registry","Yig‘ilgan obraz va paketlarni saqlash joyi"]]
+  </script></div>
+
+  <h3>3. Semantik versiya</h3>
+  <div class="w-py" id="py-1" data-title="3. Versiyani oshirish (SemVer)" data-desc="Kiritiladi: joriy versiya (v1.4.2 yoki 1.4.2) va o‘zgarish turi (major, minor yoki patch). major → X+1.0.0, minor → X.Y+1.0, patch → X.Y.Z+1. Natijani doim «v» bilan chiqaring." data-stdin="v1.4.2\nminor">
+  <script type="text/plain" class="kod">
+v = input().strip().lstrip("v")
+tur = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"v1.4.2\npatch","out":"v1.4.3"},{"in":"v1.4.2\nminor","out":"v1.5.0"},{"in":"v1.4.2\nmajor","out":"v2.0.0"},{"in":"0.9.9\npatch","out":"v0.9.10","nom":"v’siz, 10 ga o‘tish"},{"in":"v2.10.3\nminor","out":"v2.11.0","nom":"ikki xonali"}]</script>
+  <script type="text/plain" class="yechim">
+v = input().strip().lstrip("v")
+tur = input().strip()
+a, b, c = map(int, v.split("."))
+if tur == "major":
+    a, b, c = a + 1, 0, 0
+elif tur == "minor":
+    b, c = b + 1, 0
+else:
+    c += 1
+print(f"v{a}.{b}.{c}")
+  </script></div>
+
+  <h3>4. Kommit xabarlaridan reliz turi</h3>
+  <div class="w-py" id="py-2" data-title="4. Conventional Commits" data-desc="Har qatorda kommit xabari, oxirida «tamom». Qoida: xabarda «BREAKING CHANGE» bo‘lsa yoki turi «!» bilan tugasa (feat!:) → major; feat (feat(bot): ham) → minor; fix → patch; qolganlari (docs, chore, refactor…) reliz bermaydi. Eng yuqori darajani chiqaring: major, minor, patch yoki «Reliz yo‘q»." data-stdin="feat: Payme orqali to‘lov\nfix: narx yaxlitlash\ntamom">
+  <script type="text/plain" class="kod">
+daraja = 0   # 0 - yo‘q, 1 - patch, 2 - minor, 3 - major
+  </script>
+  <script type="application/json" class="testlar">[{"in":"fix: login xatosi tuzatildi\ndocs: README yangilandi\ntamom","out":"patch"},{"in":"feat: Payme orqali to‘lov\nfix: narx yaxlitlash\ntamom","out":"minor"},{"in":"feat!: API v2 ga o‘tish\ntamom","out":"major","nom":"feat!"},{"in":"refactor: kod tozalandi\nchore: kutubxonalar yangilandi\ntamom","out":"Reliz yo‘q"},{"in":"fix: xato\nfeat(bot): /narx buyrug‘i\nfix: yana xato BREAKING CHANGE: eski token o‘chirildi\ntamom","out":"major","nom":"BREAKING CHANGE"}]</script>
+  <script type="text/plain" class="yechim">
+daraja = 0
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    tur = s.split(":")[0]
+    if "BREAKING CHANGE" in s or tur.endswith("!"):
+        daraja = max(daraja, 3)
+    elif tur.startswith("feat"):
+        daraja = max(daraja, 2)
+    elif tur.startswith("fix"):
+        daraja = max(daraja, 1)
+print(["Reliz yo‘q", "patch", "minor", "major"][daraja])
+  </script></div>
+
+  <h3>5. Canary qarori</h3>
+  <div class="w-py" id="py-3" data-title="5. Avtomatik canary tahlili" data-desc="Birinchi qatorda asosiy versiya: «so‘rovlar xatolar», ikkinchisida canary. Xato foizlarini 2 xona aniqlikda chiqaring: «Asosiy: X%, Canary: Y%». Canary foizi asosiydan 2 baravardan ko‘p VA farq 0.5 punktdan katta bo‘lsa — «Qaror: rollback», aks holda «Qaror: davom ettirish (trafikni oshirish)»." data-stdin="10000 20\n1000 15">
+  <script type="text/plain" class="kod">
+baza_sorov, baza_xato = map(int, input().split())
+kan_sorov, kan_xato = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10000 20\n1000 15","out":"Asosiy: 0.20%, Canary: 1.50%\nQaror: rollback"},{"in":"10000 50\n500 4","out":"Asosiy: 0.50%, Canary: 0.80%\nQaror: davom ettirish (trafikni oshirish)","nom":"biroz yuqori, me’yorda"},{"in":"20000 100\n2000 40","out":"Asosiy: 0.50%, Canary: 2.00%\nQaror: rollback"},{"in":"5000 0\n500 2","out":"Asosiy: 0.00%, Canary: 0.40%\nQaror: davom ettirish (trafikni oshirish)","nom":"kichik farq"}]</script>
+  <script type="text/plain" class="yechim">
+baza_sorov, baza_xato = map(int, input().split())
+kan_sorov, kan_xato = map(int, input().split())
+b = baza_xato / baza_sorov * 100
+k = kan_xato / kan_sorov * 100
+print(f"Asosiy: {b:.2f}%, Canary: {k:.2f}%")
+if k > b * 2 and k - b > 0.5:
+    print("Qaror: rollback")
+else:
+    print("Qaror: davom ettirish (trafikni oshirish)")
+  </script></div>
+
+  <h3>6. Test hisobotini o‘qish</h3>
+  <div class="w-py" id="py-4" data-title="6. pytest natijasi" data-desc="Har qatorda «test_nomi HOLAT (vaqt s)», HOLAT: PASSED, FAILED yoki SKIPPED; oxirida «tamom». Chiqaring: «P passed, F failed, S skipped in T.TTs», so‘ng har yiqilgan test uchun «FAILED nom» (tartib bo‘yicha) va oxirgi qator: yiqilgan bo‘lsa «Pipeline: to‘xtatildi (exit 1)», aks holda «Pipeline: davom etadi (exit 0)»." data-stdin="test_login PASSED (0.12s)\ntest_narx PASSED (0.30s)\ntest_tolov FAILED (1.05s)\ntest_sms SKIPPED (0.00s)\ntamom">
+  <script type="text/plain" class="kod">
+import re
+p = f = s = 0
+vaqt = 0.0
+yiqilgan = []
+  </script>
+  <script type="application/json" class="testlar">[{"in":"test_login PASSED (0.12s)\ntest_narx PASSED (0.30s)\ntest_tolov FAILED (1.05s)\ntest_sms SKIPPED (0.00s)\ntamom","out":"2 passed, 1 failed, 1 skipped in 1.47s\nFAILED test_tolov\nPipeline: to‘xtatildi (exit 1)"},{"in":"test_a PASSED (0.50s)\ntest_b PASSED (0.25s)\ntamom","out":"2 passed, 0 failed, 0 skipped in 0.75s\nPipeline: davom etadi (exit 0)"},{"in":"t1 FAILED (0.10s)\nt2 FAILED (0.20s)\nt3 PASSED (0.30s)\ntamom","out":"1 passed, 2 failed, 0 skipped in 0.60s\nFAILED t1\nFAILED t2\nPipeline: to‘xtatildi (exit 1)"}]</script>
+  <script type="text/plain" class="yechim">
+import re
+p = f = s = 0
+vaqt = 0.0
+yiqilgan = []
+while True:
+    q = input().strip()
+    if q == "tamom":
+        break
+    m = re.match(r"(\S+) (PASSED|FAILED|SKIPPED) \(([\d.]+)s\)", q)
+    nom, holat, t = m.group(1), m.group(2), float(m.group(3))
+    vaqt += t
+    if holat == "PASSED":
+        p += 1
+    elif holat == "FAILED":
+        f += 1
+        yiqilgan.append(nom)
+    else:
+        s += 1
+print(f"{p} passed, {f} failed, {s} skipped in {vaqt:.2f}s")
+for n in yiqilgan:
+    print(f"FAILED {n}")
+print("Pipeline: to‘xtatildi (exit 1)" if f else "Pipeline: davom etadi (exit 0)")
+  </script></div>
+
+  <h3>7. DORA metrikalari</h3>
+  <div class="w-py" id="py-5" data-title="7. Jamoa samaradorligi" data-desc="Kiritiladi: davr (hafta), deploylar soni n, keyin n qatorda «holat tiklash_daqiqasi» (ok 0 yoki fail M). Chiqaring: «Deploy chastotasi: X.X / hafta», «Change failure rate: Y%» (butun), «MTTR: Z daqiqa» (fail’lar tiklash vaqtining o‘rtachasi, butun) yoki fail bo‘lmasa «MTTR: —»." data-stdin="2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0">
+  <script type="text/plain" class="kod">
+hafta = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0","out":"Deploy chastotasi: 5.0 / hafta\nChange failure rate: 20%\nMTTR: 30 daqiqa"},{"in":"4\n2\nok 0\nok 0","out":"Deploy chastotasi: 0.5 / hafta\nChange failure rate: 0%\nMTTR: —","nom":"xatosiz"},{"in":"1\n3\nfail 120\nok 0\nfail 60","out":"Deploy chastotasi: 3.0 / hafta\nChange failure rate: 67%\nMTTR: 90 daqiqa"}]</script>
+  <script type="text/plain" class="yechim">
+hafta = int(input())
+n = int(input())
+fail = 0
+tiklash = []
+for _ in range(n):
+    holat, minut = input().split()
+    if holat == "fail":
+        fail += 1
+        tiklash.append(int(minut))
+print(f"Deploy chastotasi: {n / hafta:.1f} / hafta")
+print(f"Change failure rate: {fail / n * 100:.0f}%")
+print(f"MTTR: {sum(tiklash) / len(tiklash):.0f} daqiqa" if tiklash else "MTTR: —")
+  </script></div>
+
+  <h3>8. Pipeline kritik yo‘li</h3>
+  <div class="w-py" id="py-6" data-title="8. Parallel job’lar va umumiy vaqt" data-desc="Birinchi qatorda job’lar soni n, keyin n qatorda «nom davomiylik ehtiyojlar» (ehtiyojlar vergul bilan yoki «-»). Job’lar topologik tartibda berilgan. Har job barcha ehtiyojlari tugagach boshlanadi. «nom: boshlanish-tugash daqiqa» va oxirida «Jami: T daqiqa»." data-stdin="6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push">
+  <script type="text/plain" class="kod">
+n = int(input())
+tugash = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push","out":"checkout: 0-1 daqiqa\nlint: 1-3 daqiqa\ntest: 1-6 daqiqa\nbuild: 6-10 daqiqa\npush: 10-11 daqiqa\ndeploy: 11-14 daqiqa\nJami: 14 daqiqa"},{"in":"3\na 2 -\nb 3 -\nc 1 a,b","out":"a: 0-2 daqiqa\nb: 0-3 daqiqa\nc: 3-4 daqiqa\nJami: 4 daqiqa","nom":"ikki parallel"},{"in":"2\nx 4 -\ny 6 x","out":"x: 0-4 daqiqa\ny: 4-10 daqiqa\nJami: 10 daqiqa"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+tugash = {}
+for _ in range(n):
+    q = input().split()
+    nom, dav = q[0], int(q[1])
+    ehtiyoj = q[2].split(",") if len(q) > 2 and q[2] != "-" else []
+    boshl = max((tugash[e] for e in ehtiyoj), default=0)
+    tugash[nom] = boshl + dav
+    print(f"{nom}: {boshl}-{tugash[nom]} daqiqa")
+print(f"Jami: {max(tugash.values())} daqiqa")
+  </script></div>
+  <div class="callout info"><span class="ct">Xulosa: parallellik</span><p>1-testda lint (2 daq) va test (5 daq) parallel — umumiy vaqtga faqat uzunrog‘i ta’sir qiladi. Pipeline’ni tezlashtirish uchun kritik yo‘ldagi (eng uzun zanjirdagi) job’larni qisqartirish kerak: testlarni bo‘laklarga bo‘lish, bog‘liqliklar keshini ishlatish.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Deploy job’ida <code>needs</code> yo‘q</td><td>Test yiqilsa ham deploy parallel bajariladi</td><td><code>needs: [test, build]</code></td></tr>
+    <tr><td>Token, parol kodda yoki workflow faylida</td><td>Repozitoriy orqali sizib chiqadi</td><td>Secrets, OIDC, maxfiy ma’lumotlar xizmati; secret-scan bosqichi</td></tr>
+    <tr><td>Har filialdan production’ga deploy</td><td>Tajriba filiali foydalanuvchilarga chiqib ketadi</td><td><code>if: github.ref == 'refs/heads/main'</code>, environment himoyasi</td></tr>
+    <tr><td>Obrazni faqat <code>latest</code> tegi bilan push qilish</td><td>Qaysi versiya ishlayotgani noma’lum, rollback qiyin</td><td>Kommit SHA yoki SemVer tegi</td></tr>
+    <tr><td>Sekin testlarni pipeline boshiga qo‘yish</td><td>Oddiy uslub xatosi uchun 20 daqiqa kutish</td><td>Avval lint va unit, keyin integratsion</td></tr>
+    <tr><td>«Qizil» pipeline’ni e’tiborsiz qoldirib, keyingi kommitlarni qo‘shish</td><td>Xatolar ustma-ust yig‘iladi</td><td>Pipeline qizil bo‘lsa — birinchi navbatda tuzatish</td></tr>
+    <tr><td>Production’ga monitoring va rollback rejasisiz chiqish</td><td>Xato uzoq vaqt sezilmaydi, MTTR katta</td><td>Health check, xato foizi ogohlantirishi, canary/blue-green</td></tr>
+  </tbody></table></div>
+  <div class="w-py" id="py-7" data-bug data-title="Bug hunt: SemVer hisoblagichi" data-desc="Dastur versiyani (masalan, v1.9.3) va turini (major/minor/patch) o‘qib, yangi versiyani «v» bilan chiqarishi kerak. Kodda 3 ta xato bor: biri — satrlarni qo‘shish, biri — minor’da patch nolga tushmaydi, biri — major’da minor saqlanib qoladi." data-stdin="v1.9.3\nminor">
+  <script type="text/plain" class="kod">
+v = input().strip().lstrip("v")
+tur = input().strip()
+a, b, c = v.split(".")
+if tur == "major":
+    a = int(a) + 1
+    c = 0
+elif tur == "minor":
+    b = b + 1
+else:
+    c = int(c) + 1
+print(f"v{a}.{b}.{c}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"v1.9.3\nminor","out":"v1.10.0"},{"in":"v1.9.3\nmajor","out":"v2.0.0"},{"in":"v1.9.3\npatch","out":"v1.9.4"},{"in":"3.0.9\nminor","out":"v3.1.0"}]</script>
+  <script type="text/plain" class="yechim">
+v = input().strip().lstrip("v")
+tur = input().strip()
+a, b, c = map(int, v.split("."))
+if tur == "major":
+    a, b, c = a + 1, 0, 0
+elif tur == "minor":
+    b, c = b + 1, 0
+else:
+    c = c + 1
+print(f"v{a}.{b}.{c}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: mini CI runner <span class="xp">+60 XP</span></h3>
+    <p>CI tizimi qanday ishlashini ichidan tushunish uchun uning soddalashtirilgan «ijrochisi»ni yozing. Kirish: job’lar soni n, keyin n qatorda «<code>nom davomiylik ehtiyojlar natija</code>» (ehtiyojlar vergul bilan yoki «-», natija <code>ok</code> yoki <code>fail</code>). Job’lar topologik tartibda.</p>
+    <ul class="checklist">
+      <li data-pts="1">biror ehtiyoji «success» bo‘lmagan job bajarilmaydi: «<code>nom: skipped</code>»;</li>
+      <li data-pts="1">bajarilgan job: «<code>nom: success (b-t daqiqa)</code>» yoki «<code>nom: failure (b-t daqiqa)</code>» (b — ehtiyojlarning eng kech tugashi, ehtiyojsiz — 0);</li>
+      <li data-pts="1">oxirida «<code>Vaqt: T daqiqa</code>» (bajarilgan job’larning eng kech tugashi) va «<code>Pipeline: muvaffaqiyatli</code>» (hammasi success) yoki «<code>Pipeline: muvaffaqiyatsiz</code>».</li>
+    </ul>
+    <div class="w-py" id="py-8" data-title="Mini CI runner" data-stdin="5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok" data-rows="16">
+    <script type="text/plain" class="kod">
+n = int(input())
+holat = {}
+tugash = {}
+    </script>
+    <script type="application/json" class="testlar">[{"in":"5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\nlint: success (1-3 daqiqa)\ntest: failure (1-6 daqiqa)\nbuild: skipped\ndeploy: skipped\nVaqt: 6 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"test yiqildi"},{"in":"4\ncheckout 1 - ok\ntest 5 checkout ok\nbuild 4 test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\ntest: success (1-6 daqiqa)\nbuild: success (6-10 daqiqa)\ndeploy: success (10-13 daqiqa)\nVaqt: 13 daqiqa\nPipeline: muvaffaqiyatli"},{"in":"3\na 2 - ok\nb 3 - fail\nc 1 a ok","out":"a: success (0-2 daqiqa)\nb: failure (0-3 daqiqa)\nc: success (2-3 daqiqa)\nVaqt: 3 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"mustaqil tarmoq"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+holat = {}
+tugash = {}
+for _ in range(n):
+    q = input().split()
+    nom, dav, natija = q[0], int(q[1]), q[3]
+    ehtiyoj = [] if q[2] == "-" else q[2].split(",")
+    if any(holat[e] != "success" for e in ehtiyoj):
+        holat[nom] = "skipped"
+        print(f"{nom}: skipped")
+        continue
+    boshl = max((tugash[e] for e in ehtiyoj), default=0)
+    tugash[nom] = boshl + dav
+    holat[nom] = "success" if natija == "ok" else "failure"
+    print(f"{nom}: {holat[nom]} ({boshl}-{tugash[nom]} daqiqa)")
+print(f"Vaqt: {max(tugash.values(), default=0)} daqiqa")
+print("Pipeline: muvaffaqiyatli" if all(h == "success" for h in holat.values()) else "Pipeline: muvaffaqiyatsiz")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>CI — har kommitda yig‘ish va test; Delivery — chiqarishga tayyor + tasdiq; Deployment — avtomatik chiqarish.</li>
+    <li>Tartib: checkout → lint/unit → secret-scan → build → push → staging → integratsion test → tasdiq → production.</li>
+    <li>GitHub Actions: on, jobs, runs-on, steps, needs, if, environment, secrets.</li>
+    <li>Strategiyalar: recreate, rolling, blue-green (tez qaytish), canary (kichik zarar).</li>
+    <li>DORA: deploy chastotasi, lead time, change failure rate, MTTR.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Mobil bank ilovalari</b>Kuniga bir necha marta yangilanadi — har o‘zgarish avtomatik testlardan o‘tadi, avval kichik foiz foydalanuvchiga chiqariladi.</div>
+    <div><span class="e">:ik-robot:</span><b>Telegram-bot</b>main’ga push → testlar → obraz → Cloud Run yoki serverga deploy: bot 5 daqiqada yangilanadi, qo‘lda SSH kerak emas.</div>
+    <div><span class="e">:ik-talaba:</span><b>Diplom loyihasi</b>GitHub Actions’dagi yashil belgi — ish beruvchiga sizning kodingiz testlangani haqidagi eng yaxshi «sertifikat».</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Testlar yiqilsa deploy job’i boshlanmasligi uchun GitHub Actions’da nima yoziladi?","o":["needs: test","runs-on: test","if: always()","on: deploy"],"a":0,"e":"needs job’lar orasidagi bog‘liqlikni beradi: ehtiyoj muvaffaqiyatli bo‘lmasa, job o‘tkazib yuboriladi."},
+   {"q":"Continuous Delivery va Continuous Deployment farqi?","o":["Delivery’da production’ga chiqarish tasdiq bilan, Deployment’da avtomatik","Delivery’da test yo‘q","Deployment faqat staging uchun","Farqi yo‘q"],"a":0,"e":"Ikkalasida ham pipeline bir xil; farq — production oldidagi inson tasdig‘i."},
+   {"q":"Yangi versiyani avval 5% foydalanuvchiga chiqaradigan strategiya?","o":["Canary","Recreate","Blue-green","Big bang"],"a":0,"e":"Canary — «ko‘mir konidagi kanareyka»: muammo kichik guruhda erta seziladi."},
+   {"q":"Bulut tokeni pipeline’da qanday ishlatiladi?","o":["Secrets’da saqlanib, ${{ secrets.TOKEN }} bilan","Workflow faylida ochiq yozilib","README’da","Kommit xabarida"],"a":0,"e":"Secrets shifrlangan holda saqlanadi va loglarda yashiriladi."},
+   {"q":"10 ta deploy, 2 tasi muvaffaqiyatsiz. Change failure rate?","o":["20%","2%","80%","10%"],"a":0,"e":"2 / 10 = 20%."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>CI, Continuous Delivery va Continuous Deployment tushunchalarini farqlang.</summary><p>CI — har kommitda avtomatik yig‘ish va test. Continuous Delivery — har muvaffaqiyatli o‘zgarish chiqarishga tayyor, production’ga tasdiq bilan chiqadi. Continuous Deployment — tasdiqsiz, avtomatik production’ga.</p></details>
+    <details class="qa"><summary>Tipik pipeline qanday bosqichlardan iborat va nima uchun tartib muhim?</summary><p>Checkout, bog‘liqliklar, lint, unit test, xavfsizlik tekshiruvi, build, push, staging deploy, integratsion test, tasdiq, production deploy. Tez va arzon tekshiruvlar oldinda — xato eng erta va arzon bosqichda ushlanadi.</p></details>
+    <details class="qa"><summary>GitHub Actions workflow faylining asosiy kalit so‘zlari nima?</summary><p><code>on</code> (triggerlar), <code>jobs</code>, <code>runs-on</code> (runner), <code>steps</code> (<code>uses</code> — tayyor action, <code>run</code> — buyruq), <code>needs</code> (bog‘liqlik), <code>if</code> (shart), <code>env</code>, <code>environment</code>, <code>secrets</code>.</p></details>
+    <details class="qa"><summary>Maxfiy ma’lumotlar pipeline’da qanday saqlanadi?</summary><p>CI tizimining secrets bo‘limida yoki bulutning maxfiy ma’lumotlar xizmatida; workflow’da havola orqali; loglarda yashiriladi. Afzal usul — OIDC orqali qisqa muddatli ruxsat. Secret-scan kodga tushgan kalitlarni ushlaydi.</p></details>
+    <details class="qa"><summary>Rolling, blue-green va canary strategiyalari farqi nima?</summary><p>Rolling — nusxalar bosqichma-bosqich almashtiriladi. Blue-green — ikki to‘liq muhit, trafik birdan almashtiriladi, qaytish bir zumda. Canary — avval kichik foiz trafik, metrikalar yaxshi bo‘lsa asta-sekin 100%.</p></details>
+    <details class="qa"><summary>Obrazga qanday teg berish kerak va nega latest yomon?</summary><p>Kommit SHA yoki semantik versiya (1.4.3). latest har safar ustidan yoziladi, shuning uchun qaysi versiya ishlayotganini va nimaga qaytish kerakligini aniqlab bo‘lmaydi.</p></details>
+    <details class="qa"><summary>Semantik versiyalash (SemVer) qoidalari qanday?</summary><p>MAJOR.MINOR.PATCH: moslikni buzuvchi o‘zgarish — major, yangi imkoniyat (mos holda) — minor, xato tuzatish — patch. Yuqori daraja oshsa, quyi qismlar nolga tushadi.</p></details>
+    <details class="qa"><summary>DORA metrikalari nimani o‘lchaydi?</summary><p>Deploy chastotasi, o‘zgarish kiritish vaqti (lead time), o‘zgarishlar muvaffaqiyatsizligi foizi (change failure rate) va xizmatni tiklash vaqti (MTTR) — jamoaning tezligi va barqarorligi.</p></details>
+    <details class="qa"><summary>Bulutli CI/CD vositalariga misollar keltiring.</summary><p>GitHub Actions, GitLab CI/CD, Azure Pipelines, AWS CodePipeline/CodeBuild, Google Cloud Build; o‘z serverida — Jenkins.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Pipeline simulyatorida 6 ta missiya bajarilgani skrinshoti va yakuniy pipeline sxemasi.</li>
+    <li data-pts="1">Strategiyalar tajribasi jadvali: 4 strategiya × zarar ko‘rgan foydalanuvchilar foizi va MTTR; DORA ko‘rsatkichlari.</li>
+    <li data-pts="1">Tuzatilgan ci.yml to‘liq matni va har bir tuzatish izohi (barcha tekshiruvlar yashil).</li>
+    <li data-pts="1">3–8-Python topshiriqlari va boss level kodi, tekshiruv natijalari; bug hunt’dagi 3 ta xato izohi.</li>
+    <li data-pts="1">Uy vazifasi (ixtiyoriy, qo‘shimcha ball): o‘z GitHub repozitoriyingizda ishlagan workflow — yashil va ataylab qizil qilingan run skrinshotlari.</li>
+    <li data-pts="1">Xulosa: pipeline xatoni qayerda ushladi va qaysi strategiya eng kam zarar berdi (4–6 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli muhitda DevOps, CI/CD va avtomatlashtirilgan deployment texnologiyalari o‘rganish»</b> (6 soat). Variantingizdagi loyiha uchun: 1) CI/CD vositasini tanlang va asoslang; 2) pipeline sxemasi (bosqichlar, parallel job’lar, ehtiyojlar); 3) to‘liq workflow fayli (GitHub Actions, GitLab CI yoki Azure Pipelines formatida); 4) muhitlar (dev, staging, production), secrets ro‘yxati va ularni saqlash usuli; 5) deploy strategiyasi va avtomatik rollback sharti; 6) DORA metrikalari uchun maqsadli qiymatlar.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Python Flask API → Docker → Cloud Run (yoki Azure Container Apps).","Node.js Telegram-bot → serverless funksiya.","Statik sayt (HTML/CSS) → bulut obyektli saqlash + CDN.","React frontend + Django backend → Kubernetes (18-laboratoriya klasteri).","Java Spring Boot xizmati → AWS ECS yoki App Runner.","Python ML modeli (FastAPI) → konteyner, model fayli artefakt sifatida.","Mobil ilova backend’i → staging va production, canary bilan.","Universitet LMS plagini → test muhitida avtomatik integratsion test.","Mikroxizmatlar (3 ta) → monorepo, o‘zgargan xizmatgagina pipeline.","Telegram-bot + PostgreSQL migratsiyalari → migratsiya bosqichi bilan.","Hujjatlar sayti (Markdown) → har PR uchun preview muhit.","Infratuzilma kodi (Terraform) → plan → tasdiq → apply pipeline."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vosita tanlovi va pipeline sxemasi asoslangan</td><td>1</td></tr>
+    <tr><td>Workflow fayli to‘g‘ri (needs, if, environment, secrets)</td><td>1</td></tr>
+    <tr><td>Muhitlar va secrets boshqaruvi xavfsiz</td><td>1</td></tr>
+    <tr><td>Deploy strategiyasi va rollback sharti</td><td>1</td></tr>
+    <tr><td>DORA maqsadlari, rasmiylashtirish va manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Pipeline — kod</b>Har kommit bir xil yo‘ldan o‘tadi, qadamlar unutilmaydi.</div>
+    <div><b>Tez tekshiruv oldinda</b>Lint va unit test — build va deploy’dan oldin.</div>
+    <div><b>needs va if</b>Testsiz deploy yo‘q, main’dan boshqa filialdan production yo‘q.</div>
+    <div><b>Secrets</b>Kalitlar kodda emas; secret-scan — oxirgi himoya chizig‘i.</div>
+    <div><b>Ehtiyotkor chiqish</b>Canary va blue-green zarar va tiklash vaqtini kamaytiradi.</div>
+    <div><b>Aniq versiya</b>SHA yoki SemVer teglari — tez va ishonchli rollback.</div>
+    <div><b>O‘lchang</b>DORA metrikalari jamoa qanchalik tez va barqaror ishlashini ko‘rsatadi.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Darsdagi natijangiz</h2>
+  <p style="color:var(--text-2);margin:0">Natijalar shu brauzerda saqlanadi. Barcha bo‘limlarni o‘qing, mashqlar va topshiriqlarni bajaring.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Shaxsiy eslatmalarim</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Natijalarni tozalash</button></div>
+</section>
+<nav class="pager"><a class="prev" href="19_Serverless_funksiya_FaaS_yaratish_va_ishga_tushirish.html"><small>← Oldingi dars</small><b>19-laboratoriya ishi. Serverless funksiya (FaaS) yaratish va ishga tushirish</b></a><a class="next" href="21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html"><small>Keyingi dars →</small><b>21-laboratoriya ishi. Bulutli AI xizmatlari yordamida matn, nutq va tasvirlarni qayta ishlash</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · «Bulutli texnologiyalar» fan dasturi (BT1506) asosida · Andijon davlat universiteti · <a href="../index.html">Kurs sahifasi</a> · <a href="https://eduhakimov.github.io/" rel="author">:ik-uy: Bosh sahifa · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Yuqoriga">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'bt26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'bt26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('bt26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('bt26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Bo\'lim'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' bo\'lim'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Tab '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Test','Bilimingizni tekshiring');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Savol '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>To\'g\'ri!</b> ':'<b>Noto\'g\'ri.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Oldingi'); var nextBtn=el('button','btn sm primary','Keyingi →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Natija':'Keyingi →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Test'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'A\'lo! Mavzuni yaxshi o\'zlashtirgansiz.':p>=71?'Yaxshi natija. Xato qilgan savollaringizni qayta ko\'rib chiqing.':p>=56?'Qoniqarli. Mavzuni yana bir bor o\'qib chiqing.':'Mavzuni qaytadan o\'qib, testni yana ishlang.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' ta to\'g\'ri javob ('+data.length+' tadan)</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Qayta ishlash</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Oldingi natija: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'To\'g\'ri / Noto\'g\'ri','Fikr to\'g\'rimi?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">To\'g\'ri</button><button class="btn sm" type="button" data-v="0">Noto\'g\'ri</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'To\'g\'ri':'Noto\'g\'ri')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'To\'g\'ri/Noto\'g\'ri'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Qayta'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Moslashtirish','Juftini toping');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Chap ustundagi elementni, so\'ng unga mos keladigan o\'ng ustundagi elementni bosing.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Avval chap ustundan tanlang'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Barakalla!</b> Hammasi moslashtirildi. Xatolar soni: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Moslashtirish'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Ketma-ketlik','To\'g\'ri tartibga keltiring');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Elementlarni sudrab yoki ↑ ↓ tugmalari bilan to\'g\'ri tartibga joylashtiring, so\'ng «Tekshirish»ni bosing.'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Tekshirish'), rs=el('button','btn sm','↻ Aralashtirish'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>To\'g\'ri tartib!</b> Ajoyib.':'<b>'+got+' / '+data.length+'</b> ta element o\'z joyida. Qizil belgilanganlarni qayta joylashtiring.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Ketma-ketlik'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Tayanch iboralar','Kartani bosib, ta\'rifini ko\'ring');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>bosing — ta\'rifi</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Hammasini ochish'), b=el('button','btn sm','Hammasini yopish'), s=el('button','btn sm','↻ Aralashtirish'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Tezkor tugmalarni yodlang');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Barcha tezkor tugmalar ro\'yxati</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Amal</th><th>Tugma</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Qaysi tugma?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>To\'g\'ri: <b>'+right+'</b> / '+total+'</span><span>Ketma-ket: <b>'+streak+'</b></span><span>Rekord: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Tezkor tugmalar'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Interfeys xaritasi','Nuqtalarni bosib o\'rganing');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Nuqtani tanlang</b><p>Rasm ustidagi raqamli nuqtalarni bosing — har bir element vazifasi shu yerda chiqadi.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' o\'rganildi'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Individual topshiriq','Variantingizni toping');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Jurnaldagi tartib raqamingiz:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="masalan, 7"><button class="btn primary sm" type="button">Ko\'rsatish</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Raqam kiriting');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Sizning variantingiz — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+'-raqam ro\'yxatning qaytadan takrorlanishi bo\'yicha '+(k+1)+'-variantga to\'g\'ri keladi.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Bajardim'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Bajarildi':'Bajardim'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' ball'):(n+' / '+items.length+' bajarildi'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' b</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Boshlash</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Davom etish';return;} bs[0].textContent='Pauza'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Boshlash';toast('⏰ Vaqt tugadi!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Boshlash'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Saqlanmoqda…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Saqlandi'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>o\'qilgan bo\'limlar</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>bajarilgan mashqlar</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>mashqlardagi umumiy natija</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>bajarilgan amaliy qadamlar</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Shu darsdagi barcha natija va belgilarni o\'chirasizmi?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Sinov ishlari</span><span class="w-title">'+esc(w.dataset.title||'Sinab koʻring va izohlang')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Har bir sinovni dasturda bajaring: avval natijani <b>bashorat qiling</b>, soʻng <b>kuzating</b>, keyin <b>izohni</b> oching va oʻz xulosangizni yozing. Barcha belgilar shu brauzerda saqlanadi.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Hammasini ochish</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Bajarildi: <b>'+d+' / '+data.length+'</b>'+(p?' · Toʻgʻri bashorat: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Sinov bashoratlari'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Hammasini yopish':'Hammasini ochish'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Sinov '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Topshiriq — bajaring</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Kuzating</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Avval bashorat qiling</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Natija</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Nima uchun shunday? — izoh</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Yana sinab koʻring</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">✎ Mening kuzatishim va xulosam</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Natija va izohni koʻrsatish</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Bajarildi':'Bajardim')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Avval bashorat qilsangiz, oʻrganish samaraliroq boʻladi. Baribir izohni ochasizmi?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Bajarildi':'Bajardim'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>
