@@ -1,0 +1,739 @@
+<!--meta
+{
+  "lead": "Uzum’dagi «11.11» savdo kuni, DTM natijalari e’lon qilingan soat, stipendiya tushgan kuni Payme — bularning hammasida trafik bir necha daqiqada o‘n barobar oshadi. Bitta server buni ko‘tarolmaydi. Bugun <b>Load Balancer</b> (yuklama muvozanatlagich) qanday qilib so‘rovlarni serverlarga taqsimlashini, <b>health check</b> buzilgan serverni qanday «sezishini» va <b>autoscaling</b> serverlar sonini o‘zi qanday o‘zgartirishini simulyatorda ko‘rasiz, AWS CLI trenajorida haqiqiy ALB yig‘asiz va taqsimlash algoritmlarini Python’da yozasiz.",
+  "goals": [
+    "L4 (tarmoq) va L7 (ilova) darajasidagi yuklama muvozanatlagichlarni farqlab, vazifaga mosini tanlay olasiz",
+    "round robin, weighted, least connections va IP hash algoritmlarining ishlash tamoyilini tushuntirib, ularni Python’da modellashtira olasiz",
+    "health check parametrlari (interval, threshold) asosida buzilgan serverni aniqlash vaqtini hisoblay olasiz",
+    "target group, listener va yo‘naltirish qoidalaridan iborat ALB’ni CLI buyruqlari bilan yig‘a olasiz",
+    "autoscaling guruhini (min/desired/max, CPU maqsadi, cooldown) sozlab, trafik cho‘qqisida uning xatti-harakatini tahlil qila olasiz",
+    "canary va blue-green usullarida trafikni vaznli taqsimlash rejasini tuza olasiz",
+    "kompyuteringizda Docker va nginx yordamida kichik yuklama muvozanatlagich yig‘ib sinay olasiz"
+  ],
+  "z": "Bitta server — bitta xavf",
+  "pyto": "Load Balancer — bu restorandagi administrator: mijozni bo‘sh stolga o‘tqazadi, kasal ofitsiantni smenadan chiqaradi, odam ko‘payganda qo‘shimcha ofitsiant chaqiradi. Bugungi simulyatorlarda narxlar va quvvatlar <b>shartli</b> — maqsad mexanizmni tushunish."
+}
+-->
+<style>
+  #a12-lb{--a12-or:#EA580C}
+  #a12-lb .a12-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a12-lb .a12-top b{font-family:var(--f-display)}
+  #a12-lb .a12-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+  #a12-lb label{display:block;font-size:.78rem;color:var(--muted);margin:0 0 3px}
+  #a12-lb select,#a12-lb input[type=number]{width:100%}
+  #a12-lb input[type=range]{width:100%;accent-color:#0EA5E9}
+  #a12-lb canvas{width:100%;height:220px;display:block;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a12-lb .a12-srv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+  #a12-lb .a12-s{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:.8rem}
+  #a12-lb .a12-s b{font:700 .88rem var(--f-mono)}
+  #a12-lb .a12-s.bad{border-color:#DC2626;background:rgba(220,38,38,.07)}
+  #a12-lb .a12-s.boot{border-style:dashed;opacity:.8}
+  #a12-lb .a12-s .a12-b{height:7px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:5px 0}
+  #a12-lb .a12-s .a12-b i{display:block;height:100%;background:#0EA5E9;transition:width .3s}
+  #a12-lb .a12-s .a12-b i.hot{background:var(--a12-or)}
+  #a12-lb .a12-s .a12-b i.red{background:#DC2626}
+  #a12-lb .a12-tag{display:inline-block;padding:1px 7px;border-radius:99px;font:600 .68rem var(--f-mono);margin-left:4px}
+  #a12-lb .a12-tag.h{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a12-lb .a12-tag.u{background:rgba(220,38,38,.15);color:#DC2626}
+  #a12-lb .a12-tag.w{background:rgba(180,83,9,.15);color:var(--warn)}
+  #a12-lb .a12-s .row{gap:4px;margin-top:4px}
+  #a12-lb .a12-s input{width:54px;padding:2px 4px}
+  #a12-lb .a12-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+  #a12-lb .a12-kpi div{padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a12-lb .a12-kpi small{display:block;color:var(--muted);font-size:.7rem}
+  #a12-lb .a12-kpi b{font:700 1.02rem var(--f-mono)}
+  #a12-lb .a12-log{margin-top:10px;max-height:150px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a12-lb .a12-mis{list-style:none;padding:0;margin:10px 0 0;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a12-lb .a12-mis li{color:var(--text-2)}
+  #a12-lb .a12-mis li.ok{color:var(--ok);font-weight:600}
+  #a12-cli .a12-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a12-cli .a12-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a12-cli .a12-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a12-cli .a12-in input{flex:1;font-family:var(--f-mono)}
+  #a12-cli .a12-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 14px}
+  #a12-cli .a12-tasks li{color:var(--text-2)}
+  #a12-cli .a12-tasks li.ok{color:var(--ok);font-weight:600}
+  #a12-cli .a12-tasks code{font-size:.78rem}
+  .a12-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">DTM natijalari e’lon qilinadigan soatda sayt nega «yotib qoladi» — va qanday qilib yotmaydigan qilish mumkin?</b><p>Kechasi saytga minutiga bir necha yuz kishi kiradi. Natijalar chiqqan zahoti — yuz minglab abituriyent va ularning ota-onalari bir vaqtda «Yangilash» tugmasini bosadi. Agar barcha so‘rovlar bitta serverga borsa, uning protsessori 100% ga chiqadi, navbat cho‘ziladi va foydalanuvchi «502 Bad Gateway» ni ko‘radi. Yechim — oldiga <b>«regulyator»</b> qo‘yish: u so‘rovlarni o‘nlab serverlarga bo‘lib beradi, ishlamay qolganini chetlatadi, yuklama oshsa yangilarini chaqiradi. Bulut provayderlarida bu xizmat bir necha daqiqada yoqiladi — lekin to‘g‘ri sozlanmasa, baribir «yotadi». Bugun aynan sozlashni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring. Bu atamalar 7-ma’ruzaning 7.3-bandida kiritilgan edi — bugun ularni qo‘l bilan sozlaymiz.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Load Balancer (yuklama muvozanatlagich)","d":"Mijozlar so‘rovlarini bir nechta serverga taqsimlovchi tarmoq xizmati yoki dasturi. Foydalanuvchi bitta manzilni ko‘radi, orqada esa o‘nlab server ishlaydi."},
+   {"t":"L4 va L7 muvozanatlagich","d":"L4 (transport darajasi) — faqat IP manzil va portga qarab TCP/UDP ulanishni yo‘naltiradi, juda tez. L7 (ilova darajasi) — HTTP so‘rovni «o‘qiydi»: yo‘l (/api), xost nomi, sarlavhalar bo‘yicha qaror qabul qiladi."},
+   {"t":"Target group (maqsadli guruh)","d":"Load Balancer so‘rov yuboradigan serverlar (yoki konteynerlar, IP manzillar) to‘plami. Har bir guruhning o‘z porti va health check sozlamasi bo‘ladi."},
+   {"t":"Listener (tinglovchi)","d":"Load Balancer’ning ma’lum protokol va portda (masalan, HTTPS:443) kiruvchi ulanishlarni kutuvchi qismi. Unga yo‘naltirish qoidalari biriktiriladi."},
+   {"t":"Health check (sog‘liq tekshiruvi)","d":"Muvozanatlagich har bir serverga muntazam (masalan, har 10 soniyada) so‘rov yuborib, javob olinsa — sog‘lom, ketma-ket bir necha marta olinmasa — nosog‘lom deb belgilaydi va unga trafik yubormaydi."},
+   {"t":"Taqsimlash algoritmi","d":"Keyingi so‘rov qaysi serverga borishini hal qiluvchi qoida: round robin (navbat bilan), weighted (vazn bo‘yicha), least connections (eng kam band), IP hash (mijoz IP’siga bog‘lab)."},
+   {"t":"Autoscaling (avtomatik masshtablash)","d":"Yuklama ko‘rsatkichiga (CPU, so‘rovlar soni) qarab serverlar sonini min va max chegaralari orasida avtomatik ko‘paytirish (scale-out) yoki kamaytirish (scale-in)."},
+   {"t":"Canary / blue-green deployment","d":"Yangi versiyani xavfsiz chiqarish usullari: canary — trafikning kichik qismini (masalan, 5%) yangi versiyaga berish; blue-green — ikki to‘liq muhit orasida trafikni birdaniga almashtirish."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Load Balancer uchta savolga javob beradi: <b>qayerga</b> yuborish (algoritm va qoidalar), <b>kimga yubormaslik</b> (health check) va <b>nechta server bo‘lishi kerak</b> (autoscaling bilan hamkorlik). Yirik provayderlarda bu xizmatlar turlicha nomlanadi, lekin g‘oyasi bir xil.</p>
+  <div class="table-wrap"><div class="cap">12.1-jadval. Provayderlardagi yuklama muvozanatlash xizmatlari (umumiy ko‘rinish)</div>
+  <table><thead><tr><th>Daraja</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th><th>Qachon tanlanadi</th></tr></thead><tbody>
+    <tr><td><b>L7</b> (HTTP/HTTPS)</td><td>Application Load Balancer (ALB)</td><td>Application Gateway; global miqyosda — Front Door</td><td>Application Load Balancer (Cloud Load Balancing tarkibida)</td><td>Veb-saytlar, REST API, yo‘l yoki domen bo‘yicha yo‘naltirish, TLS terminatsiya</td></tr>
+    <tr><td><b>L4</b> (TCP/UDP)</td><td>Network Load Balancer (NLB)</td><td>Azure Load Balancer</td><td>Network Load Balancer</td><td>O‘yin serverlari, MQTT/IoT, ma’lumotlar bazasi proksilari, juda past kechikish</td></tr>
+    <tr><td><b>DNS / global</b></td><td>Route 53 (vaznli, geolokatsiya, sog‘liqqa asoslangan yozuvlar)</td><td>Traffic Manager</td><td>Cloud DNS, global yuklama muvozanatlagich</td><td>Bir necha region orasida trafik taqsimlash, falokatdan tiklash</td></tr>
+    <tr><td><b>O‘z serveringizda</b></td><td colspan="3">nginx, HAProxy, Envoy, Traefik — har qanday virtual mashina yoki Docker’da ishlaydi</td><td>O‘quv laboratoriyasi, mahalliy ma’lumotlar markazi, to‘liq nazorat kerak bo‘lganda</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a12-svg" viewBox="0 0 760 300" role="img" aria-label="Foydalanuvchilar DNS orqali ALB ga keladi, listener qoidalari bo‘yicha ikki target groupga, ular ikki zonadagi serverlarga taqsimlanadi">
+      <defs><marker id="a12-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="120" width="110" height="50" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="65" y="141" text-anchor="middle" font-size="12.5" fill="currentColor">Foydalanuvchilar</text><text x="65" y="158" text-anchor="middle" font-size="11" fill="currentColor">brauzer, ilova</text>
+      <path d="M120 145 L170 145" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a12-ar)"/>
+      <rect x="172" y="120" width="90" height="50" rx="10" fill="rgba(14,165,233,.08)" stroke="#0EA5E9" stroke-dasharray="4 3"/><text x="217" y="141" text-anchor="middle" font-size="12.5" fill="currentColor">DNS</text><text x="217" y="158" text-anchor="middle" font-size="10.5" fill="currentColor">shop.uz → ALB</text>
+      <path d="M262 145 L300 145" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a12-ar)"/>
+      <rect x="302" y="60" width="170" height="170" rx="14" fill="rgba(234,88,12,.10)" stroke="#EA580C"/>
+      <text x="387" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">ALB (L7)</text>
+      <rect x="316" y="96" width="142" height="30" rx="8" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="387" y="116" text-anchor="middle" font-size="11.5" fill="currentColor">Listener HTTPS:443</text>
+      <text x="387" y="148" text-anchor="middle" font-size="11" fill="currentColor">qoida 1: /api/* → tg-api</text>
+      <text x="387" y="168" text-anchor="middle" font-size="11" fill="currentColor">qoida 2: boshqasi → tg-web</text>
+      <text x="387" y="196" text-anchor="middle" font-size="10.5" fill="currentColor">TLS shu yerda ochiladi</text>
+      <text x="387" y="214" text-anchor="middle" font-size="10.5" fill="currentColor">ichkarida — HTTP:80</text>
+      <path d="M472 110 L540 70" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a12-ar)"/>
+      <path d="M472 180 L540 220" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a12-ar)"/>
+      <rect x="542" y="20" width="208" height="110" rx="12" fill="rgba(14,165,233,.08)" stroke="#0EA5E9"/><text x="646" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">tg-api (port 8080)</text>
+      <rect x="556" y="52" width="86" height="34" rx="8" fill="rgba(5,150,105,.14)" stroke="#059669"/><text x="599" y="73" text-anchor="middle" font-size="11" fill="currentColor">api-1 · zona a</text>
+      <rect x="652" y="52" width="86" height="34" rx="8" fill="rgba(5,150,105,.14)" stroke="#059669"/><text x="695" y="73" text-anchor="middle" font-size="11" fill="currentColor">api-2 · zona b</text>
+      <text x="646" y="112" text-anchor="middle" font-size="10.5" fill="currentColor">health: GET /health har 10 s</text>
+      <rect x="542" y="168" width="208" height="120" rx="12" fill="rgba(14,165,233,.08)" stroke="#0EA5E9"/><text x="646" y="188" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">tg-web (port 80)</text>
+      <rect x="556" y="200" width="56" height="34" rx="8" fill="rgba(5,150,105,.14)" stroke="#059669"/><text x="584" y="221" text-anchor="middle" font-size="10.5" fill="currentColor">web-1</text>
+      <rect x="618" y="200" width="56" height="34" rx="8" fill="rgba(5,150,105,.14)" stroke="#059669"/><text x="646" y="221" text-anchor="middle" font-size="10.5" fill="currentColor">web-2</text>
+      <rect x="680" y="200" width="56" height="34" rx="8" fill="rgba(220,38,38,.12)" stroke="#DC2626" stroke-dasharray="4 3"/><text x="708" y="221" text-anchor="middle" font-size="10.5" fill="currentColor">web-3 ✗</text>
+      <text x="646" y="256" text-anchor="middle" font-size="10.5" fill="currentColor">web-3 nosog‘lom → trafik bormaydi</text>
+      <text x="646" y="274" text-anchor="middle" font-size="10.5" fill="currentColor">autoscaling guruhi: min 2 · max 6</text>
+    </svg>
+    <figcaption>12.1-rasm. Odatiy L7 sxema: foydalanuvchi faqat domen nomini biladi; ALB listener qoidalari bo‘yicha so‘rovni kerakli target groupga, u yerda esa sog‘lom serverlardan biriga yuboradi. Serverlar kamida ikki zonada — bitta ma’lumotlar markazi o‘chsa ham xizmat ishlaydi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">12.2-jadval. Taqsimlash algoritmlari</div>
+  <table><thead><tr><th>Algoritm</th><th>Qanday ishlaydi</th><th>Qachon yaxshi</th><th>Zaif tomoni</th></tr></thead><tbody>
+    <tr><td><b>Round robin</b></td><td>1, 2, 3, 1, 2, 3 … navbat bilan</td><td>Serverlar bir xil, so‘rovlar qisqa va o‘xshash</td><td>Kuchsiz va kuchli serverni farqlamaydi</td></tr>
+    <tr><td><b>Weighted round robin</b></td><td>Vazni 3 bo‘lgan server vazni 1 bo‘lgandan 3 barobar ko‘p oladi</td><td>Serverlar quvvati har xil; canary (95/5)</td><td>Vaznni qo‘lda to‘g‘ri berish kerak</td></tr>
+    <tr><td><b>Least connections</b></td><td>Hozir eng kam faol ulanishi bor serverga</td><td>So‘rovlar uzunligi har xil (fayl yuklash, video, WebSocket)</td><td>Holatni kuzatish kerak, biroz murakkabroq</td></tr>
+    <tr><td><b>IP hash / sticky session</b></td><td>Bir mijoz doim bitta serverga tushadi (IP xeshi yoki cookie bo‘yicha)</td><td>Sessiya server xotirasida saqlanadigan eski ilovalar</td><td>Taqsimot notekis bo‘lishi mumkin; server o‘chsa sessiya yo‘qoladi</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Health check parametrlari</span><p><b>Interval</b> — tekshiruvlar orasidagi vaqt (masalan, 10 s). <b>Timeout</b> — javob kutish vaqti (masalan, 5 s). <b>Unhealthy threshold</b> — nechta ketma-ket muvaffaqiyatsiz tekshiruvdan keyin server chetlatiladi (masalan, 2). <b>Healthy threshold</b> — nechta ketma-ket muvaffaqiyatli tekshiruvdan keyin qaytariladi (masalan, 3). Taxminiy aniqlash vaqti ≈ interval × unhealthy threshold = 10 × 2 = 20 s. Shu 20 soniya davomida buzilgan serverga ketgan so‘rovlar xato bilan qaytishi mumkin — shuning uchun parametrlar muvozanatda tanlanadi: juda tez-tez tekshiruv serverga ortiqcha yuk, juda siyrak — sekin reaksiya.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"L4 muvozanatlagich so‘rovning URL yo‘liga (/api yoki /images) qarab yo‘naltira oladi.","a":false,"e":"L4 faqat IP va port darajasida ishlaydi, HTTP mazmunini o‘qimaydi. Yo‘l bo‘yicha yo‘naltirish — L7 (ALB, Application Gateway) vazifasi."},
+   {"s":"Health check nosog‘lom deb belgilagan serverga muvozanatlagich yangi so‘rov yubormaydi.","a":true,"e":"Aynan shu sababli bitta server buzilsa ham foydalanuvchilar xizmatdan foydalanishda davom etadi."},
+   {"s":"Autoscaling yoqilgan bo‘lsa, min va max chegaralarini berish shart emas.","a":false,"e":"Chegaralar majburiy: min — doimiy ishonchlilik uchun (odatda kamida 2), max — xarajat nazorati uchun."},
+   {"s":"Least connections algoritmi uzoq davom etadigan ulanishlar (masalan, video yoki WebSocket) uchun round robin’dan ko‘ra adolatliroq.","a":true,"e":"Round robin so‘rovlar sonini teng bo‘ladi, lekin ularning davomiyligini hisobga olmaydi; least connections joriy bandlikka qaraydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="12-laboratoriya">
+  <h2>Bulutli tarmoqda Load Balancer va trafikni boshqarish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Yuklama muvozanatlagich turlari (L4/L7), taqsimlash algoritmlari va health check mexanizmini amalda o‘rganish; target group, listener va yo‘naltirish qoidalaridan iborat Load Balancer’ni yig‘ish; autoscaling guruhining trafik cho‘qqisidagi xatti-harakatini tahlil qilish; trafikni canary usulida vaznli taqsimlash ko‘nikmasini hosil qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">12.3-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer</td><td>Darslikdagi simulyator va trenajorlar</td><td>Ha</td></tr>
+    <tr><td>Docker Desktop (Windows/macOS) yoki Docker Engine (Linux)</td><td>Kompyuterda 3 ta veb-server va nginx muvozanatlagichini konteynerlarda ishga tushirish</td><td>Uy vazifasi uchun tavsiya etiladi</td></tr>
+    <tr><td>nginx (Docker obrazi <code>nginx:alpine</code>) yoki HAProxy</td><td>Mahalliy L7 muvozanatlagich</td><td>Docker bilan birga</td></tr>
+    <tr><td><code>curl</code> (Windows 10/11 da o‘rnatilgan), ixtiyoriy: <code>hey</code>, <code>ab</code> yoki <code>k6</code></td><td>So‘rov yuborish va yuklama testi</td><td>curl — ha, qolganlari ixtiyoriy</td></tr>
+    <tr><td>AWS CLI / Azure CLI / gcloud va bepul daraja hisobi</td><td>Haqiqiy bulut muvozanatlagichi</td><td>Ixtiyoriy — darsda trenajor yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Pul va xavfsizlik qoidalari</span><p>Bulutdagi Load Balancer odatda <b>ishlab turgan har bir soat</b> uchun (hatto trafik bo‘lmasa ham) va qayta ishlangan trafik hajmi uchun to‘lovli; uning bepul darajaga qanchalik kirishi provayderga bog‘liq. Haqiqiy hisobda sinasangiz, ish oxirida <b>muvozanatlagich, target group, autoscaling guruhi va serverlarni</b> o‘chiring. Yuklama testini faqat <b>o‘zingizning</b> resursingizga qiling — begona saytga (masalan, davlat portaliga) «stress test» yuborish noqonuniy va DDoS hujum sifatida baholanadi.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Serverlarni tayyorlash</div><p>Kamida ikkita bir xil veb-server ishga tushiring (bulutda — ikki xil zonada, uyda — ikkita Docker konteyner). Har biri o‘z nomini qaytarsin (<code>web-1</code>, <code>web-2</code>) — shunda so‘rov qaysi serverga borganini ko‘rasiz.</p></li>
+    <li><div class="st-title">Health check manzili</div><p>Ilovada yengil <code>/health</code> manzilini yarating: u 200 OK qaytaradi va ma’lumotlar bazasi kabi og‘ir tekshiruvlarni qilmaydi (aks holda baza sekinlashganda barcha serverlar birdan «nosog‘lom» bo‘lib qoladi).</p></li>
+    <li><div class="st-title">Target group yaratish</div><p>Protokol va port (HTTP:80), health check yo‘li (<code>/health</code>), interval, timeout, threshold qiymatlarini belgilang. Serverlarni guruhga ro‘yxatdan o‘tkazing (register).</p></li>
+    <li><div class="st-title">Load Balancer yaratish</div><p>Turini tanlang (HTTP/HTTPS uchun — L7, ALB). Kamida <b>ikki zonadagi</b> subnetlarni ko‘rsating va xavfsizlik guruhida faqat 80/443 portlarni oching. Serverlarning xavfsizlik guruhi esa trafikni <b>faqat muvozanatlagichdan</b> qabul qilsin.</p></li>
+    <li><div class="st-title">Listener va qoidalar</div><p>HTTP:80 (yoki sertifikat bilan HTTPS:443) listener qo‘shing; standart amal — target groupga yo‘naltirish. Qo‘shimcha qoidalar: <code>/api/*</code> → API guruhi, <code>admin.example.uz</code> → admin guruhi.</p></li>
+    <li><div class="st-title">Tekshirish</div><p>Serverlar holatini ko‘ring (<i>healthy</i> bo‘lishi kerak), so‘ng muvozanatlagich DNS nomiga bir necha marta <code>curl</code> yuboring — javoblar <code>web-1</code>, <code>web-2</code> orasida almashib kelishi kerak.</p></li>
+    <li><div class="st-title">Nosozlik tajribasi</div><p>Bitta serverni to‘xtating. Health check uni qancha vaqtda chetlatganini o‘lchang va <code>interval × threshold</code> formulasi bilan solishtiring. Serverni qayta yoqing — u qancha vaqtda qaytdi?</p></li>
+    <li><div class="st-title">Autoscaling</div><p>Autoscaling guruhini (min 2, max 6, maqsad CPU 60%) muvozanatlagich target groupiga ulang. Yuklama testi bilan trafikni oshiring va serverlar soni, CPU, xatolar grafigini kuzating.</p></li>
+    <li><div class="st-title">Tozalash</div><p>Ish tugagach: autoscaling guruhi → Load Balancer → target group → serverlar tartibida o‘chiring va Billing sahifasini tekshiring.</p></li>
+  </ol>
+
+  <h3>Uyda: Docker + nginx bilan mini muvozanatlagich</h3>
+  <p>Bulut hisobi bo‘lmasa ham, xuddi shu mexanizmni kompyuteringizda ko‘rish mumkin. Bitta papkada ikkita fayl yarating va <code>docker compose up -d</code> buyrug‘ini bering.</p>
+  <div class="grid c2">
+    <pre class="code"><span class="code-cap">docker-compose.yml</span>services:
+  web1:
+    image: nginxdemos/hello:plain-text
+  web2:
+    image: nginxdemos/hello:plain-text
+  web3:
+    image: nginxdemos/hello:plain-text
+  lb:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [web1, web2, web3]</pre>
+    <pre class="code"><span class="code-cap">nginx.conf</span><span class="tk">upstream</span> backend {
+    <span class="tc"># algoritm: standart — round robin</span>
+    <span class="tc"># least_conn;   yoki   ip_hash;</span>
+    server web1:80 weight=3;
+    server web2:80 weight=1;
+    server web3:80 max_fails=2 fail_timeout=20s;
+}
+<span class="tk">server</span> {
+    listen 80;
+    location / {
+        proxy_pass http://backend;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}</pre>
+  </div>
+  <p>Tekshiruv (Git Bash yoki Linux terminali): <code>for i in 1 2 3 4 5 6 7 8; do curl -s localhost:8080 | grep "Server name"; done</code> — «Server name» qatorida konteyner nomi (ID) chiqadi; <code>web1</code> konteyneriniki taxminan 3 barobar ko‘p uchraydi (weight=3). <code>docker compose stop web3</code> bilan bitta serverni to‘xtatib, natija qanday o‘zgarishini kuzating. Eslatma: ochiq manbali nginx serverni <b>passiv</b> tekshiradi (haqiqiy so‘rov muvaffaqiyatsiz bo‘lgandagina <code>max_fails</code> hisoblanadi); bulut muvozanatlagichlari esa <b>faol</b> health check yuboradi.</p>
+
+  <h3>Simulyator 1: Load Balancer + autoscaling</h3>
+  <p>Quyida uch serverli tizim. <b>web-3</b> — eski, kuchsizroq server (quvvati 30 so‘rov/s, qolganlari — 50). Algoritmni tanlang, trafikni sozlang, serverni «o‘ldiring» va health check uni qancha vaqtda sezishini ko‘ring. «Cho‘qqi» tugmasi Uzum savdo kunidagidek trafikni 380 so‘rov/s ga ko‘taradi. Har bir qadam = 5 soniya simulyatsiya vaqti; health check har 10 s, unhealthy threshold = 2, healthy threshold = 3. Narxlar <b>shartli</b>.</p>
+  <div class="card" id="a12-lb">
+    <div class="a12-top"><b>:ik-tarmoq: BulutKonsol · Load Balancer · shop-alb</b><span class="a12-clock" style="font:600 .82rem var(--f-mono)">t = 0 s</span><span class="row"><button class="btn sm primary a12-go" type="button">Boshlash</button><button class="btn sm a12-step" type="button">+1 qadam</button><button class="btn sm a12-rst" type="button">Qayta</button></span></div>
+    <div class="a12-ctl">
+      <div><label>Algoritm</label><select class="a12-alg"><option value="rr">Round robin</option><option value="wrr">Weighted round robin</option><option value="lc">Least connections</option><option value="ip">IP hash (sticky)</option></select></div>
+      <div><label>Trafik: <b class="a12-rv">80</b> so‘rov/s</label><input type="range" class="a12-rps" min="10" max="300" step="10" value="80" aria-label="trafik"></div>
+      <div><label>Autoscaling</label><div class="row"><label style="margin:0;color:var(--text)"><input type="checkbox" class="a12-auto"> yoqilgan</label><button class="btn sm a12-spk" type="button">Cho‘qqi (380/s)</button></div></div>
+      <div><label>min / max / maqsad CPU %</label><div class="row" style="gap:4px"><input type="number" class="a12-min" value="2" min="1" max="4" style="width:56px" aria-label="min"><input type="number" class="a12-max" value="8" min="2" max="10" style="width:56px" aria-label="max"><input type="number" class="a12-tg" value="60" min="30" max="90" step="5" style="width:60px" aria-label="maqsad CPU"></div></div>
+    </div>
+    <canvas class="a12-cv" width="760" height="220" aria-label="So‘rovlar animatsiyasi"></canvas>
+    <div class="a12-srv"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm a12-add" type="button">+ Server qo‘lda</button></div>
+    <div class="a12-kpi">
+      <div><small>Serverlar (aylanishda / jami)</small><b class="a12-k1">3 / 3</b></div>
+      <div><small>O‘rtacha CPU</small><b class="a12-k2">—</b></div>
+      <div><small>~p95 kechikish</small><b class="a12-k3">—</b></div>
+      <div><small>Xatolar (shu qadam)</small><b class="a12-k4">0%</b></div>
+      <div><small>Narx (shartli)</small><b class="a12-k5">0.12 $/soat</b></div>
+      <div><small>Jami xato so‘rovlar</small><b class="a12-k6">0</b></div>
+    </div>
+    <ul class="a12-mis"></ul>
+    <div class="a12-log">Simulyator tayyor. «Boshlash» tugmasini bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a12-lb'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var PRICE=0.04, HT=3, UT=2, G=[14,9,6,11,8,5,13,7,10,4,8,5];
+    var S, timer=null, dots=[], key='';
+    var MIS=[['HC','Serverni «o‘ldiring» va health check uni aylanishdan chiqarishini kuting'],['BACK','O‘ldirilgan serverni qayta yoqing — u 3 ta muvaffaqiyatli tekshiruvdan keyin qaytadi'],['W','Weighted algoritmda web-3 vaznini boshqalarnikidan kichik qilib, uning CPU’ini 100% dan pastga tushiring (trafik ≥ 100/s)'],['FAIL','Autoscaling o‘chiq holda «Cho‘qqi» bosing va xatolar paydo bo‘lishini ko‘ring'],['AS','Autoscaling yoqilgan holda cho‘qqida 3 qadam ketma-ket xatolar 1% dan kam bo‘lsin (maslahat: kuchsiz web-3 ni unutmang — algoritmni tanlang)'],['IN','Cho‘qqidan keyin autoscaling serverlar sonini kamaytirganini (scale-in) kuzating']];
+    var done={};
+    function reset(){ S={t:0,base:80,spike:0,alg:'rr',auto:false,cool:0,srv:[],n:0,errTot:0,cost:0,okStreak:0,peak:0,last:{}}; dots=[]; key='';
+      add(false,50); add(false,50); add(false,30); q('.a12-log').textContent='Simulyator tayyor. «Boshlash» tugmasini bosing.'; render(); }
+    function add(boot,cap){ S.n++; S.srv.push({id:'web-'+S.n,cap:cap||50,w:5,alive:!boot,boot:boot?3:0,healthy:!boot,f:0,o:0,load:0,cpu:0,killed:false}); }
+    function log(t){ var l=q('.a12-log'); l.textContent+='\n[t='+(S.t*5)+' s] '+t; l.scrollTop=l.scrollHeight; }
+    function ok(k){ if(!done[k]){ done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]); } mis(); }
+    function mis(){ var ul=q('.a12-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]]) c++; });
+      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Simulyator holatini skrinshot qilib hisobotga qo‘shing.'; ul.appendChild(li); } }
+    function shares(list){ var n=list.length, i, t=0, r=[]; if(!n) return r;
+      if(S.alg==='rr'){ for(i=0;i<n;i++) r.push(1/n); return r; }
+      if(S.alg==='wrr'){ list.forEach(function(s){t+=s.w;}); list.forEach(function(s){r.push(t?s.w/t:1/n);}); return r; }
+      if(S.alg==='lc'){ list.forEach(function(s){t+=s.cap;}); list.forEach(function(s){r.push(s.cap/t);}); return r; }
+      for(i=0;i<n;i++) r.push(0); G.forEach(function(g,j){ r[(j*7+3)%n]+=g/100; }); return r; }
+    function tick(){
+      S.t++; var rps=S.spike>0?380:S.base; if(S.spike>0){ S.spike--; if(S.spike===0) log('Cho‘qqi tugadi, trafik '+S.base+'/s ga qaytdi.'); }
+      S.srv.forEach(function(s){ if(s.boot>0){ s.boot--; if(s.boot===0){ s.alive=true; log(s.id+' yuklandi, health check’dan o‘tishi kutilmoqda.'); } } });
+      if(S.t%2===0) S.srv.forEach(function(s){ if(s.boot>0) return;
+        if(s.alive){ s.f=0; if(!s.healthy){ s.o++; if(s.o>=HT){ s.healthy=true; s.o=0; log(s.id+': '+HT+' ta tekshiruv muvaffaqiyatli → sog‘lom, trafik yana yuboriladi.'); if(s.killed){ s.killed=false; ok('BACK'); } } } }
+        else { s.o=0; if(s.healthy){ s.f++; log(s.id+': health check javob bermadi ('+s.f+'/'+UT+').'); if(s.f>=UT){ s.healthy=false; s.f=0; log(s.id+' NOSOG‘LOM deb belgilandi va aylanishdan chiqarildi.'); if(s.killed) ok('HC'); } } } });
+      var list=S.srv.filter(function(s){return s.healthy;}), sh=shares(list), err=0;
+      S.srv.forEach(function(s){ s.load=0; s.cpu=0; });
+      list.forEach(function(s,i){ s.load=rps*sh[i]; if(!s.alive){ err+=s.load; } else if(s.load>s.cap){ err+=s.load-s.cap; } });
+      if(!list.length) err=rps;
+      var cs=0, cn=0, lat=0;
+      S.srv.forEach(function(s){ if(s.alive && s.boot===0){ s.cpu=Math.min(100,s.load/s.cap*100); cs+=s.cpu; cn++; if(s.healthy){ var u=Math.min(s.load/s.cap,0.95); lat=Math.max(lat,40/(1-u)); } } });
+      var avg=cn?cs/cn:0; if(err>0) lat=Math.max(lat,1500);
+      S.errTot+=Math.round(err*5); var ep=rps?err/rps*100:0;
+      S.cost+=S.srv.length*PRICE*5/3600;
+      if(S.auto){ if(S.cool>0) S.cool--; else {
+        var tg=+q('.a12-tg').value||60, mn=+q('.a12-min').value||2, mx=+q('.a12-max').value||8;
+        var want=Math.ceil(rps/(50*tg/100)); want=Math.max(mn,Math.min(mx,want));
+        if(want>S.srv.length){ var k=want-S.srv.length; for(var j=0;j<k;j++) add(true,50); S.cool=4; log('AUTOSCALING: CPU '+avg.toFixed(0)+'% > '+tg+'% → +'+k+' server (yuklanish ~15 s). Cooldown 20 s.'); }
+        else if(want<S.srv.length && avg<tg*0.7){ var rm=S.srv[S.srv.length-1]; S.srv.pop(); S.cool=6; log('AUTOSCALING: yuklama past → '+rm.id+' o‘chirildi (scale-in). Cooldown 30 s.'); } } }
+      S.peak=Math.max(S.peak,S.srv.length);
+      if(S.spike>0 && !S.auto && err>0) ok('FAIL');
+      if(S.spike>0 && S.auto){ if(ep<1) S.okStreak++; else S.okStreak=0; if(S.okStreak>=3) ok('AS'); } else S.okStreak=0;
+      if(S.auto && S.peak>=5 && S.spike===0 && S.srv.length<=S.peak-2) ok('IN');
+      var w3=S.srv.filter(function(s){return s.id==='web-3';})[0];
+      if(S.alg==='wrr' && w3 && w3.healthy && w3.alive && rps>=100 && w3.cpu<100){ var o=S.srv.filter(function(s){return s!==w3&&s.healthy;}); if(o.length && o.every(function(s){return s.w>w3.w;})) ok('W'); }
+      S.last={rps:rps,err:err,ep:ep,avg:avg,lat:lat,n:list.length};
+      spawn(rps,list,sh); render();
+    }
+    function render(){
+      var box=q('.a12-srv'), k=S.srv.map(function(s){return s.id;}).join(',');
+      if(k!==key){ key=k; box.innerHTML=''; S.srv.forEach(function(s,i){ var d=document.createElement('div'); d.className='a12-s'; d.setAttribute('data-i',i);
+        d.innerHTML='<b>'+s.id+'</b><span class="a12-st"></span><div style="color:var(--muted)">quvvat '+s.cap+'/s</div><div class="a12-b"><i></i></div><div class="a12-l"></div><div class="row"><span>vazn</span><input type="number" min="0" max="10" value="'+s.w+'" class="a12-w" aria-label="vazn"><button class="btn sm a12-kill" type="button">O‘ldirish</button></div>'; box.appendChild(d); }); }
+      Array.prototype.forEach.call(box.children,function(d){ var s=S.srv[+d.getAttribute('data-i')]; if(!s) return;
+        var st=s.boot>0?'<span class="a12-tag w">yuklanmoqda</span>':(!s.alive&&s.healthy?'<span class="a12-tag u">o‘lik, lekin hali aylanishda!</span>':(s.healthy?'<span class="a12-tag h">healthy</span>':(s.alive?'<span class="a12-tag w">tiklanmoqda '+s.o+'/'+HT+'</span>':'<span class="a12-tag u">unhealthy</span>')));
+        d.querySelector('.a12-st').innerHTML=st; d.className='a12-s'+(!s.alive&&s.boot===0?' bad':'')+(s.boot>0?' boot':'');
+        var i=d.querySelector('.a12-b i'); i.style.width=s.cpu+'%'; i.className=s.cpu>=100?'red':(s.cpu>=75?'hot':'');
+        d.querySelector('.a12-l').textContent='CPU '+s.cpu.toFixed(0)+'% · '+s.load.toFixed(0)+' so‘rov/s';
+        d.querySelector('.a12-kill').textContent=s.alive||s.boot>0?'O‘ldirish':'Qayta yoqish'; });
+      var L=S.last;
+      q('.a12-clock').textContent='t = '+(S.t*5)+' s'; q('.a12-k1').textContent=(L.n!==undefined?L.n:S.srv.length)+' / '+S.srv.length;
+      q('.a12-k2').textContent=L.avg!==undefined?L.avg.toFixed(0)+'%':'—'; q('.a12-k3').textContent=L.lat?Math.round(L.lat)+' ms':'—';
+      q('.a12-k4').textContent=L.ep!==undefined?L.ep.toFixed(1)+'%':'0%'; q('.a12-k4').style.color=L.ep>0?'#DC2626':'';
+      q('.a12-k5').textContent=(S.srv.length*PRICE).toFixed(2)+' $/soat · jami '+S.cost.toFixed(4)+' $'; q('.a12-k6').textContent=S.errTot;
+    }
+    var cv=q('.a12-cv'), cx=cv.getContext('2d');
+    function pos(i,n){ var H=cv.height; return {x:cv.width-110,y:(i+0.5)*H/Math.max(n,1)}; }
+    function spawn(rps,list,sh){ var m=Math.min(36,Math.round(rps/10)); if(!list.length) return;
+      for(var k=0;k<m;k++){ var r=Math.random(), a=0, j=0; for(j=0;j<sh.length;j++){ a+=sh[j]; if(r<=a) break; } if(j>=list.length) j=list.length-1;
+        var s=list[j], bad=!s.alive||(s.load>s.cap&&Math.random()<(s.load-s.cap)/s.load); dots.push({to:S.srv.indexOf(s),p:-Math.random()*0.9,bad:bad}); } }
+    function draw(){
+      var W=cv.width, H=cv.height, n=S.srv.length; cx.clearRect(0,0,W,H);
+      var css=getComputedStyle(w), tx=css.color||'#334155';
+      cx.fillStyle='rgba(234,88,12,.15)'; cx.strokeStyle='#EA580C'; cx.lineWidth=1.5; cx.fillRect(20,H/2-30,90,60); cx.strokeRect(20,H/2-30,90,60);
+      cx.fillStyle=tx; cx.font='600 13px sans-serif'; cx.textAlign='center'; cx.fillText('ALB',65,H/2-4); cx.font='11px sans-serif'; cx.fillText(S.alg.toUpperCase(),65,H/2+14);
+      S.srv.forEach(function(s,i){ var p=pos(i,n), h=Math.min(34,H/n-6);
+        cx.fillStyle=s.boot>0?'rgba(148,163,184,.2)':(!s.alive?'rgba(220,38,38,.18)':(s.healthy?'rgba(5,150,105,.16)':'rgba(180,83,9,.18)'));
+        cx.strokeStyle=s.boot>0?'#94A3B8':(!s.alive?'#DC2626':(s.healthy?'#059669':'#B45309')); cx.fillRect(p.x,p.y-h/2,96,h); cx.strokeRect(p.x,p.y-h/2,96,h);
+        cx.fillStyle=tx; cx.font='600 11.5px sans-serif'; cx.fillText(s.id+(s.healthy?'':' ✗'),p.x+48,p.y+4); });
+      dots=dots.filter(function(d){ d.p+=0.028; if(d.p>1) return false; if(d.p<0||d.to<0||d.to>=n) return d.to<n&&d.to>=0;
+        var p=pos(d.to,n), x=110+(p.x-110)*d.p, y=H/2+(p.y-H/2)*d.p; cx.beginPath(); cx.arc(x,y,3.2,0,6.3); cx.fillStyle=d.bad&&d.p>0.85?'#DC2626':'#0EA5E9'; cx.fill(); return true; });
+      requestAnimationFrame(draw);
+    }
+    q('.a12-go').addEventListener('click',function(){ if(timer){ clearInterval(timer); timer=null; this.textContent='Davom etish'; } else { timer=setInterval(tick,900); this.textContent='Pauza'; } });
+    q('.a12-step').addEventListener('click',tick);
+    q('.a12-rst').addEventListener('click',function(){ if(timer){ clearInterval(timer); timer=null; q('.a12-go').textContent='Boshlash'; } reset(); });
+    q('.a12-alg').addEventListener('change',function(){ S.alg=this.value; log('Algoritm: '+this.options[this.selectedIndex].text+(S.alg==='ip'?' — mijozlar guruhlari IP xeshi bo‘yicha bog‘lanadi, taqsimot notekis bo‘lishi mumkin.':'')); });
+    q('.a12-rps').addEventListener('input',function(){ S.base=+this.value; q('.a12-rv').textContent=this.value; });
+    q('.a12-auto').addEventListener('change',function(){ S.auto=this.checked; S.cool=0; log('Autoscaling '+(S.auto?'yoqildi (maqsad: o‘rtacha CPU '+q('.a12-tg').value+'%).':'o‘chirildi.')); });
+    q('.a12-spk').addEventListener('click',function(){ S.spike=24; log('CHO‘QQI: savdo boshlandi! Trafik 380 so‘rov/s (2 daqiqa).'); if(!timer) q('.a12-go').click(); });
+    q('.a12-add').addEventListener('click',function(){ if(S.srv.length>=10){ log('Maksimum 10 server.'); return; } add(true,50); log('Server qo‘lda qo‘shildi, yuklanmoqda.'); render(); });
+    q('.a12-srv').addEventListener('click',function(e){ var b=e.target.closest('.a12-kill'); if(!b) return; var s=S.srv[+b.closest('.a12-s').getAttribute('data-i')]; if(!s) return;
+      if(s.alive||s.boot>0){ s.alive=false; s.boot=0; s.killed=true; log(s.id+' to‘satdan o‘chdi (jarayon qulab tushdi). Muvozanatlagich buni hali bilmaydi…'); }
+      else { s.alive=true; log(s.id+' qayta ishga tushirildi. Health check tasdiqlashini kuting.'); } render(); });
+    q('.a12-srv').addEventListener('input',function(e){ if(!e.target.classList.contains('a12-w')) return; var s=S.srv[+e.target.closest('.a12-s').getAttribute('data-i')]; if(s){ s.w=Math.max(0,Math.min(10,+e.target.value||0)); } });
+    reset(); mis(); requestAnimationFrame(draw);
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosalar</span><p>1) Round robin’da kuchsiz web-3 birinchi bo‘lib 100% ga chiqadi — algoritm quvvatni «ko‘rmaydi». Weighted yoki least connections buni tuzatadi. 2) Server o‘lgandan keyin taxminan <b>10–20 soniya</b> u hali aylanishda qoladi va shu vaqtda unga ketgan so‘rovlar xato beradi — health check bepul emas, uning «ko‘r davri» bor. 3) Autoscaling serverlarni <b>darhol emas</b>, yuklanish vaqti va cooldown bilan qo‘shadi: cho‘qqi boshida bir necha soniyalik xatolar bo‘lishi tabiiy. Shuning uchun oldindan ma’lum cho‘qqilarga (savdo kuni, natijalar e’loni) <b>jadval bo‘yicha</b> (scheduled scaling) oldindan kattalashtiriladi.</p></div>
+
+  <h3>Simulyator 2: AWS CLI bilan ALB yig‘ish (terminal trenajori)</h3>
+  <p>Endi o‘sha qurilmani buyruq satridan yig‘amiz. Trenajor <code>aws elbv2</code> buyruqlarining asosiy qismini taqlid qiladi va parametrlaringizni tekshiradi. Laboratoriya resurslari tayyor: VPC <code>vpc-0abc1234</code>, subnetlar <code>subnet-0aaa1111</code> (zona a) va <code>subnet-0bbb2222</code> (zona b), xavfsizlik guruhi <code>sg-0web1234</code>, serverlar <code>i-0web0001</code> va <code>i-0web0002</code>. Yaratilgan ARN’lar avtomatik <code>$TG</code> va <code>$LB</code> o‘zgaruvchilariga saqlanadi. <code>help</code> — yordam, <code>hint</code> — keyingi qadamga maslahat.</p>
+  <div class="card" id="a12-cli">
+    <ul class="a12-tasks"></ul>
+    <div class="a12-scr" aria-live="polite"></div>
+    <div class="a12-in"><span>talaba@lab:~$</span><input type="text" class="a12-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a12-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a12-cli'); if(!w) return;
+    var scr=w.querySelector('.a12-scr'), inp=w.querySelector('.a12-cmd');
+    var TGA='arn:aws:elasticloadbalancing:eu-central-1:123456789012:targetgroup/web-tg/6d0ecf831eec9f09';
+    var LBA='arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/web-alb/50dc6c495c0c9188';
+    var DNS='web-alb-1234567890.eu-central-1.elb.amazonaws.com';
+    var SUB=['subnet-0aaa1111','subnet-0bbb2222'], INS=['i-0web0001','i-0web0002'];
+    var T=[['tg','Target group: <code>web-tg</code>, HTTP, port 80, health check yo‘li <code>/health</code>'],['reg','Ikkala serverni target groupga ro‘yxatdan o‘tkazing'],['lb','<code>web-alb</code> muvozanatlagichini ikki zonadagi subnetlarda yarating'],['lst','HTTP:80 listener: standart amal — <code>$TG</code> ga forward'],['hl','<code>describe-target-health</code> bilan holatni tekshiring (healthy)'],['curl','<code>curl</code> sikli bilan javoblar ikki server orasida almashishini ko‘ring'],['ngx','Mahalliy nginx konfiguratsiyasini <code>nginx -t</code> bilan tekshiring']];
+    var done={}, st={tg:false,hc:'/',reg:[],lb:false,lst:false,rr:0};
+    function out(t){ scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight; }
+    function tasks(){ var ul=w.querySelector('.a12-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]]) c++; });
+      if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: ALB tayyor! Endi xuddi shu buyruqlarni hisobotga izoh bilan yozing.'; ul.appendChild(li); } }
+    function ok(k){ done[k]=true; tasks(); }
+    function fl(s){ var t=s.split(' '), f={}, k=null; t.forEach(function(x){ if(x.indexOf('--')===0){ k=x.slice(2); f[k]=f[k]||[]; } else if(k) f[k].push(x); }); return f; }
+    function one(f,k){ return f[k]&&f[k].length?f[k].join(' '):''; }
+    function isTG(v){ return v==='$TG'||v===TGA||/targetgroup\/web-tg\//.test(v); }
+    function isLB(v){ return v==='$LB'||v===LBA||/loadbalancer\/app\/web-alb\//.test(v); }
+    function hint(){ if(!st.tg) return 'aws elbv2 create-target-group --name web-tg --protocol HTTP --port 80 --vpc-id vpc-0abc1234 --health-check-path /health';
+      if(st.reg.length<2) return 'aws elbv2 register-targets --target-group-arn $TG --targets Id=i-0web0001 Id=i-0web0002';
+      if(!st.lb) return 'aws elbv2 create-load-balancer --name web-alb --subnets subnet-0aaa1111 subnet-0bbb2222 --security-groups sg-0web1234';
+      if(!st.lst) return 'aws elbv2 create-listener --load-balancer-arn $LB --protocol HTTP --port 80 --default-actions Type=forward,TargetGroupArn=$TG';
+      if(!done.hl) return 'aws elbv2 describe-target-health --target-group-arn $TG';
+      if(!done.curl) return 'for i in 1 2 3 4; do curl -s http://'+DNS+'; done';
+      return 'nginx -t'; }
+    function curl(n){ for(var i=0;i<n;i++){ out('Salom! Javob berdi: web-'+((st.rr%2)+1)+' ('+INS[st.rr%2]+')'); st.rr++; } }
+    function run(c){
+      var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return;
+      if(s==='clear'){ scr.textContent=''; return; }
+      if(s==='help'){ out('Buyruqlar: aws elbv2 create-target-group | register-targets | create-load-balancer | create-listener | describe-target-health | describe-load-balancers\n           curl -s http://DNS | for i in 1 2 3 4; do curl -s http://DNS; done | nginx -t | echo $TG | echo $LB | hint | clear'); return; }
+      if(s==='hint'){ out('Maslahat: '+hint()); return; }
+      if(s==='echo $TG'){ out(st.tg?TGA:''); return; }
+      if(s==='echo $LB'){ out(st.lb?LBA:''); return; }
+      var f=fl(s);
+      if(/^aws elbv2 create-target-group /.test(s)){
+        if(one(f,'name')!=='web-tg'){ out('(trenajor) Topshiriq bo‘yicha nom: --name web-tg'); return; }
+        if(!/^(HTTP|HTTPS|TCP)$/.test(one(f,'protocol'))||!one(f,'port')){ out('aws: error: --protocol va --port majburiy (masalan, --protocol HTTP --port 80).'); return; }
+        if(one(f,'protocol')!=='HTTP'||one(f,'port')!=='80'){ out('(trenajor) Serverlar ichki tarmoqda HTTP:80 da ishlaydi. TLS muvozanatlagichda ochiladi.'); return; }
+        if(one(f,'vpc-id')!=='vpc-0abc1234'){ out('An error occurred (ValidationError): VPC ID ko‘rsatilmagan yoki noto‘g‘ri. Laboratoriya VPC: vpc-0abc1234'); return; }
+        st.hc=one(f,'health-check-path')||'/'; st.tg=true;
+        out('{\n    "TargetGroups": [{\n        "TargetGroupArn": "'+TGA+'",\n        "TargetGroupName": "web-tg",\n        "Protocol": "HTTP", "Port": 80, "VpcId": "vpc-0abc1234",\n        "HealthCheckPath": "'+st.hc+'",\n        "HealthCheckIntervalSeconds": 30, "HealthyThresholdCount": 5, "UnhealthyThresholdCount": 2\n    }]\n}\n(trenajor) ARN $TG o‘zgaruvchisiga saqlandi.');
+        if(st.hc==='/health') ok('tg'); else out('(trenajor) Health check yo‘li «'+st.hc+'». Topshiriq: --health-check-path /health. Qayta yarating.');
+        return; }
+      if(/^aws elbv2 register-targets /.test(s)){
+        if(!st.tg){ out('An error occurred (TargetGroupNotFound): avval target group yarating.'); return; }
+        if(!isTG(one(f,'target-group-arn'))){ out('An error occurred (ValidationError): --target-group-arn noto‘g‘ri. $TG dan foydalaning.'); return; }
+        var ids=(f.targets||[]).map(function(x){ var m=x.match(/^Id=(i-[0-9a-z]+)/); return m?m[1]:null; });
+        if(!ids.length||ids.some(function(x){return !x;})){ out('aws: error: --targets formati: Id=i-0web0001 Id=i-0web0002'); return; }
+        var bad=ids.filter(function(x){return INS.indexOf(x)<0;}); if(bad.length){ out('An error occurred (InvalidTarget): '+bad[0]+' — bunday server yo‘q.'); return; }
+        ids.forEach(function(x){ if(st.reg.indexOf(x)<0) st.reg.push(x); }); out('(javob bo‘sh — muvaffaqiyatli) Ro‘yxatda: '+st.reg.join(', '));
+        if(st.reg.length>=2) ok('reg'); else out('(trenajor) Bitta server — bitta xavf. Ikkinchisini ham qo‘shing.'); return; }
+      if(/^aws elbv2 create-load-balancer /.test(s)){
+        if(one(f,'name')!=='web-alb'){ out('(trenajor) Topshiriq bo‘yicha nom: --name web-alb'); return; }
+        var sb=f.subnets||[]; if(sb.some(function(x){return SUB.indexOf(x)<0;})){ out('An error occurred (SubnetNotFound): noma’lum subnet. Mavjud: '+SUB.join(', ')); return; }
+        if(sb.length<2||sb[0]===sb[1]){ out('An error occurred (ValidationError): At least two subnets in two different Availability Zones must be specified'); return; }
+        if(!f['security-groups']) out('(trenajor) Ogohlantirish: --security-groups berilmadi — standart guruh ishlatiladi. Yaxshi amaliyot: sg-0web1234 (faqat 80/443).');
+        st.lb=true; out('{\n    "LoadBalancers": [{\n        "LoadBalancerArn": "'+LBA+'",\n        "DNSName": "'+DNS+'",\n        "Scheme": "internet-facing", "Type": "application",\n        "State": {"Code": "provisioning"},\n        "AvailabilityZones": [{"ZoneName": "eu-central-1a"}, {"ZoneName": "eu-central-1b"}]\n    }]\n}\n(trenajor) ARN $LB o‘zgaruvchisiga saqlandi.'); ok('lb'); return; }
+      if(/^aws elbv2 create-listener /.test(s)){
+        if(!st.lb){ out('An error occurred (LoadBalancerNotFound): avval muvozanatlagich yarating.'); return; }
+        if(!isLB(one(f,'load-balancer-arn'))){ out('An error occurred (ValidationError): --load-balancer-arn noto‘g‘ri. $LB dan foydalaning.'); return; }
+        if(one(f,'protocol')!=='HTTP'||one(f,'port')!=='80'){ out('(trenajor) Topshiriq: --protocol HTTP --port 80. (HTTPS:443 uchun --certificates ham kerak bo‘ladi.)'); return; }
+        var da=one(f,'default-actions'), m=da.match(/^Type=forward,TargetGroupArn=(\S+)$/);
+        if(!m){ out('aws: error: --default-actions formati: Type=forward,TargetGroupArn=$TG'); return; }
+        if(!isTG(m[1])||!st.tg){ out('An error occurred (TargetGroupNotFound): ko‘rsatilgan target group topilmadi.'); return; }
+        st.lst=true; out('{\n    "Listeners": [{\n        "ListenerArn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:listener/app/web-alb/50dc6c495c0c9188/f2f7dc8efc522ab2",\n        "Port": 80, "Protocol": "HTTP",\n        "DefaultActions": [{"Type": "forward", "TargetGroupArn": "'+TGA+'"}]\n    }]\n}'); ok('lst'); return; }
+      if(/^aws elbv2 describe-target-health /.test(s)){
+        if(!st.tg||!isTG(one(f,'target-group-arn'))){ out('An error occurred (TargetGroupNotFound): --target-group-arn $TG ni ko‘rsating.'); return; }
+        if(!st.reg.length){ out('{\n    "TargetHealthDescriptions": []\n}\n(trenajor) Guruh bo‘sh — serverlarni register qiling.'); return; }
+        var lines=st.reg.map(function(x){ return st.lst?'        {"Target": {"Id": "'+x+'", "Port": 80}, "TargetHealth": {"State": "healthy"}}':'        {"Target": {"Id": "'+x+'", "Port": 80}, "TargetHealth": {"State": "unused", "Reason": "Target.NotInUse", "Description": "Target group is not configured to receive traffic from the load balancer"}}'; });
+        out('{\n    "TargetHealthDescriptions": [\n'+lines.join(',\n')+'\n    ]\n}');
+        if(st.lst && st.reg.length>=2) ok('hl'); else if(!st.lst) out('(trenajor) «unused»: guruh hali hech qaysi listenerga ulanmagan.'); return; }
+      if(s==='aws elbv2 describe-load-balancers'){ out(st.lb?'{\n    "LoadBalancers": [{"LoadBalancerName": "web-alb", "DNSName": "'+DNS+'", "State": {"Code": "active"}}]\n}':'{\n    "LoadBalancers": []\n}'); return; }
+      var lp=s.match(/^for i in ([0-9 ]+); do curl -s (http:\/\/)?(\S+); done$/), cu=s.match(/^curl( -s)? (http:\/\/)?(\S+)$/);
+      if(lp||cu){ var host=(lp?lp[3]:cu[3]).replace(/\/$/,'');
+        if(host!==DNS){ out('curl: (6) Could not resolve host: '+host+'\n(trenajor) Muvozanatlagich DNS nomi: '+(st.lb?DNS:'avval ALB yarating')); return; }
+        if(!st.lst){ out('curl: (7) Failed to connect to '+DNS+' port 80: Connection refused\n(trenajor) Listener yo‘q — muvozanatlagich 80-portni tinglamayapti.'); return; }
+        var n=lp?lp[1].trim().split(' ').length:1; curl(n); if(n>=2) ok('curl'); else out('(trenajor) Bir nechta so‘rov yuboring: for i in 1 2 3 4; do curl -s http://'+DNS+'; done'); return; }
+      if(s==='nginx -t'){ out('nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful'); ok('ngx'); return; }
+      if(/^aws /.test(s)){ out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help yoki hint ni kiriting.'); return; }
+      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+    }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+    w.querySelector('.a12-run').addEventListener('click',go);
+    out('ALB trenajori (eu-central-1). Topshiriqlarni tartib bilan bajaring. Yordam: help, maslahat: hint'); tasks();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Azure va Google Cloud’da</span><p>G‘oya bir xil, nomlar boshqacha. Azure’da: <code>az network lb create</code> (L4) yoki <code>az network application-gateway create</code> (L7); serverlar «backend pool»ga qo‘shiladi, health check — «health probe». Google Cloud’da: backend service + health check + URL map + target proxy + forwarding rule zanjiri (<code>gcloud compute backend-services create …</code>). Har birida ham: <b>serverlar guruhi → sog‘liq tekshiruvi → kirish nuqtasi (listener/frontend) → qoidalar</b>.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Bitta subnet","task":"<p>Talaba ALB yaratishda faqat <code>--subnets subnet-0aaa1111</code> ni ko‘rsatdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["ALB bitta zonada yaratiladi","Xato: kamida ikki zonadagi ikki subnet kerak","ALB avtomatik ikkinchi subnet yaratadi","Hech narsa chiqmaydi"],"a":1},"result":"<code>At least two subnets in two different Availability Zones must be specified</code>","why":"Application Load Balancer yuqori mavjudlik uchun kamida ikki zonada joylashadi.","more":"Shuning uchun 11-laboratoriyada har zonada alohida subnet yaratgan edik."},
+   {"t":"Unutilgan listener","task":"<p>Target group yaratildi, serverlar register qilindi, ALB yaratildi, lekin listener qo‘shilmadi. Talaba <code>describe-target-health</code> ni bajardi.</p>","predict":{"q":"Serverlar holati qanday?","o":["healthy","unhealthy","unused (Target.NotInUse)","draining"],"a":2},"result":"<code>unused</code>","why":"Target group hech qaysi listener qoidasiga ulanmagan — muvozanatlagich unga trafik yubormaydi va tekshirmaydi.","more":"Listener + forward amali qo‘shilgach, holat <code>initial</code> → <code>healthy</code> ga o‘tadi."},
+   {"t":"Og‘ir health check","task":"<p>Health check yo‘li <code>/health</code> har safar ma’lumotlar bazasiga murakkab so‘rov yuboradi. Bir kuni baza sekinlashdi va javoblar timeout’dan oshdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Faqat bitta server chetlatiladi","Barcha serverlar birdan nosog‘lom bo‘lib, sayt to‘liq ishlamay qoladi","Muvozanatlagich bazani qayta yoqadi","Hech narsa bo‘lmaydi"],"a":1},"result":"Barcha serverlar chetlatiladi","why":"Muammo serverlarda emas, umumiy bazada — lekin health check buni serverlar «kasal» deb tushunadi.","more":"Health check yengil bo‘lishi kerak: ilova jarayoni tirikligini tekshiradi, tashqi tizimlarni emas."},
+   {"t":"Sticky session va scale-in","task":"<p>Onlayn do‘konda savatcha server xotirasida saqlanadi, sticky session yoqilgan. Kechqurun autoscaling ikki serverni o‘chirdi.</p>","predict":{"q":"O‘sha serverlarga «yopishgan» xaridorlar bilan nima bo‘ladi?","o":["Hech narsa — savatcha saqlanadi","Ular boshqa serverga o‘tadi va savatchasi bo‘sh bo‘lib qoladi","Ular saytga kira olmaydi","Server o‘chishi to‘xtatiladi"],"a":1},"result":"Savatcha yo‘qoladi","why":"Holat (state) server xotirasida edi; server o‘chgach, u ham yo‘qoldi.","more":"To‘g‘ri yechim — stateless ilova: sessiya va savatcha Redis yoki ma’lumotlar bazasida saqlanadi, shunda istalgan server xizmat qiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">9 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring — Tekshirish tugmasi bir nechta testni avtomatik sinaydi. Quvvat va narxlar <b>shartli</b>.</p>
+
+  <h3>1. ALB yig‘ish tartibi</h3>
+  <div class="w-order" data-title="Bulutda L7 Load Balancer’ni noldan sozlash ketma-ketligi"><script type="application/json">
+  ["Kamida ikki zonada serverlarni ishga tushirish va /health manzilini tayyorlash","Target group yaratish (HTTP:80, health check yo‘li /health)","Serverlarni target groupga ro‘yxatdan o‘tkazish (register-targets)","Ikki zonadagi subnetlarda Load Balancer yaratish va xavfsizlik guruhini biriktirish","Listener qo‘shish: standart amal — target groupga forward","Serverlar holati healthy ekanini tekshirish va DNS nomiga curl yuborish","Autoscaling guruhini target groupga ulash va yuklama testini o‘tkazish","Ish tugagach resurslarni o‘chirish va Billing’ni tekshirish"]
+  </script></div>
+
+  <h3>2. Vaziyat ↔ yechim</h3>
+  <div class="w-match" data-title="Qaysi vaziyatga qaysi texnologiya yoki algoritm mos?"><script type="application/json">
+  [["Telegram-botga ulanuvchi uzoq muddatli WebSocket ulanishlar, davomiyligi har xil","Least connections"],["Bitta yangi server 2 barobar kuchli, qolganlari bir xil","Weighted round robin"],["Eski ilova: sessiya server xotirasida saqlanadi","Sticky session / IP hash"],["/api/* so‘rovlar bitta guruhga, rasmlar boshqasiga","L7 yo‘l bo‘yicha yo‘naltirish (ALB)"],["Onlayn o‘yin serveri, UDP trafik, minimal kechikish","L4 muvozanatlagich (NLB)"],["Yangi versiyani avval 5% foydalanuvchida sinash","Canary (vaznli taqsimot)"],["Har yili ma’lum kunda bo‘ladigan DTM natijalari cho‘qqisi","Jadval bo‘yicha oldindan masshtablash (scheduled scaling)"]]
+  </script></div>
+
+  <h3>3. Round robin taqsimoti</h3>
+  <div class="w-py" data-title="3. Round robin" data-desc="Serverlar soni n va so‘rovlar soni m kiritiladi. So‘rovlar 1, 2, …, n, 1, 2, … tartibida taqsimlanadi. Har bir server nechta so‘rov olganini «server-i: soni» ko‘rinishida chiqaring." data-stdin="3\n10">
+  <script type="text/plain" class="kod">
+n = int(input())
+m = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n10","out":"server-1: 4\nserver-2: 3\nserver-3: 3"},{"in":"4\n8","out":"server-1: 2\nserver-2: 2\nserver-3: 2\nserver-4: 2"},{"in":"5\n3","out":"server-1: 1\nserver-2: 1\nserver-3: 1\nserver-4: 0\nserver-5: 0","nom":"so‘rov serverdan kam"},{"in":"2\n7","out":"server-1: 4\nserver-2: 3"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+m = int(input())
+for i in range(1, n + 1):
+    soni = m // n + (1 if i <= m % n else 0)
+    print(f"server-{i}: {soni}")
+  </script></div>
+
+  <h3>4. Weighted round robin</h3>
+  <div class="w-py" data-title="4. Vaznli taqsimot" data-desc="Birinchi qatorda serverlar vaznlari (bo‘sh joy bilan), ikkinchi qatorda so‘rovlar soni m. Bir aylanishda 1-server o‘z vazniga teng so‘rovni ketma-ket oladi, keyin 2-server va h.k.; aylanish takrorlanadi. Har bir server nechta so‘rov olganini «server-i: soni» ko‘rinishida chiqaring." data-stdin="3 1\n8">
+  <script type="text/plain" class="kod">
+vaznlar = [int(x) for x in input().split()]
+m = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3 1\n8","out":"server-1: 6\nserver-2: 2"},{"in":"5 3 2\n20","out":"server-1: 10\nserver-2: 6\nserver-3: 4"},{"in":"1 1 1\n5","out":"server-1: 2\nserver-2: 2\nserver-3: 1","nom":"teng vazn = round robin"},{"in":"2 1\n4","out":"server-1: 3\nserver-2: 1","nom":"to‘liq bo‘lmagan aylanish"}]</script>
+  <script type="text/plain" class="yechim">
+vaznlar = [int(x) for x in input().split()]
+m = int(input())
+navbat = []
+for i, v in enumerate(vaznlar, 1):
+    navbat += [i] * v
+hisob = [0] * len(vaznlar)
+for k in range(m):
+    hisob[navbat[k % len(navbat)] - 1] += 1
+for i, h in enumerate(hisob, 1):
+    print(f"server-{i}: {h}")
+  </script></div>
+
+  <h3>5. Least connections</h3>
+  <div class="w-py" data-title="5. Eng kam band server" data-desc="Birinchi qatorda serverlar soni n. Ikkinchi qatorda amallar: «+» — yangi ulanish (eng kam faol ulanishli serverga beriladi, teng bo‘lsa — raqami kichigiga), «-k» — k-serverdagi bitta ulanish tugadi. «Taqsimot: …» qatorida har bir «+» qaysi serverga berilganini, «Faol: …» qatorida oxiridagi faol ulanishlar sonini chiqaring." data-stdin="3\n+ + + + -2 +">
+  <script type="text/plain" class="kod">
+n = int(input())
+amallar = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n+ + + + -2 +","out":"Taqsimot: 1 2 3 1 2\nFaol: 2 1 1"},{"in":"2\n+ + -1 + +","out":"Taqsimot: 1 2 1 1\nFaol: 2 1"},{"in":"3\n+ -1 + + + -3 -2 + +","out":"Taqsimot: 1 1 2 3 2 3\nFaol: 1 1 1"},{"in":"1\n+ +","out":"Taqsimot: 1 1\nFaol: 2","nom":"bitta server"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+amallar = input().split()
+faol = [0] * n
+natija = []
+for a in amallar:
+    if a == "+":
+        k = faol.index(min(faol))
+        faol[k] += 1
+        natija.append(str(k + 1))
+    else:
+        faol[int(a[1:]) - 1] -= 1
+print("Taqsimot:", " ".join(natija))
+print("Faol:", " ".join(str(x) for x in faol))
+  </script></div>
+
+  <h3>6. Nechta server kerak?</h3>
+  <div class="w-py" data-title="6. Quvvatni rejalash" data-desc="Kiritiladi: cho‘qqidagi so‘rovlar/s (rps), bitta serverning maksimal quvvati (so‘rov/s), zaxira foizi (masalan, 25 — har server quvvatining faqat 75% i ishlatiladi). Kerakli serverlar sonini yuqoriga yaxlitlang, lekin ishonchlilik uchun kamida 2 ta bo‘lsin: «Kerak: N server». Butun sonli arifmetikadan foydalaning." data-stdin="900\n100\n25">
+  <script type="text/plain" class="kod">
+rps = int(input())
+quvvat = int(input())
+zaxira = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"900\n100\n25","out":"Kerak: 12 server"},{"in":"100\n100\n20","out":"Kerak: 2 server","nom":"minimum 2"},{"in":"1000\n50\n0","out":"Kerak: 20 server","nom":"aynan bo‘linadi"},{"in":"1001\n50\n0","out":"Kerak: 21 server","nom":"yuqoriga yaxlitlash"},{"in":"3000\n120\n30","out":"Kerak: 36 server"}]</script>
+  <script type="text/plain" class="yechim">
+rps = int(input())
+quvvat = int(input())
+zaxira = int(input())
+kerak = -(-rps * 100 // (quvvat * (100 - zaxira)))
+kerak = max(2, kerak)
+print(f"Kerak: {kerak} server")
+  </script></div>
+
+  <h3>7. Health check vaqtlari</h3>
+  <div class="w-py" data-title="7. Aniqlash va qaytarish vaqti" data-desc="Kiritiladi: health check intervali (s), unhealthy threshold, healthy threshold. Buzilgan server taxminan qancha vaqtda chetlatilishini va tuzalgan server qancha vaqtda qaytishini chiqaring: «Chetlatish: X s», «Qaytarish: Y s»." data-stdin="10\n2\n3">
+  <script type="text/plain" class="kod">
+interval = int(input())
+unhealthy = int(input())
+healthy = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n2\n3","out":"Chetlatish: 20 s\nQaytarish: 30 s"},{"in":"30\n3\n5","out":"Chetlatish: 90 s\nQaytarish: 150 s"},{"in":"5\n5\n2","out":"Chetlatish: 25 s\nQaytarish: 10 s"}]</script>
+  <script type="text/plain" class="yechim">
+interval = int(input())
+unhealthy = int(input())
+healthy = int(input())
+print(f"Chetlatish: {interval * unhealthy} s")
+print(f"Qaytarish: {interval * healthy} s")
+  </script></div>
+
+  <h3>8. Canary taqsimoti</h3>
+  <div class="w-py" data-title="8. Canary: 5% yangi versiyaga" data-desc="Payme ilovasining yangi versiyasi canary usulida chiqarilmoqda. Jami so‘rovlar soni va yangi versiyaga beriladigan foiz kiritiladi. Yangi versiyaga butun qism (pastga yaxlitlab), qolgani eskisiga: «Yangi (v2): X», «Eski (v1): Y»." data-stdin="1000\n5">
+  <script type="text/plain" class="kod">
+jami = int(input())
+foiz = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1000\n5","out":"Yangi (v2): 50\nEski (v1): 950"},{"in":"333\n10","out":"Yangi (v2): 33\nEski (v1): 300","nom":"pastga yaxlitlash"},{"in":"50\n0","out":"Yangi (v2): 0\nEski (v1): 50","nom":"0% — hali boshlanmagan"},{"in":"7\n100","out":"Yangi (v2): 7\nEski (v1): 0","nom":"100% — to‘liq o‘tish"}]</script>
+  <script type="text/plain" class="yechim">
+jami = int(input())
+foiz = int(input())
+yangi = jami * foiz // 100
+print(f"Yangi (v2): {yangi}")
+print(f"Eski (v1): {jami - yangi}")
+  </script></div>
+
+  <h3>9. IP hash</h3>
+  <div class="w-py" data-title="9. IP xesh bo‘yicha yopishtirish" data-desc="Birinchi qatorda serverlar soni n, ikkinchisida mijozlar soni k, keyin k ta IPv4 manzil. Soddalashtirilgan xesh: 4 ta oktet yig‘indisi. Server raqami = xesh % n + 1. Har bir IP uchun «IP -> server-N», oxirida «Taqsimot: …» (har serverga tushgan mijozlar soni)." data-stdin="3\n4\n10.0.0.1\n10.0.0.2\n192.168.1.10\n85.143.20.7">
+  <script type="text/plain" class="kod">
+n = int(input())
+k = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n4\n10.0.0.1\n10.0.0.2\n192.168.1.10\n85.143.20.7","out":"10.0.0.1 -> server-3\n10.0.0.2 -> server-1\n192.168.1.10 -> server-3\n85.143.20.7 -> server-1\nTaqsimot: 2 0 2","nom":"notekis taqsimot"},{"in":"2\n3\n1.1.1.1\n1.1.1.2\n8.8.8.8","out":"1.1.1.1 -> server-1\n1.1.1.2 -> server-2\n8.8.8.8 -> server-1\nTaqsimot: 2 1"},{"in":"4\n2\n213.230.64.5\n213.230.64.5","out":"213.230.64.5 -> server-1\n213.230.64.5 -> server-1\nTaqsimot: 2 0 0 0","nom":"bir IP — doim bir server"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+k = int(input())
+hisob = [0] * n
+for _ in range(k):
+    ip = input().strip()
+    s = sum(int(x) for x in ip.split("."))
+    nomer = s % n + 1
+    hisob[nomer - 1] += 1
+    print(f"{ip} -> server-{nomer}")
+print("Taqsimot:", " ".join(str(h) for h in hisob))
+  </script></div>
+  <div class="callout info"><span class="ct">Nega IP hash notekis?</span><p>9-topshiriqning 1-testida 3 ta serverdan biri umuman mijoz olmadi. Haqiqiy tizimlarda ham shunday: bitta korporativ tarmoq yoki mobil operator NAT’i ortida minglab foydalanuvchi <b>bitta IP</b> bilan chiqadi va ularning hammasi bitta serverga «yopishadi». Bundan tashqari, <code>% n</code> usulida server soni o‘zgarsa (n = 3 → 4), deyarli barcha mijozlar boshqa serverga ko‘chadi. Bu muammoni <b>izchil xeshlash</b> (consistent hashing) kamaytiradi — u 9-ma’ruzadagi taqsimlangan bazalarda ham ishlatiladi.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Serverlar xavfsizlik guruhida 80-port butun internetga ochiq</td><td>Hujumchi muvozanatlagichni chetlab, serverga to‘g‘ridan-to‘g‘ri kiradi (WAF, rate limit ishlamaydi)</td><td>Serverlar faqat muvozanatlagich xavfsizlik guruhidan trafik qabul qiladi</td></tr>
+    <tr><td>Barcha serverlar bitta zonada</td><td>Bitta ma’lumotlar markazi o‘chsa — butun xizmat to‘xtaydi</td><td>Kamida 2 zona, autoscaling guruhida ham</td></tr>
+    <tr><td>Health check yo‘li — bosh sahifa yoki og‘ir so‘rov</td><td>Ortiqcha yuk; baza sekinlashsa hamma serverlar birdan «nosog‘lom»</td><td>Yengil <code>/health</code> manzili, 200 OK</td></tr>
+    <tr><td>Sessiyani server xotirasida saqlash</td><td>Scale-in yoki nosozlikda foydalanuvchi tizimdan chiqib ketadi, savatcha yo‘qoladi</td><td>Stateless ilova: sessiya Redis yoki bazada</td></tr>
+    <tr><td>Autoscaling’da max chegarasini juda katta qo‘yish</td><td>Bot hujumi yoki xato sikl yuzlab server ochib, katta hisob-faktura keltiradi</td><td>Mantiqiy max + byudjet ogohlantirishi + rate limiting</td></tr>
+    <tr><td>Cooldown/yuklanish vaqtini hisobga olmaslik</td><td>Cho‘qqi boshida xatolar; serverlar soni «tebranadi» (qo‘sh–o‘chir–qo‘sh)</td><td>Cooldown, scale-in uchun yumshoqroq chegara, ma’lum cho‘qqilarga oldindan masshtablash</td></tr>
+    <tr><td>Load Balancer’ni o‘chirmay qoldirish</td><td>Trafik bo‘lmasa ham soatlik to‘lov davom etadi</td><td>Laboratoriyadan keyin: ASG → LB → TG → serverlar</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: health check va quvvat kalkulyatori" data-desc="Dastur interval (s), unhealthy threshold, cho‘qqidagi rps va bitta server quvvatini o‘qiydi. «Aniqlash: X s» (interval × threshold) va «Kerak: N server» (yuqoriga yaxlitlangan rps / quvvat) ni chiqarishi kerak. Unda 3 ta xato bor." data-stdin="10\n2\n450\n100">
+  <script type="text/plain" class="kod">
+interval = input()
+threshold = int(input())
+rps = int(input())
+quvvat = int(input())
+print(f"Aniqlash: {interval + threshold} s")
+kerak = rps // quvvat
+print(f"Kerak: {kerak} server")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n2\n450\n100","out":"Aniqlash: 20 s\nKerak: 5 server"},{"in":"5\n3\n400\n100","out":"Aniqlash: 15 s\nKerak: 4 server","nom":"aynan bo‘linadi"},{"in":"30\n2\n101\n50","out":"Aniqlash: 60 s\nKerak: 3 server"}]</script>
+  <script type="text/plain" class="yechim">
+interval = int(input())
+threshold = int(input())
+rps = int(input())
+quvvat = int(input())
+print(f"Aniqlash: {interval * threshold} s")
+kerak = -(-rps // quvvat)
+print(f"Kerak: {kerak} server")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: Uzum savdo kuni autoscaling simulyatsiyasi <span class="xp">+70 XP</span></h3>
+    <p>Siz autoscaling guruhining mantiqini yozasiz va uni daqiqama-daqiqa trafik bilan sinaysiz. Kiritiladi: 1-qatorda <code>min max</code>, 2-qatorda bitta server quvvati (so‘rov/s), 3-qatorda maqsad CPU (%), keyin har daqiqadagi rps (butun son), oxirida <code>tamom</code>. Boshida serverlar soni = min.</p>
+    <ul class="checklist">
+      <li data-pts="1">Har daqiqada kerakli son: <code>kerak = ceil(rps × 100 / (quvvat × maqsad))</code>, so‘ng <code>[min, max]</code> oralig‘iga keltiriladi.</li>
+      <li data-pts="1">Scale-out darhol: <code>kerak &gt; joriy</code> bo‘lsa, <code>joriy = kerak</code>. Scale-in ehtiyotkor: <code>kerak &lt; joriy</code> holat <b>ketma-ket 2 daqiqa</b> takrorlansa, ikkinchi daqiqada <code>joriy = kerak</code> (hisoblagich nolga qaytadi); <code>kerak ≥ joriy</code> bo‘lsa hisoblagich nolga qaytadi.</li>
+      <li data-pts="1">Har daqiqa: «<code>N-daqiqa: R rps -&gt; S server, CPU C%</code>», bu yerda <code>C = min(100, rps × 100 // (S × quvvat))</code>; agar <code>rps &gt; S × quvvat</code> bo‘lsa, qator oxiriga «<code>, rad etildi X</code>» qo‘shing (X = ortiqcha rps).</li>
+      <li data-pts="1">Oxirida: «<code>Server-daqiqa: …</code>» (har daqiqadagi serverlar yig‘indisi — xarajat o‘lchovi) va «<code>Rad etilgan so‘rovlar: …</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Autoscaling simulyatsiyasi" data-stdin="2 6\n100\n60\n100\n400\n700\n300\n200\n100\ntamom" data-rows="18">
+    <script type="text/plain" class="kod">
+mn, mx = map(int, input().split())
+quvvat = int(input())
+maqsad = int(input())
+joriy = mn
+# daqiqalarni «tamom» kelguncha o‘qing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"2 6\n100\n60\n100\n400\n700\n300\n200\n100\ntamom","out":"1-daqiqa: 100 rps -> 2 server, CPU 50%\n2-daqiqa: 400 rps -> 6 server, CPU 66%\n3-daqiqa: 700 rps -> 6 server, CPU 100%, rad etildi 100\n4-daqiqa: 300 rps -> 6 server, CPU 50%\n5-daqiqa: 200 rps -> 4 server, CPU 50%\n6-daqiqa: 100 rps -> 4 server, CPU 25%\nServer-daqiqa: 28\nRad etilgan so‘rovlar: 100","nom":"savdo kuni"},{"in":"1 3\n50\n50\n20\n200\n200\ntamom","out":"1-daqiqa: 20 rps -> 1 server, CPU 40%\n2-daqiqa: 200 rps -> 3 server, CPU 100%, rad etildi 50\n3-daqiqa: 200 rps -> 3 server, CPU 100%, rad etildi 50\nServer-daqiqa: 7\nRad etilgan so‘rovlar: 100","nom":"max yetmaydi"},{"in":"2 4\n100\n70\n500\n100\n500\n100\n100\ntamom","out":"1-daqiqa: 500 rps -> 4 server, CPU 100%, rad etildi 100\n2-daqiqa: 100 rps -> 4 server, CPU 25%\n3-daqiqa: 500 rps -> 4 server, CPU 100%, rad etildi 100\n4-daqiqa: 100 rps -> 4 server, CPU 25%\n5-daqiqa: 100 rps -> 2 server, CPU 50%\nServer-daqiqa: 18\nRad etilgan so‘rovlar: 200","nom":"tebranishga qarshi himoya"}]</script>
+    <script type="text/plain" class="yechim">
+mn, mx = map(int, input().split())
+quvvat = int(input())
+maqsad = int(input())
+joriy = mn
+past = 0
+daqiqa = 0
+jami = 0
+yoqotilgan = 0
+while True:
+    satr = input().strip()
+    if satr == "tamom":
+        break
+    rps = int(satr)
+    daqiqa += 1
+    kerak = -(-rps * 100 // (quvvat * maqsad))
+    kerak = max(mn, min(mx, kerak))
+    if kerak > joriy:
+        joriy = kerak
+        past = 0
+    elif kerak < joriy:
+        past += 1
+        if past >= 2:
+            joriy = kerak
+            past = 0
+    else:
+        past = 0
+    cpu = min(100, rps * 100 // (joriy * quvvat))
+    qator = f"{daqiqa}-daqiqa: {rps} rps -> {joriy} server, CPU {cpu}%"
+    ortiq = rps - joriy * quvvat
+    if ortiq > 0:
+        qator += f", rad etildi {ortiq}"
+        yoqotilgan += ortiq
+    print(qator)
+    jami += joriy
+print(f"Server-daqiqa: {jami}")
+print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
+    </script></div>
+    <p><b>Tahlil savoli (hisobotga):</b> 1-testda max = 6 bo‘lgani uchun 3-daqiqada 100 so‘rov rad etildi. Max ni 8 ga oshirsangiz, «Server-daqiqa» qanchaga o‘zgaradi? Rad etilgan so‘rovlar narxi (yo‘qotilgan xaridorlar) bilan qo‘shimcha server narxini solishtiring.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>L4 — IP va port (tez, TCP/UDP); L7 — HTTP mazmuni (yo‘l, domen, sarlavha, TLS terminatsiya).</li>
+    <li>Zanjir: serverlar → target group (+ health check) → Load Balancer (2+ zona) → listener → qoidalar.</li>
+    <li>Algoritmlar: round robin, weighted, least connections, IP hash/sticky — har birining o‘z o‘rni bor.</li>
+    <li>Aniqlash vaqti ≈ interval × unhealthy threshold; shu «ko‘r davr»da xatolar bo‘lishi mumkin.</li>
+    <li>Autoscaling: min (ishonchlilik), max (xarajat), maqsad CPU, cooldown; ma’lum cho‘qqiga — oldindan.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Uzum savdo kuni</b>Ertalab 10:00 da chegirmalar boshlanadi — muhandislar serverlarni bir soat oldin jadval bo‘yicha ko‘paytiradi, autoscaling esa kutilmagan qo‘shimcha yukni ko‘taradi.</div>
+    <div><span class="e">:ik-pul:</span><b>Payme yangilanishi</b>Yangi to‘lov moduli avval kichik foiz foydalanuvchiga beriladi (canary); xatolar ko‘paysa — bir tugma bilan eski versiyaga qaytiladi.</div>
+    <div><span class="e">:ik-talaba:</span><b>my.gov.uz va DTM</b>Natijalar e’lon qilinadigan sana oldindan ma’lum — tizim shu kunga quvvat zaxirasi bilan tayyorlanadi; navbat sahifasi (waiting room) ham trafikni tekislaydi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"So‘rovni URL yo‘li (/api/* yoki /images/*) bo‘yicha turli serverlar guruhiga yuborish uchun qaysi muvozanatlagich kerak?","o":["L7 (masalan, Application Load Balancer)","L4 (Network Load Balancer)","DNS yozuvi","Faqat firewall"],"a":0,"e":"HTTP mazmunini faqat ilova darajasidagi (L7) muvozanatlagich o‘qiydi."},
+   {"q":"Interval 15 s, unhealthy threshold 3. Buzilgan server taxminan qancha vaqtda aylanishdan chiqariladi?","o":["45 s","18 s","5 s","15 s"],"a":0,"e":"15 × 3 = 45 soniya — ketma-ket uchta muvaffaqiyatsiz tekshiruv kerak."},
+   {"q":"Serverlar quvvati har xil (biri 2 barobar kuchli). Qaysi algoritm eng oddiy yechim?","o":["Weighted round robin","Oddiy round robin","IP hash","Tasodifiy tanlash"],"a":0,"e":"Kuchli serverga 2 barobar katta vazn beriladi."},
+   {"q":"Autoscaling guruhida max chegarasi nima uchun kerak?","o":["Xarajatni nazorat qilish va nazoratsiz o‘sishdan himoya","Serverlarni tezroq yuklash","Health check’ni o‘chirish","Kechikishni nolga tushirish"],"a":0,"e":"Bot hujumi yoki xato bo‘lsa ham serverlar soni belgilangan chegaradan oshmaydi."},
+   {"q":"Canary deployment’da nima qilinadi?","o":["Trafikning kichik qismi yangi versiyaga yo‘naltirilib, xatolar kuzatiladi","Barcha trafik birdaniga yangi versiyaga o‘tadi","Eski versiya o‘chirib tashlanadi","Faqat test serverida sinaladi, foydalanuvchilar ko‘rmaydi"],"a":0,"e":"Masalan, 5% → 25% → 100%; muammo chiqsa, vazn yana 0% ga qaytariladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Load Balancer nima va u qanday muammolarni hal qiladi?</summary><p>Mijoz so‘rovlarini bir nechta serverga taqsimlovchi xizmat. U yuklamani tekislaydi, buzilgan serverni chetlatib xizmat uzluksizligini ta’minlaydi, serverlar sonini foydalanuvchiga sezdirmasdan o‘zgartirish (masshtablash) imkonini beradi va TLS terminatsiya kabi umumiy vazifalarni bir joyda bajaradi.</p></details>
+    <details class="qa"><summary>L4 va L7 muvozanatlagichlarning farqi nimada? Misollar keltiring.</summary><p>L4 transport darajasida (IP, port, TCP/UDP) ishlaydi, juda tez va protokolga befarq — AWS NLB, Azure Load Balancer. L7 HTTP/HTTPS so‘rovni tahlil qiladi: yo‘l, domen, sarlavha, cookie bo‘yicha yo‘naltiradi, TLS’ni ochadi — AWS ALB, Azure Application Gateway, Google Cloud Application Load Balancer, nginx.</p></details>
+    <details class="qa"><summary>Target group va listener nima?</summary><p>Target group — trafik yuboriladigan serverlar to‘plami, o‘z porti va health check sozlamalari bilan. Listener — muvozanatlagichning ma’lum protokol va portda ulanishlarni qabul qiluvchi qismi; uning qoidalari so‘rovni qaysi target groupga yuborishni belgilaydi.</p></details>
+    <details class="qa"><summary>Taqsimlash algoritmlarini sanab, har biri qachon qo‘llanilishini ayting.</summary><p>Round robin — bir xil serverlar, qisqa so‘rovlar; weighted — quvvati har xil serverlar yoki canary; least connections — davomiyligi har xil ulanishlar; IP hash/sticky — sessiya serverda saqlanadigan ilovalar (notekis taqsimot xavfi bilan).</p></details>
+    <details class="qa"><summary>Health check parametrlari qanday tanlanadi?</summary><p>Interval va unhealthy threshold ko‘paytmasi — aniqlash vaqti; kichik qiymat tez reaksiya beradi, lekin yolg‘on signal va ortiqcha yuk xavfi bor. Timeout odatiy javob vaqtidan katta bo‘lishi kerak. Healthy threshold serverning «tebranib» qaytib-ketishini oldini oladi. Tekshiruv manzili yengil bo‘lishi lozim.</p></details>
+    <details class="qa"><summary>Autoscaling guruhining asosiy parametrlari qaysilar?</summary><p>Min (doimiy minimum, odatda 2+), desired (joriy maqsad), max (xarajat chegarasi), masshtablash siyosati (masalan, o‘rtacha CPU 60% ni saqlash — target tracking), cooldown/isinish vaqti, joylashadigan zonalar va server shabloni (launch template).</p></details>
+    <details class="qa"><summary>Nima uchun ilova «stateless» bo‘lishi kerak?</summary><p>Muvozanatlagich har so‘rovni istalgan serverga yuborishi va autoscaling istalgan serverni o‘chirishi mumkin. Agar sessiya yoki savatcha server xotirasida bo‘lsa, ular yo‘qoladi. Holat tashqi xizmatda (Redis, ma’lumotlar bazasi, obyekt saqlash) saqlanadi.</p></details>
+    <details class="qa"><summary>Blue-green va canary deployment farqi nimada?</summary><p>Blue-green’da ikki to‘liq muhit bor va trafik birdaniga yangisiga o‘tkaziladi (muammoda — birdaniga qaytariladi). Canary’da trafik asta-sekin, foizlar bilan (5% → 25% → 100%) o‘tkaziladi va har bosqichda xatolar kuzatiladi. Ikkalasi ham muvozanatlagich yoki DNS’dagi vaznli yo‘naltirishga tayanadi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap) va 12.1-rasmga o‘xshash o‘z sxemangiz.</li>
+    <li data-pts="1">Simulyator 1: to‘rt algoritm uchun (trafik 120/s) har bir serverning CPU ko‘rsatkichlari jadvali va qaysi algoritm web-3 uchun eng yaxshi ekanligi haqida xulosa.</li>
+    <li data-pts="1">Nosozlik tajribasi: server o‘ldirilgan va chetlatilgan vaqt, formula bilan solishtirish; barcha 6 missiya bajarilgani skrinshoti.</li>
+    <li data-pts="1">Autoscaling tajribasi: cho‘qqida autoscaling o‘chiq va yoqiq holatdagi xatolar soni va narx (shartli) taqqoslanishi.</li>
+    <li data-pts="1">Simulyator 2: barcha 7 topshiriq bajarilgani skrinshoti va har bir <code>aws elbv2</code> buyrug‘ining vazifasi (1 qatordan).</li>
+    <li data-pts="1">3–9-topshiriqlar va Boss level kodi, Tekshirish natijalari; Boss tahlil savoliga javob.</li>
+    <li data-pts="1">Ixtiyoriy (+bonus): Docker + nginx tajribasi — <code>docker compose ps</code> va <code>curl</code> natijalari; xulosa (4–6 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli tarmoq infratuzilmasi: VPC, subnet, routing va load balancing qilish»</b> (6 soat). Bu safar e’tibor — <b>load balancing</b> qismida. Variantingizdagi xizmat uchun quyidagilarni tayyorlang: 1) arxitektura sxemasi (zonalar, subnetlar, muvozanatlagich turi va asoslanishi, target grouplar, listener qoidalari); 2) taqsimlash algoritmi va health check parametrlari (aniqlash vaqti hisobi bilan); 3) cho‘qqi trafigi uchun quvvat hisobi (nechta server, min/max, maqsad CPU) — shartli raqamlar bilan; 4) yangi versiyani chiqarish rejasi (canary yoki blue-green, foizlar va qaytish sharti).</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["DTM natijalarini ko‘rsatuvchi sayt: odatda 50 so‘rov/s, natijalar e’lon qilingan soatda 5 000 so‘rov/s gacha (shartli).","Uzum’dagi kichik do‘kon brendining o‘z sayti: «11.11» aksiyasida trafik 20 barobar oshadi; savatcha saqlanishi muhim.","Universitet HEMIS’iga o‘xshash tizimning baholar sahifasi: semestr yakunida bir kunda barcha talabalar kiradi.","Telegram-bot backend’i (webhook): xabarlar notekis keladi, ba’zi buyruqlar 10 soniyagacha ishlaydi.","Onlayn o‘yin serveri (UDP): o‘yinchilar O‘zbekiston va Qozog‘istondan, kechikish juda muhim.","To‘lov xizmati (Payme/Click turidagi) API’si: yangi versiya xavfsiz chiqarilishi va TLS majburiy.","my.gov.uz’ga o‘xshash davlat xizmatlari portali: /api, /static va /admin qismlari alohida guruhlarda.","Videodars platformasi: videolar CDN orqali, API va yuklash (upload) xizmatlari alohida.","Taksi agregatori: haydovchilar har 5 soniyada koordinata yuboradi (ko‘p qisqa so‘rov), mijozlar ilovasi alohida.","IT Park startapi: SaaS ilova, ikki xil quvvatdagi serverlar (eski va yangi) birga ishlaydi.","Shahar poliklinikalari navbat tizimi: ertalab 8:00–9:00 da keskin cho‘qqi, kechasi deyarli bo‘sh.","Futbol klubining chipta sotish sayti: o‘yin chiptalari sotuvga chiqqan daqiqada katta navbat."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Arxitektura sxemasi to‘g‘ri: 2+ zona, muvozanatlagich turi (L4/L7) asoslangan, qoidalar aniq</td><td>1</td></tr>
+    <tr><td>Algoritm va health check parametrlari variant xususiyatiga mos, aniqlash vaqti hisoblangan</td><td>1</td></tr>
+    <tr><td>Quvvat va autoscaling hisobi (formula, min/max, zaxira, shartli narx)</td><td>1</td></tr>
+    <tr><td>Deployment rejasi (canary/blue-green, qaytish sharti) va xavfsizlik (xavfsizlik guruhlari, TLS)</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, manbalar, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bitta manzil — ko‘p server</b>Load Balancer foydalanuvchiga bitta nom ko‘rsatadi va so‘rovlarni orqadagi serverlarga bo‘ladi.</div>
+    <div><b>L4 yoki L7</b>Tezlik va protokolga befarqlik kerak bo‘lsa — L4; HTTP qoidalari, TLS va yo‘naltirish kerak bo‘lsa — L7.</div>
+    <div><b>Algoritm — vaziyatga qarab</b>Round robin, weighted, least connections, IP hash: serverlar va so‘rovlar xususiyatiga mos tanlanadi.</div>
+    <div><b>Health check — qo‘riqchi</b>Buzilgan server interval × threshold vaqtda chetlatiladi; tekshiruv yengil bo‘lishi shart.</div>
+    <div><b>Autoscaling — chegaralar bilan</b>Min ishonchlilikni, max xarajatni himoya qiladi; ma’lum cho‘qqiga oldindan tayyorlaniladi.</div>
+    <div><b>Stateless ilova</b>Sessiya va savatcha tashqi xotirada — shunda istalgan server xizmat qila oladi.</div>
+    <div><b>Xavfsiz chiqarish</b>Canary va blue-green vaznli trafik bilan yangi versiyani xatarsiz sinash imkonini beradi.</div>
+  </div>
+</section>

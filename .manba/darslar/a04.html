@@ -1,0 +1,431 @@
+<!--meta
+{
+  "lead": "«Pitsa xizmat sifatida» o‘xshatishini 3-ma’ruzada eshitgansiz: uyda o‘zingiz pishirasiz, tayyor xamir olasiz, yetkazib berishga buyurtma qilasiz yoki restoranda o‘tirasiz. Bugun esa o‘xshatishdan amaliyotga o‘tamiz: bitta vazifani — <b>talabalar so‘rovnomasini ishga tushirishni</b> — IaaS, PaaS va SaaS yo‘llari bilan bajarib, sarflangan vaqt, nazorat darajasi, mas’uliyat va xarajatni o‘lchab taqqoslaysiz.",
+  "goals": [
+    "IaaS, PaaS va SaaS modellarida mas’uliyat taqsimotini (kim nimani boshqaradi) 9 qatlam bo‘yicha ko‘rsata olasiz",
+    "real bulut xizmatlarini (EC2, App Engine, Microsoft 365 va boshqalar) mos modelga ajrata olasiz",
+    "bitta vazifani uch model bo‘yicha bajarish bosqichlarini rejalashtirib, ularni vaqt va nazorat bo‘yicha taqqoslay olasiz",
+    "shartli narxlar asosida egalik qilishning umumiy qiymatini (TCO) hisoblab, eng arzon modelni topa olasiz",
+    "vaznli mezonlar matritsasi yordamida aniq vaziyat uchun xizmat modelini asoslab tanlay olasiz"
+  ],
+  "z": "Nazorat yoki qulaylik?",
+  "pyto": "Oddiy qoida: modelni tanlashda «qaysi biri zamonaviyroq» emas, «nimani <b>o‘zim</b> boshqarishim shart?» deb so‘rang. Operatsion tizim kerak bo‘lsa — IaaS, faqat kodingiz bo‘lsa — PaaS, kod ham kerak bo‘lmasa — SaaS."
+}
+-->
+<style>
+  #a04-stk table{width:100%;border-collapse:collapse;font-size:.86rem}
+  #a04-stk th,#a04-stk td{padding:5px;border:1px solid var(--line);text-align:center}
+  #a04-stk th{background:var(--surface-2);font-size:.8rem}
+  #a04-stk td:first-child{text-align:left;font-weight:600;background:var(--surface-2)}
+  #a04-stk td button{width:100%;padding:6px 4px;border-radius:8px;border:1px solid var(--line);cursor:pointer;font:600 .76rem var(--f-body);color:var(--text);background:var(--surface)}
+  #a04-stk td button.you{background:rgba(234,88,12,.16);border-color:#EA580C}
+  #a04-stk td button.prov{background:rgba(14,165,233,.16);border-color:#0EA5E9}
+  #a04-stk td button.bad{outline:2px solid var(--bad)}
+  #a04-stk .a04-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin:8px 0}
+  #a04-stk .a04-leg span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+  #a04-stk .a04-fb{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.9rem}
+  #a04-srt .a04-card{display:inline-block;padding:10px 14px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);font:700 1rem var(--f-display);margin:6px 0}
+  #a04-srt .a04-bk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  @media (max-width:640px){#a04-srt .a04-bk{grid-template-columns:1fr}}
+  #a04-srt .a04-bk>div{border-radius:12px;border:1px dashed var(--line);padding:8px;min-height:110px;background:var(--surface-2)}
+  #a04-srt .a04-bk h5{margin:0 0 6px;font-size:.84rem}
+  #a04-srt .a04-bk button.btn{width:100%;margin-bottom:6px}
+  #a04-srt .a04-bk small{display:block;font-size:.74rem;padding:2px 6px;margin:2px 0;border-radius:6px;background:var(--surface)}
+  #a04-srt .a04-bk small.x{color:var(--bad);text-decoration:line-through}
+  #a04-srt .a04-msg{margin-top:10px;font-size:.9rem;min-height:1.4em}
+  #a04-srt .a04-sc{font:700 1rem var(--f-mono);color:var(--accent)}
+</style>
+<div class="hook"><b class="q">Dekanat ertaga ertalabgacha 2000 talabadan so‘rovnoma o‘tkazishni so‘radi. Siz serverni sotib olasizmi, ijaraga olasizmi yoki Google Forms’ni ochasizmi?</b><p>Uchala yo‘l ham ishlaydi — lekin biri 10 daqiqa, boshqasi bir hafta oladi; biri bepul, boshqasi oylik to‘lov talab qiladi; birida har bir piksel sizning nazoratingizda, boshqasida esa provayder nima bersa shuni ishlatasiz. Bu farqni his qilish uchun bugun bitta vazifani uch xil modelda «bajaramiz» va natijalarni jadvalga solamiz. Laboratoriya oxirida siz mijozga «sizga aynan PaaS kerak, chunki…» deb asoslab bera olasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"IaaS (Infrastructure as a Service)","d":"Provayder virtual serverlar, disklar va tarmoqni beradi; operatsion tizim, dasturlar va ma’lumotlarni siz boshqarasiz. Misollar: Amazon EC2, Azure Virtual Machines, Google Compute Engine."},
+   {"t":"PaaS (Platform as a Service)","d":"Provayder OT, runtime va masshtablashni o‘z zimmasiga oladi; siz faqat kod va ma’lumotni yuklaysiz. Misollar: Google App Engine, Azure App Service, AWS Elastic Beanstalk, Heroku."},
+   {"t":"SaaS (Software as a Service)","d":"Tayyor dastur brauzer yoki ilova orqali obuna asosida ishlatiladi. Misollar: Gmail, Microsoft 365, Google Forms, Zoom, Canva."},
+   {"t":"Umumiy mas’uliyat modeli (shared responsibility)","d":"Xavfsizlik va boshqaruv vazifalarining provayder va mijoz o‘rtasidagi taqsimoti. Model qanchalik yuqori (IaaS → SaaS) bo‘lsa, provayder ulushi shunchalik katta."},
+   {"t":"Runtime","d":"Ilova ishlashi uchun kerak bo‘lgan muhit: Python, Node.js, Java JVM, .NET va ularning kutubxonalari."},
+   {"t":"Middleware","d":"Ilova va OT o‘rtasidagi oraliq dasturlar: veb-server (nginx), xabar navbatlari, ilova serverlari."},
+   {"t":"TCO (Total Cost of Ownership)","d":"Egalik qilishning umumiy qiymati: faqat ijara narxi emas, balki administrator mehnati, litsenziyalar, yangilash va to‘xtab qolish xarajatlari ham."},
+   {"t":"Vendor lock-in","d":"Provayderning o‘ziga xos xizmatlariga bog‘lanib qolish. Odatda SaaS va PaaS’da kuchliroq, IaaS’da kuchsizroq."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">4.1-jadval. Kim nimani boshqaradi? (Q — mijoz, siz; P — provayder)</div>
+  <table><thead><tr><th>Qatlam</th><th>On-premise</th><th>IaaS</th><th>PaaS</th><th>SaaS</th></tr></thead><tbody>
+    <tr><td>Ilova</td><td>Q</td><td>Q</td><td>Q</td><td>P</td></tr>
+    <tr><td>Ma’lumotlar</td><td>Q</td><td>Q</td><td>Q</td><td>P*</td></tr>
+    <tr><td>Runtime</td><td>Q</td><td>Q</td><td>P</td><td>P</td></tr>
+    <tr><td>Middleware</td><td>Q</td><td>Q</td><td>P</td><td>P</td></tr>
+    <tr><td>Operatsion tizim</td><td>Q</td><td>Q</td><td>P</td><td>P</td></tr>
+    <tr><td>Virtualizatsiya</td><td>Q</td><td>P</td><td>P</td><td>P</td></tr>
+    <tr><td>Serverlar</td><td>Q</td><td>P</td><td>P</td><td>P</td></tr>
+    <tr><td>Saqlash tizimi</td><td>Q</td><td>P</td><td>P</td><td>P</td></tr>
+    <tr><td>Tarmoq</td><td>Q</td><td>P</td><td>P</td><td>P</td></tr>
+  </tbody></table></div>
+  <p style="font-size:.9rem;color:var(--muted)">* SaaS’da ma’lumotlarni saqlash infratuzilmasini provayder boshqaradi, lekin <b>ma’lumotlarning o‘zi, kimga kirish berilgani va ularning to‘g‘riligi</b> uchun mas’uliyat baribir mijozda qoladi. Bu umumiy mas’uliyat modelining eng ko‘p unutiladigan qismi.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">I</div><h4>IaaS</h4><p><b>+</b> to‘liq nazorat, istalgan dastur. <b>−</b> OT yangilash, xavfsizlik, zaxira — sizda. Kerak: Linux/Windows administratori.</p></div>
+    <div class="feature"><div class="ic">P</div><h4>PaaS</h4><p><b>+</b> tez ishga tushirish, avtomasshtablash. <b>−</b> platforma cheklovlari (til, versiya), lock-in. Kerak: dasturchi.</p></div>
+    <div class="feature"><div class="ic">S</div><h4>SaaS</h4><p><b>+</b> darhol ishlaydi, texnik bilim deyarli kerak emas. <b>−</b> moslashtirish cheklangan, ma’lumot provayderda. Kerak: foydalanuvchi.</p></div>
+  </div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"IaaS’da operatsion tizimni yangilash provayderning vazifasi.","a":false,"e":"IaaS’da provayder faqat virtualizatsiya va undan pastdagi qatlamlarni boshqaradi; OT — mijozda."},
+   {"s":"PaaS’da dasturchi faqat ilova kodi va ma’lumotlarga javob beradi.","a":true,"e":"Runtime, middleware, OT va infratuzilmani platforma boshqaradi."},
+   {"s":"SaaS’dan foydalanganda ma’lumotlar xavfsizligi uchun mijoz hech qanday mas’uliyatga ega emas.","a":false,"e":"Kimga kirish berish, parollar, MFA va ma’lumot mazmuni — mijoz mas’uliyati."},
+   {"s":"Google Forms — SaaS’ga misol.","a":true,"e":"Tayyor dastur brauzer orqali ishlatiladi, hech narsa o‘rnatilmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="4-laboratoriya">
+  <h2>IaaS, PaaS va SaaS xizmat modellarini amaliy taqqoslash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bitta amaliy vazifani (talabalar so‘rovnomasini ishga tushirish) IaaS, PaaS va SaaS modellari asosida bajarish bosqichlarini o‘rganish; modellarni mas’uliyat taqsimoti, sarflanadigan vaqt, nazorat darajasi, xarajat va xavflar bo‘yicha amalda taqqoslash.</p></div>
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><table><thead><tr><th>Model</th><th>Darsda</th><th>Uyda (ixtiyoriy)</th></tr></thead><tbody>
+    <tr><td>IaaS</td><td>Mas’uliyat simulyatori, 1-laboratoriyadagi konsol</td><td>VirtualBox’dagi Ubuntu VM (6-laboratoriya) yoki provayderning bepul darajadagi virtual serveri</td></tr>
+    <tr><td>PaaS</td><td>Bosqichlarni modellashtirish, Python topshirig‘i</td><td>Google App Engine, Azure App Service, Render kabi platformalarning bepul rejalari (shartlarini tekshiring)</td></tr>
+    <tr><td>SaaS</td><td>Google Forms (Google hisobi bilan)</td><td>Microsoft Forms, Google Sheets</td></tr>
+  </tbody></table></div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">SaaS yo‘li: Google Forms</div><p>Google Forms’da 5 savollik «Bulutli texnologiyalar fani bo‘yicha fikringiz» so‘rovnomasini yarating (bir tanlovli, shkala, matnli savollar). Javoblarni Google Sheets’ga ulang. <b>Vaqtni o‘lchang</b> — odatda 10–15 daqiqa.</p></li>
+    <li><div class="st-title">SaaS: sozlamalar va mas’uliyat</div><p>«Faqat universitet hisoblari javob bersin», «bitta javob» sozlamalarini ko‘ring. Yozib oling: nimani o‘zgartira olmaysiz (dizayn, server joyi, kod)?</p></li>
+    <li><div class="st-title">PaaS yo‘li: modellashtirish</div><p>Xuddi shu so‘rovnoma kichik Python (Flask) ilovasi sifatida yozilgan deb hisoblang. PaaS’ga joylash bosqichlarini yozing: kod → <code>requirements.txt</code> → platforma konfiguratsiyasi (masalan, App Engine’da <code>app.yaml</code>) → <code>deploy</code> buyrug‘i → URL. Kerakli vaqt — bir necha soat (kod yozish bilan).</p></li>
+    <li><div class="st-title">IaaS yo‘li: modellashtirish</div><p>Virtual server yaratish → SSH → OT yangilash → Python, nginx, ma’lumotlar bazasini o‘rnatish → xavfsizlik devori → domen va HTTPS sertifikat → zaxira sozlash → monitoring. Kerakli vaqt — 1–2 kun, keyin muntazam xizmat ko‘rsatish.</p></li>
+    <li><div class="st-title">Mas’uliyat jadvali</div><p>Quyidagi simulyatorda 9 qatlam × 4 model jadvalini to‘ldiring va tekshiring.</p></li>
+    <li><div class="st-title">Xizmatlarni saralash</div><p>Saralash o‘yinida 15 ta real xizmatni modellarga ajrating.</p></li>
+    <li><div class="st-title">Xarajat va qaror</div><p>Mustaqil topshiriqlardagi TCO va qaror matritsasi dasturlari bilan uch modelni raqamlarda taqqoslang; yakuniy taqqoslash jadvalini tuzing.</p></li>
+  </ol>
+
+  <h3>Simulyator: mas’uliyat taqsimoti</h3>
+  <p>Har bir katakni bosib, kim boshqarishini tanlang: <b>Siz</b> yoki <b>Provayder</b>. So‘ng «Tekshirish»ni bosing — xato kataklar qizil ramka bilan belgilanadi.</p>
+  <div class="card" id="a04-stk">
+    <div class="a04-leg"><span style="--c:#EA580C">Siz (mijoz)</span><span style="--c:#0EA5E9">Provayder</span><span style="--c:var(--surface-2)">tanlanmagan</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Qatlam</th><th>On-premise</th><th>IaaS</th><th>PaaS</th><th>SaaS</th></tr></thead><tbody class="a04-tb"></tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary a04-ck" type="button">Tekshirish</button><button class="btn sm a04-rs" type="button">↻ Tozalash</button></div>
+    <div class="a04-fb">36 ta katakni to‘ldiring.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a04-stk'); if(!w) return;
+    var L=['Ilova','Ma’lumotlar','Runtime','Middleware','Operatsion tizim','Virtualizatsiya','Serverlar','Saqlash tizimi','Tarmoq'];
+    var K=[9,5,2,0];
+    var st=[];
+    function build(){ st=L.map(function(){return [0,0,0,0];}); var tb=w.querySelector('.a04-tb'); tb.innerHTML='';
+      L.forEach(function(l,i){ var tr=document.createElement('tr'); var h='<td>'+l+'</td>'; for(var j=0;j<4;j++) h+='<td><button type="button" data-i="'+i+'" data-j="'+j+'">—</button></td>'; tr.innerHTML=h; tb.appendChild(tr); });
+      w.querySelector('.a04-fb').textContent='36 ta katakni to‘ldiring.'; }
+    w.querySelector('.a04-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var i=+b.getAttribute('data-i'), j=+b.getAttribute('data-j'); st[i][j]=st[i][j]===1?2:1; b.className=st[i][j]===1?'you':'prov'; b.textContent=st[i][j]===1?'Siz':'Provayder'; });
+    w.querySelector('.a04-ck').addEventListener('click',function(){ var ok=0, emp=0, bad=[]; w.querySelectorAll('.a04-tb button').forEach(function(b){ var i=+b.getAttribute('data-i'), j=+b.getAttribute('data-j'); var right=i<K[j]?1:2; b.classList.remove('bad'); if(!st[i][j]){emp++; return;} if(st[i][j]===right) ok++; else {b.classList.add('bad'); bad.push(L[i]+' / '+['On-premise','IaaS','PaaS','SaaS'][j]);} });
+      var fb=w.querySelector('.a04-fb');
+      if(ok===36){ fb.innerHTML='<b>:ik-kubok: 36 / 36!</b> To‘g‘ri. Qoida: IaaS’da chegara «virtualizatsiya» ustida, PaaS’da «ma’lumotlar» ostida, SaaS’da hammasi provayderda (lekin ma’lumotlardan qanday foydalanish — baribir sizning mas’uliyatingiz).'; }
+      else fb.innerHTML='To‘g‘ri: <b>'+ok+' / 36</b>'+(emp?', bo‘sh: '+emp:'')+(bad.length?'<br>Xato: '+bad.slice(0,6).join('; ')+(bad.length>6?' …':''):''); });
+    w.querySelector('.a04-rs').addEventListener('click',build); build();
+  })();
+  </script>
+
+  <h3>O‘yin: xizmatni modelga joylang</h3>
+  <p>Ekranda real xizmat nomi chiqadi. U qaysi modelga tegishli? Mos tugmani bosing. 15 ta kartadan nechtasini birinchi urinishda topasiz?</p>
+  <div class="card" id="a04-srt">
+    <div class="row"><span>Karta:</span> <span class="a04-card">—</span> <span class="a04-sc" style="margin-left:auto">0 / 0</span></div>
+    <div class="a04-bk"><div><button class="btn sm" type="button" data-m="IaaS">IaaS</button><h5>Joylanganlar:</h5><div class="a04-l" data-m="IaaS"></div></div><div><button class="btn sm" type="button" data-m="PaaS">PaaS</button><h5>Joylanganlar:</h5><div class="a04-l" data-m="PaaS"></div></div><div><button class="btn sm" type="button" data-m="SaaS">SaaS</button><h5>Joylanganlar:</h5><div class="a04-l" data-m="SaaS"></div></div></div>
+    <div class="a04-msg"></div>
+    <div class="row"><button class="btn sm a04-again" type="button">↻ Qayta o‘ynash</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a04-srt'); if(!w) return;
+    var D=[['Amazon EC2','IaaS','Virtual serverlar ijarasi — OT’ni o‘zingiz tanlaysiz va boshqarasiz.'],['Azure Virtual Machines','IaaS','Microsoft bulutidagi virtual mashinalar.'],['Google Compute Engine','IaaS','Google Cloud virtual mashinalari.'],['DigitalOcean Droplet','IaaS','Oddiy virtual server (VPS) — root huquqi sizda.'],['Yandex Compute Cloud','IaaS','Yandex Cloud virtual mashinalari.'],['Google App Engine','PaaS','Kodni yuklaysiz, platforma o‘zi ishga tushiradi va masshtablaydi.'],['Azure App Service','PaaS','Veb-ilovalar uchun boshqariladigan platforma.'],['AWS Elastic Beanstalk','PaaS','Kodni yuklaysiz, muhitni Beanstalk yaratadi.'],['Heroku','PaaS','git push bilan ilova joylash — klassik PaaS.'],['Render (Web Service)','PaaS','Repozitoriydan avtomatik deploy.'],['Gmail','SaaS','Tayyor pochta xizmati.'],['Microsoft 365 (Word, Excel onlayn)','SaaS','Obuna asosidagi ofis dasturlari.'],['Zoom','SaaS','Videokonferensiya — faqat foydalanasiz.'],['Google Forms','SaaS','So‘rovnoma yaratish uchun tayyor dastur.'],['Canva','SaaS','Brauzerdagi dizayn dasturi.']];
+    var order=[], k=0, good=0, tried=false;
+    function sh(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+    function show(){ if(k>=order.length){ w.querySelector('.a04-card').textContent='Tugadi!'; w.querySelector('.a04-msg').innerHTML='<b>'+good+' / '+order.length+'</b> ta karta birinchi urinishda topildi.'+(good>=13?' :ik-kubok: Zo‘r natija!':' Xato qilinganlarni qayta ko‘rib chiqing.'); return;} w.querySelector('.a04-card').textContent=D[order[k]][0]; tried=false; }
+    function start(){ order=sh(D.map(function(x,i){return i;})); k=0; good=0; w.querySelectorAll('.a04-l').forEach(function(l){l.innerHTML='';}); w.querySelector('.a04-msg').textContent=''; w.querySelector('.a04-sc').textContent='0 / 0'; show(); }
+    w.querySelectorAll('.a04-bk button').forEach(function(b){ b.addEventListener('click',function(){ if(k>=order.length) return; var d=D[order[k]], m=b.getAttribute('data-m');
+      if(m===d[1]){ if(!tried) good++; var s=document.createElement('small'); s.textContent=d[0]; w.querySelector('.a04-l[data-m="'+m+'"]').appendChild(s); w.querySelector('.a04-msg').innerHTML=':ik-ok: To‘g‘ri. '+d[2]; k++; w.querySelector('.a04-sc').textContent=good+' / '+k; show(); }
+      else { tried=true; var s2=document.createElement('small'); s2.className='x'; s2.textContent=d[0]; w.querySelector('.a04-l[data-m="'+m+'"]').appendChild(s2); w.querySelector('.a04-msg').innerHTML=':ik-yoq: Yo‘q, '+m+' emas. O‘ylab ko‘ring: kim OT’ni boshqaradi? Kim kodni yozadi?'; } }); });
+    w.querySelector('.a04-again').addEventListener('click',start); start();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Xavfsizlik yamog‘i","task":"<p>Linux yadrosida jiddiy zaiflik topildi. Kompaniya ilovasi IaaS’dagi virtual serverda ishlaydi.</p>","predict":{"q":"Yamoqni (patch) kim o‘rnatadi?","o":["Provayder avtomatik","Mijozning administratori","Hech kim — bulutda zaiflik bo‘lmaydi","Foydalanuvchilar"],"a":1},"result":"Mijoz administratori","why":"IaaS’da OT mijoz mas’uliyatida.","more":"PaaS yoki SaaS’da bu ishni provayder bajarardi — modellar farqi aynan shu."},
+   {"t":"Python versiyasi","task":"<p>Ilova Python’ning juda yangi, hali chiqmagan beta versiyasini talab qiladi. Jamoa PaaS’dan foydalanmoqchi.</p>","predict":{"q":"Ehtimoliy muammo?","o":["Hech qanday muammo yo‘q","Platforma bu versiyani qo‘llab-quvvatlamasligi mumkin","SaaS’ga o‘tish kerak","Ma’lumotlar o‘chadi"],"a":1},"result":"Platforma cheklovi","why":"PaaS faqat o‘zi qo‘llab-quvvatlaydigan runtime versiyalarini beradi.","more":"Bunday holda konteyner asosidagi platforma yoki IaaS yechim bo‘ladi."},
+   {"t":"Masshtablash","task":"<p>So‘rovnoma havolasi Telegram kanalda tarqaldi va 10 daqiqada 5000 talaba kirdi. So‘rovnoma Google Forms’da.</p>","predict":{"q":"Kim yuklamani ko‘taradi?","o":["Dekanat administratori server qo‘shadi","Google o‘z infratuzilmasida avtomatik","So‘rovnoma yopiladi","Talabalar navbat kutadi"],"a":1},"result":"Provayder (Google)","why":"SaaS’da masshtablash to‘liq provayder zimmasida.","more":"IaaS’da bu holat uchun avtomasshtablashni o‘zingiz sozlashingiz kerak bo‘lardi."},
+   {"t":"Lock-in","task":"<p>Kompaniya ilovasini bir PaaS’ning o‘ziga xos ma’lumotlar bazasi va navbat xizmatlariga bog‘lab yozdi. Endi boshqa provayderga o‘tmoqchi.</p>","predict":{"q":"Ko‘chish qanchalik oson?","o":["Bir tugma bilan","Kodning bir qismini qayta yozish kerak bo‘ladi","Umuman imkonsiz","Faqat domen o‘zgaradi"],"a":1},"result":"Qayta yozish kerak","why":"Provayderga xos API’lar boshqa platformada yo‘q — bu vendor lock-in.","more":"Ochiq standartlar (PostgreSQL, konteynerlar) lock-in xavfini kamaytiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq. Narxlar <b>shartli</b> va faqat taqqoslash uchun. Python topshiriqlarida natijani aynan namunadagidek chiqaring.</p>
+
+  <h3>1. Vaziyat ↔ model</h3>
+  <div class="w-match" data-title="Qaysi vaziyatga qaysi model mos?"><script type="application/json">
+  [["Kafedra 10 daqiqada so‘rovnoma o‘tkazmoqchi, dasturchisi yo‘q","SaaS"],["Startap Flask ilovasini tezda internetga chiqarmoqchi, admini yo‘q","PaaS"],["Bank maxsus sozlangan OT va xavfsizlik agentlarini o‘rnatishi shart","IaaS"],["Maktab o‘qituvchilari uchun pochta va ofis dasturlari","SaaS"],["Eski dastur faqat Windows Server’ning ma’lum versiyasida ishlaydi","IaaS"],["Mobil ilova backend’i: kod bor, serverlarni boshqarish istagi yo‘q","PaaS"]]
+  </script></div>
+
+  <h3>2. PaaS’ga joylash tartibi</h3>
+  <div class="w-order" data-title="Flask ilovasini PaaS platformasiga joylash"><script type="application/json">
+  ["Ilova kodini yozish va lokal kompyuterda sinash","Kerakli kutubxonalarni requirements.txt fayliga yozish","Platforma konfiguratsiyasini tayyorlash (masalan, app.yaml yoki ishga tushirish buyrug‘i)","Platforma CLI’si orqali hisobga kirish va loyihani tanlash","deploy buyrug‘ini bajarish (yoki repozitoriyni ulab, avtomatik deploy)","Platforma bergan URL orqali ilovani ochib tekshirish","Loglar va monitoring panelida xatolarni kuzatish"]
+  </script></div>
+
+  <h3>3. Modelni aniqlang</h3>
+  <div class="w-py" data-title="3. Model aniqlovchi" data-desc="Mijoz boshqaradigan qatlamlar vergul bilan kiritiladi (ilova, malumot, runtime, middleware, ot, virtual, server, saqlash, tarmoq) yoki hech narsa bo‘lmasa «-». Qoida: «server» bo‘lsa — «On-premise»; aks holda «ot» bo‘lsa — «IaaS»; aks holda «ilova» bo‘lsa — «PaaS»; «-» bo‘lsa — «SaaS»; qolgan holatlarda — «Aniqlab bo‘lmadi»." data-stdin="ilova,malumot">
+  <script type="text/plain" class="kod">
+s = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"ilova,malumot","out":"PaaS"},{"in":"ilova,malumot,runtime,middleware,ot","out":"IaaS"},{"in":"-","out":"SaaS"},{"in":"ilova,malumot,runtime,middleware,ot,virtual,server,saqlash,tarmoq","out":"On-premise"},{"in":"malumot","out":"Aniqlab bo‘lmadi"},{"in":"ot,ilova","out":"IaaS","nom":"tartib boshqacha"}]</script>
+  <script type="text/plain" class="yechim">
+s = input().strip()
+if s == "-":
+    print("SaaS")
+else:
+    q = s.split(",")
+    if "server" in q:
+        print("On-premise")
+    elif "ot" in q:
+        print("IaaS")
+    elif "ilova" in q:
+        print("PaaS")
+    else:
+        print("Aniqlab bo‘lmadi")
+  </script></div>
+
+  <h3>4. Mas’uliyat ro‘yxati</h3>
+  <div class="w-py" data-title="4. Siz nimani boshqarasiz?" data-desc="Model nomi kiritiladi (On-premise, IaaS, PaaS yoki SaaS). Qatlamlar tartibi: Ilova, Ma’lumotlar, Runtime, Middleware, OT, Virtualizatsiya, Serverlar, Saqlash, Tarmoq. «Siz: N ta» va keyingi qatorda mijoz boshqaradigan qatlamlarni vergul va bo‘sh joy bilan chiqaring; SaaS uchun ikkinchi qatorda «hech narsa (faqat foydalanish)»." data-stdin="IaaS">
+  <script type="text/plain" class="kod">
+QATLAM = ["Ilova", "Ma’lumotlar", "Runtime", "Middleware", "OT",
+          "Virtualizatsiya", "Serverlar", "Saqlash", "Tarmoq"]
+m = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"IaaS","out":"Siz: 5 ta\nIlova, Ma’lumotlar, Runtime, Middleware, OT"},{"in":"PaaS","out":"Siz: 2 ta\nIlova, Ma’lumotlar"},{"in":"SaaS","out":"Siz: 0 ta\nhech narsa (faqat foydalanish)"},{"in":"On-premise","out":"Siz: 9 ta\nIlova, Ma’lumotlar, Runtime, Middleware, OT, Virtualizatsiya, Serverlar, Saqlash, Tarmoq"}]</script>
+  <script type="text/plain" class="yechim">
+QATLAM = ["Ilova", "Ma’lumotlar", "Runtime", "Middleware", "OT",
+          "Virtualizatsiya", "Serverlar", "Saqlash", "Tarmoq"]
+m = input().strip()
+k = {"On-premise": 9, "IaaS": 5, "PaaS": 2, "SaaS": 0}[m]
+print(f"Siz: {k} ta")
+if k == 0:
+    print("hech narsa (faqat foydalanish)")
+else:
+    print(", ".join(QATLAM[:k]))
+  </script></div>
+
+  <h3>5. TCO: uch model narxi</h3>
+  <div class="w-py" data-title="5. TCO taqqoslash" data-desc="Shartli narxlar (oyiga): IaaS — server 40 $ + administrator mehnati 300 $; PaaS — platforma 90 $ + qo‘llab-quvvatlash 60 $; SaaS — har bir foydalanuvchi uchun 4 $. Foydalanuvchilar soni va oylar soni kiritiladi. Har bir model jami narxini «IaaS: X $» kabi chiqaring, oxirida «Eng arzon: model» (teng bo‘lsa IaaS, PaaS, SaaS tartibida birinchisi)." data-stdin="20\n12">
+  <script type="text/plain" class="kod">
+n = int(input())
+oy = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"20\n12","out":"IaaS: 4080 $\nPaaS: 1800 $\nSaaS: 960 $\nEng arzon: SaaS"},{"in":"100\n12","out":"IaaS: 4080 $\nPaaS: 1800 $\nSaaS: 4800 $\nEng arzon: PaaS"},{"in":"30\n6","out":"IaaS: 2040 $\nPaaS: 900 $\nSaaS: 720 $\nEng arzon: SaaS"},{"in":"40\n3","out":"IaaS: 1020 $\nPaaS: 450 $\nSaaS: 480 $\nEng arzon: PaaS"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+oy = int(input())
+narx = {"IaaS": (40 + 300) * oy, "PaaS": (90 + 60) * oy, "SaaS": 4 * n * oy}
+for k, v in narx.items():
+    print(f"{k}: {v} $")
+eng = min(narx, key=lambda k: narx[k])
+print("Eng arzon:", eng)
+  </script></div>
+
+  <h3>6. Qaysi foydalanuvchidan boshlab SaaS qimmat?</h3>
+  <div class="w-py" data-title="6. Kesishish nuqtasi" data-desc="PaaS yechimining oylik qat’iy narxi f ($) va SaaS’ning bir foydalanuvchi uchun oylik narxi p ($) kiritiladi (butun sonlar). SaaS PaaS’dan qat’iy qimmat bo‘ladigan eng kichik foydalanuvchilar sonini toping: «SaaS qimmatroq: 38 foydalanuvchidan boshlab»." data-stdin="150\n4">
+  <script type="text/plain" class="kod">
+f = int(input())
+p = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"150\n4","out":"SaaS qimmatroq: 38 foydalanuvchidan boshlab"},{"in":"100\n5","out":"SaaS qimmatroq: 21 foydalanuvchidan boshlab","nom":"20 da teng"},{"in":"90\n3","out":"SaaS qimmatroq: 31 foydalanuvchidan boshlab"},{"in":"10\n20","out":"SaaS qimmatroq: 1 foydalanuvchidan boshlab"}]</script>
+  <script type="text/plain" class="yechim">
+f = int(input())
+p = int(input())
+n = f // p + 1
+print(f"SaaS qimmatroq: {n} foydalanuvchidan boshlab")
+  </script></div>
+
+  <h3>7. Qaror matritsasi</h3>
+  <div class="w-py" data-title="7. Vaznli mezonlar matritsasi" data-desc="To‘rt mezon vazni (1–5) bitta qatorda bo‘sh joy bilan kiritiladi: nazorat, tezlik, narx, malaka_talabi_pastligi. Modellar bahosi (shu tartibda): IaaS 5 2 3 1, PaaS 3 4 4 3, SaaS 1 5 4 5. Har bir model uchun yig‘indi (vazn × baho) ni «IaaS: X» ko‘rinishida chiqaring, oxirida «Tavsiya: model» (teng bo‘lsa birinchisi)." data-stdin="5 1 1 1">
+  <script type="text/plain" class="kod">
+w = list(map(int, input().split()))
+BAHO = {"IaaS": [5, 2, 3, 1], "PaaS": [3, 4, 4, 3], "SaaS": [1, 5, 4, 5]}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5 1 1 1","out":"IaaS: 31\nPaaS: 26\nSaaS: 19\nTavsiya: IaaS","nom":"nazorat muhim"},{"in":"1 3 2 3","out":"IaaS: 20\nPaaS: 32\nSaaS: 39\nTavsiya: SaaS"},{"in":"3 3 3 1","out":"IaaS: 31\nPaaS: 36\nSaaS: 35\nTavsiya: PaaS"},{"in":"4 2 1 1","out":"IaaS: 28\nPaaS: 27\nSaaS: 23\nTavsiya: IaaS"}]</script>
+  <script type="text/plain" class="yechim">
+w = list(map(int, input().split()))
+BAHO = {"IaaS": [5, 2, 3, 1], "PaaS": [3, 4, 4, 3], "SaaS": [1, 5, 4, 5]}
+jami = {}
+for m, b in BAHO.items():
+    jami[m] = sum(x * y for x, y in zip(w, b))
+    print(f"{m}: {jami[m]}")
+print("Tavsiya:", max(jami, key=lambda m: jami[m]))
+  </script></div>
+
+  <h3>8. Tezkor savollar</h3>
+  <div class="w-quiz" data-title="Amaliy vaziyatlar"><script type="application/json">
+  [{"q":"Google App Engine’da ilova ishlayotgan serverning OT yangilanishini kim bajaradi?","o":["Platforma (Google)","Dasturchi","Foydalanuvchi","Hech kim"],"a":0,"e":"PaaS’da OT — provayder mas’uliyatida."},
+   {"q":"Qaysi model eng katta moslashuvchanlik (istalgan dasturni o‘rnatish) beradi?","o":["IaaS","PaaS","SaaS","Hammasi bir xil"],"a":0,"e":"IaaS’da OT’dan yuqori hamma narsa sizning ixtiyoringizda."},
+   {"q":"Microsoft 365’da foydalanuvchi hisobiga MFA yoqish kimning vazifasi?","o":["Mijoz tashkilot administratorining","Faqat Microsoft’ning","Hech kimning","Internet provayderining"],"a":0,"e":"SaaS’da ham kirishni boshqarish — mijoz mas’uliyati."},
+   {"q":"Dasturchi kodni <code>git push</code> qilganda platforma uni avtomatik quradi va ishga tushiradi. Bu qaysi model?","o":["PaaS","IaaS","SaaS","On-premise"],"a":0,"e":"Kod → platforma: klassik PaaS tajribasi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Bulutga o‘tdik — xavfsizlik endi provayderda»</td><td>Ochiq qoldirilgan bucket, zaif parollar, yangilanmagan OT</td><td>Umumiy mas’uliyat jadvalini har bir xizmat uchun o‘qish</td></tr>
+    <tr><td>Faqat ijara narxini solishtirish</td><td>IaaS «arzon» ko‘rinadi, lekin admin mehnati hisobga olinmagan</td><td>TCO: ijara + mehnat + litsenziya + to‘xtash xavfi</td></tr>
+    <tr><td>Har qanday vazifaga IaaS</td><td>Oddiy sayt uchun ham OT, xavfsizlik, zaxirani yuritish</td><td>Avval SaaS, keyin PaaS, oxirgi variant — IaaS</td></tr>
+    <tr><td>SaaS’ni foydalanuvchilar soni o‘sishini hisoblamay tanlash</td><td>Har bir foydalanuvchi uchun to‘lov katta jamoada juda qimmatlashadi</td><td>Kesishish nuqtasini oldindan hisoblash</td></tr>
+    <tr><td>PaaS cheklovlarini o‘qimaslik</td><td>Kerakli til versiyasi, fon jarayonlari yoki fayl tizimi yo‘q bo‘lib chiqadi</td><td>Platforma hujjatlaridagi cheklovlar va kvotalarni oldindan tekshirish</td></tr>
+    <tr><td>Xizmatlarni nomiga qarab tasniflash</td><td>«Cloud» so‘zi bor xizmat har doim ham IaaS emas</td><td>Savol: «OT’ni kim boshqaradi? Kodni kim yozadi?»</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: oylik xarajat" data-desc="Dastur SaaS uchun foydalanuvchilar soni va bir foydalanuvchi narxini, PaaS uchun oylik qat’iy narxni o‘qiydi va arzonini chiqaradi: «SaaS arzonroq» yoki «PaaS arzonroq» (teng bo‘lsa «Teng»). 3 ta xato bor." data-stdin="20\n4\n150">
+  <script type="text/plain" class="kod">
+n = int(input())
+p = int(input())
+f = input()
+saas = n + p
+if saas > f:
+    print("SaaS arzonroq")
+elif saas < f:
+    print("PaaS arzonroq")
+else:
+    print("Teng")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"20\n4\n150","out":"SaaS arzonroq"},{"in":"50\n4\n150","out":"PaaS arzonroq"},{"in":"30\n5\n150","out":"Teng"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+p = int(input())
+f = int(input())
+saas = n * p
+if saas < f:
+    print("SaaS arzonroq")
+elif saas > f:
+    print("PaaS arzonroq")
+else:
+    print("Teng")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: xizmat modeli maslahatchisi <span class="xp">+60 XP</span></h3>
+    <p>IT Park inkubatoriga kelgan jamoalarga tezkor maslahat beradigan dastur yozing. Uchta savolga «ha» yoki «yo‘q» javobi kiritiladi: 1) o‘z dastur kodingiz bormi? 2) operatsion tizim darajasida maxsus sozlash shartmi? 3) jamoada tizim administratori bormi?</p>
+    <ul class="checklist">
+      <li data-pts="1">Kod yo‘q → «<code>Tavsiya: SaaS</code>» va «<code>Sabab: tayyor dastur yetarli</code>».</li>
+      <li data-pts="1">Kod bor, OT sozlash shart emas → «<code>Tavsiya: PaaS</code>» va «<code>Sabab: faqat kodga e’tibor</code>».</li>
+      <li data-pts="1">Kod bor, OT sozlash shart: admin bor → «<code>Tavsiya: IaaS</code>», «<code>Sabab: to‘liq nazorat kerak</code>»; admin yo‘q → «<code>Tavsiya: IaaS</code>», «<code>Sabab: to‘liq nazorat kerak, lekin administrator yollash zarur</code>».</li>
+      <li data-pts="1">Javoblar katta-kichik harfga sezgir bo‘lmasin; «ha»/«yo‘q» dan boshqa javob bo‘lsa — faqat «<code>Xato javob</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Model maslahatchisi" data-stdin="ha\nyo‘q\nyo‘q" data-rows="16">
+    <script type="text/plain" class="kod">
+kod = input().strip().lower()
+ot = input().strip().lower()
+admin = input().strip().lower()
+    </script>
+    <script type="application/json" class="testlar">[{"in":"ha\nyo‘q\nyo‘q","out":"Tavsiya: PaaS\nSabab: faqat kodga e’tibor"},{"in":"yo‘q\nyo‘q\nyo‘q","out":"Tavsiya: SaaS\nSabab: tayyor dastur yetarli"},{"in":"Ha\nHA\nha","out":"Tavsiya: IaaS\nSabab: to‘liq nazorat kerak","nom":"katta harflar"},{"in":"ha\nha\nyo‘q","out":"Tavsiya: IaaS\nSabab: to‘liq nazorat kerak, lekin administrator yollash zarur"},{"in":"balki\nha\nha","out":"Xato javob"},{"in":"yo‘q\nha\nha","out":"Tavsiya: SaaS\nSabab: tayyor dastur yetarli","nom":"kod yo‘q — qolgani muhim emas"}]</script>
+    <script type="text/plain" class="yechim">
+kod = input().strip().lower()
+ot = input().strip().lower()
+admin = input().strip().lower()
+if any(x not in ("ha", "yo‘q") for x in (kod, ot, admin)):
+    print("Xato javob")
+elif kod == "yo‘q":
+    print("Tavsiya: SaaS")
+    print("Sabab: tayyor dastur yetarli")
+elif ot == "yo‘q":
+    print("Tavsiya: PaaS")
+    print("Sabab: faqat kodga e’tibor")
+else:
+    print("Tavsiya: IaaS")
+    if admin == "ha":
+        print("Sabab: to‘liq nazorat kerak")
+    else:
+        print("Sabab: to‘liq nazorat kerak, lekin administrator yollash zarur")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>IaaS: siz — ilova, ma’lumot, runtime, middleware, OT (5 qatlam).</li>
+    <li>PaaS: siz — ilova va ma’lumot (2 qatlam).</li>
+    <li>SaaS: infratuzilma ham, dastur ham provayderda; kirish huquqlari va ma’lumot mazmuni — sizda.</li>
+    <li>TCO = ijara + mehnat + litsenziya + xavflar; faqat ijara narxiga qaramang.</li>
+    <li>Tanlash tartibi: SaaS yetadimi? → PaaS yetadimi? → IaaS.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-uy:</span><b>Uy-joy</b>IaaS — bo‘sh kvartira ijarasi (ta’mirni o‘zingiz qilasiz), PaaS — mebelli kvartira, SaaS — mehmonxona xonasi.</div>
+    <div><span class="e">:ik-mashina:</span><b>Transport</b>IaaS — mashina ijarasi, PaaS — haydovchili mashina, SaaS — Yandex Go’da taksi chaqirish.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet</b>HEMIS’dan talaba sifatida foydalanish — SaaS tajribasi; uni joylashtirgan muhandislar esa pastki qatlamlar bilan ishlaydi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"IaaS modelida mijoz nechta qatlamni (9 tadan) boshqaradi?","o":["5","2","0","9"],"a":0,"e":"Ilova, ma’lumotlar, runtime, middleware, OT."},
+   {"q":"Azure App Service qaysi modelga kiradi?","o":["PaaS","IaaS","SaaS","On-premise"],"a":0,"e":"Veb-ilova kodini joylash uchun boshqariladigan platforma."},
+   {"q":"Qaysi holatda SaaS eng to‘g‘ri tanlov?","o":["Tayyor dastur vazifani to‘liq bajaradi va maxsus kod kerak emas","OT yadrosini o‘zgartirish kerak","Noyob dasturlash tili kerak","Serverni jismonan ko‘rish kerak"],"a":0,"e":"SaaS — tayyor yechim bo‘lganda eng tez va arzon yo‘l."},
+   {"q":"TCO hisobida IaaS uchun ko‘pincha unutiladigan xarajat?","o":["Administrator mehnati va xizmat ko‘rsatish","Server ijarasi","Disk hajmi","Tarmoq trafigi"],"a":0,"e":"Ijara ko‘rinadi, mehnat esa «yashirin» qoladi."},
+   {"q":"SaaS narxi foydalanuvchi boshiga 5 $, PaaS — oyiga 200 $ qat’iy. Necha foydalanuvchidan boshlab SaaS qimmatroq?","o":["41","40","20","200"],"a":0,"e":"5n > 200 → n > 40 → 41."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>IaaS, PaaS va SaaS modellari mas’uliyat taqsimoti bo‘yicha qanday farqlanadi?</summary><p>IaaS’da provayder virtualizatsiya, serverlar, saqlash va tarmoqni, mijoz OT va undan yuqorini boshqaradi. PaaS’da mijoz faqat ilova va ma’lumotlarni. SaaS’da provayder hammasini, mijoz esa foydalanish, kirish huquqlari va ma’lumot mazmunini.</p></details>
+    <details class="qa"><summary>Har bir modelga ikkitadan real xizmat misolini keltiring.</summary><p>IaaS: Amazon EC2, Google Compute Engine. PaaS: Google App Engine, Azure App Service. SaaS: Gmail, Microsoft 365.</p></details>
+    <details class="qa"><summary>Umumiy mas’uliyat modeli nima?</summary><p>Xavfsizlik va boshqaruv vazifalarining provayder va mijoz o‘rtasida aniq bo‘linishi: provayder «bulutning xavfsizligi»ga, mijoz «bulut ichidagi» o‘z ma’lumotlari va sozlamalariga javob beradi.</p></details>
+    <details class="qa"><summary>TCO nima va u nega faqat ijara narxidan farq qiladi?</summary><p>Egalik qilishning umumiy qiymati: ijara, mehnat, litsenziyalar, o‘qitish, yangilash, to‘xtab qolish xarajatlari yig‘indisi. IaaS’da mehnat ulushi katta bo‘lishi mumkin.</p></details>
+    <details class="qa"><summary>PaaS’ning asosiy cheklovlari qanday?</summary><p>Faqat qo‘llab-quvvatlanadigan tillar va versiyalar, OT darajasida sozlash imkoniyati yo‘q, platformaga xos xizmatlar tufayli lock-in xavfi.</p></details>
+    <details class="qa"><summary>SaaS qachon iqtisodiy jihatdan noqulay bo‘lib qoladi?</summary><p>Foydalanuvchi boshiga to‘lov katta jamoada umumiy summani qat’iy narxli muqobillardan oshirib yuborganda yoki kerakli moslashtirish imkoni bo‘lmaganda.</p></details>
+    <details class="qa"><summary>Vaznli mezonlar matritsasi qanday tuziladi?</summary><p>Mezonlar tanlanadi va ularga vazn beriladi, har bir variant har bir mezon bo‘yicha baholanadi, vazn × baho yig‘indisi eng katta variant tavsiya qilinadi.</p></details>
+    <details class="qa"><summary>Bitta so‘rovnoma vazifasini uch model bilan bajarishda vaqt qanday farq qiladi?</summary><p>SaaS — daqiqalar (tayyor shakl), PaaS — soatlar (kod yozish va deploy), IaaS — kunlar (server, OT, xavfsizlik, domen, zaxira sozlash va keyingi xizmat ko‘rsatish).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <ul class="checklist">
+    <li data-pts="1">Titul va ishning maqsadi.</li>
+    <li data-pts="1">Google Forms’da yaratilgan so‘rovnoma havolasi va Sheets’dagi javoblar skrinshoti; sarflangan vaqt.</li>
+    <li data-pts="1">PaaS va IaaS yo‘llari bosqichlari ro‘yxati (har biri kamida 6 qadam) va taxminiy vaqt.</li>
+    <li data-pts="1">Mas’uliyat simulyatorida 36/36 natija skrinshoti.</li>
+    <li data-pts="1">Saralash o‘yini natijasi (kamida 13/15).</li>
+    <li data-pts="1">Yakuniy taqqoslash jadvali: vaqt, nazorat, xarajat (TCO), kerakli malaka, xavflar, lock-in — uch model bo‘yicha.</li>
+    <li data-pts="1">3–7-topshiriqlar kodi va Tekshirish natijalari.</li>
+    <li data-pts="1">Xulosa: dekanat so‘rovnomasi uchun qaysi model eng to‘g‘ri va nega (3–5 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«IaaS, PaaS va SaaS xizmat modellarini taqqoslash va amaliy qo‘llanilishini o‘rganish»</b> (6 soat). Variantingizdagi tashkilot uchun: 1) vazifani uchta model bo‘yicha bajarish yo‘llarini tavsiflang; 2) har bir model uchun kamida bitta real xizmatni tanlang; 3) mas’uliyat jadvalini tuzing; 4) shartli narxlar bilan 12 oylik TCO hisoblang; 5) qaror matritsasi asosida tavsiya bering.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Fakultet: talabalar uchun elektron kutubxona katalogi.","Oilaviy restoran: onlayn buyurtma va yetkazib berish sahifasi.","Xususiy maktab: o‘quvchilar baholari va ota-onalar bilan aloqa.","Avtosalon: mashinalar katalogi va test-drayvga yozilish.","Stomatologiya klinikasi: bemorlarni qabulga yozish va tibbiy yozuvlar.","IT kurslar markazi: onlayn darslar va to‘lovlar.","Qurilish firmasi: loyiha hujjatlari bilan jamoaviy ishlash.","Turistik mehmonxona: xonalarni bron qilish tizimi.","Viloyat sport federatsiyasi: musobaqa natijalari portali.","Kitob do‘koni: onlayn savdo va ombor hisobi.","Startap: sun’iy intellekt asosidagi rezyume tahlilchisi (Telegram-bot).","Universitet talabalar ittifoqi: tadbirlar va ro‘yxatdan o‘tish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Uch model bo‘yicha yechim yo‘llari to‘g‘ri tavsiflangan</td><td>1</td></tr>
+    <tr><td>Real xizmatlar to‘g‘ri tasniflangan</td><td>1</td></tr>
+    <tr><td>Mas’uliyat jadvali to‘g‘ri</td><td>1</td></tr>
+    <tr><td>TCO hisob-kitobi (formulalar, shartli narxlar)</td><td>1</td></tr>
+    <tr><td>Qaror matritsasi va asoslangan tavsiya</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Chegara chizig‘i</b>IaaS — virtualizatsiya ustida, PaaS — ma’lumotlar ostida, SaaS — hammasi provayderda.</div>
+    <div><b>Vaqt</b>SaaS — daqiqalar, PaaS — soatlar, IaaS — kunlar va doimiy xizmat.</div>
+    <div><b>Nazorat</b>Pastki model — ko‘proq erkinlik va ko‘proq mas’uliyat.</div>
+    <div><b>Mas’uliyat yo‘qolmaydi</b>SaaS’da ham kirish huquqlari va ma’lumot mazmuni — sizda.</div>
+    <div><b>TCO</b>Haqiqiy narx = ijara + mehnat + litsenziya + xavf.</div>
+    <div><b>Kesishish nuqtasi</b>Foydalanuvchi boshiga narx katta jamoada qat’iy narxdan oshib ketadi.</div>
+    <div><b>Asoslangan tanlov</b>Vaznli matritsa — «menga yoqdi» o‘rniga raqamlar.</div>
+  </div>
+</section>

@@ -1,0 +1,595 @@
+<!--meta
+{
+  "lead": "Uzum’dagi telefonning 20 ta xususiyati bor, ko‘ylakning esa faqat o‘lchami va rangi. Telegram-bot har soniyada minglab xabar yozadi, ularni JOIN bilan bog‘lashga hojat yo‘q. Bunday ma’lumotlar uchun jadval emas, <b>hujjat, kalit-qiymat va ustunlar oilasi</b> qulayroq. Bugun NoSQL bazasi bilan mongosh terminal trenajorida ishlaysiz, bo‘lim kaliti (partition key) tanlashni simulyatorda sinaysiz va Python’da kichik NoSQL mexanizmlarini o‘zingiz yozasiz.",
+  "goals": [
+    "NoSQL bazalarining to‘rt turini (hujjat, kalit-qiymat, ustunlar oilasi, graf) va ularning bulutdagi xizmatlarini farqlay olasiz",
+    "hujjatli bazada to‘plam yaratish, hujjat qo‘shish, filtr bilan qidirish, yangilash, o‘chirish va indeks yaratish buyruqlarini bajara olasiz",
+    "bo‘lim kalitini (partition key) yuklama bir tekis taqsimlanadigan qilib tanlay olasiz va «issiq bo‘lim» muammosini tushuntira olasiz",
+    "kuchli va yakuniy izchillik (strong / eventual consistency) farqini kvorum formulasi (R + W > N) bilan asoslay olasiz",
+    "JSON hujjatlarni filtrlash, TTL va izchil xeshlash (consistent hashing) algoritmlarini Python’da yoza olasiz",
+    "berilgan masala uchun SQL yoki NoSQL tanlovini asoslay olasiz"
+  ],
+  "z": "Sxema — ma’lumot bilan birga",
+  "pyto": "NoSQL — «SQL yo‘q» emas, «faqat SQL emas» (Not only SQL). Bu yerda ham indeks, so‘rov va xavfsizlik bor; faqat ma’lumot qanday <b>o‘qilishini</b> oldindan o‘ylab, modelni shunga moslab qurasiz."
+}
+-->
+<style>
+  #a16-sh .a16-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:320px;overflow:auto;white-space:pre-wrap}
+  #a16-sh .a16-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a16-sh .a16-in span{font:600 13px var(--f-mono);color:var(--accent);white-space:nowrap}
+  #a16-sh .a16-in input{flex:1;font-family:var(--f-mono)}
+  #a16-sh .a16-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 14px}
+  #a16-sh .a16-tasks li{color:var(--text-2)}
+  #a16-sh .a16-tasks li.ok{color:var(--ok);font-weight:600}
+  #a16-sh .a16-tasks code{font-size:.78rem}
+  #a16-sh .a16-hint{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #a16-sh .a16-hint button{font:600 .74rem var(--f-mono)}
+  #a16-pk label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a16-pk select{width:100%}
+  #a16-pk .a16-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;align-items:end;height:190px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);position:relative}
+  #a16-pk .a16-bar{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+  #a16-pk .a16-bar i{display:block;width:70%;background:var(--accent);border-radius:8px 8px 0 0;transition:height .4s}
+  #a16-pk .a16-bar i.hot{background:#EA580C}
+  #a16-pk .a16-bar small{font:600 .72rem var(--f-mono);margin-top:4px}
+  #a16-pk .a16-cap{position:absolute;left:8px;right:8px;border-top:2px dashed #DC2626}
+  #a16-pk .a16-res{margin-top:10px;font-size:.9rem}
+  #a16-pk .a16-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  #a16-pk .a16-kpi div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a16-pk .a16-kpi small{display:block;color:var(--muted);font-size:.72rem}
+  #a16-pk .a16-kpi b{font:700 1.02rem var(--f-mono)}
+  .a16-svg text{font-family:var(--f-body)}
+.q-opts{grid-template-columns:minmax(0,1fr)}.q-opt{min-width:0;max-width:100%;overflow-wrap:anywhere}.q-opt>*{min-width:0}
+</style>
+<div class="hook"><b class="q">Nega Telegram xabarlarini yoki Uzum’dagi mahsulot kartochkalarini bitta katta SQL jadvalda saqlash noqulay?</b><p>Tasavvur qiling: Uzum’da smartfonning «RAM», «kamera», «batareya» ustunlari bor, ko‘ylakda esa «o‘lcham», «mato», kitobda «muallif», «sahifalar». Hammasini bitta jadvalga sig‘dirsangiz — yuzlab bo‘sh ustun. Har bir turga alohida jadval qilsangiz — har yangi mahsulot turi uchun sxemani o‘zgartirish. Telegram-bot esa sekundiga minglab xabar yozadi va ularni faqat «shu chatning oxirgi 50 xabari» tarzida o‘qiydi — JOIN umuman kerak emas. Aynan shunday holatlar uchun <b>NoSQL</b> bazalari yaratilgan: ular gorizontal (ko‘p serverga) oson kengayadi va ma’lumotni qanday o‘qilsa, shunday saqlaydi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"NoSQL (Not only SQL)","d":"Relatsion jadval modelidan farqli ma’lumotlar modellarini (hujjat, kalit-qiymat, ustunlar oilasi, graf) ishlatadigan bazalar. Odatda sxemasi moslashuvchan va gorizontal masshtablanadi."},
+   {"t":"Hujjatli baza (document DB)","d":"Ma’lumot JSON’ga o‘xshash hujjatlarda saqlanadi; har hujjatning maydonlari har xil bo‘lishi mumkin. Misollar: MongoDB (bulutda MongoDB Atlas), Google Firestore, Azure Cosmos DB, Amazon DocumentDB."},
+   {"t":"Kalit-qiymat bazasi (key-value)","d":"Har bir yozuv noyob kalit bo‘yicha saqlanadi va o‘qiladi — eng sodda va eng tez model. Misollar: Redis, Amazon DynamoDB (kalit-qiymat va hujjat), Memcached."},
+   {"t":"Ustunlar oilasi (wide-column)","d":"Qatorlar kalit bo‘yicha guruhlanadi, har qatorda juda ko‘p ustun bo‘lishi mumkin; katta hajmdagi yozish uchun qulay. Misollar: Apache Cassandra, Google Bigtable, HBase."},
+   {"t":"Graf bazasi","d":"Ma’lumot tugunlar va ular orasidagi qirralar (bog‘lanishlar) sifatida saqlanadi: do‘stlar tarmog‘i, tavsiyalar. Misollar: Neo4j, Amazon Neptune."},
+   {"t":"Bo‘lim kaliti (partition key, shard key)","d":"Yozuv qaysi serverga (bo‘limga) tushishini aniqlaydigan maydon. Yaxshi kalit yuklamani bo‘limlarga bir tekis taqsimlaydi; yomoni «issiq bo‘lim» (hot partition) hosil qiladi."},
+   {"t":"Yakuniy izchillik (eventual consistency)","d":"Yozuvdan keyin replikalar bir zumda emas, qisqa vaqt ichida bir xil holatga keladi. Bu davrda o‘qish eski qiymatni qaytarishi mumkin. Kuchli izchillik (strong) esa har doim oxirgi yozuvni qaytaradi."},
+   {"t":"TTL (Time To Live)","d":"Hujjat yoki kalitning yashash muddati: muddat tugagach baza uni avtomatik o‘chiradi. Sessiyalar, bir martalik kodlar, vaqtinchalik savatlar uchun qulay."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>9-ma’ruzada SQL va NoSQL bazalar xususiyatlarini taqqosladik. Qisqa eslatma: relatsion baza <b>sxemani oldindan</b> belgilaydi va murakkab so‘rovlar (JOIN, tranzaksiyalar) uchun kuchli; NoSQL esa <b>so‘rov shaklidan kelib chiqib</b> modellashtiriladi va katta hajm hamda yuqori tezlik uchun ko‘p serverga oson taqsimlanadi.</p>
+  <div class="table-wrap"><div class="cap">16.1-jadval. NoSQL turlari va bulutdagi xizmatlar (nomlar umumiy ma’lumot uchun)</div>
+  <table><thead><tr><th>Tur</th><th>Ma’lumot ko‘rinishi</th><th>Bulut xizmatlari</th><th>Odatiy qo‘llanish</th></tr></thead><tbody>
+    <tr><td><b>Hujjatli</b></td><td><code>{"nom":"Redmi","narx":2500000,"xususiyat":{"ram":8}}</code></td><td>MongoDB Atlas, Firestore, Azure Cosmos DB, Amazon DocumentDB</td><td>Mahsulot katalogi, profillar, kontent</td></tr>
+    <tr><td><b>Kalit-qiymat</b></td><td><code>sessiya:7f3a → {...}</code></td><td>Amazon DynamoDB, Azure Cache for Redis, Memorystore (Redis)</td><td>Sessiyalar, kesh, savat, hisoblagichlar</td></tr>
+    <tr><td><b>Ustunlar oilasi</b></td><td>qator kaliti → ko‘p ustunli yozuvlar</td><td>Google Bigtable, Amazon Keyspaces (Cassandra bilan mos), Cosmos DB (Cassandra API)</td><td>IoT datchiklar, loglar, vaqt qatorlari</td></tr>
+    <tr><td><b>Graf</b></td><td>(Ali)-[DO‘ST]-&gt;(Vali)</td><td>Amazon Neptune, Cosmos DB (Gremlin API), Neo4j AuraDB</td><td>Tavsiyalar, ijtimoiy tarmoq, firibgarlikni aniqlash</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a16-svg" viewBox="0 0 740 230" role="img" aria-label="Hujjatlar bo‘lim kaliti xeshi bo‘yicha to‘rt bo‘limga taqsimlanadi">
+      <defs><marker id="a16-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="80" width="170" height="70" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="95" y="106" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Yangi hujjat</text><text x="95" y="126" text-anchor="middle" font-size="11" fill="currentColor">{"user_id":"u_4821",</text><text x="95" y="141" text-anchor="middle" font-size="11" fill="currentColor">"matn":"Salom"}</text>
+      <path d="M180 115 L240 115" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a16-ar)"/>
+      <rect x="242" y="88" width="150" height="54" rx="12" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="317" y="111" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">hash(user_id)</text><text x="317" y="129" text-anchor="middle" font-size="11" fill="currentColor">mod 4 = 2</text>
+      <path d="M392 108 L520 40 M392 112 L520 92 M392 118 L520 145 M392 122 L520 198" stroke="#94A3B8" stroke-width="1.4" fill="none"/>
+      <rect x="522" y="20" width="200" height="38" rx="10" fill="rgba(148,163,184,.12)" stroke="#94A3B8"/><text x="622" y="44" text-anchor="middle" font-size="12" fill="currentColor">Bo‘lim 0 · server A</text>
+      <rect x="522" y="72" width="200" height="38" rx="10" fill="rgba(148,163,184,.12)" stroke="#94A3B8"/><text x="622" y="96" text-anchor="middle" font-size="12" fill="currentColor">Bo‘lim 1 · server B</text>
+      <rect x="522" y="125" width="200" height="38" rx="10" fill="rgba(5,150,105,.14)" stroke="#059669" stroke-width="2"/><text x="622" y="149" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Bo‘lim 2 · server C  ← shu yerga</text>
+      <rect x="522" y="178" width="200" height="38" rx="10" fill="rgba(148,163,184,.12)" stroke="#94A3B8"/><text x="622" y="202" text-anchor="middle" font-size="12" fill="currentColor">Bo‘lim 3 · server D</text>
+    </svg>
+    <figcaption>16.1-rasm. Bo‘lim kalitining xeshi hujjat qaysi serverga yozilishini aniqlaydi. Shu tufayli NoSQL baza serverlar qo‘shib kengayadi — lekin kalit yomon tanlansa, hamma yuklama bitta serverga tushadi.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">CAP teoremasi — bir qatorda</span><p>Taqsimlangan tizimda tarmoq bo‘linib qolsa (P), tizim yoki <b>izchillikni</b> (C — hamma bir xil ma’lumot ko‘radi), yoki <b>mavjudlikni</b> (A — har so‘rovga javob beriladi) tanlashga majbur. Ko‘p NoSQL xizmatlar izchillik darajasini sozlashga imkon beradi: masalan, DynamoDB’da o‘qish yakuniy izchil (standart) yoki kuchli izchil bo‘lishi mumkin; Cosmos DB’da bir necha izchillik darajasi bor.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Hujjatli bazada bir to‘plamdagi hujjatlarning maydonlari har xil bo‘lishi mumkin.","a":true,"e":"Sxema moslashuvchan: smartfon hujjatida «ram», ko‘ylakda «o‘lcham» maydoni bo‘ladi."},
+   {"s":"NoSQL bazalarida indeks degan tushuncha yo‘q.","a":false,"e":"Indekslar bor va juda muhim: indekssiz filtr butun to‘plamni ko‘rib chiqadi (collection scan)."},
+   {"s":"Bo‘lim kaliti sifatida «sana» maydonini tanlash har doim eng yaxshi variant.","a":false,"e":"Bugungi barcha yozuvlar bitta bo‘limga tushadi — «issiq bo‘lim». Ko‘p turli qiymatli kalit (masalan, user_id) yaxshiroq."},
+   {"s":"Yakuniy izchillikda yozuvdan so‘ng darhol o‘qish eski qiymatni qaytarishi mumkin.","a":true,"e":"Replikalar qisqa vaqt ichida yangilanadi; shu oraliqda eski nusxadan o‘qilishi mumkin."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="16-laboratoriya">
+  <h2>Bulutli NoSQL ma’lumotlar bazasi bilan ishlash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulutdagi hujjatli NoSQL bazasida (MongoDB Atlas, Firestore, Cosmos DB yoki DynamoDB) to‘plam va hujjatlar bilan ishlash — yaratish, o‘qish, filtrlash, yangilash, o‘chirish (CRUD) va indeks yaratish; bo‘lim kalitini to‘g‘ri tanlash va izchillik darajalarini tushunish; SQL va NoSQL yondashuvlarini amaliy misolda solishtirish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">16.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer</td><td>Darslikdagi mongosh trenajori, bo‘lim simulyatori va Python topshiriqlari</td><td>Ha</td></tr>
+    <tr><td><code>mongosh</code> (MongoDB Shell) yoki MongoDB Compass</td><td>Haqiqiy bazaga ulanib buyruq berish, hujjatlarni grafik ko‘rish</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>Docker Desktop: <code>docker run -d -p 27017:27017 mongo</code></td><td>Bulutsiz, o‘z kompyuteringizda MongoDB ishga tushirish</td><td>Ixtiyoriy</td></tr>
+    <tr><td>MongoDB Atlas bepul klasteri, Firebase (Firestore) bepul rejasi, DynamoDB yoki Cosmos DB bepul darajasi</td><td>Haqiqiy bulutli NoSQL baza</td><td>Ixtiyoriy — shartlarini rasmiy saytdan tekshiring</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Xavfsizlik qoidalari</span><p>Bulutdagi NoSQL bazalar ham tez-tez «ochiq qoldirilgan» holda topiladi va ma’lumotlari sizib chiqadi. Atlas’da <b>IP Access List</b>ga faqat o‘z manzilingizni qo‘shing, alohida baza foydalanuvchisi yarating, ulanish satridagi parolni kodga yozmang. Firestore’da xavfsizlik qoidalarini (Security Rules) «hammaga ochiq» test rejimida uzoq qoldirmang.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Klaster yoki baza yaratish</div><p>MongoDB Atlas’da bepul (shared) klaster yarating, provayder va regionni tanlang (masalan, Frankfurt). Firestore’da — loyiha ichida «Native mode» baza; DynamoDB’da — jadval va uning bo‘lim kaliti.</p></li>
+    <li><div class="st-title">Kirish huquqlari</div><p>Database Access bo‘limida foydalanuvchi (masalan, <code>uzshop_app</code>) va kuchli parol; Network Access’da faqat o‘z IP manzilingiz.</p></li>
+    <li><div class="st-title">Ulanish</div><p>«Connect» → «Shell» bo‘limidagi satr bilan ulaning: <code>mongosh "mongodb+srv://KLASTER/" --username uzshop_app</code>. Parol so‘ralganda kiriting.</p></li>
+    <li><div class="st-title">Baza va to‘plam</div><p><code>use uzshop</code> — bazaga o‘tish (birinchi hujjat yozilganda baza va to‘plam avtomatik yaratiladi).</p></li>
+    <li><div class="st-title">CRUD amallari</div><p><code>insertOne</code>, <code>insertMany</code>, <code>find</code>, <code>updateOne</code>, <code>deleteOne</code> buyruqlarini bajaring (quyidagi trenajor topshiriqlari).</p></li>
+    <li><div class="st-title">Indeks va so‘rov rejasi</div><p><code>createIndex({kategoriya: 1})</code> yarating va <code>find(...).explain("executionStats")</code> bilan indeks ishlatilganini (IXSCAN) tekshiring.</p></li>
+    <li><div class="st-title">Bo‘lim kalitini loyihalash</div><p>Simulyatorda turli kalitlar uchun yuklama taqsimotini ko‘ring va eng yaxshisini asoslang.</p></li>
+    <li><div class="st-title">Tozalash</div><p>Mashq to‘plamlarini o‘chiring (<code>db.mahsulotlar.drop()</code>), keraksiz klaster va foydalanuvchilarni o‘chiring.</p></li>
+  </ol>
+
+  <h3>Terminal trenajori: mongosh</h3>
+  <p>Quyidagi terminal MongoDB Shell’ning asosiy buyruqlarini taqlid qiladi: <code>uzshop</code> bazasidagi <code>mahsulotlar</code> to‘plamida 6 ta hujjat bor. Obyektlarni JavaScript ko‘rinishida yozing: <code>{kategoriya: "telefon"}</code>. Pastdagi tugmalar namunalarni maydonga qo‘yadi. <code>help</code> — yordam, <code>clear</code> — tozalash, yuqori strelka — oldingi buyruq.</p>
+  <div class="card" id="a16-sh">
+    <ul class="a16-tasks"></ul>
+    <div class="a16-scr" aria-live="polite"></div>
+    <div class="a16-in"><span class="a16-ps">test&gt;</span><input type="text" class="a16-cmd" autocomplete="off" spellcheck="false" aria-label="mongosh buyrug‘i"><button class="btn sm primary a16-run" type="button">Enter</button></div>
+    <div class="a16-hint">
+      <button class="btn sm" type="button" data-c="db.mahsulotlar.find({kategoriya: &quot;telefon&quot;})">find</button>
+      <button class="btn sm" type="button" data-c="db.mahsulotlar.find({narx: {$lt: 500000}})">$lt</button>
+      <button class="btn sm" type="button" data-c="db.mahsulotlar.find().sort({narx: -1}).limit(3)">sort+limit</button>
+      <button class="btn sm" type="button" data-c="db.mahsulotlar.updateOne({_id: 2}, {$inc: {ombor: 25}})">$inc</button>
+      <button class="btn sm" type="button" data-c="db.mahsulotlar.find({&quot;xususiyat.ram&quot;: {$gte: 8}})">ichki maydon</button>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a16-sh'); if(!w) return;
+    var scr=w.querySelector('.a16-scr'), inp=w.querySelector('.a16-cmd'), ps=w.querySelector('.a16-ps');
+    var SEED=[{_id:1,nom:'Redmi Note 13',kategoriya:'telefon',narx:2900000,xususiyat:{ram:8,xotira:256},ombor:14},{_id:2,nom:'Samsung Galaxy A15',kategoriya:'telefon',narx:2100000,xususiyat:{ram:4,xotira:128},ombor:0},{_id:3,nom:'Paxta ko‘ylak',kategoriya:'kiyim',narx:180000,olcham:['M','L','XL'],ombor:40},{_id:4,nom:'Python darsligi',kategoriya:'kitob',narx:95000,muallif:'A. Karimov',ombor:12},{_id:5,nom:'Noutbuk Acer Aspire',kategoriya:'noutbuk',narx:6400000,xususiyat:{ram:16,xotira:512},ombor:3},{_id:6,nom:'Sport krossovka',kategoriya:'kiyim',narx:420000,olcham:['41','42','43'],ombor:9}];
+    var DB={uzshop:{mahsulotlar:JSON.parse(JSON.stringify(SEED))},admin:{},local:{}}, IDX={'uzshop.mahsulotlar':['_id_']}, cur='test', hist=[], hi=0, oid=0;
+    var T=[['use','<code>use uzshop</code> — bazaga o‘ting'],['show','<code>show collections</code> — to‘plamlarni ko‘ring'],['ins1','<code>insertOne</code> — nom, kategoriya va narxli yangi mahsulot qo‘shing'],['insM','<code>insertMany</code> — bir buyruqda kamida 2 ta hujjat'],['find','<code>find</code> — kategoriya bo‘yicha filtr'],['range','<code>$lt/$gt/$lte/$gte</code> — narx oralig‘i bo‘yicha qidiruv'],['sort','<code>.sort(...).limit(...)</code> — eng qimmat 3 ta mahsulot'],['upd','<code>updateOne</code> — <code>$set</code> yoki <code>$inc</code> bilan yangilash'],['idx','<code>createIndex</code> — kategoriya maydoniga indeks'],['del','<code>deleteOne</code> — bitta hujjatni o‘chirish']];
+    var done={};
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a16-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 10 topshiriq bajarildi — CRUD ko‘nikmasi tayyor!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    function lit(s){ s=s.trim(); if(s==='') return undefined;
+      s=s.replace(/'([^'\\]*)'/g,function(m,a){return JSON.stringify(a);});
+      s=s.replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g,'$1"$2":');
+      s=s.replace(/,\s*([}\]])/g,'$1');
+      return JSON.parse(s); }
+    function split(s){ var r=[],d=0,cur2='',qch=null; for(var i=0;i<s.length;i++){var c=s[i]; if(qch){cur2+=c; if(c===qch&&s[i-1]!=='\\')qch=null; continue;} if(c==='"'||c==="'"){qch=c;cur2+=c;continue;} if(c==='{'||c==='['||c==='(')d++; if(c==='}'||c===']'||c===')')d--; if(c===','&&d===0){r.push(cur2);cur2='';continue;} cur2+=c;} if(cur2.trim())r.push(cur2); return r; }
+    function get(o,p){ var a=p.split('.'); for(var i=0;i<a.length;i++){ if(o==null) return undefined; o=o[a[i]]; } return o; }
+    function setp(o,p,v){ var a=p.split('.'); for(var i=0;i<a.length-1;i++){ if(typeof o[a[i]]!=='object'||o[a[i]]===null) o[a[i]]={}; o=o[a[i]]; } o[a[a.length-1]]=v; }
+    function eq(a,b){ if(Array.isArray(a)) return a.some(function(x){return eq(x,b);}); return JSON.stringify(a)===JSON.stringify(b); }
+    function cond(v,c){ if(c===null||typeof c!=='object'||Array.isArray(c)) return eq(v,c);
+      var ks=Object.keys(c); if(!ks.length||ks[0][0]!=='$') return eq(v,c);
+      return ks.every(function(k){ var x=c[k];
+        if(k==='$eq') return eq(v,x); if(k==='$ne') return !eq(v,x);
+        if(k==='$gt') return v!==undefined&&v>x; if(k==='$gte') return v!==undefined&&v>=x; if(k==='$lt') return v!==undefined&&v<x; if(k==='$lte') return v!==undefined&&v<=x;
+        if(k==='$in') return Array.isArray(x)&&x.some(function(y){return eq(v,y);}); if(k==='$nin') return Array.isArray(x)&&!x.some(function(y){return eq(v,y);});
+        if(k==='$exists') return (v!==undefined)===!!x;
+        throw new Error('trenajorda qo‘llab-quvvatlanmaydigan operator: '+k); }); }
+    function match(d,f){ if(!f) return true; return Object.keys(f).every(function(k){ return cond(get(d,k),f[k]); }); }
+    function fmt(d){ return JSON.stringify(d).replace(/"([A-Za-z_$][\w$]*)":/g,'$1: ').replace(/,(?=[A-Za-z_$"{\[])/g,', '); }
+    function newId(){ oid++; return 'ObjectId(\'65f0c0de'+String(1000+oid)+'a1b2c3d4e5\')'; }
+    function coll(n){ if(!DB[cur]) DB[cur]={}; if(!DB[cur][n]) DB[cur][n]=[]; return DB[cur][n]; }
+    function run(c){
+      var s=c.trim(); out(cur+'> '+c); if(!s) return;
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('Buyruqlar: show dbs | use NOM | db | show collections | db.createCollection("nom")\n db.T.insertOne({...}) | db.T.insertMany([{...},{...}])\n db.T.find(filtr) [.sort({maydon: 1|-1})] [.limit(n)] | db.T.countDocuments(filtr)\n db.T.updateOne(filtr, {$set|$inc|$unset: {...}}) | db.T.updateMany(...)\n db.T.deleteOne(filtr) | db.T.deleteMany(filtr) | db.T.createIndex({maydon: 1}) | db.T.getIndexes() | db.T.drop()\n Operatorlar: $eq $ne $gt $gte $lt $lte $in $nin $exists');return;}
+      if(s==='show dbs'||s==='show databases'){ Object.keys(DB).sort().forEach(function(k){ if(Object.keys(DB[k]).length||k==='admin'||k==='local') out(k+'   '+(k==='uzshop'?'48.00 KiB':'40.00 KiB')); }); return; }
+      if(s==='db'){out(cur);return;}
+      var m=s.match(/^use\s+([A-Za-z_][\w-]*)$/); if(m){cur=m[1]; ps.textContent=cur+'>'; out('switched to db '+cur); if(cur==='uzshop') ok('use'); return;}
+      if(s==='show collections'||s==='show tables'){ var cs=Object.keys(DB[cur]||{}); out(cs.length?cs.join('\n'):'(to‘plam yo‘q)'); if(cur==='uzshop'&&cs.length) ok('show'); return; }
+      m=s.match(/^db\.createCollection\(\s*["']([\w-]+)["']\s*\)$/); if(m){ coll(m[1]); out('{ ok: 1 }'); return; }
+      m=s.match(/^db\.([A-Za-z_]\w*)\.(\w+)\(([\s\S]*?)\)((?:\.(?:sort|limit|skip)\([^)]*\))*)\s*;?$/);
+      if(!m){ out('SyntaxError / trenajor bu buyruqni tanimadi. Namuna: db.mahsulotlar.find({kategoriya: "telefon"})  (help)'); return; }
+      var tn=m[1], op=m[2], args, chain=m[4]||'';
+      try{ args=split(m[3]).map(lit); }catch(e){ out('SyntaxError: obyekt yozilishida xato. Kalit: qiymat, satrlar qo‘shtirnoqda, qavslar juft bo‘lsin.'); return; }
+      var C=coll(tn), key=cur+'.'+tn; if(!IDX[key]) IDX[key]=['_id_'];
+      try{
+      if(op==='insertOne'){ var d=args[0]; if(!d||typeof d!=='object'||Array.isArray(d)){out('MongoInvalidArgumentError: insertOne bitta obyekt qabul qiladi');return;} if(d._id===undefined) d._id=newId(); C.push(d); out('{\n  acknowledged: true,\n  insertedId: '+d._id+'\n}'); if(cur==='uzshop'&&tn==='mahsulotlar'&&d.nom&&typeof d.narx==='number') ok('ins1'); else if(typeof d.narx!=='number') out('(trenajor) Maslahat: narx raqam bo‘lsin (qo‘shtirnoqsiz), aks holda $lt/$gt va saralash noto‘g‘ri ishlaydi.'); return; }
+      if(op==='insertMany'){ var a=args[0]; if(!Array.isArray(a)){out('MongoInvalidArgumentError: insertMany massiv qabul qiladi: [{...}, {...}]');return;} var ids=[]; a.forEach(function(d,i){ if(d._id===undefined) d._id=newId(); C.push(d); ids.push('    \''+i+'\': '+d._id); }); out('{\n  acknowledged: true,\n  insertedIds: {\n'+ids.join(',\n')+'\n  }\n}'); if(a.length>=2) ok('insM'); return; }
+      if(op==='find'||op==='findOne'){ var f=args[0], r=C.filter(function(d){return match(d,f);});
+        var cm, re=/\.(sort|limit|skip)\(([^)]*)\)/g, hasS=false, hasL=false;
+        while((cm=re.exec(chain))){ if(cm[1]==='sort'){ var so=lit(cm[2]); var ks=Object.keys(so); r=r.slice().sort(function(x,y){ for(var i=0;i<ks.length;i++){ var a1=get(x,ks[i]), b1=get(y,ks[i]); if(a1<b1) return -so[ks[i]]; if(a1>b1) return so[ks[i]]; } return 0; }); hasS=true; }
+          if(cm[1]==='limit'){ r=r.slice(0,parseInt(cm[2],10)||0); hasL=true; } if(cm[1]==='skip'){ r=r.slice(parseInt(cm[2],10)||0); } }
+        if(op==='findOne') r=r.slice(0,1);
+        if(!r.length) out(op==='findOne'?'null':'(hech narsa topilmadi)'); else r.forEach(function(d){out(fmt(d));});
+        if(cur==='uzshop'&&tn==='mahsulotlar'){ var fs=JSON.stringify(f||{});
+          if(f&&f.kategoriya!==undefined) ok('find');
+          if(/\$(lt|gt|lte|gte)/.test(fs)&&fs.indexOf('narx')>=0) ok('range');
+          if(hasS&&hasL&&chain.indexOf('-1')>=0) ok('sort');
+          if(f&&Object.keys(f).length&&!(IDX[key].some(function(i){return Object.keys(f).some(function(k){return i.indexOf(k+'_')===0;});})) && C.length>5) out('(trenajor) Indekssiz filtr: '+C.length+' ta hujjat to‘liq ko‘rib chiqildi (COLLSCAN). Katta to‘plamda bu sekin.'); }
+        return; }
+      if(op==='countDocuments'){ var n=C.filter(function(d){return match(d,args[0]);}).length; out(String(n)); return; }
+      if(op==='updateOne'||op==='updateMany'){ var f2=args[0], u=args[1]; if(!u||typeof u!=='object'||!Object.keys(u).length||Object.keys(u)[0][0]!=='$'){out('MongoInvalidArgumentError: Update document requires atomic operators ($set, $inc, $unset)');return;}
+        var hit=C.filter(function(d){return match(d,f2);}); if(op==='updateOne') hit=hit.slice(0,1);
+        hit.forEach(function(d){ Object.keys(u).forEach(function(o){ var v=u[o]; Object.keys(v).forEach(function(p){ if(o==='$set') setp(d,p,v[p]); else if(o==='$inc') setp(d,p,(get(d,p)||0)+v[p]); else if(o==='$unset'){ var a2=p.split('.'), t=d; for(var i=0;i<a2.length-1;i++){t=t&&t[a2[i]];} if(t) delete t[a2[a2.length-1]]; } else throw new Error('qo‘llab-quvvatlanmaydi: '+o); }); }); });
+        out('{\n  acknowledged: true,\n  insertedId: null,\n  matchedCount: '+hit.length+',\n  modifiedCount: '+hit.length+',\n  upsertedCount: 0\n}'); if(hit.length&&cur==='uzshop') ok('upd'); else if(!hit.length) out('(trenajor) Filtrga mos hujjat topilmadi — hech narsa o‘zgarmadi.'); return; }
+      if(op==='deleteOne'||op==='deleteMany'){ var f3=args[0]; if(op==='deleteMany'&&(!f3||!Object.keys(f3).length)) out('(trenajor) DIQQAT: bo‘sh filtr bilan deleteMany to‘plamdagi BARCHA hujjatlarni o‘chiradi!');
+        var k2=0; for(var i=C.length-1;i>=0;i--){ if(match(C[i],f3)){ if(op==='deleteOne'){ /* birinchisini topish */ } } }
+        if(op==='deleteOne'){ for(var j=0;j<C.length;j++){ if(match(C[j],f3)){ C.splice(j,1); k2=1; break; } } }
+        else { var keep=C.filter(function(d){return !match(d,f3);}); k2=C.length-keep.length; C.length=0; keep.forEach(function(d){C.push(d);}); }
+        out('{ acknowledged: true, deletedCount: '+k2+' }'); if(k2&&cur==='uzshop') ok('del'); return; }
+      if(op==='createIndex'){ var ix=args[0]; if(!ix||typeof ix!=='object'){out('MongoInvalidArgumentError: createIndex({maydon: 1})');return;} var nm=Object.keys(ix).map(function(k){return k+'_'+ix[k];}).join('_'); if(IDX[key].indexOf(nm)<0) IDX[key].push(nm); out(nm); if(ix.kategoriya!==undefined&&cur==='uzshop') ok('idx'); return; }
+      if(op==='getIndexes'){ out('[\n'+IDX[key].map(function(n){return '  { v: 2, key: { '+(n==='_id_'?'_id: 1':n.replace(/_(-?1)(_|$)/g,': $1, ').replace(/, $/,''))+' }, name: \''+n+'\' }';}).join(',\n')+'\n]'); return; }
+      if(op==='drop'){ delete DB[cur][tn]; delete IDX[key]; out('true'); return; }
+      if(op==='aggregate'){ out('(trenajor) aggregate bu trenajorda yo‘q — uni haqiqiy mongosh’da sinab ko‘ring. Bu yerda guruhlashni Python topshirig‘ida qilasiz.'); return; }
+      out('TypeError: db.'+tn+'.'+op+' is not a function (trenajor: help)');
+      }catch(e){ out('MongoServerError: '+e.message); }
+    }
+    function go(){ var v=inp.value; if(v.trim()){hist.push(v); hi=hist.length;} run(v); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hist.length){ hi=Math.max(0,hi-1); inp.value=hist[hi]; e.preventDefault(); } else if(e.key==='ArrowDown'&&hist.length){ hi=Math.min(hist.length,hi+1); inp.value=hist[hi]||''; e.preventDefault(); } });
+    w.querySelector('.a16-run').addEventListener('click',go);
+    w.querySelectorAll('.a16-hint button').forEach(function(b){ b.addEventListener('click',function(){ inp.value=b.getAttribute('data-c'); inp.focus(); }); });
+    out('Current Mongosh Log ID: 65f0c0de0000 (trenajor)\nConnecting to: mongodb+srv://<klaster>/ (simulyatsiya)\nUsing MongoDB: 7.x · mongosh 2.x\nYordam: help'); tasks();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Trenajordan xulosa</span><p>Ikki narsaga e’tibor bering. 1) <code>insertOne({nom: "Kitob", narx: "50000"})</code> — narx satr bo‘lib qoladi va <code>$lt</code> filtri uni «ko‘rmaydi»: sxemasizlik — erkinlik, lekin tartib ham sizdan. 2) Indeks yaratilmaguncha har bir filtr to‘plamni to‘liq ko‘rib chiqadi; million hujjatda bu soniyalar degani.</p></div>
+
+  <h3>Simulyator: bo‘lim kalitini tanlash</h3>
+  <p>Telegram-bot xabarlari jadvali sekundiga ko‘p so‘rov qabul qiladi. Har bir bo‘lim (server) sekundiga ko‘pi bilan <b>300</b> so‘rovga bardosh beradi (shartli). Bo‘lim kalitini va trafikni o‘zgartiring: qizil chiziqdan oshgan so‘rovlar <b>cheklanadi</b> (throttling) — foydalanuvchi xato oladi.</p>
+  <div class="card" id="a16-pk">
+    <div class="grid c3">
+      <div><label>Bo‘lim kaliti</label><select class="a16-key"><option value="sana">sana (bugungi kun)</option><option value="kat">chat turi (shaxsiy / guruh / kanal / bot)</option><option value="user" >user_id</option><option value="comp">user_id + oy (kompozit)</option></select></div>
+      <div><label>Trafik, so‘rov/soniya</label><select class="a16-rps"><option>600</option><option selected>1000</option><option>2000</option><option>3000</option></select></div>
+      <div><label>Bo‘limlar soni</label><select class="a16-np"><option>4</option><option>8</option><option>12</option></select></div>
+    </div>
+    <div class="a16-bars"></div>
+    <div class="a16-kpi"><div><small>Eng yuklangan bo‘lim</small><b class="a16-max">—</b></div><div><small>Cheklangan so‘rovlar</small><b class="a16-thr">—</b></div><div><small>Muvaffaqiyatli</small><b class="a16-okp">—</b></div></div>
+    <div class="a16-res"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a16-pk'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    function h(s){ var x=5381; for(var i=0;i<s.length;i++){ x=((x<<5)+x+s.charCodeAt(i))>>>0; } return x; }
+    var seed=7; function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
+    var found={};
+    function calc(){ var key=q('.a16-key').value, rps=+q('.a16-rps').value, np=+q('.a16-np').value, load=[], i; for(i=0;i<np;i++) load.push(0); seed=7;
+      for(i=0;i<rps;i++){ var k;
+        if(key==='sana') k='2026-11-28';
+        else if(key==='kat'){ var r=rnd(); k=r<0.55?'guruh':r<0.85?'shaxsiy':r<0.97?'kanal':'bot'; }
+        else if(key==='user') k='u_'+Math.floor(rnd()*50000);
+        else k='u_'+Math.floor(rnd()*50000)+'#2026-11';
+        load[h(k)%np]++; }
+      var cap=300, mx=Math.max.apply(null,load), thr=0; load.forEach(function(l){ if(l>cap) thr+=l-cap; });
+      var bars=q('.a16-bars'); bars.innerHTML=''; bars.style.gridTemplateColumns='repeat('+np+',1fr)';
+      var top=Math.max(mx,cap)*1.1;
+      load.forEach(function(l,ix){ var d=document.createElement('div'); d.className='a16-bar'; var b=document.createElement('i'); b.style.height=(l/top*150)+'px'; if(l>cap) b.className='hot'; var s=document.createElement('small'); s.textContent='B'+ix+': '+l; d.appendChild(b); d.appendChild(s); bars.appendChild(d); });
+      var line=document.createElement('div'); line.className='a16-cap'; line.style.bottom=(8+18+cap/top*150)+'px'; line.title='bo‘lim sig‘imi: 300 so‘rov/s'; bars.appendChild(line);
+      q('.a16-max').textContent=mx+' so‘rov/s'; q('.a16-thr').textContent=thr+' ('+(thr/rps*100).toFixed(1)+'%)'; q('.a16-okp').textContent=((rps-thr)/rps*100).toFixed(1)+'%';
+      var msg='';
+      if(key==='sana') msg='Bugungi barcha xabarlar bitta kalitga ega — hammasi bitta bo‘limga tushadi. Bo‘limlar sonini oshirish ham yordam bermaydi: bu «issiq bo‘lim».';
+      else if(key==='kat') msg='Kalitning atigi 4 ta qiymati bor va ular notekis (guruh chatlari ko‘p). Bo‘limlarni ko‘paytirsangiz ham, 4 tadan ortig‘i bo‘sh qoladi.';
+      else if(key==='user') msg='Ko‘p turli qiymatli kalit — yuklama deyarli bir tekis. Trafik oshsa, bo‘limlarni ko‘paytirib kengaytirish mumkin.';
+      else msg='Kompozit kalit ham bir tekis taqsimlaydi va bitta foydalanuvchining eski oylardagi xabarlarini alohida bo‘laklarga ajratadi (juda faol foydalanuvchi uchun foydali).';
+      q('.a16-res').innerHTML=(thr===0?'<b style="color:var(--ok)">:ik-ok: Cheklov yo‘q.</b> ':'<b style="color:#DC2626">:ik-ogoh: '+thr+' so‘rov/s cheklanmoqda.</b> ')+msg;
+      if(thr===0 && rps>=2000) found.big=true; if(key==='sana' && np===12) found.sana=true;
+      if(found.big && found.sana) q('.a16-res').innerHTML+='<br><b>:ik-kubok: Tajriba yakunlandi:</b> 2000+ trafikda cheklovsiz kalitni topdingiz va «sana» kalitini bo‘limlar ko‘paytirib ham qutqarib bo‘lmasligini ko‘rdingiz.';
+    }
+    ['.a16-key','.a16-rps','.a16-np'].forEach(function(s){ q(s).addEventListener('change',calc); });
+    calc();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Topshiriq simulyator bo‘yicha</span><p>1) «sana» kaliti bilan bo‘limlarni 12 tagacha oshiring — natija o‘zgardimi? 2) 2000 va 3000 so‘rov/s trafikda cheklovsiz ishlaydigan kalit va bo‘limlar sonini toping. Natijalarni jadval qilib hisobotga yozing.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Narx satr bo‘lib qoldi","task":"<p>To‘plamga <code>{nom: \"Daftar\", narx: \"12000\"}</code> qo‘shildi (narx qo‘shtirnoqda). So‘ng <code>find({narx: {$lt: 50000}})</code> bajarildi.</p>","predict":{"q":"Daftar natijada chiqadimi?","o":["Ha, 12000 &lt; 50000","Yo‘q — satr va son solishtirilmaydi","Xato chiqadi va baza to‘xtaydi","Ha, lekin ikki marta"],"a":1},"result":"Chiqmaydi","why":"MongoDB turlarni aralashtirib solishtirmaydi: son filtri satr qiymatini o‘tkazib yuboradi.","more":"Sxemasiz baza turlarni tekshirmaydi — buni ilova yoki sxema validatsiyasi (JSON Schema validator) qiladi."},
+   {"t":"Indekssiz qidiruv","task":"<p>To‘plamda 5 million hujjat bor, <code>kategoriya</code> maydonida indeks yo‘q. <code>find({kategoriya: \"kitob\"})</code> bajarilmoqda.</p>","predict":{"q":"Baza nima qiladi?","o":["Faqat kitoblarni darhol topadi","Barcha 5 million hujjatni ko‘rib chiqadi (COLLSCAN)","So‘rovni rad etadi","Avtomatik indeks yaratadi"],"a":1},"result":"To‘liq ko‘rib chiqish","why":"Indeks bo‘lmasa, mos hujjatlarni topishning boshqa yo‘li yo‘q.","more":"<code>createIndex({kategoriya: 1})</code> dan so‘ng reja IXSCAN bo‘ladi — <code>explain()</code> bilan tekshiriladi."},
+   {"t":"Yakuniy izchillik","task":"<p>Foydalanuvchi Telegram’da profil rasmini almashtirdi (yozish bir replikaga bordi). 100 ms o‘tib, boshqa replikadan profil o‘qildi.</p>","predict":{"q":"O‘qish nima qaytarishi mumkin?","o":["Faqat yangi rasm","Eski rasm ham qaytishi mumkin","Xato","Bo‘sh profil"],"a":1},"result":"Eski qiymat bo‘lishi mumkin","why":"Yakuniy izchillikda replikalar qisqa vaqt kechikib yangilanadi.","more":"Kuchli izchil o‘qish (masalan, R + W &gt; N kvorum) bu muammoni yo‘q qiladi, lekin kechikish va narx oshadi."},
+   {"t":"TTL indeks","task":"<p>SMS-kodlar to‘plamida <code>yaratilgan</code> maydoniga 300 soniyalik TTL indeks bor. Kod 12:00:00 da yozildi.</p>","predict":{"q":"Hujjat qachon o‘chadi?","o":["Hech qachon","Taxminan 12:05 dan keyin (fon jarayoni biroz kechikishi mumkin)","Aynan 12:05:00.000 da, millisekundigacha","Darhol"],"a":1},"result":"Muddat o‘tgach, fon jarayonida","why":"TTL — avtomatik tozalash: muddati o‘tgan hujjatlar davriy ishlaydigan fon jarayonida o‘chiriladi.","more":"Shuning uchun kod tekshiruvida ilova muddatni o‘zi ham tekshirishi kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring — «Tekshirish» bir nechta testni avtomatik sinaydi. Bu topshiriqlarda NoSQL bazalar ichida ishlaydigan mexanizmlarni (filtr, TTL, izchil xeshlash, kvorum, guruhlash) o‘zingiz yozasiz.</p>
+
+  <h3>1. Hujjatli bazada ishlash tartibi</h3>
+  <div class="w-order" data-title="MongoDB Atlas’da ishlash ketma-ketligi"><script type="application/json">
+  ["Bepul klaster yaratish (provayder va regionni tanlash)","Baza foydalanuvchisi va kuchli parol yaratish","Network Access’ga faqat o‘z IP manzilini qo‘shish","mongosh bilan ulanish satri orqali ulanish","use uzshop — bazaga o‘tish","insertOne / insertMany bilan hujjatlar qo‘shish","find bilan filtrlab o‘qish va createIndex bilan indeks yaratish","Mashq tugagach to‘plam va klasterni o‘chirish"]
+  </script></div>
+
+  <h3>2. Ma’lumot ↔ mos NoSQL turi</h3>
+  <div class="w-match" data-title="Qaysi ma’lumot uchun qaysi tur qulay?"><script type="application/json">
+  [["Uzum’dagi turli xususiyatli mahsulot kartochkalari","Hujjatli baza"],["Foydalanuvchi sessiyasi va savatcha (tez o‘qish, TTL)","Kalit-qiymat (Redis, DynamoDB)"],["Dala datchiklaridan har soniyadagi harorat yozuvlari","Ustunlar oilasi (Bigtable, Cassandra)"],["«Siz bilishingiz mumkin bo‘lgan odamlar» tavsiyasi","Graf bazasi"],["Bank o‘tkazmasi: ikki hisobni bir tranzaksiyada o‘zgartirish","Relatsion (SQL) baza"],["Bir martalik SMS-kodni 5 daqiqa saqlash","TTL bilan kalit-qiymat"]]
+  </script></div>
+
+  <h3>3. Bo‘lim kalitini tanlang</h3>
+  <div class="w-quiz" data-title="3. Partition key — 3 ta vaziyat"><script type="application/json">
+  [{"q":"Payme’ga o‘xshash ilovada tranzaksiyalar jadvali. Asosiy so‘rov: «foydalanuvchining oxirgi 50 ta to‘lovi». Eng yaxshi bo‘lim kaliti?","o":["user_id (saralash kaliti — vaqt)","to‘lov sanasi","valyuta (UZS)","to‘lov holati (muvaffaqiyatli / rad etilgan)"],"a":0,"e":"user_id ko‘p turli qiymatli va so‘rov aynan shu kalit bo‘yicha — bitta bo‘limdan tez o‘qiladi, vaqt bo‘yicha saralanadi."},
+   {"q":"IoT: 10 000 ta datchik har soniyada qiymat yozadi. Qaysi kalit «issiq bo‘lim» hosil qiladi?","o":["joriy soat (masalan, 2026-11-28T10)","datchik_id","datchik_id + kun","datchik_id + soat"],"a":0,"e":"Shu soatdagi barcha yozuvlar bitta kalitga tushadi — bitta bo‘lim ortiqcha yuklanadi."},
+   {"q":"Universitet LMS’ida test natijalari: «talaba X ning barcha natijalari» va «fan Y bo‘yicha reyting» so‘rovlari bor. To‘g‘ri yondashuv?","o":["Asosiy kalit — talaba_id, fan bo‘yicha so‘rov uchun qo‘shimcha (ikkilamchi) indeks","Kalit — o‘quv yili","Kalit — natija bali","Ikkala so‘rov uchun ham to‘liq ko‘rib chiqish (scan)"],"a":0,"e":"NoSQL’da asosiy so‘rov kalitga, ikkinchi so‘rov ikkilamchi indeksga (GSI, secondary index) tayanadi."}]
+  </script></div>
+
+  <h3>4. Hujjatlarni filtrlash</h3>
+  <div class="w-py" data-title="4. Kategoriya va narx bo‘yicha filtr" data-desc="Birinchi qatorda n, keyingi n qatorda JSON hujjatlar, so‘ng kategoriya va eng yuqori narx kiritiladi. Kategoriyasi mos va narxi butun son bo‘lib, chegaradan oshmaydigan hujjatlarni narx bo‘yicha o‘sish tartibida «nom — narx» ko‘rinishida chiqaring (teng narxda — kiritilgan tartib). Oxirida «Jami: k ta»; hech narsa topilmasa faqat «Topilmadi»." data-stdin="4\n{&quot;nom&quot;:&quot;Redmi Note 13&quot;,&quot;kategoriya&quot;:&quot;telefon&quot;,&quot;narx&quot;:2900000}\n{&quot;nom&quot;:&quot;Paxta ko‘ylak&quot;,&quot;kategoriya&quot;:&quot;kiyim&quot;,&quot;narx&quot;:180000}\n{&quot;nom&quot;:&quot;Samsung A15&quot;,&quot;kategoriya&quot;:&quot;telefon&quot;,&quot;narx&quot;:2100000}\n{&quot;nom&quot;:&quot;iPhone 15&quot;,&quot;kategoriya&quot;:&quot;telefon&quot;,&quot;narx&quot;:11500000}\ntelefon\n3000000">
+  <script type="text/plain" class="kod">
+import json
+n = int(input())
+docs = [json.loads(input()) for _ in range(n)]
+kat = input().strip()
+maks = int(input())
+# isinstance(d.get("narx"), int) — narx haqiqatan sonmi?
+  </script>
+  <script type="application/json" class="testlar">[{"in": "4\n{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000}\n{\"nom\":\"iPhone 15\",\"kategoriya\":\"telefon\",\"narx\":11500000}\ntelefon\n3000000", "out": "Samsung A15 — 2100000\nRedmi Note 13 — 2900000\nJami: 2 ta"}, {"in": "3\n{\"nom\":\"Krossovka\",\"kategoriya\":\"kiyim\",\"narx\":420000}\n{\"nom\":\"Ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000,\"olcham\":[\"M\",\"L\"]}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\nkiyim\n500000", "out": "Ko‘ylak — 180000\nKrossovka — 420000\nJami: 2 ta", "nom":"har xil maydonlar"}, {"in": "2\n{\"nom\":\"Daftar\",\"kategoriya\":\"kitob\",\"narx\":\"12000\"}\n{\"nom\":\"Ruchka\",\"kategoriya\":\"kitob\"}\nkitob\n50000", "out": "Topilmadi", "nom":"narx satr / yo‘q"}, {"in": "3\n{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":10}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":5}\n{\"nom\":\"C\",\"kategoriya\":\"x\",\"narx\":10}\nx\n10", "out": "B — 5\nA — 10\nC — 10\nJami: 3 ta", "nom":"chegara va teng narx"}]</script>
+  <script type="text/plain" class="yechim">
+import json
+n = int(input())
+docs = [json.loads(input()) for _ in range(n)]
+kat = input().strip()
+maks = int(input())
+mos = [d for d in docs if d.get("kategoriya") == kat and isinstance(d.get("narx"), int) and d["narx"] <= maks]
+mos.sort(key=lambda d: d["narx"])
+for d in mos:
+    print(f"{d['nom']} — {d['narx']}")
+print(f"Jami: {len(mos)} ta" if mos else "Topilmadi")
+  </script></div>
+
+  <h3>5. Kalit-qiymat + TTL</h3>
+  <div class="w-py" data-title="5. Mini Redis: SET va GET (TTL bilan)" data-desc="Har qatorda vaqt (soniya) va buyruq: «t SET kalit qiymat ttl» yoki «t GET kalit»; oxirida «tamom». SET kalitni t+ttl gacha saqlaydi (qayta SET eskisini almashtiradi). GET uchun: kalit bor va t &lt; tugash vaqti bo‘lsa qiymatni, aks holda «(nil)» chiqaring." data-stdin="0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom">
+  <script type="text/plain" class="kod">
+baza = {}   # kalit -> (qiymat, tugash_vaqti)
+while True:
+    s = input().split()
+    if s[0] == "tamom":
+        break
+  </script>
+  <script type="application/json" class="testlar">[{"in": "0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom", "out": "4821\n4821\n(nil)", "nom":"SMS-kod 5 daqiqa"}, {"in": "0 SET savat:u1 3ta 60\n10 SET savat:u2 1ta 30\n50 GET savat:u2\n59 GET savat:u1\n70 GET savat:u1\n5 GET yoq\ntamom", "out": "(nil)\n3ta\n(nil)\n(nil)"}, {"in": "0 SET a 1 10\n5 SET a 2 10\n12 GET a\n15 GET a\ntamom", "out": "2\n(nil)", "nom":"qayta SET"}]</script>
+  <script type="text/plain" class="yechim">
+baza = {}
+while True:
+    s = input().split()
+    if s[0] == "tamom":
+        break
+    t = int(s[0])
+    if s[1] == "SET":
+        baza[s[2]] = (s[3], t + int(s[4]))
+    else:
+        k = s[2]
+        if k in baza and t < baza[k][1]:
+            print(baza[k][0])
+        else:
+            print("(nil)")
+  </script></div>
+
+  <h3>6. Izchil xeshlash (consistent hashing)</h3>
+  <div class="w-py" data-title="6. Kalit qaysi serverga tushadi?" data-desc="Halqa 0–359 gacha. Pozitsiya: int(hashlib.md5(s.encode()).hexdigest(), 16) % 360. Birinchi qatorda tugunlar (serverlar) nomlari, keyin m va m ta kalit. Har bir kalit halqada soat strelkasi bo‘yicha pozitsiyasi kalitnikidan katta yoki teng bo‘lgan birinchi tugunga tushadi; bunday tugun bo‘lmasa — eng kichik pozitsiyali tugunga (aylanib o‘tish). «kalit -> tugun (pozitsiya)» chiqaring." data-stdin="srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis">
+  <script type="text/plain" class="kod">
+import hashlib
+def h(s):
+    return int(hashlib.md5(s.encode()).hexdigest(), 16) % 360
+tugunlar = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-a (233)\nuser_2 -> srv-a (288)\nchat_77 -> srv-a (163)\nkanal_adu -> srv-a (217)\nhemis -> srv-a (164)","nom":"3 server"},{"in":"srv-a srv-b srv-c srv-d\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-d (233)\nuser_2 -> srv-d (288)\nchat_77 -> srv-d (163)\nkanal_adu -> srv-d (217)\nhemis -> srv-d (164)","nom":"srv-d qo‘shildi"},{"in":"tashkent frankfurt\n3\nhemis\nuzum\npayme","out":"hemis -> tashkent (164)\nuzum -> tashkent (52)\npayme -> frankfurt (257)"},{"in":"n1 n2 n3 n4 n5\n6\na\nb\nc\nd\ne\nf","out":"a -> n1 (217)\nb -> n5 (103)\nc -> n4 (43)\nd -> n1 (213)\ne -> n1 (346)\nf -> n1 (239)","nom":"aylanib o‘tish"}]</script>
+  <script type="text/plain" class="yechim">
+import hashlib
+def h(s):
+    return int(hashlib.md5(s.encode()).hexdigest(), 16) % 360
+tugunlar = input().split()
+halqa = sorted((h(t), t) for t in tugunlar)
+m = int(input())
+for _ in range(m):
+    k = input().strip()
+    hk = h(k)
+    tanlangan = halqa[0][1]
+    for pos, t in halqa:
+        if pos >= hk:
+            tanlangan = t
+            break
+    print(f"{k} -> {tanlangan} ({hk})")
+  </script></div>
+  <div class="callout info"><span class="ct">Testlardan xulosa</span><p>1- va 2-testni solishtiring: <code>srv-d</code> qo‘shilganda faqat <code>srv-a</code> ga tegishli kalitlar ko‘chdi, <code>srv-b</code> va <code>srv-c</code> dagilar joyida qoldi. Oddiy <code>hash % n</code> da esa server qo‘shilganda deyarli barcha kalitlar ko‘chadi. Shu bilan birga, 3 ta tugun halqada notekis joylashgan — real tizimlar har serverga ko‘plab «virtual tugun» beradi.</p></div>
+
+  <h3>7. Kvorum: R + W &gt; N</h3>
+  <div class="w-py" data-title="7. Izchillik darajasi" data-desc="Bir qatorda N (replikalar soni), W (yozish tasdiqlashi kerak bo‘lgan replikalar), R (o‘qishda so‘raladigan replikalar). R + W &gt; N bo‘lsa «Kuchli izchillik», aks holda «Yakuniy izchillik». Ikkinchi qatorda: «Yozish X ta, o‘qish Y ta replika nosozligiga chidaydi» (X = N − W, Y = N − R)." data-stdin="3 2 2">
+  <script type="text/plain" class="kod">
+n, w, r = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3 2 2","out":"Kuchli izchillik\nYozish 1 ta, o‘qish 1 ta replika nosozligiga chidaydi"},{"in":"3 1 1","out":"Yakuniy izchillik\nYozish 2 ta, o‘qish 2 ta replika nosozligiga chidaydi"},{"in":"5 3 3","out":"Kuchli izchillik\nYozish 2 ta, o‘qish 2 ta replika nosozligiga chidaydi"},{"in":"5 1 5","out":"Kuchli izchillik\nYozish 4 ta, o‘qish 0 ta replika nosozligiga chidaydi"},{"in":"3 3 1","out":"Kuchli izchillik\nYozish 0 ta, o‘qish 2 ta replika nosozligiga chidaydi"}]</script>
+  <script type="text/plain" class="yechim">
+n, w, r = map(int, input().split())
+if r + w > n:
+    print("Kuchli izchillik")
+else:
+    print("Yakuniy izchillik")
+print(f"Yozish {n - w} ta, o‘qish {n - r} ta replika nosozligiga chidaydi")
+  </script></div>
+
+  <h3>8. Guruhlash (MapReduce g‘oyasi)</h3>
+  <div class="w-py" data-title="8. Mijozlar bo‘yicha buyurtmalar" data-desc="Har qatorda «user_id summa» (buyurtma), oxirida «tamom». Har bir foydalanuvchi uchun buyurtmalar soni va jami summani foydalanuvchi nomi bo‘yicha alifbo tartibida chiqaring: «u1: 2 ta, 20000 so‘m». Bu — hujjatli bazalardagi aggregate($group) amalining soddalashtirilgan ko‘rinishi." data-stdin="u3 25000\nu1 12000\nu3 5000\nu2 40000\nu1 8000\ntamom">
+  <script type="text/plain" class="kod">
+jami = {}
+soni = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in": "u3 25000\nu1 12000\nu3 5000\nu2 40000\nu1 8000\ntamom", "out": "u1: 2 ta, 20000 so‘m\nu2: 1 ta, 40000 so‘m\nu3: 2 ta, 30000 so‘m"}, {"in": "ali 1000\ntamom", "out": "ali: 1 ta, 1000 so‘m"}, {"in": "b 5\na 7\nb 5\na 1\nc 2\ntamom", "out": "a: 2 ta, 8 so‘m\nb: 2 ta, 10 so‘m\nc: 1 ta, 2 so‘m"}]</script>
+  <script type="text/plain" class="yechim">
+jami = {}
+soni = {}
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    u, summa = s.split()
+    jami[u] = jami.get(u, 0) + int(summa)
+    soni[u] = soni.get(u, 0) + 1
+for u in sorted(jami):
+    print(f"{u}: {soni[u]} ta, {jami[u]} so‘m")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>NoSQL’ni «sxemasiz, demak o‘ylamasa ham bo‘ladi» deb tushunish</td><td>Bir maydon goh son, goh satr; so‘rovlar noto‘g‘ri natija beradi</td><td>Hujjat tuzilmasini oldindan kelishish, sxema validatsiyasi</td></tr>
+    <tr><td>Relatsion modelni ko‘chirib, har narsani alohida to‘plamga bo‘lish</td><td>Ilova bitta sahifa uchun o‘nlab so‘rov yuboradi</td><td>Birga o‘qiladigan ma’lumotni bitta hujjatga joylash (denormalizatsiya)</td></tr>
+    <tr><td>Bo‘lim kaliti sifatida sana yoki kam qiymatli maydon</td><td>Issiq bo‘lim, cheklangan so‘rovlar, xatolar</td><td>Ko‘p turli qiymatli kalit (user_id) yoki kompozit kalit</td></tr>
+    <tr><td>Filtrlanadigan maydonlarga indeks yaratmaslik</td><td>Har so‘rov to‘plamni to‘liq ko‘rib chiqadi, narx oshadi</td><td>So‘rovlarga mos indekslar, <code>explain()</code> bilan tekshirish</td></tr>
+    <tr><td>Klasterni «0.0.0.0/0» va test rejimidagi ochiq qoidalar bilan qoldirish</td><td>Ma’lumotlar sizib chiqishi, o‘chirilishi, to‘lov talab qiluvchi hujumlar</td><td>IP ro‘yxati, alohida foydalanuvchi, xavfsizlik qoidalari</td></tr>
+    <tr><td>Pul o‘tkazmasi kabi qat’iy tranzaksiyalarni yakuniy izchil bazaga qo‘yish</td><td>Balans vaqtincha noto‘g‘ri ko‘rinishi yoki ikki marta yechilishi</td><td>Relatsion baza yoki kuchli izchillik va tranzaksiyani qo‘llovchi rejim</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: bo‘limlarga taqsimlash" data-desc="Dastur bo‘limlar soni n ni va bir qatorda kalitlarni o‘qiydi. Har kalit uchun djb2 xeshi hisoblanadi (h = 5381; har belgi uchun h = (h·33 + ord(c)) mod 2^32) va kalit h mod n bo‘limiga tushadi. Har bir bo‘lim uchun «Bi: soni» chiqarilishi kerak (bo‘sh bo‘limlar ham). Kodda 3 ta xato bor." data-stdin="4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8">
+  <script type="text/plain" class="kod">
+n = input()
+kalitlar = input().split()
+sanoq = [0] * n
+for k in kalitlar:
+    for c in k:
+        h = 5381
+        h = (h * 33 + ord(c)) % 2**32
+    sanoq[h % n] += 1
+for i in range(n - 1):
+    print(f"B{i}: {sanoq[i]}")
+  </script>
+  <script type="application/json" class="testlar">[{"in": "4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8", "out": "B0: 2\nB1: 2\nB2: 2\nB3: 2"}, {"in": "3\n2026-11-28 2026-11-28 2026-11-28 2026-11-29", "out": "B0: 3\nB1: 1\nB2: 0", "nom":"sana kaliti"}, {"in": "2\na b c d e f", "out": "B0: 3\nB1: 3"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+kalitlar = input().split()
+sanoq = [0] * n
+for k in kalitlar:
+    h = 5381
+    for c in k:
+        h = (h * 33 + ord(c)) % 2**32
+    sanoq[h % n] += 1
+for i in range(n):
+    print(f"B{i}: {sanoq[i]}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: o‘z «find()» funksiyangiz <span class="xp">+60 XP</span></h3>
+    <p>MongoDB’dagi <code>find</code> qanday ishlashini ichidan tushunish uchun uning kichik nusxasini yozing. Kirish: har qatorda bitta JSON hujjat, so‘ng <code>---</code> qatori, keyin bitta JSON filtr.</p>
+    <ul class="checklist">
+      <li data-pts="1">tenglik shartlari va nuqtali ichki maydonlar (<code>"xususiyat.ram"</code>) ishlaydi; maydon yo‘q bo‘lsa — qiymat yo‘q (None) deb hisoblanadi;</li>
+      <li data-pts="1">operatorlar: <code>$gt $gte $lt $lte</code> (satr va son aralash solishtirilmaydi — bunday hujjat mos emas), <code>$ne</code>, <code>$in</code>;</li>
+      <li data-pts="1">mos hujjatlar nomini (<code>nom</code>) kiritilgan tartibda chiqaring, oxirida «Jami: k».</li>
+    </ul>
+    <div class="w-py" data-title="Mini find()" data-stdin="{&quot;nom&quot;:&quot;Redmi Note 13&quot;,&quot;kategoriya&quot;:&quot;telefon&quot;,&quot;narx&quot;:2900000,&quot;xususiyat&quot;:{&quot;ram&quot;:8}}\n{&quot;nom&quot;:&quot;Samsung A15&quot;,&quot;kategoriya&quot;:&quot;telefon&quot;,&quot;narx&quot;:2100000,&quot;xususiyat&quot;:{&quot;ram&quot;:4}}\n{&quot;nom&quot;:&quot;Paxta ko‘ylak&quot;,&quot;kategoriya&quot;:&quot;kiyim&quot;,&quot;narx&quot;:180000}\n{&quot;nom&quot;:&quot;Noutbuk Acer&quot;,&quot;kategoriya&quot;:&quot;noutbuk&quot;,&quot;narx&quot;:6400000,&quot;xususiyat&quot;:{&quot;ram&quot;:16}}\n---\n{&quot;xususiyat.ram&quot;:{&quot;$gte&quot;:8}}" data-rows="18">
+    <script type="text/plain" class="kod">
+import json
+docs = []
+while True:
+    s = input().strip()
+    if s == "---":
+        break
+    docs.append(json.loads(s))
+f = json.loads(input())
+# ol(hujjat, "a.b") va mos(qiymat, shart) funksiyalarini yozing
+    </script>
+    <script type="application/json" class="testlar">[{"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000,\"xususiyat\":{\"ram\":8}}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000,\"xususiyat\":{\"ram\":4}}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Noutbuk Acer\",\"kategoriya\":\"noutbuk\",\"narx\":6400000,\"xususiyat\":{\"ram\":16}}\n---\n{\"xususiyat.ram\":{\"$gte\":8}}", "out": "Redmi Note 13\nNoutbuk Acer\nJami: 2", "nom":"ichki maydon"}, {"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\n---\n{\"kategoriya\":{\"$in\":[\"kiyim\",\"kitob\"]},\"narx\":{\"$lt\":150000}}", "out": "Kitob\nJami: 1", "nom":"$in + $lt"}, {"in": "{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":\"500\"}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":500}\n---\n{\"narx\":{\"$gt\":100}}", "out": "B\nJami: 1", "nom":"satr va son"}, {"in": "{\"nom\":\"A\",\"holat\":\"faol\"}\n{\"nom\":\"B\",\"holat\":\"bloklangan\"}\n{\"nom\":\"C\"}\n---\n{\"holat\":{\"$ne\":\"bloklangan\"}}", "out": "A\nC\nJami: 2", "nom":"$ne va yo‘q maydon"}, {"in": "{\"nom\":\"Redmi\",\"kategoriya\":\"telefon\"}\n{\"nom\":\"Samsung\",\"kategoriya\":\"telefon\"}\n---\n{\"kategoriya\":\"kiyim\"}", "out": "Jami: 0", "nom":"hech narsa"}]</script>
+    <script type="text/plain" class="yechim">
+import json
+def ol(d, yol):
+    for q in yol.split("."):
+        if not isinstance(d, dict) or q not in d:
+            return None
+        d = d[q]
+    return d
+def mos(v, shart):
+    if isinstance(shart, dict) and shart and all(k.startswith("$") for k in shart):
+        for op, x in shart.items():
+            if op == "$ne":
+                if v == x: return False
+            elif op == "$in":
+                if v not in x: return False
+            elif v is None or isinstance(v, str) != isinstance(x, str):
+                return False
+            elif op == "$gt" and not v > x: return False
+            elif op == "$gte" and not v >= x: return False
+            elif op == "$lt" and not v < x: return False
+            elif op == "$lte" and not v <= x: return False
+        return True
+    return v == shart
+docs = []
+while True:
+    s = input().strip()
+    if s == "---":
+        break
+    docs.append(json.loads(s))
+f = json.loads(input())
+k = 0
+for d in docs:
+    if all(mos(ol(d, p), sh) for p, sh in f.items()):
+        print(d["nom"])
+        k += 1
+print(f"Jami: {k}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>NoSQL turlari: hujjat, kalit-qiymat, ustunlar oilasi, graf — har biri o‘z so‘rov shakli uchun.</li>
+    <li>CRUD: insertOne/insertMany, find (+ sort, limit), updateOne ($set, $inc), deleteOne; indeks — createIndex.</li>
+    <li>Model so‘rovdan boshlanadi: birga o‘qiladigan ma’lumot bitta hujjatda.</li>
+    <li>Bo‘lim kaliti — ko‘p turli qiymatli; sana va kam qiymatli maydonlar issiq bo‘lim beradi.</li>
+    <li>R + W &gt; N — kuchli izchillik; aks holda yakuniy izchillik (tezroq, arzonroq).</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-chat:</span><b>Telegram xabarlari</b>Xabarlar «chat + vaqt» bo‘yicha o‘qiladi — kalit-qiymat va ustunlar oilasi modellari aynan shunday yuklamaga mos.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum katalogi</b>Har mahsulot turi o‘z xususiyatlariga ega — hujjatli model jadvalni yuzlab bo‘sh ustundan qutqaradi.</div>
+    <div><span class="e">:ik-qulf:</span><b>SMS-kod</b>Payme yoki my.gov.uz’ga kirishdagi bir martalik kod — TTL bilan saqlanadigan kalit-qiymat yozuvining klassik misoli.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Qaysi buyruq «telefon» kategoriyasidagi, narxi 3 mln dan arzon mahsulotlarni topadi?","o":["db.mahsulotlar.find({kategoriya: \"telefon\", narx: {$lt: 3000000}})","db.mahsulotlar.find({kategoriya: \"telefon\"}, {narx: 3000000})","db.mahsulotlar.select(\"telefon\" < 3000000)","db.mahsulotlar.find(\"telefon\").lt(3000000)"],"a":0,"e":"Filtr obyektida bir nechta shart VA (AND) bilan birlashadi; $lt — kichik."},
+   {"q":"updateOne’ning ikkinchi argumentida nima bo‘lishi shart?","o":["$set, $inc kabi yangilash operatori","Yangi hujjatning to‘liq nusxasi","Faqat _id","SQL so‘rovi"],"a":0,"e":"Operatorsiz obyekt updateOne’da xato beradi (butun hujjatni almashtirish uchun replaceOne bor)."},
+   {"q":"Bo‘lim kaliti noto‘g‘ri tanlanganining asosiy belgisi qaysi?","o":["Bitta bo‘lim to‘lib, so‘rovlar cheklanadi, qolganlari bo‘sh turadi","Barcha bo‘limlar teng yuklangan","Indeks yaratib bo‘lmaydi","Hujjatlar o‘chib ketadi"],"a":0,"e":"Bu «issiq bo‘lim» — yuklama bir tekis taqsimlanmagan."},
+   {"q":"N = 3 replikada kuchli izchillik uchun qaysi (W, R) mos?","o":["W = 2, R = 2","W = 1, R = 1","W = 1, R = 2","W = 2, R = 1"],"a":0,"e":"R + W &gt; N: 2 + 2 = 4 &gt; 3. Qolganlarida yig‘indi 3 dan oshmaydi."},
+   {"q":"Qaysi masala uchun relatsion (SQL) baza NoSQL’dan qulayroq?","o":["Bank hisoblari orasida pul o‘tkazish (qat’iy tranzaksiya)","Sessiyalarni 30 daqiqa saqlash","Datchiklarning har soniyadagi yozuvlari","Turli xususiyatli mahsulot kartochkalari"],"a":0,"e":"Bir nechta yozuvni atomar o‘zgartirish va qat’iy izchillik — SQL’ning kuchli tomoni."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>NoSQL bazalarining asosiy turlarini sanang va har biriga bulut xizmatidan misol keltiring.</summary><p>Hujjatli (MongoDB Atlas, Firestore, Cosmos DB), kalit-qiymat (DynamoDB, Redis xizmatlari), ustunlar oilasi (Bigtable, Cassandra mos xizmatlar), graf (Amazon Neptune, Neo4j AuraDB).</p></details>
+    <details class="qa"><summary>Hujjatli baza relatsion bazadan nimasi bilan farq qiladi?</summary><p>Ma’lumot jadval qatorlarida emas, JSON’ga o‘xshash hujjatlarda; sxema moslashuvchan; bog‘liq ma’lumot ko‘pincha bitta hujjatga joylanadi (JOIN o‘rniga); gorizontal masshtablash (sharding) oson.</p></details>
+    <details class="qa"><summary>MongoDB’da CRUD amallari qaysi buyruqlar bilan bajariladi?</summary><p>Create — insertOne, insertMany; Read — find, findOne, countDocuments; Update — updateOne, updateMany ($set, $inc, $unset); Delete — deleteOne, deleteMany.</p></details>
+    <details class="qa"><summary>Indeks nima uchun kerak va u ishlatilganini qanday tekshirasiz?</summary><p>Filtr va saralashni butun to‘plamni ko‘rmasdan bajarish uchun. <code>find(...).explain("executionStats")</code> natijasida IXSCAN bosqichi va ko‘rilgan hujjatlar soni tekshiriladi.</p></details>
+    <details class="qa"><summary>Bo‘lim kaliti nima va uni tanlashda nimalarga e’tibor beriladi?</summary><p>Yozuv qaysi bo‘limga (serverga) tushishini aniqlaydigan maydon. U ko‘p turli qiymatli bo‘lishi, yuklamani bir tekis taqsimlashi va asosiy so‘rov shakliga mos kelishi kerak.</p></details>
+    <details class="qa"><summary>Kuchli va yakuniy izchillik farqi nimada? R + W &gt; N nimani anglatadi?</summary><p>Kuchli izchillikda o‘qish doim oxirgi yozuvni qaytaradi; yakuniy izchillikda qisqa vaqt eski qiymat qaytishi mumkin. Agar o‘qish va yozish to‘plamlari albatta kesishsa (R + W &gt; N), har bir o‘qish oxirgi yozuvni ko‘rgan kamida bitta replikaga tegadi.</p></details>
+    <details class="qa"><summary>TTL qanday vazifalar uchun qo‘llaniladi?</summary><p>Sessiyalar, bir martalik kodlar, vaqtinchalik savatlar, keshlar, eski loglarni avtomatik o‘chirish.</p></details>
+    <details class="qa"><summary>Izchil xeshlashning oddiy «hash mod n» dan afzalligi nima?</summary><p>Server qo‘shilganda yoki olib tashlanganda faqat qo‘shni oraliqdagi kalitlar ko‘chadi, qolganlari joyida qoladi; mod n da esa deyarli barcha kalitlar qayta taqsimlanadi.</p></details>
+    <details class="qa"><summary>Qachon SQL, qachon NoSQL tanlaysiz? Bitta tizimda ikkalasi bo‘lishi mumkinmi?</summary><p>Qat’iy tranzaksiyalar, murakkab bog‘lanishlar, hisobotlar — SQL; katta hajm, moslashuvchan sxema, kalit bo‘yicha tez o‘qish — NoSQL. Ko‘p tizimlarda ikkalasi birga ishlatiladi (polyglot persistence): masalan, buyurtmalar SQL’da, katalog va sessiyalar NoSQL’da.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">mongosh trenajorida 10 ta topshiriq bajarilgani skrinshoti va har bir buyruqning vazifasi (1 qatordan).</li>
+    <li data-pts="1">Bo‘lim kaliti simulyatori natijalari jadvali: 4 ta kalit × 3 ta trafik darajasi, cheklangan so‘rovlar foizi, xulosa.</li>
+    <li data-pts="1">4–8-Python topshiriqlari kodi va tekshiruv natijasi; bug hunt’dagi 3 ta xato izohi.</li>
+    <li data-pts="1">Boss level: mini find() kodi va 5 ta testdan o‘tgani.</li>
+    <li data-pts="1">Uy vazifasi (ixtiyoriy, qo‘shimcha ball): haqiqiy MongoDB (Docker yoki Atlas) da xuddi shu buyruqlar skrinshoti, <code>explain()</code> natijasida COLLSCAN va IXSCAN farqi.</li>
+    <li data-pts="1">Xulosa: 15-laboratoriyadagi SQL bazasi bilan taqqoslash — qaysi vazifa uchun qaysi model qulay (4–6 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli ma’lumotlar bazalari: SQL va NoSQL texnologiyalarini taqqoslash»</b> (6 soat). 15-laboratoriyada shu mavzuning SQL qismini bajardingiz; endi NoSQL tomonini tahlil qiling. Variantingizdagi tizim uchun: 1) asosiy 3 ta so‘rovni yozing («kim, nimani, qanday tez-tez o‘qiydi»); 2) NoSQL turi va bulut xizmatini tanlang, hujjat (yoki yozuv) tuzilmasini JSON namunasi bilan ko‘rsating; 3) bo‘lim kaliti va indekslarni asoslang; 4) izchillik darajasini tanlang; 5) xuddi shu tizimni SQL’da qursangiz nima yutiladi, nima yo‘qotiladi — taqqoslash jadvali.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Telegram-bot: foydalanuvchilar, chatlar va xabarlar tarixi.","Uzum’ga o‘xshash marketplace mahsulot katalogi (har xil xususiyatli tovarlar).","Aqlli uy: 500 ta datchikdan har 10 soniyada o‘lchov yozuvlari.","Onlayn o‘yin: o‘yinchilar profili, inventar va reyting jadvali.","Taksi xizmati: haydovchilarning joriy koordinatalari va safarlar tarixi.","Universitet LMS: test natijalari va talabalarning faollik loglari.","Kino-strimingdagi «sizga yoqishi mumkin» tavsiyalari (graf).","Internet-do‘kon savatchasi va foydalanuvchi sessiyalari (TTL bilan).","Shahar avtobuslarining GPS-treklari va bekatlar jadvali.","Yangiliklar sayti: maqolalar, teglar, izohlar va ko‘rishlar soni.","Bank ilovasi: bildirishnomalar va push-xabarlar tarixi (pul o‘tkazmalari SQL’da).","Tibbiy klinika: bemor kartasidagi turli tahlil natijalari (har xil tuzilmali)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Asosiy so‘rovlar aniq yozilgan va model ulardan kelib chiqqan</td><td>1</td></tr>
+    <tr><td>NoSQL turi, bulut xizmati va JSON tuzilma asoslangan</td><td>1</td></tr>
+    <tr><td>Bo‘lim kaliti, indekslar va izchillik darajasi to‘g‘ri tanlangan</td><td>1</td></tr>
+    <tr><td>SQL va NoSQL taqqoslash jadvali (kamida 6 mezon)</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, manbalar, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>To‘rt model</b>Hujjat, kalit-qiymat, ustunlar oilasi, graf — har biri o‘z so‘rov shakli uchun.</div>
+    <div><b>So‘rovdan model</b>NoSQL’da avval «qanday o‘qiladi?», keyin tuzilma.</div>
+    <div><b>CRUD + indeks</b>insert, find, update ($set, $inc), delete va createIndex — kundalik asbob.</div>
+    <div><b>Kalit — taqdir</b>Yaxshi bo‘lim kaliti yuklamani bir tekis taqsimlaydi; yomoni — issiq bo‘lim.</div>
+    <div><b>Izchillik tanlanadi</b>R + W &gt; N — kuchli; aks holda yakuniy, lekin tezroq.</div>
+    <div><b>Sxemasiz ≠ tartibsiz</b>Turlar va tuzilma baribir kelishiladi va tekshiriladi.</div>
+    <div><b>Birga ishlaydi</b>Ko‘p tizimlarda SQL va NoSQL yonma-yon: har biri o‘z vazifasida.</div>
+  </div>
+</section>

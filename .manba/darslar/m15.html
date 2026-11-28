@@ -1,0 +1,446 @@
+<!--meta
+{
+  "lead": "Avtonom avtomobil to‘siqni ko‘rgach, tormoz berish uchun Frankfurtdagi ma’lumotlar markazining javobini kutolmaydi — qaror millisekundlarda, shu yerning o‘zida qabul qilinishi kerak. Ma’lumotlar markazlari esa butun boshli shaharlarcha elektr iste’mol qilmoqda. Bulutning kelajagi aynan shu ikki chaqiriq atrofida shakllanmoqda: hisoblashni foydalanuvchiga yaqinlashtirish (<b>Edge</b> va <b>Fog</b>), bir nechta bulutni oqilona birlashtirish (<b>Multi-Cloud</b>) va tabiatni asrash (<b>Green Cloud</b>). Kursning yakuniy ma’ruzasida shu tendensiyalarni simulyatorlar bilan tahlil qilamiz va bulut sohasidagi kelajagingizga nazar tashlaymiz.",
+  "goals": [
+    "bulutli texnologiyalarning zamonaviy rivojlanish tendensiyalarini (AI-markazli bulut, FinOps, suveren bulut, platforma injiniringi va boshqalar) izohlay olasiz",
+    "Edge, Fog va Cloud hisoblash qatlamlarini kechikish, o‘tkazuvchanlik va hisoblash quvvati bo‘yicha taqqoslay olasiz",
+    "berilgan IoT ssenariysi uchun ma’lumotni qayerda qayta ishlash kerakligini asoslab tanlay olasiz",
+    "Multi-Cloud va Hybrid Cloud farqini, multi-cloud’ning afzallik va xavflarini tushuntira olasiz hamda parallel mavjudlikni hisoblay olasiz",
+    "Green Cloud tamoyillarini va PUE ko‘rsatkichini hisoblab, ma’lumotlar markazi samaradorligini baholay olasiz",
+    "bulutli texnologiyalarning kelajakdagi istiqbollari va bu sohadagi kasblar hamda sertifikatlar haqida tasavvurga ega bo‘lasiz"
+  ],
+  "z": "Bulut — chekkadan markazgacha",
+  "pyto": "Kursning so‘nggi ma’ruzasiga xush kelibsiz! Bugun «qayerda hisoblash kerak?» o‘yinida 7 ta ssenariyni qatlamlarga joylaysiz va ma’lumotlar markazining «yashil»ligini PUE kalkulyatorida o‘lchaysiz. Barcha raqamlar <b>shartli</b> — maqsad g‘oyani tushunish."
+}
+-->
+<style>
+  #m15-edge table{width:100%;border-collapse:collapse;font-size:.88rem}
+  #m15-edge th,#m15-edge td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #m15-edge th{color:var(--muted);font-size:.76rem;text-transform:uppercase}
+  #m15-edge td small{display:block;color:var(--muted);font-size:.76rem;margin-top:2px}
+  #m15-edge select{min-width:170px}
+  #m15-edge .m15-r{font-size:.82rem}
+  #m15-edge .m15-r.ok{color:var(--ok)}
+  #m15-edge .m15-r.bad{color:var(--bad)}
+  #m15-edge .m15-lay{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+  #m15-edge .m15-lay div{padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:.8rem}
+  #m15-edge .m15-lay b{display:block;font-family:var(--f-display);font-size:.9rem;color:var(--accent)}
+  #m15-edge .m15-score{margin-top:12px;padding:10px 14px;border-radius:12px;border-left:4px solid var(--accent);background:rgba(var(--accent-rgb),.07);font-weight:600}
+  #m15-pue .m15-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  #m15-pue label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+  #m15-pue input[type=range]{width:100%}
+  #m15-pue .m15-v{font:600 .88rem var(--f-mono);color:var(--accent)}
+  #m15-pue .m15-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  #m15-pue .m15-out div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m15-pue .m15-out small{display:block;color:var(--muted);font-size:.75rem}
+  #m15-pue .m15-out b{font:700 1.12rem var(--f-mono);color:var(--accent)}
+  #m15-pue .m15-bar{display:flex;height:24px;border-radius:8px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+  #m15-pue .m15-bar i{display:flex;align-items:center;justify-content:center;font:600 .7rem var(--f-mono);color:#fff;white-space:nowrap;overflow:hidden}
+  #m15-pue .m15-msg{margin-top:10px;font-size:.9rem;color:var(--text-2)}
+  .m15-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Bulut «osmonda» bo‘lsa, nega uni yerga — ko‘cha chiroqlari va zavod sexlariga yaqinlashtirishmoqda?</b><p>O‘tgan 14 ma’ruzada biz hisoblashni yirik ma’lumotlar markazlariga — «markazga» olib chiqishni o‘rgandik. Endi teskari to‘lqin boshlandi: milliardlab IoT qurilma, kameralar va avtomobillar shunchalik ko‘p ma’lumot ishlab chiqaradiki, uning hammasini uzoqdagi bulutga yuborish sekin, qimmat va ba’zan xavfli. Yechim — bulutni ko‘p qatlamli qilish: tezkor qarorlar <b>chekkada</b> (edge), mintaqaviy tahlil <b>tumanda</b> (fog), katta hisob-kitob va uzoq muddatli saqlash <b>bulutda</b>. Shu bilan birga kompaniyalar bitta provayderga bog‘lanib qolishdan qochmoqda va ma’lumotlar markazlarining energiya «ishtahasi» global muammoga aylanmoqda. Kelajak bulutining manzarasi shu.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Edge Computing (chekka hisoblash)","d":"Ma’lumotni u paydo bo‘lgan joyga — qurilma, shlyuz yoki yaqin uzelga iloji boricha yaqin joyda qayta ishlash."},
+   {"t":"Fog Computing (tuman hisoblash)","d":"Edge qurilmalar va markaziy bulut orasidagi oraliq qatlam: mahalliy yoki mintaqaviy uzellarda ma’lumotni yig‘ish, filtrlash va tahlil qilish."},
+   {"t":"Kechikish (latency)","d":"So‘rov yuborilgandan javob kelguncha o‘tgan vaqt, odatda millisekundlarda (ms) o‘lchanadi."},
+   {"t":"IoT (Internet of Things)","d":"Internetga ulangan sensorlar, kameralar, hisoblagichlar va boshqa «aqlli» qurilmalar tarmog‘i."},
+   {"t":"Multi-Cloud","d":"Bir tashkilotning bir vaqtda ikki yoki undan ortiq ommaviy bulut provayderi xizmatlaridan foydalanishi."},
+   {"t":"Green Cloud (yashil bulut)","d":"Bulut infratuzilmasini energiya tejamkor, qayta tiklanuvchi energiyaga asoslangan va atrof-muhitga kam zarar yetkazadigan qilib loyihalash va boshqarish."},
+   {"t":"PUE (Power Usage Effectiveness)","d":"Ma’lumotlar markazining energiya samaradorligi: jami iste’mol / IT uskunalari iste’moli. Ideal qiymat — 1,0."},
+   {"t":"FinOps","d":"Bulut xarajatlarini moliya, muhandislar va biznes birgalikda boshqarish amaliyoti: ko‘rinish, optimallashtirish, javobgarlik."},
+   {"t":"Suveren bulut (sovereign cloud)","d":"Ma’lumotlar va boshqaruv ma’lum davlat yurisdiksiyasi va qonunlari doirasida qolishini kafolatlaydigan bulut."},
+   {"t":"AIOps","d":"IT ekspluatatsiyasida sun’iy intellektdan foydalanish: anomaliyalarni aniqlash, nosozlikni bashorat qilish, avtomatik tiklash."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Zamonaviy tendensiyalar" data-sub="15.1-mavzu">
+  <h2>Bulutli texnologiyalarning zamonaviy rivojlanish tendensiyalari</h2>
+  <p class="lead-p">Bulut 2006-yildagi «ijaraga server»dan bugun sun’iy intellekt, global tarmoqlar va boshqariladigan yuzlab xizmatlarni o‘z ichiga olgan ekotizimga aylandi. Quyida soha mutaxassislari va tahliliy hisobotlarda eng ko‘p tilga olinadigan yo‘nalishlar.</p>
+
+  <div class="table-wrap"><div class="cap">15.1-jadval. Bulutning asosiy zamonaviy tendensiyalari</div>
+  <table><thead><tr><th>Tendensiya</th><th>Mazmuni</th><th>Nima o‘zgarmoqda</th></tr></thead><tbody>
+    <tr><td><b>AI-markazli bulut</b></td><td>GPU va maxsus AI tezlatkichlari, generativ AI xizmatlari, MLaaS</td><td>Provayderlar raqobati endi ko‘proq AI imkoniyatlari atrofida; GPU resurslariga talab keskin oshgan</td></tr>
+    <tr><td><b>Serverless va konteynerlarning yetukligi</b></td><td>Kubernetes standartga aylandi, serverless konteynerlar (Cloud Run, Fargate, Container Apps)</td><td>Infratuzilma tobora «ko‘rinmas» bo‘lmoqda</td></tr>
+    <tr><td><b>FinOps</b></td><td>Bulut xarajatlarini real vaqtda kuzatish va optimallashtirish</td><td>«Bulut — arzon» emas, «bulut — boshqariladigan xarajat» tushunchasi</td></tr>
+    <tr><td><b>Suveren bulut va ma’lumotlar lokalizatsiyasi</b></td><td>Ma’lumotlar mamlakat hududida va qonunlari doirasida saqlanadi</td><td>Ko‘plab davlatlar, jumladan O‘zbekiston, fuqarolarning shaxsga doir ma’lumotlarini mamlakat hududidagi serverlarda saqlashni talab qiladi — mahalliy ma’lumotlar markazlari ahamiyati oshmoqda</td></tr>
+    <tr><td><b>Edge va 5G</b></td><td>Hisoblash foydalanuvchiga yaqinlashmoqda</td><td>Kechikishga sezgir ilovalar: avtonom transport, AR/VR, sanoat IoT</td></tr>
+    <tr><td><b>Zero Trust xavfsizligi</b></td><td>«Hech kimga avtomatik ishonma, har so‘rovni tekshir»</td><td>Perimetr o‘rniga identifikatsiya va qurilma holati asosida himoya</td></tr>
+    <tr><td><b>Platforma injiniringi</b></td><td>Dasturchilar uchun ichki «self-service» platformalar</td><td>DevOps murakkabligini standart shablonlar ortiga yashirish</td></tr>
+    <tr><td><b>Barqarorlik (sustainability)</b></td><td>Yashil energiya, PUE, uglerod izi hisobotlari</td><td>Ekologik ko‘rsatkichlar provayder tanlash mezoniga aylanmoqda</td></tr>
+  </tbody></table></div>
+
+  <div class="callout info"><span class="ct">O‘zbekiston kontekstida</span><p>«Raqamli O‘zbekiston — 2030» strategiyasi davlat xizmatlarini, ta’lim va iqtisodiyotni raqamlashtirishni ko‘zda tutadi. my.gov.uz, HEMIS, Payme, Click, Uzum kabi tizimlar katta yuklamani ko‘taruvchi zamonaviy infratuzilmani talab qiladi. Mamlakatda ma’lumotlar markazlari qurilishi va mahalliy bulut xizmatlari rivojlanmoqda, IT Park rezidentlari esa global bulut platformalaridan faol foydalanmoqda. Ma’lumotlar lokalizatsiyasi talablari tufayli tizim arxitektori «qaysi ma’lumot qayerda saqlanishi kerak?» degan savolga har doim javob berishi kerak.</p></div>
+
+  <div class="w-match" data-title="Tendensiya va hayotiy misol"><script type="application/json">
+  [["AI-markazli bulut","Startap o‘z chatbotini ijaraga olingan GPU’larda emas, tayyor generativ AI API’sida quradi"],["FinOps","Har oy bulut hisobini jamoalar kesimida ko‘rib, ishlatilmayotgan resurslarni o‘chirish"],["Suveren bulut","Fuqarolarning shaxsga doir ma’lumotlari mamlakat hududidagi ma’lumotlar markazida saqlanadi"],["Zero Trust","Ofis tarmog‘idan kirsa ham, xodim har safar MFA va qurilma tekshiruvidan o‘tadi"],["Platforma injiniringi","Dasturchi yangi mikroxizmatni ichki portalda bitta shablon bilan 10 daqiqada ishga tushiradi"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Edge va Fog" data-sub="15.2-mavzu">
+  <h2>Edge Computing va Fog Computing texnologiyalari</h2>
+  <p class="lead-p">Andijon shahridagi aqlli svetofor har soniyada chorrahadagi mashinalarni sanaydi. Agar u har bir video kadrni Yevropadagi ma’lumotlar markaziga yuborib, javob kutsa — yashil chiroq kechikib yonadi, internet kanali esa video oqimidan «bo‘g‘iladi». Qaror shu yerning o‘zida qabul qilinishi kerak — bu edge.</p>
+
+  <div class="grid c2">
+    <div class="callout def" style="margin:0"><span class="ct">Edge Computing</span><p>Ma’lumotni u yaratilgan joyga — qurilmaning o‘zi, IoT shlyuzi, bazaviy stansiya yoki yaqin mini-ma’lumotlar markaziga — <b>iloji boricha yaqin</b> joyda qayta ishlash paradigmasi. Maqsad: kechikishni kamaytirish, tarmoq trafigini tejash, internet uzilganda ham ishlash va maxfiy ma’lumotni joyida qoldirish.</p></div>
+    <div class="callout def" style="margin:0"><span class="ct">Fog Computing</span><p>Edge qurilmalar va markaziy bulut orasida joylashgan <b>taqsimlangan oraliq qatlam</b> (atama 2010-yillar boshida Cisco tomonidan ommalashtirilgan). Fog uzellari bir nechta edge qurilmadan ma’lumot yig‘adi, filtrlaydi, mintaqaviy tahlil qiladi va bulutga faqat kerakli xulosalarni yuboradi.</p></div>
+  </div>
+
+  <figure class="fig">
+    <svg class="m15-svg" viewBox="0 0 720 270" role="img" aria-label="Edge, Fog va Cloud qatlamlari">
+      <g font-size="12" text-anchor="middle">
+        <rect x="200" y="10" width="320" height="56" rx="28" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/><text x="360" y="34" font-weight="700" fill="#0C4A6E" font-size="14">Markaziy bulut</text><text x="360" y="52" fill="#0C4A6E">katta tahlil · ML o‘qitish · arxiv · ~50–150 ms</text>
+        <rect x="90" y="100" width="230" height="50" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/><text x="205" y="122" font-weight="700" fill="#334155">Fog uzeli (shahar)</text><text x="205" y="140" fill="#334155">yig‘ish · filtrlash · ~10–30 ms</text>
+        <rect x="400" y="100" width="230" height="50" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="2"/><text x="515" y="122" font-weight="700" fill="#334155">Fog uzeli (zavod)</text><text x="515" y="140" fill="#334155">mahalliy tahlil · ~10–30 ms</text>
+        <g fill="#FFEDD5" stroke="#EA580C" stroke-width="2"><rect x="20" y="185" width="120" height="40" rx="10"/><rect x="160" y="185" width="120" height="40" rx="10"/><rect x="300" y="185" width="120" height="40" rx="10"/><rect x="440" y="185" width="120" height="40" rx="10"/><rect x="580" y="185" width="120" height="40" rx="10"/></g>
+        <g fill="#7C2D12"><text x="80" y="210">svetofor kamerasi</text><text x="220" y="210">havo sensori</text><text x="360" y="210">avtobus GPS</text><text x="500" y="210">konveyer kamerasi</text><text x="640" y="210">robot qo‘l</text></g>
+        <text x="360" y="255" fill="#7C2D12" font-weight="700">Edge: qurilma va shlyuzlar — tezkor qarorlar, 1–5 ms</text>
+      </g>
+      <g stroke="#64748B" stroke-width="1.6"><line x1="80" y1="185" x2="160" y2="150"/><line x1="220" y1="185" x2="205" y2="150"/><line x1="360" y1="185" x2="250" y2="150"/><line x1="500" y1="185" x2="515" y2="150"/><line x1="640" y1="185" x2="560" y2="150"/><line x1="205" y1="100" x2="300" y2="66"/><line x1="515" y1="100" x2="420" y2="66"/></g>
+    </svg>
+    <figcaption><b>15.1-rasm.</b> Uch qatlamli arxitektura: pastga tushgan sari kechikish kamayadi, lekin hisoblash quvvati ham kamayadi; yuqoriga chiqqan sari quvvat va saqlash hajmi cheksizga yaqinlashadi, ammo masofa va kechikish oshadi. Raqamlar taxminiy.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">15.2-jadval. Edge, Fog va Cloud taqqoslamasi</div>
+  <table><thead><tr><th>Mezon</th><th>Edge</th><th>Fog</th><th>Cloud</th></tr></thead><tbody>
+    <tr><td>Joylashuv</td><td>Qurilma, shlyuz, bazaviy stansiya</td><td>Mahalliy/mintaqaviy uzellar (zavod, tuman, operator)</td><td>Yirik ma’lumotlar markazlari</td></tr>
+    <tr><td>Kechikish</td><td>Eng past (ms birliklari)</td><td>Past (o‘nlab ms)</td><td>Yuqoriroq (o‘nlab–yuzlab ms)</td></tr>
+    <tr><td>Hisoblash quvvati</td><td>Cheklangan</td><td>O‘rtacha</td><td>Deyarli cheksiz, elastik</td></tr>
+    <tr><td>Saqlash</td><td>Qisqa muddatli bufer</td><td>Kunlar–haftalar</td><td>Uzoq muddatli arxiv</td></tr>
+    <tr><td>Internetga bog‘liqlik</td><td>Uzilganda ham ishlay oladi</td><td>Qisman</td><td>To‘liq bog‘liq</td></tr>
+    <tr><td>Tipik vazifa</td><td>Tezkor reaksiya, filtr, siqish</td><td>Agregatsiya, mahalliy tahlil, muvofiqlashtirish</td><td>Katta tahlil, ML o‘qitish, global xizmatlar</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: qayerda hisoblash kerak?</h3>
+  <p>Har bir ssenariy uchun ma’lumotni qayerda qayta ishlashni tanlang va «Tekshirish»ni bosing. Tanlov uch shartga mos kelishi kerak: <b>kechikish</b> talabdan oshmasin, <b>hisoblash quvvati</b> yetarli bo‘lsin, og‘ir <b>video oqimi</b> uzoq bulutga yuborilmasin (kanal va narx), va «internetsiz ishlashi shart» bo‘lsa — ulanishga bog‘liq bo‘lmasin. Qatlamlar parametrlari shartli.</p>
+
+  <div class="card" id="m15-edge">
+    <div class="m15-lay">
+      <div><b>Qurilma</b>kechikish ~1 ms · quvvat: past</div>
+      <div><b>Edge</b>~5 ms · quvvat: o‘rta-past</div>
+      <div><b>Fog</b>~20 ms · quvvat: o‘rta</div>
+      <div><b>Bulut</b>~80 ms · quvvat: yuqori</div>
+    </div>
+    <div class="table-wrap" style="margin:0"><table><thead><tr><th>Ssenariy</th><th>Qayerda?</th><th>Natija</th></tr></thead><tbody class="m15-tb"></tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm primary m15-chk" type="button">Tekshirish</button><button class="btn sm m15-rst" type="button">Qaytadan</button></div>
+    <div class="m15-score">Hali tekshirilmagan.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m15-edge'); if(!w) return;
+    var L={dev:{n:'Qurilmaning o‘zi',lat:1,cap:1},edge:{n:'Edge (shlyuz/stansiya)',lat:5,cap:3},fog:{n:'Fog (mintaqaviy uzel)',lat:20,cap:6},cloud:{n:'Markaziy bulut',lat:80,cap:10}};
+    var S=[
+      {n:'Avtonom avtomobil to‘siqni ko‘rib, tormoz beradi',d:'talab: ≤ 3 ms, internetsiz ham',dl:3,c:1,off:1},
+      {n:'Aqlli svetofor chorrahadagi video bo‘yicha signal vaqtini moslaydi',d:'talab: ≤ 100 ms, 8 ta HD kamera oqimi',dl:100,c:3,hv:1},
+      {n:'Zavod konveyerida video orqali nuqsonli mahsulotni ajratish',d:'talab: ≤ 30 ms, video oqimi',dl:30,c:3,hv:1},
+      {n:'Fitnes bilaguzuk xavfli yurak urishini sezib, darhol ogohlantiradi',d:'talab: ≤ 1 s, internetsiz ham',dl:1000,c:1,off:1},
+      {n:'Shahardagi 500 ta havo sifati sensoridan 5 daqiqalik xarita',d:'talab: ≤ 5 daqiqa, o‘rtacha hisob',dl:300000,c:5},
+      {n:'Viloyat elektr hisoblagichlarining oylik tahlili va prognozi',d:'talab: soatlar, og‘ir hisob',dl:3600000,c:8},
+      {n:'Millionlab rasm asosida ML modelini qayta o‘qitish',d:'talab: kunlar, juda og‘ir hisob (GPU)',dl:86400000,c:10}
+    ];
+    var tb=w.querySelector('.m15-tb');
+    function build(){ tb.innerHTML=''; S.forEach(function(s,i){ var tr=document.createElement('tr');
+      var td1=document.createElement('td'); td1.textContent=s.n; var sm=document.createElement('small'); sm.textContent=s.d; td1.appendChild(sm);
+      var td2=document.createElement('td'); var sel=document.createElement('select'); sel.className='m15-sel'; sel.dataset.i=i;
+      var o0=document.createElement('option'); o0.value=''; o0.textContent='— tanlang —'; sel.appendChild(o0);
+      Object.keys(L).forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=L[k].n; sel.appendChild(o); }); td2.appendChild(sel);
+      var td3=document.createElement('td'); td3.className='m15-r'; tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tb.appendChild(tr); });
+      w.querySelector('.m15-score').textContent='Hali tekshirilmagan.'; }
+    function why(s,k){ var l=L[k], r=[];
+      if(l.lat>s.dl) r.push('kechikish ~'+l.lat+' ms talabdan katta');
+      if(l.cap<s.c) r.push('hisoblash quvvati yetmaydi');
+      if(s.hv&&k==='cloud') r.push('video oqimini uzoq bulutga uzatish kanalni to‘ldiradi va qimmat');
+      if(s.off&&(k==='fog'||k==='cloud')) r.push('internet uzilsa ishlamaydi');
+      return r; }
+    w.querySelector('.m15-chk').onclick=function(){ var ok=0, filled=0;
+      [].forEach.call(w.querySelectorAll('.m15-sel'),function(sel){ var s=S[+sel.dataset.i], td=sel.parentNode.nextSibling; td.className='m15-r';
+        if(!sel.value){ td.textContent='tanlanmagan'; return; } filled++;
+        var r=why(s,sel.value); if(!r.length){ ok++; td.classList.add('ok'); td.textContent='✓ mos: barcha shartlar bajarildi'; }
+        else { td.classList.add('bad'); td.textContent='✗ '+r.join('; '); } });
+      var msg=ok+' / '+S.length+' ssenariy to‘g‘ri joylashtirildi.';
+      if(ok===S.length) msg+=' A’lo! Siz «hisoblashni qayerga qo‘yish» — edge arxitektorining asosiy savoliga javob topdingiz.';
+      else if(filled<S.length) msg+=' Barcha ssenariylar uchun tanlov qiling.';
+      else msg+=' Qizil izohlarni o‘qib, tanlovni o‘zgartiring.';
+      w.querySelector('.m15-score').textContent=msg; };
+    w.querySelector('.m15-rst').onclick=build;
+    build();
+  })();
+  </script>
+
+  <p>E’tibor bering: ba’zi ssenariylarda bir nechta to‘g‘ri javob bor (svetofor uchun edge ham, fog ham mos). Real loyihalarda ko‘pincha <b>barcha qatlamlar birga</b> ishlaydi: svetofor kamerasi edge’da mashinalarni sanaydi, fog uzeli butun tuman svetoforlarini muvofiqlashtiradi, bulut esa oylik statistika asosida modelni qayta o‘qitib, yangi versiyani qayta edge’ga tarqatadi.</p>
+
+  <div class="dodont">
+    <div class="do"><h4>Edge/Fog afzalliklari</h4><ul>
+      <li>Juda past kechikish — real vaqt qarorlari.</li>
+      <li>Tarmoq trafigi va bulut xarajati kamayadi (faqat xulosa yuboriladi).</li>
+      <li>Internet uzilganda ham ishlash (avtonomlik).</li>
+      <li>Maxfiy ma’lumot (video, tibbiy) joyida qoladi.</li>
+    </ul></div>
+    <div class="dont"><h4>Qiyinchiliklar</h4><ul>
+      <li>Minglab tarqoq qurilmani yangilash va boshqarish murakkab.</li>
+      <li>Jismoniy xavfsizlik zaif: qurilmani o‘g‘irlash yoki buzish mumkin.</li>
+      <li>Cheklangan quvvat va energiya (batareya).</li>
+      <li>Standartlar va platformalar xilma-xilligi.</li>
+    </ul></div>
+  </div>
+  <div class="callout tip"><span class="ct">Bulut provayderlari ham edge’ga chiqmoqda</span><p>Yirik provayderlar o‘z xizmatlarini mijozning binosi yoki aloqa operatori tarmog‘igacha olib kelmoqda: masalan, AWS Outposts va Wavelength, Azure Stack Edge va Azure Arc, Google Distributed Cloud. CDN tarmoqlarining chekka serverlarida kod ishga tushirish (edge funksiyalari) ham shu tendensiyaning bir qismi — 7-ma’ruzadagi CDN’ni eslang.</p></div>
+</section>
+
+<section class="sec" data-toc="Multi-Cloud va Green Cloud" data-sub="15.3-mavzu">
+  <h2>Multi-Cloud, Green Cloud va aqlli bulutli infratuzilmalar</h2>
+  <p class="lead-p">Tuxumlarni bitta savatga solmang — investorlarning eski qoidasi bulutga ham ko‘chdi. Shu bilan birga yangi savol paydo bo‘ldi: bulutimiz sayyoraga qanchalik zarar yetkazmoqda? Va uni boshqarishni sun’iy intellektga topshirsa bo‘ladimi?</p>
+
+  <h3>Multi-Cloud</h3>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Multi-Cloud</strong> — tashkilotning bir vaqtda <b>ikki yoki undan ortiq ommaviy bulut provayderi</b> xizmatlaridan foydalanish strategiyasi. U <b>Hybrid Cloud</b>dan farq qiladi (4-ma’ruza): hybrid — xususiy (o‘z) infratuzilma + ommaviy bulut, multi-cloud — bir nechta ommaviy bulut. Amalda ko‘p kompaniyalar ikkalasini birga qo‘llaydi.</p></div>
+  <div class="table-wrap"><div class="cap">15.3-jadval. Multi-cloud: nega va qanday narxda?</div>
+  <table><thead><tr><th>Sabab (afzallik)</th><th>Izoh</th><th>Xavf yoki narx</th></tr></thead><tbody>
+    <tr><td><b>Vendor lock-in’dan qochish</b></td><td>Bitta provayderning narx yoki shartlari o‘zgarsa, muqobil bor</td><td>Har bir provayderning o‘ziga xos xizmatlaridan to‘liq foydalanib bo‘lmaydi</td></tr>
+    <tr><td><b>Eng yaxshi xizmatni tanlash</b></td><td>Masalan, AI uchun bir provayder, ma’lumotlar ombori uchun boshqasi</td><td>Integratsiya murakkabligi, turli API va konsollar</td></tr>
+    <tr><td><b>Ishonchlilik</b></td><td>Bir provayderda yirik nosozlik bo‘lsa, ikkinchisida ishlash</td><td>Ma’lumotlarni sinxronlash va avtomatik o‘tishni sozlash qiyin</td></tr>
+    <tr><td><b>Qonunchilik va geografiya</b></td><td>Bir mamlakatda mahalliy provayder, boshqasida global provayder</td><td>Xavfsizlik siyosatlari va IAM’ni har joyda bir xil saqlash</td></tr>
+    <tr><td><b>Muzokara kuchi</b></td><td>Provayderlar raqobati — yaxshiroq shartlar</td><td>Ma’lumotni chiqarish (egress) to‘lovlari, ikki baravar ko‘nikma talabi</td></tr>
+  </tbody></table></div>
+  <p>Multi-cloud’ni boshqarishga yordam beradigan vositalar: <b>Kubernetes</b> (ilovalarni provayderdan mustaqil qadoqlash), <b>Terraform</b> (bir xil IaC bilan turli provayderlar), Azure Arc, Google Anthos kabi boshqaruv platformalari, markazlashgan monitoring (Grafana, OpenTelemetry).</p>
+
+  <p>Multi-cloud ishonchlilikni qanday oshiradi? Agar ilova ikki provayderda <b>parallel</b> ishlasa va ulardan biri ishlayotgani yetarli bo‘lsa, ikkalasi bir vaqtda to‘xtagandagina xizmat to‘xtaydi: <code>A = 1 − (1 − A₁)(1 − A₂)</code>. Bu formula provayderlar nosozliklari bir-biriga bog‘liq emas deb faraz qiladi (amalda DNS yoki o‘z kodingizdagi xato ikkalasini birdan to‘xtatishi mumkin).</p>
+  <div class="boss">
+    <h3>Mini-topshiriq: ikki bulutning birgalikdagi mavjudligi</h3>
+    <p>Dastur ikki qator o‘qisin: birinchi va ikkinchi provayderning mavjudligi foizda (masalan, <code>99.9</code> va <code>99.0</code>). Parallel ishlagandagi birgalikdagi mavjudlikni 4 xona aniqlikda va yiliga to‘xtash daqiqalarini (1 yil = 525 600 daqiqa) 1 xona aniqlikda chiqarsin:</p>
+    <pre class="code">Birgalikda: 99.9990%
+Yiliga to‘xtash: 5.3 daqiqa</pre>
+    <p>Taklif matnisiz <code>input()</code> ishlating. <span class="xp">+30 XP</span></p>
+    <div class="w-py" data-title="Multi-cloud mavjudligi" data-stdin="99.9\n99.0">
+    <script type="text/plain" class="kod">
+a1 = float(input())
+a2 = float(input())
+# foizni ulushga aylantiring (99.9 -> 0.999) va formulani qo‘llang
+    </script>
+    <script type="application/json" class="testlar">[{"in":"99.9\n99.0","out":"Birgalikda: 99.9990%\nYiliga to‘xtash: 5.3 daqiqa","nom":"99,9% va 99%"},{"in":"99.5\n99.5","out":"Birgalikda: 99.9975%\nYiliga to‘xtash: 13.1 daqiqa","nom":"ikkalasi 99,5%"},{"in":"99.0\n95.0","out":"Birgalikda: 99.9500%\nYiliga to‘xtash: 262.8 daqiqa","nom":"99% va 95%"}]</script>
+    <script type="text/plain" class="yechim">
+a1 = float(input())
+a2 = float(input())
+p1 = a1 / 100
+p2 = a2 / 100
+a = 1 - (1 - p1) * (1 - p2)
+toxtash = (1 - a) * 525600
+print(f"Birgalikda: {a * 100:.4f}%")
+print(f"Yiliga to‘xtash: {toxtash:.1f} daqiqa")
+    </script></div>
+  </div>
+
+  <h3>Green Cloud: yashil bulut</h3>
+  <p>Ma’lumotlar markazlari serverlar, saqlash tizimlari va tarmoq uskunalarini ishlatish uchungina emas, ularni <b>sovutish</b> uchun ham katta energiya sarflaydi. Xalqaro energetika tashkilotlari baholariga ko‘ra, ma’lumotlar markazlari dunyo elektr iste’molining sezilarli va AI tufayli tez o‘sib borayotgan ulushini tashkil qiladi. Green Cloud — shu muammoga muhandislik javobi.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Samarali uskunalar</h4><p>Energiya tejamkor protsessorlar, maxsus AI chiplari, virtualizatsiya orqali serverlar yuklamasini oshirish (bo‘sh turgan server ham energiya yeydi).</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Aqlli sovutish</h4><p>Tashqi sovuq havodan foydalanish (free cooling), suyuqlik bilan sovutish, issiq va sovuq yo‘laklarni ajratish, chiqindi issiqlikdan isitishda foydalanish.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Toza energiya</h4><p>Quyosh, shamol, gidro energiya; ish yuklamasini energiya «toza»roq bo‘lgan vaqt va regionga ko‘chirish (carbon-aware computing).</p></div>
+  </div>
+
+  <div class="callout def"><span class="ct">PUE formulasi</span><p><code>PUE = Ma’lumotlar markazining jami energiya iste’moli / IT uskunalarining energiya iste’moli</code>. PUE = 1,0 — ideal (barcha energiya faqat hisoblashga ketadi). PUE = 2,0 — har 1 kVt·soat hisoblash uchun yana 1 kVt·soat sovutish va boshqa ehtiyojlarga sarflanadi. Zamonaviy yirik ma’lumotlar markazlari 1 ga ancha yaqin qiymatlarga erishmoqda, eski serverxonalarda esa bu ko‘rsatkich ancha yuqori bo‘lishi mumkin.</p></div>
+
+  <h3>Simulyator: ma’lumotlar markazi PUE kalkulyatori</h3>
+  <p>IT yuklama, sovutish va boshqa xarajatlarni (yoritish, UPS va transformator yo‘qotishlari) o‘zgartiring. Qayta tiklanuvchi energiya ulushi va tarmoq elektr energiyasining uglerod koeffitsienti (<b>shartli</b>) yillik CO₂ chiqindisini hisoblashga yordam beradi.</p>
+  <div class="card" id="m15-pue">
+    <div class="m15-g">
+      <div><label>IT uskunalari yuklamasi: <span class="m15-v m15-v1"></span></label><input type="range" class="m15-it" min="100" max="5000" step="100" value="1000"></div>
+      <div><label>Sovutish: <span class="m15-v m15-v2"></span></label><input type="range" class="m15-co" min="0" max="3000" step="50" value="600"></div>
+      <div><label>Boshqa (yoritish, UPS yo‘qotishlari): <span class="m15-v m15-v3"></span></label><input type="range" class="m15-ot" min="0" max="1000" step="10" value="120"></div>
+      <div><label>Qayta tiklanuvchi energiya ulushi: <span class="m15-v m15-v4"></span></label><input type="range" class="m15-re" min="0" max="100" step="5" value="20"></div>
+      <div><label>Tarmoq elektrining uglerod koeffitsienti (shartli): <span class="m15-v m15-v5"></span></label><input type="range" class="m15-cf" min="50" max="900" step="10" value="450"></div>
+    </div>
+    <div class="m15-bar"><i class="m15-bi" style="background:#0369A1">IT</i><i class="m15-bc" style="background:#EA580C">sovutish</i><i class="m15-bo" style="background:#64748B">boshqa</i></div>
+    <div class="m15-out">
+      <div><small>PUE</small><b class="m15-pue">—</b></div>
+      <div><small>Yillik energiya</small><b class="m15-e">—</b></div>
+      <div><small>Yillik CO₂ (shartli)</small><b class="m15-c">—</b></div>
+      <div><small>Hisoblashga ketgan ulush</small><b class="m15-s">—</b></div>
+    </div>
+    <div class="m15-msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m15-pue'); if(!w) return;
+    function g(c){ return +w.querySelector(c).value; }
+    function n(x){ return Math.round(x).toLocaleString('ru-RU').replace(/ /g,' '); }
+    function upd(){
+      var it=g('.m15-it'), co=g('.m15-co'), ot=g('.m15-ot'), re=g('.m15-re'), cf=g('.m15-cf'), tot=it+co+ot, pue=tot/it;
+      w.querySelector('.m15-v1').textContent=n(it)+' kVt'; w.querySelector('.m15-v2').textContent=n(co)+' kVt'; w.querySelector('.m15-v3').textContent=n(ot)+' kVt'; w.querySelector('.m15-v4').textContent=re+'%'; w.querySelector('.m15-v5').textContent=cf+' g/kVt·soat';
+      var mwh=tot*8760/1000, co2=mwh*1000*(1-re/100)*cf/1e6;
+      w.querySelector('.m15-bi').style.width=(it/tot*100)+'%'; w.querySelector('.m15-bc').style.width=(co/tot*100)+'%'; w.querySelector('.m15-bo').style.width=(ot/tot*100)+'%';
+      var pe=w.querySelector('.m15-pue'); pe.textContent=pue.toFixed(2); pe.style.color=pue<=1.3?'var(--ok)':(pue<=1.8?'var(--warn)':'var(--bad)');
+      w.querySelector('.m15-e').textContent=n(mwh)+' MVt·soat'; w.querySelector('.m15-c').textContent=n(co2)+' t'; w.querySelector('.m15-s').textContent=(it/tot*100).toFixed(0)+'%';
+      var m;
+      if(pue<=1.2) m='Juda samarali: yirik zamonaviy ma’lumotlar markazlari darajasi. Endi asosiy rezerv — toza energiya ulushini oshirish va serverlar yuklamasini ko‘tarish.';
+      else if(pue<=1.6) m='Yaxshi daraja. Sovutishni optimallashtirish (free cooling, issiq/sovuq yo‘laklar) PUE’ni yana pasaytirishi mumkin.';
+      else m='Samarasiz: energiyaning katta qismi hisoblashga emas, sovutish va yo‘qotishlarga ketmoqda. Eski serverxonalarni zamonaviy bulut yoki ma’lumotlar markaziga ko‘chirishning ekologik va iqtisodiy sababi aynan shu.';
+      w.querySelector('.m15-msg').textContent=m;
+    }
+    [].forEach.call(w.querySelectorAll('input'),function(i){ i.addEventListener('input',upd); });
+    upd();
+  })();
+  </script>
+
+  <h3>Aqlli bulutli infratuzilmalar</h3>
+  <p>Zamonaviy bulut shunchalik murakkabki, uni faqat odamlar qo‘lda boshqara olmaydi. Infratuzilma tobora «o‘zini o‘zi boshqaradigan» bo‘lib bormoqda:</p>
+  <div class="table-wrap"><div class="cap">15.4-jadval. Aqlli infratuzilma imkoniyatlari</div>
+  <table><thead><tr><th>Imkoniyat</th><th>Mazmuni</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>AIOps</b></td><td>Loglar va metrikalarda anomaliyalarni ML bilan aniqlash, sabab-oqibatni topish</td><td>Javob vaqti g‘ayrioddiy o‘sganini odam sezishidan oldin ogohlantirish</td></tr>
+    <tr><td><b>Bashoratli masshtablash</b></td><td>O‘tgan yuklama tarixidan kelajakdagi cho‘qqini oldindan bashorat qilish</td><td>Imtihon natijalari e’lonidan 10 daqiqa oldin serverlarni ko‘paytirish</td></tr>
+    <tr><td><b>O‘z-o‘zini tiklash</b></td><td>Nosoz komponentni avtomatik almashtirish (11-ma’ruzadagi Kubernetes self-healing’ni eslang)</td><td>Yiqilgan pod yoki VM avtomatik qayta yaratiladi</td></tr>
+    <tr><td><b>Avtomatik optimallashtirish</b></td><td>Resurslar hajmini haqiqiy foydalanishga moslash (rightsizing), arzon «spot» resurslardan foydalanish</td><td>Kechasi test muhitlarini avtomatik o‘chirish</td></tr>
+    <tr><td><b>Raqamli egizak (digital twin)</b></td><td>Ma’lumotlar markazi yoki shahar infratuzilmasining virtual modeli</td><td>Sovutish o‘zgarishini avval modelda sinab ko‘rish</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Kelajak istiqbollari" data-sub="15.4-mavzu">
+  <h2>Bulutli texnologiyalarning kelajakdagi rivojlanish istiqbollari</h2>
+  <p class="lead-p">Kelajakni aniq bashorat qilib bo‘lmaydi, ammo bugungi tadqiqotlar va investitsiyalar yo‘nalishi qayerga borayotganimizni ko‘rsatadi. Quyidagi yo‘nalishlar bir qismi allaqachon tijoriy bosqichda, bir qismi esa hali tadqiqot va tajriba bosqichida.</p>
+
+  <div class="table-wrap"><div class="cap">15.5-jadval. Istiqbolli yo‘nalishlar</div>
+  <table><thead><tr><th>Yo‘nalish</th><th>G‘oya</th><th>Hozirgi holat</th></tr></thead><tbody>
+    <tr><td><b>Kvant hisoblash xizmat sifatida</b></td><td>Kvant kompyuterlarga bulut orqali kirish (Amazon Braket, Azure Quantum, IBM Quantum)</td><td>Asosan tadqiqot va tajriba; amaliy ustunlik faqat tor vazifalarda kutilmoqda</td></tr>
+    <tr><td><b>Maxfiy hisoblash (confidential computing)</b></td><td>Ma’lumot hatto qayta ishlash paytida ham apparat darajasida shifrlangan himoyalangan muhitda qoladi</td><td>Yirik provayderlarda mavjud, qo‘llanilishi kengaymoqda</td></tr>
+    <tr><td><b>Avtonom bulut</b></td><td>AI agentlari infratuzilmani sozlaydi, kuzatadi va tuzatadi; inson — maqsad qo‘yuvchi va nazoratchi</td><td>Alohida vositalar mavjud, to‘liq avtonomlik hali oldinda</td></tr>
+    <tr><td><b>Edge + 5G/6G kontinuumi</b></td><td>Qurilma — edge — fog — bulut yagona boshqariladigan muhitga aylanadi</td><td>Sanoat, transport va aqlli shaharlarda faol rivojlanmoqda</td></tr>
+    <tr><td><b>Suveren va mintaqaviy bulutlar</b></td><td>Milliy ma’lumotlar markazlari, mahalliy qonunchilikka mos bulut xizmatlari</td><td>Ko‘plab mamlakatlarda, jumladan Markaziy Osiyoda, kengaymoqda</td></tr>
+    <tr><td><b>Uglerod-neytral bulut</b></td><td>Provayderlar 100% toza energiya va uglerod neytralligi maqsadlarini e’lon qilgan</td><td>AI tufayli energiya talabining o‘sishi bu maqsadlarni qiyinlashtirmoqda</td></tr>
+  </tbody></table></div>
+
+  <h3>Bulut va sizning kasbingiz</h3>
+  <p>Bulut ko‘nikmalari IT bozorida eng talab yuqori yo‘nalishlardan biri. Kursni tugatgach, quyidagi yo‘llardan birini tanlab, chuqurlashishingiz mumkin:</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Cloud Engineer / Architect</h4><p>Bulut infratuzilmasini loyihalash va qurish: tarmoq, hisoblash, saqlash, xavfsizlik, xarajat.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>DevOps / SRE</h4><p>CI/CD, Kubernetes, IaC, monitoring va ishonchlilik (13-ma’ruza).</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Cloud Security</h4><p>IAM, shifrlash, tahdidlarni aniqlash, muvofiqlik (8-ma’ruza).</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Data / ML Engineer</h4><p>Bulutli ma’lumotlar omborlari, konveyerlar, MLaaS (9- va 14-ma’ruzalar).</p></div>
+    <div class="feature"><div class="ic">5</div><h4>FinOps mutaxassisi</h4><p>Bulut xarajatlarini tahlil qilish va optimallashtirish.</p></div>
+    <div class="feature"><div class="ic">6</div><h4>Edge/IoT muhandisi</h4><p>Qurilmalar, shlyuzlar va edge platformalari bilan ishlash.</p></div>
+  </div>
+  <div class="callout tip"><span class="ct">Qayerdan boshlash mumkin?</span><p>Yirik provayderlarning boshlang‘ich sertifikatlari bor: <b>AWS Certified Cloud Practitioner</b>, <b>Microsoft Azure Fundamentals (AZ-900)</b>, <b>Google Cloud Digital Leader</b>. Ularning rasmiy o‘quv materiallari bepul. Amaliyot uchun provayderlarning bepul limitlari, Docker Desktop, minikube va GitHub Actions yetarli. Eng muhimi — o‘z kichik loyihangizni (Telegram bot, portfolio sayt, mikroxizmat) bulutda boshidan oxirigacha ishga tushirib, GitHub’da ko‘rsatish.</p></div>
+
+  <h3>Kurs yakuni: bulutning to‘liq xaritasi</h3>
+  <ol class="steps">
+    <li><span class="st-title">Asoslar (1–4-ma’ruzalar)</span>NIST ta’rifi va 5 xususiyat, arxitektura, IaaS/PaaS/SaaS, public/private/hybrid/community.</li>
+    <li><span class="st-title">Infratuzilma (5–7)</span>Virtualizatsiya va konteynerlar, object/block/file saqlash, VPC, load balancing, CDN.</li>
+    <li><span class="st-title">Xavfsizlik va ma’lumotlar (8–9)</span>IAM, shifrlash, tahdidlar; SQL, NoSQL, taqsimlangan bazalar.</li>
+    <li><span class="st-title">Platformalar va ilovalar (10–12)</span>AWS, Azure, Google Cloud; mikroxizmatlar, Docker, Kubernetes; serverless va FaaS.</li>
+    <li><span class="st-title">Jarayonlar va aql (13–14)</span>DevOps, CI/CD, avtomatik deployment; bulutli AI xizmatlari.</li>
+    <li><span class="st-title">Kelajak (15)</span>Edge, fog, multi-cloud, green cloud, aqlli infratuzilma.</li>
+  </ol>
+
+  <div class="w-order" data-title="Bulut evolyutsiyasini tartiblang"><script type="application/json">
+  ["O‘z serverxonasi: jismoniy serverlar sotib olinadi","Virtualizatsiya: bitta serverda ko‘p VM","IaaS: VM’lar bulutdan ijaraga","Konteynerlar va Kubernetes: ilovalar standart qadoqda","Serverless: faqat funksiya yoziladi","Edge–cloud kontinuumi va AI boshqaradigan avtonom infratuzilma"]
+  </script></div>
+
+  <div class="hayot">
+    <div><span class="e">:ik-mashina:</span><b>Aqlli shahar</b>Andijon chorrahalaridagi svetoforlar edge’da qaror qabul qiladi, shahar markazi fog’da tirbandlikni muvofiqlashtiradi.</div>
+    <div><span class="e">:ik-zavod:</span><b>Sanoat 4.0</b>Zavod kameralari nuqsonli mahsulotni joyida ajratadi, bulut esa butun zavodlar tarmog‘i statistikasini tahlil qiladi.</div>
+    <div><span class="e">:ik-quyosh:</span><b>Yashil energiya</b>Quyosh elektr stansiyasi yonida qurilgan ma’lumotlar markazi kunduzi og‘ir hisob-kitoblarni bajaradi.</div>
+    <div><span class="e">:ik-qalqon:</span><b>Davlat xizmatlari</b>Fuqarolar ma’lumotlari mahalliy ma’lumotlar markazida, ommaviy kontent esa global CDN orqali — gibrid va multi-cloud yondashuv.</div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri tasavvur</th><th>Nega noto‘g‘ri</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Edge bulutni almashtiradi»</td><td>Edge’ning quvvati va saqlash hajmi cheklangan</td><td>Edge, fog va bulut bir-birini to‘ldiradi — har vazifa o‘z qatlamida</td></tr>
+    <tr><td>«Multi-cloud va hybrid cloud — bir narsa»</td><td>Hybrid — xususiy + ommaviy; multi-cloud — bir nechta ommaviy</td><td>Atamalarni farqlang; ular birga ham qo‘llanishi mumkin</td></tr>
+    <tr><td>«Multi-cloud avtomatik ravishda ishonchliroq»</td><td>Ilova ikki bulutda parallel ishlashga loyihalanmasa, foyda yo‘q, murakkablik esa ortadi</td><td>Aniq maqsad, avtomatik o‘tish (failover) va sinovlar bilan</td></tr>
+    <tr><td>«Bulut har doim yashilroq»</td><td>Bu provayderning PUE, energiya manbai va sizning resurslardan foydalanishingizga bog‘liq</td><td>Bo‘sh resurslarni o‘chiring, samarali regionni tanlang, ko‘rsatkichlarni so‘rang</td></tr>
+    <tr><td>PUE = 1,0 deb hisob-kitob qilish</td><td>Sovutish va yo‘qotishlarsiz ma’lumotlar markazi yo‘q</td><td>Real PUE qiymatini hisobga oling</td></tr>
+    <tr><td>Parallel mavjudlik formulasini o‘zaro bog‘liq nosozliklarga qo‘llash</td><td>Umumiy DNS, kod yoki konfiguratsiya xatosi ikkala bulutni birdan to‘xtatadi</td><td>Umumiy nosozlik nuqtalarini (single point of failure) aniqlang va yo‘qoting</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><b>Tendensiyalar:</b> AI-markazli bulut, FinOps, suveren bulut va lokalizatsiya, Zero Trust, platforma injiniringi, barqarorlik.</li>
+    <li><b>Edge</b> — manbaga yaqin, ms kechikish; <b>Fog</b> — oraliq mintaqaviy qatlam; <b>Cloud</b> — katta quvvat va arxiv.</li>
+    <li><b>Multi-cloud</b> — bir nechta ommaviy bulut; <b>hybrid</b> — xususiy + ommaviy; parallel mavjudlik: 1 − (1 − A₁)(1 − A₂).</li>
+    <li><b>Green Cloud:</b> PUE = jami / IT; samarali uskuna, aqlli sovutish, toza energiya, carbon-aware.</li>
+    <li><b>Kelajak:</b> kvant xizmatlar, maxfiy hisoblash, avtonom (AIOps) bulut, edge kontinuumi.</li>
+  </ol></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Edge computing’da ma’lumot iloji boricha manbaga yaqin joyda qayta ishlanadi.","a":true,"e":"Kechikish va trafikni kamaytirish uchun."},
+   {"s":"Fog computing markaziy bulutdan ham uzoqroqda joylashgan qatlam.","a":false,"e":"Fog — edge va bulut orasidagi oraliq qatlam."},
+   {"s":"PUE = 1,5 bo‘lsa, IT uskunalari iste’mol qilgan har 1 kVt·soatga qo‘shimcha 0,5 kVt·soat sarflanadi.","a":true,"e":"Jami / IT = 1,5."},
+   {"s":"Multi-cloud deganda xususiy bulut va bitta ommaviy bulut birikmasi tushuniladi.","a":false,"e":"Bu hybrid cloud. Multi-cloud — bir nechta ommaviy bulut."},
+   {"s":"Har biri 99% mavjud ikki mustaqil provayderda parallel ishlash umumiy mavjudlikni 99,99% gacha oshiradi.","a":true,"e":"1 − 0,01 × 0,01 = 0,9999."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="15-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Edge Computing’ning asosiy maqsadi qaysi?","o":["Ma’lumotni manbaga yaqin joyda qayta ishlab, kechikish va trafikni kamaytirish","Barcha ma’lumotni bitta markazga yig‘ish","Serverlarni sotib olishni to‘xtatish","Internetni o‘chirish"],"a":0,"e":"Tezkor qarorlar va trafikni tejash."},
+   {"q":"Fog Computing qaysi qatlamlar orasida joylashadi?","o":["Edge qurilmalar va markaziy bulut orasida","Bulut va kosmos orasida","Faqat foydalanuvchi telefonida","Ikki bulut provayderi orasida"],"a":0,"e":"Oraliq, mintaqaviy qatlam."},
+   {"q":"Avtonom avtomobilning tormoz qarori qayerda qabul qilinishi kerak?","o":["Avtomobilning o‘zida (qurilma/edge)","Uzoqdagi markaziy bulutda","Fog uzelida, internet orqali","Haftalik hisobotda"],"a":0,"e":"Millisekundlar va internetsiz ishlash talab qilinadi."},
+   {"q":"Multi-cloud va hybrid cloud farqi?","o":["Multi-cloud — bir nechta ommaviy bulut, hybrid — xususiy va ommaviy bulut birikmasi","Ular bir xil","Hybrid — faqat ikki ommaviy bulut","Multi-cloud — faqat xususiy bulut"],"a":0,"e":"4-ma’ruzadagi joylashtirish modellarini eslang."},
+   {"q":"Multi-cloud strategiyasining asosiy xavflaridan biri?","o":["Murakkablik, turli API va ma’lumot chiqarish (egress) xarajatlari","Har doim bepul ekanligi","Xavfsizlikni avtomatik ta’minlashi","Internet kerak emasligi"],"a":0,"e":"Afzalliklar evaziga boshqaruv murakkablashadi."},
+   {"q":"IT yuklama 800 kVt, jami iste’mol 1 200 kVt. PUE = ?","o":["1,5","0,67","2,0","400"],"a":0,"e":"1200 / 800 = 1,5."},
+   {"q":"Qaysi chora Green Cloud’ga xos?","o":["Free cooling va qayta tiklanuvchi energiyadan foydalanish","Bo‘sh serverlarni doim yoqib qo‘yish","Sovutishni ikki baravar oshirish","Eski serverlarni ko‘paytirish"],"a":0,"e":"Energiya samaradorligi va toza energiya."},
+   {"q":"Har biri 99,9% mavjud ikki mustaqil provayderda parallel ishlashning umumiy mavjudligi?","o":["99,9999%","99,8%","99,9%","100%"],"a":0,"e":"1 − 0,001 × 0,001 = 0,999999."},
+   {"q":"AIOps nima?","o":["IT ekspluatatsiyasida AI yordamida anomaliyalarni aniqlash va avtomatik javob berish","AI modelini qo‘lda o‘qitish","Faqat chatbot yaratish","Ma’lumotlar markazi binosi"],"a":0,"e":"Aqlli infratuzilmaning asosiy yo‘nalishi."},
+   {"q":"Suveren bulut tendensiyasining mohiyati?","o":["Ma’lumotlar va boshqaruv muayyan davlat yurisdiksiyasi va qonunlari doirasida qoladi","Bulut faqat kosmosda joylashadi","Barcha ma’lumot ochiq e’lon qilinadi","Bulutdan butunlay voz kechiladi"],"a":0,"e":"Ma’lumotlar lokalizatsiyasi va milliy qonunchilik talablari bilan bog‘liq."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli texnologiyalarning hozirgi asosiy tendensiyalarini sanang.</summary><p>AI-markazli bulut va GPU, serverless va konteynerlarning yetukligi, FinOps, suveren bulut va ma’lumotlar lokalizatsiyasi, edge va 5G, Zero Trust, platforma injiniringi, barqarorlik.</p></details>
+    <details class="qa"><summary>Edge Computing nima va qachon kerak?</summary><p>Ma’lumotni manbaga yaqin joyda qayta ishlash. Juda past kechikish, internetsiz ishlash, katta trafikni tejash yoki maxfiy ma’lumotni joyida saqlash zarur bo‘lganda.</p></details>
+    <details class="qa"><summary>Fog Computing edge’dan nimasi bilan farq qiladi?</summary><p>Fog — bir nechta edge qurilmadan ma’lumot yig‘uvchi, kuchliroq va mintaqaviy oraliq qatlam; edge esa bevosita qurilma yoki uning shlyuzi.</p></details>
+    <details class="qa"><summary>Edge, Fog va Cloud’ni kechikish, quvvat va saqlash bo‘yicha taqqoslang.</summary><p>Edge — eng past kechikish, cheklangan quvvat va bufer; Fog — past kechikish, o‘rtacha quvvat, kunlab saqlash; Cloud — yuqoriroq kechikish, deyarli cheksiz quvvat va uzoq muddatli arxiv.</p></details>
+    <details class="qa"><summary>Multi-cloud strategiyasining afzallik va kamchiliklari qanday?</summary><p>Afzalliklar: lock-in’dan qochish, eng yaxshi xizmatni tanlash, ishonchlilik, qonunchilikka moslashuv. Kamchiliklar: murakkablik, egress xarajatlari, turli ko‘nikmalar, yagona xavfsizlik siyosatini saqlash qiyinligi.</p></details>
+    <details class="qa"><summary>Parallel ishlaydigan ikki bulutning umumiy mavjudligi qanday hisoblanadi?</summary><p>A = 1 − (1 − A₁)(1 − A₂), nosozliklar mustaqil bo‘lsa. Masalan, 99% va 99% → 99,99%.</p></details>
+    <details class="qa"><summary>Green Cloud tamoyillarini tushuntiring.</summary><p>Energiya tejamkor uskunalar va yuqori yuklama, aqlli sovutish (free cooling, suyuqlik bilan sovutish), qayta tiklanuvchi energiya, carbon-aware rejalashtirish, chiqindi issiqlikdan foydalanish.</p></details>
+    <details class="qa"><summary>PUE nima? PUE = 1,8 ni izohlang.</summary><p>Jami energiya / IT energiyasi. 1,8 — har 1 kVt·soat hisoblash uchun qo‘shimcha 0,8 kVt·soat sovutish va boshqa ehtiyojlarga sarflanadi.</p></details>
+    <details class="qa"><summary>Aqlli bulutli infratuzilma qanday imkoniyatlarni o‘z ichiga oladi?</summary><p>AIOps (anomaliyalarni aniqlash), bashoratli masshtablash, o‘z-o‘zini tiklash, avtomatik resurs optimallashtirish, raqamli egizaklar.</p></details>
+    <details class="qa"><summary>Bulutli texnologiyalarning kelajakdagi istiqbolli yo‘nalishlarini ayting.</summary><p>Kvant hisoblash xizmatlari, maxfiy hisoblash, avtonom AI boshqaradigan bulut, edge–cloud kontinuumi va 5G/6G, suveren va mintaqaviy bulutlar, uglerod-neytral ma’lumotlar markazlari.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Edge Computing, Fog Computing, Multi-Cloud va Green Cloud texnologiyalarini taqqoslash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi ssenariy uchun uch qatlamli (edge–fog–cloud) arxitektura sxemasini chizing: har qatlamda qaysi ma’lumot qayta ishlanadi va qaysi xulosalar yuqoriga uzatiladi.</li>
+    <li>Kechikish, trafik hajmi va hisoblash talablarini taxminiy (<b>shartli</b>) raqamlar bilan baholab, qatlamlar tanlovini asoslang.</li>
+    <li>Ssenariy uchun multi-cloud yoki hybrid yondashuv kerakmi? Ikki provayderning parallel mavjudligini hisoblab, xulosa qiling.</li>
+    <li>Tizimning energiya iste’moli va «yashil»ligini baholang: PUE, toza energiya ulushi, resurslarni tejash choralari.</li>
+    <li>Edge, Fog, Multi-Cloud va Green Cloud texnologiyalarini kamida 6 ta mezon bo‘yicha yagona jadvalda taqqoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Andijon shahrida aqlli svetoforlar tizimi","Paxta dalalarida tuproq namligi sensorlari va avtomatik sug‘orish","To‘qimachilik fabrikasida mato nuqsonlarini video orqali aniqlash","Shahar avtobuslari GPS kuzatuvi va bekatlardagi elektron tablolar","Ko‘p qavatli uylarda aqlli elektr va gaz hisoblagichlari","Shifoxonada bemorlarning hayotiy ko‘rsatkichlarini real vaqtda kuzatish","Omborxona robotlari va inventarizatsiya kameralari","Avtomagistralda tezlik va transport oqimini kuzatish","Issiqxona mikroiqlimini boshqarish tizimi","Universitet kampusida aqlli energiya boshqaruvi","Sport stadionida muxlislar oqimi va xavfsizlik monitoringi","Mintaqaviy ma’lumotlar markazini «yashil» qilish loyihasi"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Uch qatlamli arxitektura sxemasi to‘liq va mantiqan asoslangan</td><td>1</td></tr>
+    <tr><td>Kechikish, trafik va hisoblash talablari raqamlar bilan baholangan</td><td>1</td></tr>
+    <tr><td>Multi-cloud/hybrid tanlovi va mavjudlik hisob-kitobi</td><td>1</td></tr>
+    <tr><td>Energiya samaradorligi tahlili (PUE, tejash choralari)</td><td>1</td></tr>
+    <tr><td>Texnologiyalarni taqqoslash jadvali (≥ 6 mezon) va ravon taqdimot</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Tendensiyalar</b>AI-markazli bulut, FinOps, suveren bulut va lokalizatsiya, Zero Trust, platforma injiniringi, barqarorlik.</div>
+    <div><b>Edge</b>Manbaga yaqin hisoblash: ms kechikish, avtonomlik, trafikni tejash; quvvati cheklangan.</div>
+    <div><b>Fog</b>Edge va bulut orasidagi mintaqaviy qatlam: yig‘ish, filtrlash, mahalliy tahlil.</div>
+    <div><b>Kontinuum</b>Qurilma — edge — fog — bulut birga ishlaydi; har vazifa o‘z qatlamida.</div>
+    <div><b>Multi-Cloud</b>Bir nechta ommaviy bulut: lock-in’dan himoya va ishonchlilik, evaziga murakkablik; A = 1 − (1 − A₁)(1 − A₂).</div>
+    <div><b>Green Cloud</b>PUE = jami / IT; samarali uskuna, aqlli sovutish, toza energiya, carbon-aware hisoblash.</div>
+    <div><b>Aqlli infratuzilma</b>AIOps, bashoratli masshtablash, o‘z-o‘zini tiklash, avtomatik optimallashtirish.</div>
+    <div><b>Kelajak va kasb</b>Kvant xizmatlar, maxfiy hisoblash, avtonom bulut; cloud, DevOps, security, data/ML, FinOps kasblari.</div>
+  </div>
+</section>

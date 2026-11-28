@@ -1,0 +1,665 @@
+<!--meta
+{
+  "lead": "Payme’dagi har bir to‘lov, HEMIS’dagi har bir baho, Telegram botingizdagi har bir foydalanuvchi holati — bularning hammasi qaysidir ma’lumotlar bazasida yashaydi. Bulut davrida bazani serverga o‘zingiz o‘rnatib, tunda zaxira olib yurish shart emas: provayder uni <b>xizmat sifatida</b> beradi. Bu darsda bulutli relatsion bazalarni (Cloud SQL), <b>NoSQL</b> turlarini va millionlab foydalanuvchiga xizmat qiluvchi <b>taqsimlangan</b> bazalarni o‘rganasiz, SQL so‘rovlarini brauzerda bajarasiz va replikatsiya simulyatorida «primary»ni o‘chirib ko‘rasiz.",
+  "goals": [
+    "bulutli ma’lumotlar bazasi (DBaaS) tushunchasini va boshqariladigan baza bilan VM’dagi bazaning farqini tushuntira olasiz",
+    "bulutli relatsion bazalarning imkoniyatlarini (avtomatik zaxira, PITR, read replica, multi-AZ) va ACID tamoyillarini izohlay olasiz",
+    "SQL so‘rovlari (SELECT, JOIN, GROUP BY, tranzaksiya) bilan bulutli bazadagi ma’lumotlarni qayta ishlay olasiz",
+    "NoSQL turlarini (key-value, document, wide-column, graph) farqlab, vazifaga mos bazani tanlay olasiz",
+    "replikatsiya, sharding, consistent hashing va CAP teoremasi asosida taqsimlangan bazalar ishini tahlil qila olasiz"
+  ],
+  "z": "Ma’lumot — yangi neft, baza — uning ombori",
+  "pyto": "Bugun ikki dunyo bilan tanishamiz: qat’iy jadvallar (SQL) va erkin hujjatlar (NoSQL). Qaysi biri «yaxshiroq» degan savol noto‘g‘ri — to‘g‘ri savol: «mening vazifam uchun qaysi biri mos?»"
+}
+-->
+<div class="hook"><b class="q">Payme’da pul o‘tkazganingizda tizim bir soniyaning bir qismida nimani kafolatlashi kerak?</b><p>Pul sizning hisobingizdan yechilsa — albatta qabul qiluvchiga tushishi, yoki umuman hech narsa o‘zgarmasligi kerak. «Yarim o‘tkazma» bo‘lishi mumkin emas. Shu bilan birga millionlab foydalanuvchi bir vaqtda to‘lov qiladi, server esa ishdan chiqishi mumkin. Bu ikki talabni — <b>qat’iy aniqlik</b> va <b>ulkan masshtab</b>ni — qanday birlashtirish bulutli ma’lumotlar bazalarining asosiy masalasi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"DBaaS","d":"Database as a Service — boshqariladigan ma’lumotlar bazasi xizmati: o‘rnatish, yangilash, zaxira, replikatsiya va masshtablashni provayder bajaradi."},
+   {"t":"Relatsion baza (SQL)","d":"Ma’lumot jadvallarda, qat’iy sxema bilan saqlanadi, jadvallar kalitlar orqali bog‘lanadi, so‘rovlar SQL tilida. Misollar: PostgreSQL, MySQL, SQL Server."},
+   {"t":"ACID","d":"Tranzaksiya xususiyatlari: Atomicity (bo‘linmaslik), Consistency (izchillik), Isolation (alohidalik), Durability (saqlanib qolish)."},
+   {"t":"NoSQL","d":"«Not only SQL» — jadvalsiz modellar: key-value, document, wide-column, graph. Moslashuvchan sxema va gorizontal masshtablash uchun."},
+   {"t":"Read replica","d":"Asosiy bazaning faqat o‘qish uchun nusxasi. O‘qish yuklamasini taqsimlaydi; odatda asinxron yangilanadi."},
+   {"t":"Replikatsiya","d":"Ma’lumotni bir nechta serverda nusxalash: sinxron (yozish hamma nusxada tasdiqlanadi) yoki asinxron (nusxalar biroz kechikadi)."},
+   {"t":"Sharding (bo‘laklash)","d":"Katta jadvalni kalit bo‘yicha bir nechta serverga taqsimlash: har bir server (shard) ma’lumotning bir qismini saqlaydi."},
+   {"t":"CAP teoremasi","d":"Tarmoq bo‘linishi (Partition) yuz berganda taqsimlangan tizim izchillik (Consistency) va foydalanish imkoniyati (Availability) orasidan birini tanlashga majbur."},
+   {"t":"Eventual consistency","d":"«Oxir-oqibat izchillik»: yangilanish barcha nusxalarga biroz vaqtdan keyin yetib boradi; qisqa vaqt eski qiymat o‘qilishi mumkin."},
+   {"t":"PITR","d":"Point-in-Time Recovery — bazani zaxira va tranzaksiyalar jurnali yordamida o‘tmishdagi aniq bir lahzaga (masalan, 14:32:05) tiklash."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Bulutli bazalar" data-sub="9.1-mavzu">
+  <h2>Bulutli ma’lumotlar bazalari tushunchasi</h2>
+  <p class="lead-p">Ilgari baza uchun server sotib olinar, unga OS va PostgreSQL o‘rnatilar, administrator esa zaxira, yangilanish va «tungi qo‘ng‘iroqlar» bilan yashardi. Bulutda esa konsolda «baza yaratish»ni bosasiz — bir necha daqiqada tayyor, zaxiralanadigan, kerak bo‘lsa boshqa zonada nusxasi bor baza ishga tushadi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli ma’lumotlar bazasi</strong> — bulut infratuzilmasida ishlaydigan va tarmoq orqali foydalaniladigan ma’lumotlar bazasi. U ikki shaklda bo‘ladi: mijoz o‘zi VM’ga o‘rnatib boshqaradigan baza (IaaS) yoki provayder to‘liq boshqaradigan <b>DBaaS</b> xizmati (PaaS), unda o‘rnatish, yangilash, zaxiralash, replikatsiya, monitoring va masshtablash provayder zimmasida bo‘ladi.</p></div>
+
+  <div class="table-wrap"><div class="cap">9.1-jadval. VM’dagi baza va boshqariladigan baza (DBaaS)</div>
+  <table><thead><tr><th>Vazifa</th><th>VM’ga o‘zingiz o‘rnatgan baza</th><th>Boshqariladigan baza (DBaaS)</th></tr></thead><tbody>
+    <tr><td>O‘rnatish, sozlash</td><td>Siz</td><td>Bir necha bosish yoki bitta buyruq</td></tr>
+    <tr><td>OS va baza yangilanishlari</td><td>Siz (kechasi, qo‘lda)</td><td>Provayder, siz tanlagan «xizmat oynasi»da</td></tr>
+    <tr><td>Zaxira va PITR</td><td>Skript yozasiz, tekshirasiz</td><td>Avtomatik, saqlash muddati sozlanadi</td></tr>
+    <tr><td>Yuqori mavjudlik (boshqa zonadagi zaxira)</td><td>O‘zingiz quriladi, murakkab</td><td>Bitta belgi: «multi-AZ / high availability»</td></tr>
+    <tr><td>O‘qish replikalari</td><td>Qo‘lda sozlanadi</td><td>Konsolda qo‘shiladi</td></tr>
+    <tr><td>Nazorat</td><td>To‘liq (istalgan kengaytma, OS huquqi)</td><td>Cheklangan (OS’ga kirish yo‘q, ba’zi sozlamalar yopiq)</td></tr>
+    <tr><td>Narx</td><td>VM narxi + sizning vaqtingiz</td><td>Odatda qimmatroq soatlik narx, lekin kam mehnat</td></tr>
+  </tbody></table></div>
+
+  <h3>Bulutli bazalar oilasi</h3>
+  <div class="table-wrap"><div class="cap">9.2-jadval. Baza turlari va provayderlardagi xizmatlar (misollar)</div>
+  <table><thead><tr><th>Tur</th><th>AWS</th><th>Azure</th><th>Google Cloud</th><th>Tipik vazifa</th></tr></thead><tbody>
+    <tr><td><b>Relatsion</b></td><td>Amazon RDS, Aurora</td><td>Azure SQL Database, Azure Database for PostgreSQL/MySQL</td><td>Cloud SQL, AlloyDB</td><td>To‘lovlar, buyurtmalar, LMS</td></tr>
+    <tr><td><b>Taqsimlangan SQL</b></td><td>Aurora (global baza imkoniyati)</td><td>Azure Cosmos DB for PostgreSQL</td><td>Cloud Spanner</td><td>Global miqyosdagi tranzaksiyalar</td></tr>
+    <tr><td><b>Key-value / document</b></td><td>DynamoDB, DocumentDB</td><td>Azure Cosmos DB</td><td>Firestore, Bigtable</td><td>Mobil ilovalar, profillar, katalog</td></tr>
+    <tr><td><b>In-memory (kesh)</b></td><td>ElastiCache (Redis, Memcached)</td><td>Azure Cache for Redis</td><td>Memorystore</td><td>Sessiyalar, kesh, reytinglar</td></tr>
+    <tr><td><b>Analitik ombor</b></td><td>Redshift</td><td>Azure Synapse Analytics</td><td>BigQuery</td><td>Hisobotlar, BI, katta ma’lumotlar</td></tr>
+    <tr><td><b>Graf</b></td><td>Neptune</td><td>Cosmos DB (Gremlin API)</td><td>(hamkor yechimlar, masalan Neo4j)</td><td>Ijtimoiy aloqalar, firibgarlik tahlili</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Ochiq kodli bazalar — PostgreSQL, MySQL, MongoDB, Redis — barcha yirik provayderlarda boshqariladigan xizmat sifatida mavjud. Shuning uchun universitetda PostgreSQL’ni o‘rgansangiz, bu bilim istalgan bulutda ishlaydi. Mahalliy bulut provayderlari ham odatda boshqariladigan PostgreSQL/MySQL taklif qiladi.</p></div>
+
+  <h3>O‘yin: vazifaga mos baza</h3>
+  <div class="card" id="m09-pick">
+    <style>
+      #m09-pick .m09-q{font-size:1.03rem;padding:14px 16px;border-radius:12px;background:var(--surface-2);min-height:62px}
+      #m09-pick .m09-b{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+      #m09-pick .m09-e{min-height:44px;font-size:.95rem}
+      #m09-pick .m09-e.ok{color:var(--ok)} #m09-pick .m09-e.no{color:var(--bad)}
+      #m09-pick .m09-s{font:700 .9rem var(--f-mono);color:var(--muted)}
+    </style>
+    <h4 style="margin-top:0">:ik-baza: Qaysi baza turi mos?</h4>
+    <div class="m09-q"></div>
+    <div class="m09-b">
+      <button class="btn sm" type="button" data-v="sql">Relatsion (SQL)</button>
+      <button class="btn sm" type="button" data-v="kv">Key-value</button>
+      <button class="btn sm" type="button" data-v="doc">Document</button>
+      <button class="btn sm" type="button" data-v="graph">Graf</button>
+      <button class="btn sm" type="button" data-v="mem">In-memory kesh</button>
+      <button class="btn sm" type="button" data-v="dw">Analitik ombor</button>
+    </div>
+    <div class="m09-e"></div>
+    <div class="row"><span class="m09-s"></span><button class="btn sm primary m09-next" type="button">Keyingisi</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m09-pick'); if(!w) return;
+    var Q=[
+      ['Bank o‘tkazmalari: pul bir hisobdan yechilib, boshqasiga albatta tushishi kerak.','sql','Qat’iy ACID tranzaksiyalar — relatsion bazaning kuchli tomoni.'],
+      ['Saytga kirgan foydalanuvchi sessiyalari: millisekundda o‘qish, 30 daqiqadan keyin o‘chadi.','mem','Tez, vaqtinchalik, TTL bilan — in-memory kesh (Redis).'],
+      ['«Do‘stlaringizning do‘stlari» tavsiyasi: odamlar o‘rtasidagi ko‘p bosqichli aloqalar.','graph','Aloqalar bo‘ylab yurish — graf bazalarning vazifasi.'],
+      ['Onlayn do‘kon katalogi: telefonning atributlari bir xil, kiyimniki butunlay boshqa.','doc','Har xil tuzilishli hujjatlar — document baza (moslashuvchan sxema).'],
+      ['Telegram bot: user_id bo‘yicha foydalanuvchining joriy holati (state), juda ko‘p o‘qish/yozish.','kv','Kalit bo‘yicha oddiy o‘qish-yozish — key-value baza.'],
+      ['Uch yillik savdo ma’lumotlari bo‘yicha BI hisobotlar: milliardlab qatorlarda yig‘indilar.','dw','Katta hajmdagi analitik so‘rovlar — ustunli analitik ombor (BigQuery, Redshift).'],
+      ['HEMIS kabi tizim: talabalar, guruhlar, fanlar, baholar va ularning bog‘lanishlari.','sql','Aniq tuzilma, bog‘langan jadvallar, JOIN — relatsion baza.'],
+      ['O‘yin reytingi (leaderboard): real vaqtda top-100 o‘yinchini ko‘rsatish.','mem','Redis’dagi tartiblangan to‘plamlar (sorted set) bunga ideal.'],
+      ['Firibgarlikni aniqlash: kartalar, qurilmalar va IP manzillar o‘rtasidagi yashirin aloqalar.','graph','Bog‘lanishlar tarmog‘idagi shubhali naqshlar — graf tahlili.'],
+      ['Mobil ilova: foydalanuvchi profili va sozlamalari JSON ko‘rinishida, oflayn sinxronlash bilan.','doc','JSON hujjatlar va mobil SDK — document baza (Firestore kabi).']
+    ];
+    var o=Q.map(function(_,i){return i;}).sort(function(){return Math.random()-0.5;}), i=0, ok=0, done=false;
+    var q=w.querySelector('.m09-q'), e=w.querySelector('.m09-e'), s=w.querySelector('.m09-s'), nx=w.querySelector('.m09-next'), B=w.querySelectorAll('.m09-b button');
+    function show(){
+      if(i>=Q.length){ q.innerHTML='<b>Natija: '+ok+' / '+Q.length+'</b>. '+(ok>=8?'Zo‘r! Baza tanlashni bilasiz.':'9.2-jadvalni qayta ko‘rib, yana urinib ko‘ring.'); e.textContent=''; nx.textContent='Qaytadan'; [].forEach.call(B,function(b){b.disabled=true;}); return; }
+      done=false; q.textContent=(i+1)+'. '+Q[o[i]][0]; e.textContent=''; e.className='m09-e'; [].forEach.call(B,function(b){b.disabled=false;}); s.textContent='To‘g‘ri: '+ok+' / '+i; nx.textContent='Keyingisi';
+    }
+    [].forEach.call(B,function(b){ b.addEventListener('click',function(){ if(done) return; done=true; var t=Q[o[i]];
+      if(b.getAttribute('data-v')===t[1]){ ok++; e.className='m09-e ok'; e.textContent='To‘g‘ri. '+t[2]; } else { e.className='m09-e no'; e.textContent='Noto‘g‘ri. '+t[2]; }
+      [].forEach.call(B,function(x){x.disabled=true;}); s.textContent='To‘g‘ri: '+ok+' / '+(i+1); }); });
+    nx.addEventListener('click',function(){ if(i>=Q.length){ i=0; ok=0; o.sort(function(){return Math.random()-0.5;}); show(); return; } if(!done){ e.className='m09-e no'; e.textContent='Avval javobni tanlang.'; return; } i++; show(); });
+    show();
+  })();
+  </script>
+</section>
+
+<section class="sec" data-toc="Cloud SQL" data-sub="9.2-mavzu">
+  <h2>Cloud SQL va relatsion ma’lumotlar bazalari</h2>
+  <p class="lead-p">Relatsion baza — 50 yildan ortiq tarixga ega, lekin hamon eng ko‘p ishlatiladigan texnologiya. Bulut uni o‘zgartirmadi, balki «yengillashtirdi»: endi PostgreSQL’ni o‘rnatish emas, uni to‘g‘ri <b>loyihalash</b> va <b>so‘rov yozish</b> asosiy ish bo‘lib qoldi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Cloud SQL</strong> (umumiy ma’noda) — bulut provayderi tomonidan boshqariladigan relatsion ma’lumotlar bazasi xizmati (masalan, Google Cloud SQL, Amazon RDS, Azure SQL Database). Ma’lumotlar jadvallar ko‘rinishida, qat’iy sxema asosida saqlanadi, SQL tilida so‘raladi va ACID tranzaksiyalarini qo‘llab-quvvatlaydi.</p></div>
+
+  <h3>ACID: nega bank relatsion bazaga ishonadi?</h3>
+  <div class="table-wrap"><div class="cap">9.3-jadval. ACID xususiyatlari pul o‘tkazmasi misolida</div>
+  <table><thead><tr><th>Xususiyat</th><th>Ma’nosi</th><th>O‘tkazmada</th></tr></thead><tbody>
+    <tr><td><b>A</b>tomicity</td><td>Tranzaksiya to‘liq bajariladi yoki umuman bajarilmaydi</td><td>Yechish va qo‘shish — ikkalasi birga yoki hech biri</td></tr>
+    <tr><td><b>C</b>onsistency</td><td>Baza bir to‘g‘ri holatdan boshqasiga o‘tadi, qoidalar buzilmaydi</td><td>Balans manfiy bo‘lmaydi (CHECK cheklovi)</td></tr>
+    <tr><td><b>I</b>solation</td><td>Parallel tranzaksiyalar bir-biriga xalaqit bermaydi</td><td>Bir vaqtdagi ikki to‘lov bir xil pulni ikki marta sarflamaydi</td></tr>
+    <tr><td><b>D</b>urability</td><td>Tasdiqlangan (COMMIT) natija elektr o‘chsa ham saqlanadi</td><td>«O‘tkazma bajarildi» degan xabardan keyin u yo‘qolmaydi</td></tr>
+  </tbody></table></div>
+
+  <h3>Boshqariladigan relatsion bazaning imkoniyatlari</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 690 220" role="img" aria-label="Primary, standby va read replica">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+        <rect x="14" y="80" width="130" height="56" rx="12" fill="#E0F2FE" stroke="#0284C7"/><text x="79" y="104" text-anchor="middle" fill="#0C4A6E" font-weight="700">Ilova serverlari</text><text x="79" y="122" text-anchor="middle" fill="#0C4A6E">private subnet</text>
+        <rect x="250" y="20" width="160" height="60" rx="12" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/><text x="330" y="45" text-anchor="middle" fill="#7C2D12" font-weight="700">Primary (zona A)</text><text x="330" y="63" text-anchor="middle" fill="#7C2D12">o‘qish + yozish</text>
+        <rect x="250" y="140" width="160" height="60" rx="12" fill="#F1F5F9" stroke="#475569" stroke-dasharray="5 4"/><text x="330" y="165" text-anchor="middle" fill="#1E293B" font-weight="700">Standby (zona B)</text><text x="330" y="183" text-anchor="middle" fill="#1E293B">sinxron, avtomatik failover</text>
+        <rect x="520" y="20" width="160" height="60" rx="12" fill="#DCFCE7" stroke="#059669"/><text x="600" y="45" text-anchor="middle" fill="#064E3B" font-weight="700">Read replica 1</text><text x="600" y="63" text-anchor="middle" fill="#064E3B">faqat o‘qish, asinxron</text>
+        <rect x="520" y="140" width="160" height="60" rx="12" fill="#DCFCE7" stroke="#059669"/><text x="600" y="165" text-anchor="middle" fill="#064E3B" font-weight="700">Read replica 2</text><text x="600" y="183" text-anchor="middle" fill="#064E3B">hisobotlar uchun</text>
+        <line x1="144" y1="100" x2="250" y2="55" stroke="#EA580C" stroke-width="2"/><text x="180" y="70" fill="#9A3412">yozish</text>
+        <line x1="144" y1="118" x2="520" y2="170" stroke="#059669" stroke-width="2" stroke-dasharray="3 3"/><text x="330" y="125" fill="#047857">o‘qish</text>
+        <line x1="330" y1="80" x2="330" y2="140" stroke="#475569" stroke-width="3"/><text x="338" y="114" fill="#334155">sinxron</text>
+        <line x1="410" y1="45" x2="520" y2="45" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/><line x1="410" y1="60" x2="520" y2="160" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/><text x="460" y="38" fill="#047857">asinxron</text>
+      </g>
+    </svg>
+    <figcaption><b>9.1-rasm.</b> Boshqariladigan baza: sinxron standby — avariyada avtomatik o‘tish uchun; asinxron read replica’lar — o‘qish yuklamasini taqsimlash uchun</figcaption>
+  </figure>
+  <ul>
+    <li><b>Avtomatik zaxira va PITR:</b> har kuni snapshot + tranzaksiya jurnallari; «kecha 14:32 dagi holatga qaytar» mumkin (6-ma’ruzadagi RPO/RTO’ni eslang).</li>
+    <li><b>Yuqori mavjudlik</b> (multi-AZ, HA): boshqa zonada sinxron standby; primary ishdan chiqsa, xizmat odatda bir necha o‘n soniya – bir necha daqiqada standby’ga o‘tadi.</li>
+    <li><b>Read replica:</b> hisobotlar va o‘qish so‘rovlarini asosiy bazadan olib ketadi.</li>
+    <li><b>Vertikal masshtablash:</b> kattaroq instansiya turiga o‘tish (CPU, RAM); disk hajmini avtomatik oshirish.</li>
+    <li><b>Xavfsizlik:</b> private IP, saqlashda shifrlash, TLS ulanish, IAM bilan autentifikatsiya, audit (8-ma’ruza).</li>
+  </ul>
+
+  <h3>SQL’ni brauzerda sinab ko‘ramiz</h3>
+  <p>Quyidagi bazalar brauzeringizda (SQLite) ishlaydi, lekin so‘rovlar PostgreSQL yoki MySQL asosidagi bulutli bazada ham deyarli bir xil yoziladi. Ssenariy: to‘lov xizmatining soddalashtirilgan bazasi.</p>
+  <div class="w-sql" data-title="To‘lovlar bazasi bilan tanishuv" data-desc="So‘rovni ishga tushiring, keyin WHERE shartini o‘zgartirib ko‘ring (masalan, xizmat = 'Internet').">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijoz (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT);
+CREATE TABLE tolov (id INTEGER PRIMARY KEY, mijoz_id INTEGER REFERENCES mijoz(id), summa INTEGER CHECK (summa > 0), xizmat TEXT, sana TEXT);
+INSERT INTO mijoz VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Bekzod','Andijon'),(4,'Dilnoza','Namangan'),(5,'Sardor','Andijon'),(6,'Nigora','Farg‘ona');
+INSERT INTO tolov VALUES
+(1,1,85000,'Mobil aloqa','2026-11-01'),(2,1,250000,'Kommunal','2026-11-03'),(3,2,120000,'Internet','2026-11-03'),
+(4,3,85000,'Mobil aloqa','2026-11-05'),(5,2,40000,'Mobil aloqa','2026-11-06'),(6,4,300000,'Kommunal','2026-11-07'),
+(7,1,120000,'Internet','2026-11-10'),(8,5,55000,'Mobil aloqa','2026-11-12'),(9,6,95000,'Internet','2026-11-15'),
+(10,3,180000,'Kommunal','2026-11-18'),(11,2,60000,'Taksi','2026-11-20'),(12,5,35000,'Taksi','2026-11-21');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.ism, m.shahar, t.summa, t.xizmat, t.sana
+FROM tolov t
+JOIN mijoz m ON m.id = t.mijoz_id
+WHERE t.xizmat = 'Kommunal'
+ORDER BY t.sana;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 1: andijonlik mijozlar" data-desc="Andijon shahridagi mijozlarning faqat ismlarini alifbo tartibida chiqaring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijoz (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT);
+INSERT INTO mijoz VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Bekzod','Andijon'),(4,'Dilnoza','Namangan'),(5,'Sardor','Andijon'),(6,'Nigora','Farg‘ona');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT ism
+FROM mijoz
+-- shart va tartibni yozing
+;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT ism
+FROM mijoz
+WHERE shahar = 'Andijon'
+ORDER BY ism;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 2: xizmatlar bo‘yicha tushum" data-desc="Har bir xizmat (xizmat) bo‘yicha jami summani «jami» nomli ustunda hisoblang va jami bo‘yicha kamayish tartibida chiqaring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE tolov (id INTEGER PRIMARY KEY, mijoz_id INTEGER, summa INTEGER, xizmat TEXT, sana TEXT);
+INSERT INTO tolov VALUES
+(1,1,85000,'Mobil aloqa','2026-11-01'),(2,1,250000,'Kommunal','2026-11-03'),(3,2,120000,'Internet','2026-11-03'),
+(4,3,85000,'Mobil aloqa','2026-11-05'),(5,2,40000,'Mobil aloqa','2026-11-06'),(6,4,300000,'Kommunal','2026-11-07'),
+(7,1,120000,'Internet','2026-11-10'),(8,5,55000,'Mobil aloqa','2026-11-12'),(9,6,95000,'Internet','2026-11-15'),
+(10,3,180000,'Kommunal','2026-11-18'),(11,2,60000,'Taksi','2026-11-20'),(12,5,35000,'Taksi','2026-11-21');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT xizmat, SUM(summa) AS jami
+FROM tolov
+-- guruhlang va tartiblang
+;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT xizmat, SUM(summa) AS jami
+FROM tolov
+GROUP BY xizmat
+ORDER BY jami DESC;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 3: faol mijozlar (JOIN)" data-desc="Kamida 2 ta to‘lov qilgan mijozlarning ismi va to‘lovlar sonini («soni» ustuni) chiqaring. Tartib: soni bo‘yicha kamayish, teng bo‘lsa ism bo‘yicha alifbo.">
+  <script type="text/plain" class="baza">
+CREATE TABLE mijoz (id INTEGER PRIMARY KEY, ism TEXT NOT NULL, shahar TEXT);
+CREATE TABLE tolov (id INTEGER PRIMARY KEY, mijoz_id INTEGER, summa INTEGER, xizmat TEXT, sana TEXT);
+INSERT INTO mijoz VALUES (1,'Aziz','Andijon'),(2,'Malika','Toshkent'),(3,'Bekzod','Andijon'),(4,'Dilnoza','Namangan'),(5,'Sardor','Andijon'),(6,'Nigora','Farg‘ona');
+INSERT INTO tolov VALUES
+(1,1,85000,'Mobil aloqa','2026-11-01'),(2,1,250000,'Kommunal','2026-11-03'),(3,2,120000,'Internet','2026-11-03'),
+(4,3,85000,'Mobil aloqa','2026-11-05'),(5,2,40000,'Mobil aloqa','2026-11-06'),(6,4,300000,'Kommunal','2026-11-07'),
+(7,1,120000,'Internet','2026-11-10'),(8,5,55000,'Mobil aloqa','2026-11-12'),(9,6,95000,'Internet','2026-11-15'),
+(10,3,180000,'Kommunal','2026-11-18'),(11,2,60000,'Taksi','2026-11-20'),(12,5,35000,'Taksi','2026-11-21');
+  </script>
+  <script type="text/plain" class="kod">
+SELECT m.ism, COUNT(*) AS soni
+FROM mijoz m
+JOIN tolov t ON t.mijoz_id = m.id
+-- davom ettiring
+;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT m.ism, COUNT(*) AS soni
+FROM mijoz m
+JOIN tolov t ON t.mijoz_id = m.id
+GROUP BY m.id, m.ism
+HAVING COUNT(*) >= 2
+ORDER BY soni DESC, m.ism;
+  </script></div>
+
+  <div class="w-sql" data-title="Topshiriq 4: o‘tkazma tranzaksiyasi" data-desc="Aziz (id=1) hisobidan Malika (id=2) hisobiga 150 000 so‘mni bitta tranzaksiya ichida o‘tkazing: BEGIN TRANSACTION; … COMMIT; Tekshiruv yakuniy balanslarni solishtiradi." data-tekshir="SELECT id, balans FROM hisob ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE hisob (id INTEGER PRIMARY KEY, egasi TEXT, balans INTEGER CHECK (balans >= 0));
+INSERT INTO hisob VALUES (1,'Aziz',500000),(2,'Malika',200000),(3,'Bekzod',75000);
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN TRANSACTION;
+-- ikki UPDATE yozing
+COMMIT;
+SELECT * FROM hisob;
+  </script>
+  <script type="text/plain" class="yechim">
+BEGIN TRANSACTION;
+UPDATE hisob SET balans = balans - 150000 WHERE id = 1;
+UPDATE hisob SET balans = balans + 150000 WHERE id = 2;
+COMMIT;
+SELECT * FROM hisob;
+  </script></div>
+  <div class="callout tip"><span class="ct">Tajriba</span><p>Bekzod (id=3) hisobidan 100 000 so‘m yechishga harakat qilib ko‘ring: <code>UPDATE hisob SET balans = balans - 100000 WHERE id = 3;</code>. <code>CHECK (balans &gt;= 0)</code> cheklovi xato beradi — bu ACID’dagi «C» (izchillik) amalda.</p></div>
+</section>
+
+<section class="sec" data-toc="NoSQL" data-sub="9.3-mavzu">
+  <h2>NoSQL ma’lumotlar bazalari va ularning xususiyatlari</h2>
+  <p class="lead-p">Instagram’dagi bir post: matn, 1 dan 10 tagacha rasm, ixtiyoriy joylashuv, teglar, minglab layk va izohlar. Buni qat’iy jadvallarga «sig‘dirish» mumkin, lekin noqulay. NoSQL bazalar ma’lumotni uning <b>tabiiy shaklida</b> saqlash va milliardlab yozuvlarga <b>gorizontal</b> (serverlar qo‘shib) kengayish uchun yaratilgan.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>NoSQL</strong> («Not only SQL») — relatsion jadval modelidan farqli ma’lumot modellaridan (kalit-qiymat, hujjat, keng ustunli, graf) foydalanuvchi ma’lumotlar bazalari sinfi. Ular odatda moslashuvchan sxema, gorizontal masshtablash va yuqori o‘tkazuvchanlikka yo‘naltirilgan bo‘lib, ko‘pincha qat’iy izchillik o‘rniga «oxir-oqibat izchillik»ni tanlash imkonini beradi.</p></div>
+
+  <div class="table-wrap"><div class="cap">9.4-jadval. NoSQL turlari</div>
+  <table><thead><tr><th>Tur</th><th>Ma’lumot ko‘rinishi</th><th>Kuchli tomoni</th><th>Misollar</th></tr></thead><tbody>
+    <tr><td><b>Key-value</b></td><td><code>"session:8f2a" › {...}</code></td><td>Kalit bo‘yicha juda tez o‘qish/yozish</td><td>Redis, DynamoDB</td></tr>
+    <tr><td><b>Document</b></td><td>JSON hujjatlar to‘plami</td><td>Moslashuvchan sxema, ichma-ich ma’lumot</td><td>MongoDB, Firestore, Cosmos DB</td></tr>
+    <tr><td><b>Wide-column</b></td><td>Qator kaliti + dinamik ustunlar oilasi</td><td>Ulkan hajmdagi yozish (loglar, sensorlar)</td><td>Cassandra, Bigtable, HBase</td></tr>
+    <tr><td><b>Graph</b></td><td>Tugunlar va ular orasidagi qirralar</td><td>Aloqalar bo‘ylab murakkab so‘rovlar</td><td>Neo4j, Amazon Neptune</td></tr>
+  </tbody></table></div>
+
+  <h3>SQL va NoSQL: bir xil ma’lumot — ikki xil ko‘rinish</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Relatsion: 3 ta jadval</h4><pre class="code">foydalanuvchi(id, ism, shahar)
+til(foydalanuvchi_id, til)
+obuna(foydalanuvchi_id, tur, oy)
+
+SELECT f.ism, o.tur FROM foydalanuvchi f
+JOIN obuna o ON o.foydalanuvchi_id = f.id;</pre></div>
+    <div class="card"><h4 style="margin-top:0">Document: 1 ta hujjat</h4><pre class="code">{
+  "_id": 1,
+  "ism": "Aziz",
+  "shahar": "Andijon",
+  "tillar": ["uz", "ru"],
+  "obuna": { "tur": "premium", "oy": 3 }
+}</pre></div>
+  </div>
+
+  <h3>Document baza simulyatori</h3>
+  <p>Telegram bot foydalanuvchilari to‘plamida (collection) MongoDB uslubidagi so‘rovlar bilan ishlang. E’tibor bering: hujjatlar bir xil tuzilishda emas — bittasida obuna yo‘q, boshqasida telefon bor. Bu <b>moslashuvchan sxema</b>.</p>
+  <div class="card" id="m09-doc">
+    <style>
+      #m09-doc textarea{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--line-2);background:#0F172A;color:#E2E8F0;font:13px/1.45 var(--f-mono);resize:vertical}
+      #m09-doc .m09-pre{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+      #m09-doc .m09-res{margin-top:8px;max-height:320px;overflow:auto;border-radius:10px;background:#0F172A;color:#CFFFE3;font:12.5px/1.45 var(--f-mono);padding:10px 12px;white-space:pre-wrap}
+      #m09-doc .m09-info{margin-top:8px;font-size:.92rem}
+    </style>
+    <h4 style="margin-top:0">:ik-hujjat: db.foydalanuvchilar.find( filtr )</h4>
+    <div class="m09-pre"></div>
+    <textarea class="m09-q" rows="3" spellcheck="false" aria-label="Filtr">{ "shahar": "Andijon" }</textarea>
+    <div class="row" style="margin-top:6px"><button class="btn sm primary m09-find" type="button">find()</button></div>
+    <p class="m09-info"></p>
+    <div class="m09-res"></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">insertOne(): yangi hujjat qo‘shish</summary>
+      <textarea class="m09-ins" rows="3" spellcheck="false" aria-label="Yangi hujjat">{ "ism": "Javohir", "shahar": "Andijon", "yosh": 20, "github": "javohir-dev" }</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm m09-add" type="button">insertOne()</button></div>
+    </details>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m09-doc'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    var D=[
+      {_id:1,ism:'Aziz',shahar:'Andijon',yosh:19,tillar:['uz','ru'],obuna:{tur:'premium',oy:3}},
+      {_id:2,ism:'Malika',shahar:'Toshkent',yosh:22,tillar:['uz','en'],obuna:{tur:'oddiy',oy:0}},
+      {_id:3,ism:'Bekzod',shahar:'Andijon',yosh:24,tillar:['uz'],obuna:{tur:'premium',oy:12}},
+      {_id:4,ism:'Dilnoza',shahar:'Namangan',yosh:18,tillar:['uz','en','ru']},
+      {_id:5,ism:'Sardor',shahar:'Andijon',yosh:17,tillar:['ru'],obuna:{tur:'oddiy',oy:1}},
+      {_id:6,ism:'Nigora',shahar:'Farg‘ona',yosh:21,tillar:['uz','ko'],telefon:'+998 90 *** ** 12'}
+    ];
+    var P=[
+      ['Hammasi','{}','SELECT * FROM foydalanuvchi'],
+      ['Andijonliklar','{ "shahar": "Andijon" }','WHERE shahar = \'Andijon\''],
+      ['20 yosh va katta','{ "yosh": { "$gte": 20 } }','WHERE yosh >= 20'],
+      ['Premium obunachilar','{ "obuna.tur": "premium" }','ichma-ich maydon: JOIN obuna … WHERE tur = \'premium\''],
+      ['Ingliz tilini biladi','{ "tillar": "en" }','massiv ichidan qidirish: JOIN til … WHERE til = \'en\''],
+      ['Namangan yoki Farg‘ona','{ "shahar": { "$in": ["Namangan", "Farg‘ona"] } }','WHERE shahar IN (…)'],
+      ['Obunasi yo‘qlar','{ "obuna": { "$exists": false } }','LEFT JOIN … WHERE obuna IS NULL'],
+      ['Andijon VA 18+','{ "shahar": "Andijon", "yosh": { "$gte": 18 } }','WHERE shahar = … AND yosh >= 18']
+    ];
+    function get(o,p){ var a=p.split('.'); for(var i=0;i<a.length;i++){ if(o===null||o===undefined) return undefined; o=o[a[i]]; } return o; }
+    function eq(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
+    function cmpOk(v,op,x){
+      if(op==='$exists') return (v!==undefined)===!!x;
+      if(v===undefined) return op==='$ne'||op==='$nin';
+      var vs=Array.isArray(v)?v:[v];
+      switch(op){
+        case '$eq': return vs.some(function(z){return eq(z,x);})||eq(v,x);
+        case '$ne': return !(vs.some(function(z){return eq(z,x);})||eq(v,x));
+        case '$gt': return vs.some(function(z){return z>x;});
+        case '$gte': return vs.some(function(z){return z>=x;});
+        case '$lt': return vs.some(function(z){return z<x;});
+        case '$lte': return vs.some(function(z){return z<=x;});
+        case '$in': if(!Array.isArray(x)) throw new Error('$in massiv talab qiladi'); return vs.some(function(z){ return x.some(function(y){return eq(y,z);}); });
+        case '$nin': if(!Array.isArray(x)) throw new Error('$nin massiv talab qiladi'); return !vs.some(function(z){ return x.some(function(y){return eq(y,z);}); });
+      }
+      throw new Error('Noma’lum operator: '+op);
+    }
+    function match(d,q){
+      return Object.keys(q).every(function(k){
+        if(k==='$or'){ if(!Array.isArray(q[k])) throw new Error('$or massiv talab qiladi'); return q[k].some(function(s){ return match(d,s); }); }
+        var c=q[k], v=get(d,k);
+        if(c!==null&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).length&&Object.keys(c).every(function(o){return o.charAt(0)==='$';}))
+          return Object.keys(c).every(function(o){ return cmpOk(v,o,c[o]); });
+        return cmpOk(v,'$eq',c);
+      });
+    }
+    function run(note){
+      var q; try{ q=JSON.parse($('.m09-q').value||'{}'); }catch(e){ $('.m09-info').innerHTML='<b style="color:var(--bad)">Filtr JSON emas:</b> '+e.message+'. Kalitlar qo‘shtirnoqda bo‘lishi kerak: <code>{ "shahar": "Andijon" }</code>.'; $('.m09-res').textContent=''; return; }
+      var r; try{ r=D.filter(function(d){ return match(d,q); }); }catch(e){ $('.m09-info').innerHTML='<b style="color:var(--bad)">Xato:</b> '+e.message; return; }
+      $('.m09-info').innerHTML='Topildi: <b>'+r.length+'</b> ta hujjat (to‘plamda '+D.length+' ta).'+(note?' SQL’da taxminan: <code>'+note.replace(/</g,'&lt;')+'</code>':'');
+      $('.m09-res').textContent=r.map(function(d){ return JSON.stringify(d); }).join('\n')||'// hech narsa topilmadi';
+    }
+    P.forEach(function(p){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent=p[0]; b.addEventListener('click',function(){ $('.m09-q').value=p[1]; run(p[2]); }); $('.m09-pre').appendChild(b); });
+    $('.m09-find').addEventListener('click',function(){ run(''); });
+    $('.m09-add').addEventListener('click',function(){ var d; try{ d=JSON.parse($('.m09-ins').value); }catch(e){ $('.m09-info').innerHTML='<b style="color:var(--bad)">Hujjat JSON emas:</b> '+e.message; return; }
+      if(d===null||typeof d!=='object'||Array.isArray(d)){ $('.m09-info').textContent='Hujjat JSON obyekt bo‘lishi kerak: { … }'; return; }
+      if(d._id===undefined) d._id=D.reduce(function(m,x){return Math.max(m,typeof x._id==='number'?x._id:0);},0)+1;
+      if(D.some(function(x){return eq(x._id,d._id);})){ $('.m09-info').innerHTML='<b style="color:var(--bad)">Duplicate key:</b> _id = '+JSON.stringify(d._id)+' allaqachon bor.'; return; }
+      D.push(d); $('.m09-q').value='{}'; run(''); $('.m09-info').innerHTML+=' <b style="color:var(--ok)">Qo‘shildi!</b> Sxema o‘zgartirilmadi — yangi maydonlar (masalan, <code>github</code>) shunchaki hujjatda paydo bo‘ldi.'; });
+    run(P[1][2]);
+  })();
+  </script>
+
+  <h3>Key-value: eng sodda va eng tez</h3>
+  <p>Telegram bot har bir foydalanuvchi bilan suhbat qaysi bosqichda ekanini (state) eslab qolishi kerak. Buning uchun eng mos model — kalit-qiymat. DynamoDB kabi bazalarda kalit ikki qismdan bo‘lishi mumkin: <b>partition key</b> (qaysi serverga tushishini belgilaydi) va <b>sort key</b> (bir bo‘lim ichida tartib). Python lug‘ati bilan modellashtiramiz:</p>
+  <div class="w-py" data-title="Key-value baza modeli (DynamoDB uslubida)" data-desc="Partition key — foydalanuvchi, sort key — sana. Bir foydalanuvchining barcha yozuvlari bitta bo‘limda tartiblangan holda turadi.">
+  <script type="text/plain" class="kod">
+jadval = {}   # (partition_key, sort_key) -> qiymat
+
+def put(pk, sk, qiymat):
+    jadval[(pk, sk)] = qiymat
+
+def query(pk, boshlanish=""):
+    return sorted((sk, v) for (p, sk), v in jadval.items() if p == pk and sk.startswith(boshlanish))
+
+put("user#1001", "state", {"bosqich": "manzil_kutilmoqda"})
+put("user#1001", "order#2026-11-20", {"summa": 45000, "taom": "osh"})
+put("user#1001", "order#2026-11-27", {"summa": 62000, "taom": "lag‘mon"})
+put("user#2002", "state", {"bosqich": "menyu"})
+
+print("1001 holati:", jadval[("user#1001", "state")])
+print("1001 buyurtmalari:")
+for sk, v in query("user#1001", "order#"):
+    print("  ", sk, v)
+  </script></div>
+
+  <h3>ACID va BASE</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">ACID (an’anaviy SQL)</h4><p style="margin:0">Har bir tranzaksiyadan keyin baza qat’iy izchil. Narxi: masshtablash qiyinroq, taqsimlangan muhitda sekinroq.</p></div>
+    <div class="card"><h4 style="margin-top:0">BASE (ko‘p NoSQL)</h4><p style="margin:0"><b>B</b>asically <b>A</b>vailable, <b>S</b>oft state, <b>E</b>ventual consistency: tizim doim javob beradi, nusxalar biroz kechikib bir xil holatga keladi. Laykalar soni bir soniya eski bo‘lsa — hech narsa bo‘lmaydi.</p></div>
+  </div>
+  <div class="callout note"><span class="ct">Chegara xiralashmoqda</span><p>Zamonaviy NoSQL bazalarning ko‘pi (masalan, DynamoDB, MongoDB, Cosmos DB) tranzaksiyalar va kuchli izchillik rejimini ham taklif qiladi, taqsimlangan SQL bazalar esa NoSQL kabi gorizontal kengayadi. Shuning uchun tanlov «SQL yoki NoSQL» emas, <b>ma’lumot modeli va so‘rovlar naqshi</b>ga qarab qilinadi.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 9.3-mavzu"><script type="application/json">
+  [{"s":"Document bazada bir to‘plamdagi hujjatlar bir xil maydonlarga ega bo‘lishi shart.","a":false,"e":"Sxema moslashuvchan: har bir hujjat o‘z maydonlariga ega bo‘lishi mumkin."},
+   {"s":"Graf bazalar aloqalar bo‘ylab ko‘p bosqichli so‘rovlar uchun qulay.","a":true,"e":"Masalan, «do‘stlarning do‘stlari» yoki firibgarlik zanjirlari."},
+   {"s":"Eventual consistency’da yozilgan qiymat darhol barcha nusxalarda ko‘rinadi.","a":false,"e":"Nusxalar biroz vaqtdan keyin bir xil holatga keladi; qisqa vaqt eski qiymat o‘qilishi mumkin."},
+   {"s":"Redis — in-memory key-value ombori, ko‘pincha kesh sifatida ishlatiladi.","a":true,"e":"Ma’lumot operativ xotirada — millisekunddan kam javob vaqti."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Taqsimlangan bazalar" data-sub="9.4-mavzu">
+  <h2>Taqsimlangan ma’lumotlar bazalari va bulutli muhitda qo‘llanilishi</h2>
+  <p class="lead-p">Bitta server qanchalik kuchli bo‘lmasin, uning chegarasi bor. Millionlab foydalanuvchili ilovalar ma’lumotni <b>ko‘p serverga</b> taqsimlaydi: nusxalaydi (replikatsiya) va bo‘laklaydi (sharding). Bu ishonchlilik va tezlik beradi, lekin yangi savol tug‘diradi: nusxalar o‘rtasidagi aloqa uzilsa, kimga ishonish kerak?</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Taqsimlangan ma’lumotlar bazasi</strong> — ma’lumotlari tarmoq orqali bog‘langan bir nechta tugunda (server, zona yoki regionda) saqlanadigan, lekin foydalanuvchi uchun yagona baza sifatida ko‘rinadigan tizim. U replikatsiya (nusxalash) va partitsiyalash/sharding (bo‘laklash) orqali yuqori mavjudlik, masshtablanish va foydalanuvchiga yaqinlikni ta’minlaydi.</p></div>
+
+  <h3>Masshtablashning ikki yo‘li</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Vertikal (scale up)</h4><p style="margin:0">Serverni kuchaytirish: ko‘proq CPU va RAM. Oddiy, lekin chegarasi bor va almashtirish paytida to‘xtash bo‘lishi mumkin.</p></div>
+    <div class="card"><h4 style="margin-top:0">Gorizontal (scale out)</h4><p style="margin:0">Server qo‘shish: o‘qish uchun replikalar, yozish uchun shardlar. Deyarli cheksiz, lekin murakkab.</p></div>
+  </div>
+
+  <h3>Replikatsiya simulyatori: primary ishdan chiqsa nima bo‘ladi?</h3>
+  <p>Quyida to‘lov xizmati bazasining 4 nusxasi: <b>primary</b> (yozish qabul qiladi), sinxron <b>standby</b> (boshqa zonada) va ikkita asinxron <b>read replica</b>. Yozing, replikadan o‘qing (eski qiymatga duch kelasizmi?), keyin primary’ni «o‘chiring».</p>
+  <div class="card" id="m09-rep">
+    <style>
+      #m09-rep .m09-nodes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+      @media (max-width:700px){#m09-rep .m09-nodes{grid-template-columns:repeat(2,1fr)}}
+      #m09-rep .m09-n{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-2);transition:border-color .3s}
+      #m09-rep .m09-n.pri{border-color:#EA580C} #m09-rep .m09-n.dead{opacity:.5;border-color:var(--bad);border-style:dashed}
+      #m09-rep .m09-n.stale b.v{color:var(--warn)}
+      #m09-rep .m09-n small{display:block;color:var(--muted);font-size:.78rem}
+      #m09-rep .m09-n b.v{display:block;font:700 1.05rem var(--f-mono);margin-top:4px}
+      #m09-rep .m09-n .r{font:700 .75rem var(--f-mono);text-transform:uppercase}
+      #m09-rep .m09-log{font:12.5px/1.5 var(--f-mono);background:#0F172A;color:#CFFFE3;border-radius:10px;padding:8px 12px;min-height:120px;white-space:pre-wrap}
+    </style>
+    <h4 style="margin-top:0">:ik-takror: Replikatsiya va failover</h4>
+    <div class="m09-nodes"></div>
+    <div class="row">
+      <button class="btn sm primary m09-w" type="button">Yozish: +50 000 so‘m</button>
+      <button class="btn sm m09-r1" type="button">Replica 1 dan o‘qish</button>
+      <button class="btn sm m09-kill" type="button">Primary’ni o‘chirish</button>
+      <button class="btn sm m09-heal" type="button">Eski primary’ni tiklash</button>
+    </div>
+    <div class="m09-log" style="margin-top:8px"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m09-rep'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    var N, P, ver, log=[], fo=false;
+    function init(){ N=[{n:'db-1',z:'zona A',role:'primary',v:500000,s:0,alive:true},{n:'db-2',z:'zona B',role:'standby',v:500000,s:0,alive:true},{n:'db-3',z:'zona C',role:'replica',v:500000,s:0,alive:true,lag:1500},{n:'db-4',z:'boshqa region',role:'replica',v:500000,s:0,alive:true,lag:3500}]; P=0; ver=0; }
+    function L(t){ var d=new Date(); log.unshift(('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+'  '+t); log=log.slice(0,9); draw(); }
+    function draw(){
+      var box=$('.m09-nodes'); box.innerHTML=''; var pv=N[P].v;
+      N.forEach(function(x,i){ var d=document.createElement('div'); var stale=x.alive&&x.v!==pv&&!fo;
+        d.className='m09-n'+(i===P&&x.alive?' pri':'')+(x.alive?'':' dead')+(stale?' stale':'');
+        var rn={primary:'primary',standby:'standby (sinxron)',replica:'read replica (asinxron)'}[x.role];
+        d.innerHTML='<span class="r" style="color:'+(x.role==='primary'?'#EA580C':x.role==='standby'?'var(--text-2)':'var(--ok)')+'">'+rn+'</span><small>'+x.n+' · '+x.z+(x.lag?' · kechikish ~'+(x.lag/1000)+' s':'')+'</small><b class="v">'+(x.alive?x.v.toLocaleString('ru-RU')+' so‘m':'ishlamayapti')+'</b><small>'+(x.alive?(stale?'eskirgan nusxa':'dolzarb'):'')+'</small>';
+        box.appendChild(d); });
+      $('.m09-log').textContent=log.join('\n')||'Aziz hisobidagi balans 4 ta nusxada saqlanmoqda. «Yozish»ni bosing.';
+    }
+    function repl(x,val,seq){ setTimeout(function(){ if(x.alive&&seq>x.s){ x.v=val; x.s=seq; draw(); } },x.lag); }
+    $('.m09-w').addEventListener('click',function(){
+      var p=N[P]; if(fo||!p.alive){ L('YOZISH RAD ETILDI: primary yo‘q, failover davom etmoqda'); return; }
+      ver++; p.v+=50000; p.s=ver;
+      N.forEach(function(x,i){ if(i===P||!x.alive) return; if(x.role==='standby'){ x.v=p.v; x.s=ver; } else repl(x,p.v,ver); });
+      L('COMMIT: '+p.n+' = '+p.v.toLocaleString('ru-RU')+' (standby sinxron tasdiqladi, replikalarga asinxron ketdi)');
+    });
+    $('.m09-r1').addEventListener('click',function(){ var r=N.filter(function(x){return x.role==='replica'&&x.alive;})[0]; if(!r){ L('Ishlayotgan replika yo‘q'); return; }
+      var pv=N[P].v; L('READ '+r.n+': '+r.v.toLocaleString('ru-RU')+(r.v!==pv&&!fo?'  <- ESKI QIYMAT! (replication lag)':'  (dolzarb)')); });
+    $('.m09-kill').addEventListener('click',function(){
+      var p=N[P]; if(!p.alive||fo){ L('Primary allaqachon ishlamayapti'); return; }
+      p.alive=false; fo=true; L('AVARIYA: '+p.n+' ('+p.z+') javob bermayapti. Health check ishga tushdi...');
+      setTimeout(function(){ var s=-1; N.forEach(function(x,i){ if(x.alive&&x.role==='standby'&&s<0) s=i; });
+        if(s<0){ N.forEach(function(x,i){ if(x.alive&&s<0) s=i; }); L('Standby yo‘q — replika primary qilinmoqda (oxirgi yozuvlar yo‘qolishi mumkin!)'); }
+        N[P].role='standby'; N[s].role='primary'; P=s; fo=false;
+        L('FAILOVER: '+N[s].n+' yangi primary. Sinxron standby bo‘lgani uchun hech bir tasdiqlangan to‘lov yo‘qolmadi.'); },2500);
+      draw();
+    });
+    $('.m09-heal').addEventListener('click',function(){ var d=N.filter(function(x){return !x.alive;})[0]; if(!d){ L('Hamma tugunlar ishlayapti'); return; }
+      d.alive=true; d.role='standby'; d.v=N[P].v; d.s=N[P].s; L('TIKLANDI: '+d.n+' endi standby sifatida qaytdi va primary’dan nusxa oldi'); });
+    init(); draw();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Nimani kuzatdingiz?</span><p>(1) Yozishdan keyin darhol replika 1 dan o‘qisangiz, eski qiymat ko‘rinadi — bu <b>replikatsiya kechikishi</b> (replication lag). Shuning uchun «to‘lov qildim — balansni ko‘rsat» so‘rovini primary’dan o‘qish kerak. (2) Primary o‘chganda bir necha soniya <b>yozish imkonsiz</b> — bu failover vaqti (RTO). (3) Sinxron standby tufayli tasdiqlangan ma’lumot yo‘qolmadi — RPO ≈ 0.</p></div>
+
+  <h3>Sharding: ma’lumotni bo‘laklash</h3>
+  <p>Telegram’da yuz millionlab foydalanuvchi bor — ularning barchasini bitta serverga sig‘dirib bo‘lmaydi. Sharding’da har bir yozuv kalitiga (masalan, <code>user_id</code>) qarab ma’lum shardga yuboriladi. Eng sodda usul — <b>xesh bo‘yicha qoldiq</b>: <code>shard = hash(kalit) mod N</code>.</p>
+  <div class="w-py" data-title="Topshiriq: kalit qaysi shardga tushadi?" data-desc="Ikki qator kiritiladi: kalit (matn) va shardlar soni N. O‘quv «xesh»i — kalitdagi barcha belgilar kodlari yig‘indisi: sum(ord(c) for c in kalit). Natija: «Shard: k», k = xesh mod N." data-stdin="aziz\n3">
+  <script type="text/plain" class="kod">
+kalit = input()
+n = int(input())
+# xeshni hisoblang va shard raqamini chiqaring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"aziz\n3","out":"Shard: 2","nom":"aziz, 3 shard"},{"in":"user:1001\n4","out":"Shard: 3","nom":"user:1001, 4 shard"},{"in":"998901234567\n5","out":"Shard: 4","nom":"telefon raqami, 5 shard"}]</script>
+  <script type="text/plain" class="yechim">
+kalit = input()
+n = int(input())
+h = sum(ord(c) for c in kalit)
+print("Shard:", h % n)
+  </script></div>
+  <p>Lekin <code>mod N</code> usulining katta kamchiligi bor: yangi server qo‘shilsa (N o‘zgarsa), deyarli barcha kalitlar boshqa shardga «ko‘chadi». Bu muammoni <b>consistent hashing</b> (izchil xeshlash) hal qiladi: serverlar va kalitlar bitta «halqa»ga joylashtiriladi, kalit soat yo‘nalishi bo‘yicha eng yaqin serverga tegishli bo‘ladi. Server qo‘shilganda faqat uning qo‘shnisidagi kalitlarning bir qismi ko‘chadi. Bu g‘oya Cassandra, DynamoDB kabi bazalar va ko‘plab keshlarda ishlatiladi.</p>
+  <div class="w-py" data-title="Consistent hashing va mod N: nechta kalit ko‘chadi?" data-desc="10 000 kalit 4 ta serverda. 5-server qo‘shilganda har ikki usulda nechta kalit boshqa serverga ko‘chishini solishtiring.">
+  <script type="text/plain" class="kod">
+import hashlib, bisect
+
+def h(s):
+    return int(hashlib.md5(s.encode()).hexdigest(), 16)
+
+def halqa(serverlar, virtual=100):          # har server halqada 100 ta «virtual nuqta»
+    nuqtalar = sorted((h(f"{s}#{i}"), s) for s in serverlar for i in range(virtual))
+    return [p for p, _ in nuqtalar], [s for _, s in nuqtalar]
+
+def joy(kalit, H):
+    pozitsiyalar, egalar = H
+    i = bisect.bisect(pozitsiyalar, h(kalit)) % len(pozitsiyalar)
+    return egalar[i]
+
+kalitlar = [f"user:{i}" for i in range(10_000)]
+eski = ["db-1", "db-2", "db-3", "db-4"]
+yangi = eski + ["db-5"]
+
+mod_kochdi = sum(1 for k in kalitlar if h(k) % 4 != h(k) % 5)
+H1, H2 = halqa(eski), halqa(yangi)
+ch_kochdi = sum(1 for k in kalitlar if joy(k, H1) != joy(k, H2))
+
+print(f"mod N usuli:        {mod_kochdi} ta kalit ko‘chdi ({mod_kochdi / 100:.0f}%)")
+print(f"consistent hashing: {ch_kochdi} ta kalit ko‘chdi ({ch_kochdi / 100:.0f}%)")
+print("Ideal holat: faqat ~1/5 qismi (20%) — yangi server o‘z ulushini oladi")
+  </script></div>
+
+  <h3>CAP teoremasi: hammasini birdaniga olib bo‘lmaydi</h3>
+  <p>Taqsimlangan tizimda tugunlar orasidagi aloqa uzilishi (<b>Partition</b>) — vaqt masalasi. Uzilish paytida tizim tanlov qiladi:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">CP — izchillikni tanlash</h4><p style="margin:0">Uzilish paytida aloqasiz tomon so‘rovlarga javob bermaydi yoki xato qaytaradi, lekin hech qachon eski/qarama-qarshi ma’lumot bermaydi. <b>Bank balansi, to‘lovlar.</b></p></div>
+    <div class="card"><h4 style="margin-top:0">AP — mavjudlikni tanlash</h4><p style="margin:0">Har bir tomon javob berishda davom etadi, ma’lumot vaqtincha farq qilishi mumkin, keyin moslashtiriladi. <b>Laykalar, ko‘rishlar soni, savatcha.</b></p></div>
+  </div>
+  <div class="callout info"><span class="ct">PACELC — kengaytma</span><p>Uzilish bo‘lmagan oddiy paytda ham tanlov bor: <b>kechikish</b> (Latency) yoki <b>izchillik</b> (Consistency). Masalan, global taqsimlangan SQL baza (Google Cloud Spanner kabi) regionlar o‘rtasida kelishib olish uchun yozishga biroz ko‘proq vaqt sarflaydi, lekin qat’iy izchillik beradi.</p></div>
+  <div class="table-wrap"><div class="cap">9.5-jadval. Taqsimlangan bazalarning bulutdagi qo‘llanilishi</div>
+  <table><thead><tr><th>Vazifa</th><th>Yondashuv</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>O‘qish yuklamasi katta (katalog, yangiliklar)</td><td>Read replica’lar + kesh</td><td>Onlayn do‘kon mahsulot sahifalari</td></tr>
+    <tr><td>Yozish yuklamasi juda katta</td><td>Sharding / partitsiyalash</td><td>Messenjer xabarlari, IoT sensorlari</td></tr>
+    <tr><td>Bir necha mamlakatda foydalanuvchilar</td><td>Ko‘p regionli replikatsiya, global jadvallar</td><td>Xalqaro o‘yinlar, striming</td></tr>
+    <tr><td>Global miqyosda qat’iy tranzaksiyalar</td><td>Taqsimlangan SQL (NewSQL)</td><td>Xalqaro to‘lov va bron qilish tizimlari</td></tr>
+    <tr><td>Region yo‘qolsa ham ishlash</td><td>Boshqa regionda zaxira klaster, DNS failover</td><td>Davlat xizmatlari, banklar</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bazani public IP bilan, parol bilan himoyalab Internetga ochish</td><td>Botlar parol tanlaydi, ma’lumot sizadi</td><td>Private subnet, faqat ilova SG’sidan kirish, TLS</td></tr>
+    <tr><td>«NoSQL zamonaviy, demak yaxshiroq» deb to‘lov tizimini eventual consistency’da qurish</td><td>Ikki marta sarflangan pul, qarama-qarshi balanslar</td><td>Moliyaviy ma’lumot — ACID tranzaksiyalar</td></tr>
+    <tr><td>To‘lovdan keyin balansni read replica’dan o‘qish</td><td>Foydalanuvchi eski balansni ko‘radi va qayta to‘laydi</td><td>«O‘z yozuvini o‘qish» so‘rovlari — primary’dan</td></tr>
+    <tr><td>Multi-AZ’ni zaxira deb hisoblash</td><td>Xato <code>DELETE</code> standby’ga ham darhol ko‘chadi</td><td>Avtomatik zaxira + PITR alohida yoqiladi</td></tr>
+    <tr><td>Shard kalitini noto‘g‘ri tanlash (masalan, sana)</td><td>Bugungi barcha yozuvlar bitta shardga tushadi («issiq nuqta»)</td><td>Bir tekis taqsimlanuvchi kalit (user_id xeshi)</td></tr>
+    <tr><td>Document bazada hamma narsani bitta ulkan hujjatga joylash</td><td>Hujjat hajm chegarasidan oshadi, yangilash sekin</td><td>So‘rovlar naqshiga qarab hujjatlarni loyihalash</td></tr>
+    <tr><td>Indekssiz katta jadvalda qidirish</td><td>Har so‘rov butun jadvalni o‘qiydi, hisob ortadi</td><td>Ko‘p ishlatiladigan shartlar uchun indeks</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>DBaaS: o‘rnatish, yangilash, zaxira, replikatsiya — provayderda; sxema, so‘rovlar, huquqlar — sizda.</li>
+    <li>Relatsion baza: jadvallar, SQL, JOIN, ACID; bulutda — avtomatik zaxira, PITR, multi-AZ standby, read replica.</li>
+    <li>NoSQL: key-value, document, wide-column, graph; moslashuvchan sxema, gorizontal masshtab, ko‘pincha BASE.</li>
+    <li>Replikatsiya: sinxron (yo‘qotishsiz, sekinroq) va asinxron (tez, lag bor).</li>
+    <li>Sharding: kalit bo‘yicha bo‘laklash; consistent hashing — server qo‘shilganda kam ko‘chish.</li>
+    <li>CAP: uzilishda izchillik yoki mavjudlik; pul — CP, laykalar — AP.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-pul:</span><b>To‘lov tizimlari</b>Tranzaksiyalar — relatsion bazada, sinxron standby bilan; tarix va hisobotlar — replika va analitik omborda.</div>
+    <div><span class="e">:ik-chat:</span><b>Telegram bot</b>Foydalanuvchi holati — key-value (Redis yoki DynamoDB), buyurtmalar — SQL bazada.</div>
+    <div><span class="e">:ik-savat:</span><b>Onlayn do‘kon</b>Katalog — document baza, savatcha — kesh, buyurtma va to‘lov — SQL, tavsiyalar — graf.</div>
+  </div>
+  <div class="w-match" data-title="Tushuncha va ta’rif"><script type="application/json">
+  [["Read replica","O‘qish yuklamasini taqsimlovchi asinxron nusxa"],["Multi-AZ standby","Boshqa zonadagi sinxron nusxa, avtomatik failover"],["PITR","Bazani aniq bir lahzaga tiklash"],["Sharding","Ma’lumotni kalit bo‘yicha serverlarga bo‘lish"],["Eventual consistency","Nusxalar biroz kechikib bir xil holatga keladi"],["Document baza","JSON hujjatlar, moslashuvchan sxema"]]
+  </script></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Boshqariladigan bazada OS yangilanishlarini mijoz o‘zi o‘rnatadi.","a":false,"e":"DBaaS’da buni provayder bajaradi; siz faqat xizmat oynasini tanlaysiz."},
+   {"s":"Atomicity — tranzaksiya yo to‘liq bajariladi, yo umuman bajarilmaydi.","a":true,"e":"Yarim o‘tkazma bo‘lmaydi."},
+   {"s":"Asinxron read replica’dan har doim eng so‘nggi qiymat o‘qiladi.","a":false,"e":"Replikatsiya kechikishi tufayli qisqa vaqt eski qiymat o‘qilishi mumkin."},
+   {"s":"mod N sharding’da server qo‘shilsa, kalitlarning katta qismi boshqa serverga ko‘chadi.","a":true,"e":"Shuning uchun consistent hashing ishlatiladi."},
+   {"s":"CAP bo‘yicha bank balansi uchun odatda mavjudlik (AP) izchillikdan muhimroq.","a":false,"e":"Pul uchun izchillik (CP) muhimroq: eski balans bilan ishlash xavfli."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="9-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"DBaaS’da quyidagilardan qaysi biri odatda provayder zimmasida?","o":["Baza dvigateli yangilanishlari va avtomatik zaxira","Jadvallar sxemasini loyihalash","SQL so‘rovlarini yozish","Foydalanuvchilar huquqlarini belgilash"],"a":0,"e":"Sxema, so‘rov va huquqlar — mijozda."},
+   {"q":"ACID’dagi «D» (Durability) nimani kafolatlaydi?","o":["Tasdiqlangan tranzaksiya nosozlikdan keyin ham saqlanib qoladi","Tranzaksiyalar parallel bajariladi","Ma’lumot shifrlanadi","Jadval sxemasi o‘zgarmaydi"],"a":0,"e":"COMMIT’dan keyin natija yo‘qolmaydi."},
+   {"q":"Read replica’ning asosiy vazifasi?","o":["O‘qish so‘rovlari yuklamasini asosiy bazadan olish","Yozish tezligini oshirish","Zaxira nusxa o‘rnini bosish","Ma’lumotni shifrlash"],"a":0,"e":"Replika faqat o‘qish uchun; zaxira o‘rnini bosmaydi."},
+   {"q":"<code>SELECT xizmat, SUM(summa) FROM tolov GROUP BY xizmat</code> nima qaytaradi?","o":["Har bir xizmat bo‘yicha jami summa","Barcha to‘lovlar ro‘yxati","Eng katta to‘lov","To‘lovlar soni"],"a":0,"e":"GROUP BY guruhlaydi, SUM yig‘indini hisoblaydi."},
+   {"q":"Har xil atributli mahsulotlar katalogi uchun qaysi NoSQL turi eng mos?","o":["Document","Graph","Wide-column","Key-value (faqat kalit bo‘yicha)"],"a":0,"e":"JSON hujjatlarda har mahsulot o‘z maydonlariga ega bo‘ladi."},
+   {"q":"Graf bazasi qaysi vazifa uchun eng yaxshi?","o":["Odamlar o‘rtasidagi aloqalar va tavsiyalar","Bank tranzaksiyalari","Video fayllarni saqlash","Sessiya keshi"],"a":0,"e":"Tugunlar va qirralar bo‘ylab so‘rovlar."},
+   {"q":"Sinxron va asinxron replikatsiyaning asosiy farqi?","o":["Sinxronda yozish nusxada tasdiqlangach COMMIT bo‘ladi; asinxronda nusxa kechikib yangilanadi","Sinxron faqat NoSQL’da bo‘ladi","Asinxron ma’lumotni shifrlaydi","Farqi yo‘q"],"a":0,"e":"Sinxron — yo‘qotishsiz, lekin sekinroq; asinxron — tez, lekin lag bor."},
+   {"q":"Consistent hashing qanday muammoni hal qiladi?","o":["Server qo‘shilganda yoki olib tashlanganda ko‘chadigan kalitlar sonini kamaytiradi","SQL so‘rovlarini tezlashtiradi","Parollarni xeshlaydi","Bazani shifrlaydi"],"a":0,"e":"mod N’da deyarli hamma kalit ko‘chadi, halqada — faqat bir qismi."},
+   {"q":"CAP teoremasiga ko‘ra tarmoq uzilganda tizim nimani tanlaydi?","o":["Izchillik yoki mavjudlik","Tezlik yoki narx","SQL yoki NoSQL","Shifrlash yoki siqish"],"a":0,"e":"Partition paytida C va A ni bir vaqtda to‘liq ta’minlab bo‘lmaydi."},
+   {"q":"Xato bilan bajarilgan <code>DELETE</code>’dan keyin ma’lumotni qaytarish uchun nima kerak?","o":["Avtomatik zaxira va PITR","Multi-AZ standby","Read replica","Sharding"],"a":0,"e":"Standby va replikalar xato o‘chirishni ham nusxalaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli ma’lumotlar bazasi va DBaaS nima?</summary><p>Bulut infratuzilmasida ishlaydigan baza; DBaaS — o‘rnatish, yangilash, zaxira, replikatsiya va masshtablashni provayder bajaradigan boshqariladigan xizmat.</p></details>
+    <details class="qa"><summary>VM’dagi baza va boshqariladigan bazani taqqoslang.</summary><p>VM’da — to‘liq nazorat, lekin barcha ma’muriy ish sizda; DBaaS’da — kam mehnat, avtomatik zaxira va HA, lekin OS va ba’zi sozlamalarga kirish cheklangan.</p></details>
+    <details class="qa"><summary>ACID xususiyatlarini o‘tkazma misolida tushuntiring.</summary><p>Atomicity — yechish va qo‘shish birga; Consistency — balans manfiy bo‘lmaydi; Isolation — parallel to‘lovlar aralashmaydi; Durability — tasdiqlangan o‘tkazma yo‘qolmaydi.</p></details>
+    <details class="qa"><summary>Multi-AZ standby va read replica farqi nimada?</summary><p>Standby — sinxron, avariyada avtomatik primary bo‘ladi, odatda o‘qish uchun ishlatilmaydi; read replica — asinxron, o‘qish yuklamasini oladi.</p></details>
+    <details class="qa"><summary>NoSQL turlarini va ularning qo‘llanilishini sanang.</summary><p>Key-value — sessiya, holat; document — katalog, profillar; wide-column — loglar, sensorlar; graph — ijtimoiy aloqalar, firibgarlik tahlili.</p></details>
+    <details class="qa"><summary>ACID va BASE yondashuvlari qanday farqlanadi?</summary><p>ACID — qat’iy izchillik har tranzaksiyadan keyin; BASE — doimiy mavjudlik, yumshoq holat va oxir-oqibat izchillik.</p></details>
+    <details class="qa"><summary>Replikatsiya kechikishi (replication lag) qanday muammo tug‘diradi?</summary><p>Yozishdan so‘ng replikadan o‘qilsa, eski qiymat ko‘rinadi; muhim o‘qishlar primary’dan bajarilishi kerak.</p></details>
+    <details class="qa"><summary>Sharding nima va shard kaliti qanday tanlanadi?</summary><p>Ma’lumotni kalit bo‘yicha bir nechta serverga bo‘lish; kalit yozuvlarni bir tekis taqsimlashi va asosiy so‘rovlar bitta shardda bajarilishiga imkon berishi kerak.</p></details>
+    <details class="qa"><summary>Consistent hashing qanday ishlaydi?</summary><p>Serverlar va kalitlar xesh-halqaga joylashadi, kalit soat yo‘nalishidagi eng yaqin serverga tegishli; server qo‘shilganda faqat qo‘shni oraliqdagi kalitlar ko‘chadi.</p></details>
+    <details class="qa"><summary>CAP teoremasini misol bilan tushuntiring.</summary><p>Tarmoq bo‘linganda tizim yo izchillikni (eski ma’lumot bermaslik, lekin ba’zi so‘rovlarni rad etish — bank), yo mavjudlikni (doim javob, lekin vaqtincha farqli ma’lumot — laykalar) tanlaydi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli ma’lumotlar bazalari: SQL va NoSQL texnologiyalarini taqqoslash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Individual variantingiz uchun ma’lumot modelini ikki usulda loyihalang: relatsion (kamida 3 ta jadval, kalitlar bilan) va document (JSON hujjat namunasi).</li>
+    <li>Har bir model uchun 3 ta asosiy so‘rovni yozing (SQL va MongoDB uslubidagi filtr). Qaysi model qaysi so‘rovda qulayroq ekanini tahlil qiling.</li>
+    <li>Bulutda joylashtirish rejasini tanlang: qaysi xizmat (boshqariladigan SQL, document, kesh), multi-AZ, read replica, zaxira/PITR, kerak bo‘lsa sharding kaliti; CAP nuqtai nazaridan tanlovingizni asoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet LMS: talabalar, fanlar, guruhlar, baholar, davomat.","Telegram bot orqali taom yetkazish: foydalanuvchilar, menyu, buyurtmalar, kuryerlar.","Onlayn kutubxona: kitoblar (turli formatlar), mualliflar, o‘quvchilar, ijara tarixi.","Fitnes ilovasi: foydalanuvchilar, mashg‘ulotlar, sensor ma’lumotlari (har daqiqada).","Avtomobil savdo e’lonlari sayti: e’lonlar (har xil atributlar), sotuvchilar, sevimlilar.","Ijtimoiy tarmoq: foydalanuvchilar, postlar, izohlar, obunalar, tavsiyalar.","Mikroqarz platformasi: mijozlar, arizalar, to‘lov jadvallari, tranzaksiyalar.","Kinoteatr chiptalari: seanslar, zallar, o‘rindiqlar, bronlar (ikki marta sotilmasin).","Shahar transporti: avtobuslar GPS joylashuvi (har 5 soniya), yo‘nalishlar, bekatlar.","Poliklinika navbat tizimi: bemorlar, shifokorlar, qabul vaqtlari, tashxislar.","Onlayn o‘yin: o‘yinchilar, inventar (har xil buyumlar), reyting, matchlar tarixi.","Mahalla xizmatlari portali: murojaatlar, fuqarolar, mas’ul xodimlar, holat tarixi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Relatsion model to‘g‘ri: jadvallar, birlamchi va tashqi kalitlar</td><td>1</td></tr>
+    <tr><td>Document model to‘g‘ri, so‘rovlar naqshiga mos</td><td>1</td></tr>
+    <tr><td>SQL va NoSQL so‘rovlari to‘g‘ri va solishtirilgan</td><td>1</td></tr>
+    <tr><td>Bulut xizmati, HA, replika, zaxira tanlovi asoslangan</td><td>1</td></tr>
+    <tr><td>CAP/izchillik va masshtablash (sharding) tahlili mantiqiy</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bulutli baza</b>VM’da o‘zingiz yoki DBaaS sifatida; DBaaS ma’muriy ishni provayderga beradi.</div>
+    <div><b>Cloud SQL</b>Jadvallar, SQL, ACID; avtomatik zaxira, PITR, multi-AZ, read replica.</div>
+    <div><b>SQL amalda</b>SELECT, WHERE, JOIN, GROUP BY, HAVING, tranzaksiya va cheklovlar.</div>
+    <div><b>NoSQL</b>Key-value, document, wide-column, graph; moslashuvchan sxema, gorizontal masshtab.</div>
+    <div><b>ACID va BASE</b>Qat’iy izchillik yoki doimiy mavjudlik — vazifaga qarab.</div>
+    <div><b>Replikatsiya</b>Sinxron — yo‘qotishsiz; asinxron — tez, lekin lag.</div>
+    <div><b>Sharding</b>Kalit bo‘yicha bo‘laklash; consistent hashing kam ko‘chish beradi.</div>
+    <div><b>CAP</b>Uzilishda C yoki A; pul — CP, ijtimoiy hisoblagichlar — AP.</div>
+  </div>
+</section>

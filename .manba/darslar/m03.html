@@ -1,0 +1,516 @@
+<!--meta
+{
+  "lead": "Osh pishirishning to‘rt yo‘li bor: hammasini uyda o‘zingiz qilasiz, tayyor oshxonani ijaraga olasiz, tayyor oshga buyurtma berasiz yoki to‘g‘ridan-to‘g‘ri osh markaziga borasiz. Bulut xizmatlari ham xuddi shunday — kim nimaga javob berishiga qarab IaaS, PaaS va SaaS modellariga bo‘linadi. Bu darsda ularning har birini ichidan ko‘rasiz, terminal trenajorida virtual serverni buyruqlar bilan boshqarasiz va o‘nlab real xizmatlarni to‘g‘ri modelga ajratishni o‘rganasiz.",
+  "goals": [
+    "«xizmat sifatida» (as a Service) yondashuvini va mas’uliyat taqsimoti modelini tushuntira olasiz",
+    "IaaS modelining tarkibi, imkoniyatlari va misollarini (virtual server, disk, virtual tarmoq) ayta olasiz",
+    "bulut CLI buyruqlari yordamida virtual serverni yaratish, ko‘rish, to‘xtatish va o‘chirish ketma-ketligini bajara olasiz",
+    "PaaS modelida ilovani joylashtirish jarayonini va uning IaaS’dan farqini izohlay olasiz",
+    "SaaS xizmatlarini taniy olasiz va uch modelni nazorat, moslashuvchanlik, tezlik va xarajat bo‘yicha taqqoslay olasiz",
+    "aniq vaziyat uchun mos xizmat modelini tanlab, tanlovingizni asoslay olasiz"
+  ],
+  "z": "Kim nimaga javob beradi?",
+  "pyto": "Bu darsning «sehrli savoli»: <b>Operatsion tizimni kim yangilaydi?</b> Siz bo‘lsangiz — IaaS. Provayder, lekin kodni siz yozasiz — PaaS. Hech narsani o‘rnatmay, faqat ishlatsangiz — SaaS. Shu savolni har bir xizmatga bering."
+}
+-->
+<style>
+  .m03-svg text{font-family:var(--f-body)}
+  #m03-mas .m03-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+  #m03-mas .m03-col h5{margin:0 0 6px;text-align:center;font:700 .86rem var(--f-display);padding:6px;border-radius:8px;background:var(--surface-2);cursor:pointer;border:2px solid transparent}
+  #m03-mas .m03-col.sel h5{border-color:var(--accent);color:var(--accent)}
+  #m03-mas .m03-col div{padding:6px 4px;margin-bottom:4px;border-radius:7px;font-size:.76rem;text-align:center;color:#fff;transition:.25s}
+  #m03-mas .m03-col div.siz{background:#EA580C}
+  #m03-mas .m03-col div.prov{background:#0369A1}
+  #m03-mas .m03-col:not(.sel) div{opacity:.38}
+  #m03-mas .m03-info{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border-left:4px solid var(--accent);font-size:.93rem}
+  #m03-cli .m03-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.9rem}
+  #m03-cli .m03-tasks li{padding:3px 0;color:var(--text-2)}
+  #m03-cli .m03-tasks li.ok{color:var(--ok);font-weight:600}
+  #m03-cli .m03-scr{background:#05080F;color:#CFFFE3;border-radius:12px 12px 0 0;padding:12px 14px;font:13px/1.55 var(--f-mono);height:250px;overflow:auto;white-space:pre-wrap}
+  #m03-cli .m03-in{display:flex;align-items:center;gap:6px;background:#0E1426;border-radius:0 0 12px 12px;padding:8px 12px}
+  #m03-cli .m03-in span{color:#38BDF8;font:600 13px var(--f-mono)}
+  #m03-cli .m03-in input{flex:1;background:transparent;border:0;outline:0;color:#fff;font:13px var(--f-mono)}
+  #m03-cli .m03-er{color:#FCA5A5} #m03-cli .m03-ok{color:#86EFAC} #m03-cli .m03-dim{color:#7A84A8}
+  #m03-sort .m03-cards{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  #m03-sort .m03-card{padding:8px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);font-size:.86rem;cursor:pointer;user-select:none}
+  #m03-sort .m03-card.pick{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.25)}
+  #m03-sort .m03-card.good{border-color:var(--ok);background:rgba(5,150,105,.10)}
+  #m03-sort .m03-card.bad{border-color:var(--bad);background:rgba(220,38,38,.10)}
+  #m03-sort .m03-bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  #m03-sort .m03-bin{min-height:120px;padding:10px;border-radius:12px;border:2px dashed var(--line-2);background:var(--surface-2);cursor:pointer}
+  #m03-sort .m03-bin h5{margin:0 0 6px;font:700 .95rem var(--f-display)}
+  #m03-sort .m03-bin .m03-cards{margin:0}
+</style>
+<div class="hook"><b class="q">Gmail’ning serveri qayerda turganini bilasizmi? Bilishingiz shartmi?</b><p>Siz Gmail’dan foydalanasiz, lekin uning qaysi operatsion tizimda ishlashini, ma’lumotlar bazasini kim yangilashini o‘ylamaysiz — bu <b>SaaS</b>. IT Park’dagi dasturchi esa o‘z Telegram-botining kodini yozadi va «joylashtirish» tugmasini bosadi, serverni ko‘rmaydi ham — bu <b>PaaS</b>. Universitetning tizim administratori esa bulutda virtual server yaratib, unga Linux o‘rnatadi, xavfsizlik yangilanishlarini o‘zi qo‘yadi — bu <b>IaaS</b>. Uchalasi ham «bulut», lekin mas’uliyat chegarasi har xil joyda o‘tadi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atama ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Xizmat modeli (service model)","d":"Bulut provayderi mijozga resurslarning qaysi qatlamini xizmat sifatida berishini va qaysi qismini mijoz o‘zi boshqarishini belgilovchi model."},
+   {"t":"IaaS (Infrastructure as a Service)","d":"Infratuzilma xizmat sifatida: virtual serverlar, disklar, virtual tarmoqlar. OT va undan yuqorisini mijoz boshqaradi."},
+   {"t":"PaaS (Platform as a Service)","d":"Platforma xizmat sifatida: ilovani ishga tushirish muhiti (runtime), ma’lumotlar bazasi, masshtablash. Mijoz faqat kod va ma’lumotni boshqaradi."},
+   {"t":"SaaS (Software as a Service)","d":"Tayyor dastur xizmat sifatida: brauzer yoki ilova orqali ishlatiladi, o‘rnatish va yangilash — provayderda. Masalan, Gmail, Microsoft 365."},
+   {"t":"Mas’uliyat taqsimoti (shared responsibility)","d":"Provayder va mijoz o‘rtasida qaysi qatlam (tarmoqdan ilovagacha) uchun kim javob berishining kelishilgan chegarasi."},
+   {"t":"Runtime","d":"Ilova kodini bajaruvchi muhit: Python, Node.js, Java virtual mashinasi, .NET va ularning kutubxonalari."},
+   {"t":"Middleware","d":"OT va ilova o‘rtasidagi oraliq dasturiy qatlam: veb-server, xabar navbatlari, integratsiya vositalari."},
+   {"t":"Multi-tenancy (ko‘p ijarachilik)","d":"Bitta dastur nusxasi ko‘plab mijozlarga (tenant) xizmat qiladi, lekin har birining ma’lumotlari bir-biridan ajratilgan. SaaS’ning asosiy tamoyili."},
+   {"t":"CLI (Command Line Interface)","d":"Bulut resurslarini buyruqlar qatori orqali boshqarish vositasi: aws, az, gcloud, yc. Skriptlar va avtomatlashtirish uchun qulay."},
+   {"t":"XaaS (Everything as a Service)","d":"«Hamma narsa xizmat sifatida»: FaaS (funksiyalar), CaaS (konteynerlar), DBaaS (ma’lumotlar bazasi), AIaaS (sun’iy intellekt) va boshqalar."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Umumiy tushuncha" data-sub="3.1-mavzu">
+  <h2>Bulutli xizmat modellari haqida umumiy tushuncha</h2>
+  <p class="lead-p">2-ma’ruzada bulutni qatlamlar (fizik → virtualizatsiya → OT → platforma → ilova) sifatida ko‘rdik. Xizmat modeli — bu shu «qavatli uy»ning <b>qaysi qavatigacha provayder qurib beradi</b>, qaysisidan boshlab <b>siz yashaysiz va javob berasiz</b> degan savolga javob.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli xizmat modeli</strong> — bulut resurslarining qaysi qatlami iste’molchiga xizmat sifatida taqdim etilishini va iste’molchi qaysi qatlamlarni o‘zi boshqarishini belgilovchi model. NIST SP 800-145 uchta asosiy modelni belgilaydi: <b>IaaS</b>, <b>PaaS</b> va <b>SaaS</b>.</p></div>
+
+  <h3>Osh analogiyasi</h3>
+  <div class="table-wrap"><div class="cap">3.1-jadval. «Osh xizmat sifatida»: to‘rt usul</div>
+  <table><thead><tr><th>Usul</th><th>Siz nima qilasiz</th><th>Kim nima beradi</th><th>Bulutda</th></tr></thead><tbody>
+    <tr><td><b>Uyda o‘zingiz</b></td><td>Gaz, o‘choq, qozon, masalliq, pishirish, dasturxon — hammasi sizda</td><td>Hech kim</td><td>On-premise (o‘z serverxonangiz)</td></tr>
+    <tr><td><b>Oshxona ijarasi</b></td><td>Masalliqni olib kelasiz, o‘zingiz pishirasiz, dasturxon yozasiz</td><td>Bino, gaz, o‘choq, qozon tayyor</td><td><b>IaaS</b></td></tr>
+    <tr><td><b>Tayyor oshga buyurtma</b></td><td>Faqat retsept (o‘z ta’mingiz) va mehmonlarni kutib olish</td><td>Oshpaz pishiradi, olib keladi</td><td><b>PaaS</b></td></tr>
+    <tr><td><b>Osh markaziga borish</b></td><td>Faqat kelib, yeysiz</td><td>Hammasi tayyor: joy, osh, xizmat</td><td><b>SaaS</b></td></tr>
+  </tbody></table></div>
+
+  <h3>Interaktiv: mas’uliyat matritsasi</h3>
+  <p>Pastdagi matritsada ustun nomini bosing va qaysi qatlam uchun <b style="color:#EA580C">siz</b>, qaysisi uchun <b style="color:#0369A1">provayder</b> javob berishini ko‘ring. Qatlamni bossangiz — uning izohi chiqadi.</p>
+  <div class="card" id="m03-mas">
+    <h4 style="margin-top:0">:ik-tarozi: Kim nimaga javob beradi?</h4>
+    <div class="row" style="font-size:.84rem"><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:#EA580C"></span> Siz (mijoz) boshqarasiz <span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:#0369A1;margin-left:12px"></span> Provayder boshqaradi</div>
+    <div class="m03-grid"></div>
+    <div class="m03-info"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-mas'); if(!w) return;
+    var LY=[['Ilovalar','Ilova kodi va uning funksiyalari: masalan, sizning Telegram-botingiz yoki do‘kon sayti.'],['Ma’lumotlar','Foydalanuvchilar, buyurtmalar, baholar. <b>Barcha modellarda ma’lumot va unga kirish huquqlari uchun mijoz javobgar.</b>'],['Runtime','Python, Node.js, Java muhiti va ularning versiyalari.'],['Middleware','Veb-server (Nginx), navbatlar, integratsiya vositalari.'],['Operatsion tizim','Linux yoki Windows, ularning xavfsizlik yangilanishlari (patch).'],['Virtualizatsiya','Gipervizor — jismoniy serverni virtual mashinalarga bo‘ladi.'],['Serverlar','Jismoniy kompyuterlar: protsessor, xotira.'],['Saqlash','Disklar, saqlash massivlari.'],['Tarmoq','Kommutatorlar, marshrutizatorlar, internet kanallari.']];
+    var M={'On-premise':9,'IaaS':5,'PaaS':2,'SaaS':0};
+    var TX={'On-premise':'<b>On-premise</b>: barcha 9 qatlam sizda — uskuna sotib olish, elektr, sovutish, OT yangilash, zaxira… Maksimal nazorat, maksimal mas’uliyat.','IaaS':'<b>IaaS</b>: provayder jismoniy qatlamlar va virtualizatsiyani beradi. Siz VM ichidagi hamma narsani — OT, runtime, ilova, ma’lumotlarni boshqarasiz. Misol: Amazon EC2, Azure Virtual Machines, Google Compute Engine.','PaaS':'<b>PaaS</b>: OT, runtime va middleware ham provayderda. Siz faqat ilova kodi va ma’lumotlar bilan ishlaysiz. Misol: Google App Engine, Azure App Service, Heroku.','SaaS':'<b>SaaS</b>: dastur to‘liq tayyor. Siz faqat foydalanasiz va o‘z ma’lumotlaringiz, foydalanuvchilar huquqlari va sozlamalar uchun javob berasiz. Misol: Gmail, Microsoft 365, Zoom.'};
+    var g=w.querySelector('.m03-grid'), info=w.querySelector('.m03-info'), cols=[];
+    Object.keys(M).forEach(function(k){
+      var c=document.createElement('div'); c.className='m03-col'; var h=document.createElement('h5'); h.textContent=k; c.appendChild(h);
+      LY.forEach(function(l,i){ var d=document.createElement('div'); var you=i<M[k]||(k==='SaaS'&&i===1); d.className=you?'siz':'prov'; d.textContent=l[0]; d.onclick=function(e){ e.stopPropagation(); sel(k); info.innerHTML='<b>'+l[0]+'</b> ('+k+' modelida — '+(you?'siz':'provayder')+'): '+l[1]; }; c.appendChild(d); });
+      h.onclick=function(){ sel(k); info.innerHTML=TX[k]; };
+      g.appendChild(c); cols.push(c);
+    });
+    function sel(k){ cols.forEach(function(c){ c.classList.toggle('sel',c.firstChild.textContent===k); }); }
+    sel('IaaS'); info.innerHTML=TX['IaaS'];
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Muhim</span><p>Diqqat qiling: SaaS’da ham <b>«Ma’lumotlar»</b> qatlami to‘q sariq — ya’ni siz javobgarsiz. Google Drive’dagi faylni «hamma uchun ochiq havola» qilib qo‘ysangiz, bu provayder xatosi emas. Ma’lumotlar, foydalanuvchi akkauntlari va kirish huquqlari har qanday modelda mijozda qoladi.</p></div>
+
+  <figure class="fig">
+    <svg class="m03-svg" viewBox="0 0 720 170" role="img" aria-label="Nazorat va qulaylik o‘qi">
+      <defs><linearGradient id="m03g" x1="0" x2="1"><stop offset="0" stop-color="#EA580C"/><stop offset="1" stop-color="#0369A1"/></linearGradient>
+      <marker id="m03ar" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0369A1"/></marker></defs>
+      <rect x="40" y="70" width="640" height="14" rx="7" fill="url(#m03g)"/>
+      <g font-size="13" text-anchor="middle" font-weight="700">
+        <circle cx="80" cy="77" r="16" fill="#EA580C"/><text x="80" y="118" fill="#EA580C">On-premise</text>
+        <circle cx="270" cy="77" r="16" fill="#C2410C"/><text x="270" y="118" fill="#C2410C">IaaS</text>
+        <circle cx="460" cy="77" r="16" fill="#1D4ED8"/><text x="460" y="118" fill="#1D4ED8">PaaS</text>
+        <circle cx="640" cy="77" r="16" fill="#0369A1"/><text x="640" y="118" fill="#0369A1">SaaS</text>
+      </g>
+      <g font-size="12" fill="#64748B">
+        <text x="40" y="40">← ko‘proq nazorat va moslashuvchanlik</text>
+        <text x="680" y="40" text-anchor="end">ko‘proq qulaylik va tezlik →</text>
+        <text x="40" y="150">mas’uliyat va kerakli bilim: yuqori</text>
+        <text x="680" y="150" text-anchor="end">boshqaruv yuki: past</text>
+      </g>
+    </svg>
+    <figcaption><b>3.1-rasm.</b> Xizmat modellari — nazorat va qulaylik orasidagi shkala</figcaption>
+  </figure>
+
+  <div class="callout info"><span class="ct">Uchtadan ko‘p model bormi?</span><p>Ha, amalda «as a Service» qo‘shimchali o‘nlab atamalar bor: <b>FaaS</b> (Function as a Service — serverless funksiyalar, 12-ma’ruza), <b>CaaS</b> (Container as a Service — konteynerlar, 11-ma’ruza), <b>DBaaS</b> (boshqariladigan ma’lumotlar bazasi, 9-ma’ruza), <b>AIaaS</b> (sun’iy intellekt xizmatlari, 14-ma’ruza), <b>STaaS</b> (saqlash xizmati), <b>BaaS</b> (Backend as a Service, masalan Firebase). Lekin ularning barchasi asosiy uch modelning qaysidir nuqtasiga yaqin joylashadi.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 3.1-mavzu"><script type="application/json">
+  [{"s":"IaaS modelida operatsion tizimni yangilash mijoz zimmasida.","a":true,"e":"IaaS’da provayder virtualizatsiyagacha bo‘lgan qatlamlarni beradi; OT va undan yuqorisini mijoz boshqaradi."},
+   {"s":"SaaS modelida mijoz hech narsa uchun javob bermaydi.","a":false,"e":"Ma’lumotlar, foydalanuvchilar, parollar va kirish huquqlari — doim mijoz mas’uliyatida."},
+   {"s":"PaaS’da dasturchi runtime versiyasini va OT yangilanishlarini o‘zi o‘rnatadi.","a":false,"e":"PaaS’da runtime, middleware va OT provayder tomonidan boshqariladi; dasturchi kod yozadi."},
+   {"s":"On-premise modelda nazorat eng yuqori, lekin mas’uliyat ham eng katta.","a":true,"e":"Barcha 9 qatlam tashkilotning o‘zida."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="IaaS" data-sub="3.2-mavzu">
+  <h2>IaaS — Infrastructure as a Service</h2>
+  <p class="lead-p">IaaS — bu bulutdagi «bo‘sh kvartira»: devorlar, elektr, suv bor, mebel va ichki tartib esa sizdan. Siz virtual server olasiz, unga o‘zingiz xohlagan operatsion tizim va dasturlarni o‘rnatasiz.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (NIST)</span><p><strong>IaaS</strong> — iste’molchiga hisoblash quvvati, saqlash, tarmoq va boshqa asosiy hisoblash resurslarini ajratish imkoniyati beriladigan model; iste’molchi ularda istalgan dasturiy ta’minotni, jumladan operatsion tizimlarni o‘rnatib ishlatadi. Iste’molchi bulutning asosiy infratuzilmasini boshqarmaydi, lekin OT, saqlash va o‘rnatilgan ilovalar ustidan nazoratga ega.</p></div>
+
+  <div class="table-wrap"><div class="cap">3.2-jadval. IaaS’ning asosiy tarkibiy qismlari</div>
+  <table><thead><tr><th>Komponent</th><th>Nima beradi</th><th>Misollar (provayderlar nomlari)</th></tr></thead><tbody>
+    <tr><td><b>Virtual serverlar</b> (compute)</td><td>Tanlangan vCPU, RAM, OT obrazi bilan VM</td><td>Amazon EC2, Azure Virtual Machines, Google Compute Engine, Yandex Compute Cloud</td></tr>
+    <tr><td><b>Blokli disklar</b></td><td>VM’ga ulanadigan virtual disk (HDD/SSD)</td><td>Amazon EBS, Azure Managed Disks, Google Persistent Disk</td></tr>
+    <tr><td><b>Obyektli saqlash</b></td><td>Fayllar, rasmlar, zaxira nusxalar uchun «paqir»lar</td><td>Amazon S3, Azure Blob Storage, Google Cloud Storage</td></tr>
+    <tr><td><b>Virtual tarmoq</b></td><td>Izolyatsiyalangan tarmoq, subnetlar, IP manzillar, firewall</td><td>Amazon VPC, Azure VNet, Google VPC</td></tr>
+    <tr><td><b>Yuk taqsimlagich va IP</b></td><td>Trafikni taqsimlash, statik ommaviy IP</td><td>Elastic Load Balancing, Azure Load Balancer, Cloud Load Balancing</td></tr>
+  </tbody></table></div>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">IaaS qachon tanlanadi?</h4><ul>
+      <li>OT va dasturiy muhit ustidan to‘liq nazorat kerak (maxsus sozlamalar, eski dastur).</li>
+      <li>Mavjud serverni bulutga «boricha» ko‘chirish (lift-and-shift).</li>
+      <li>Test va o‘quv muhitlari: tez yaratib, tez o‘chirish.</li>
+      <li>Kuchli GPU serverlarda vaqtincha hisoblash (AI model o‘qitish).</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">IaaS’ning «narxi»</h4><ul>
+      <li>OT yangilanishlari, antivirus, firewall sozlamalari — sizda.</li>
+      <li>Masshtablash, zaxira nusxa, monitoringni o‘zingiz sozlaysiz.</li>
+      <li>Linux/Windows administratorlik bilimi talab qilinadi.</li>
+      <li>Noto‘g‘ri sozlangan server — xakerlar uchun oson nishon.</li>
+    </ul></div>
+  </div>
+
+  <h3>Bulutni buyruqlar bilan boshqarish</h3>
+  <p>Konsoldagi tugmalar qulay, lekin muhandislar ko‘pincha <b>CLI</b> (buyruqlar qatori) ishlatadi: buyruqlarni skriptga yozib, yuzlab serverni bir zumda yaratish mumkin. Har bir yirik provayderning o‘z CLI’si bor: AWS — <code>aws</code>, Azure — <code>az</code>, Google Cloud — <code>gcloud</code>, Yandex Cloud — <code>yc</code>. Ularning mantiqi bir xil: <i>xizmat → resurs → amal → parametrlar</i>.</p>
+  <div class="table-wrap"><div class="cap">3.3-jadval. Virtual server bilan asosiy amallar: AWS CLI va gcloud</div>
+  <table><thead><tr><th>Amal</th><th>AWS CLI</th><th>Google Cloud CLI</th></tr></thead><tbody>
+    <tr><td>Ro‘yxatni ko‘rish</td><td><code>aws ec2 describe-instances</code></td><td><code>gcloud compute instances list</code></td></tr>
+    <tr><td>Yaratish</td><td><code>aws ec2 run-instances --image-id ami-… --instance-type t3.micro --count 1</code></td><td><code>gcloud compute instances create web-1 --zone=europe-west1-b --machine-type=e2-micro</code></td></tr>
+    <tr><td>To‘xtatish</td><td><code>aws ec2 stop-instances --instance-ids i-…</code></td><td><code>gcloud compute instances stop web-1 --zone=europe-west1-b</code></td></tr>
+    <tr><td>Ishga tushirish</td><td><code>aws ec2 start-instances --instance-ids i-…</code></td><td><code>gcloud compute instances start web-1 --zone=europe-west1-b</code></td></tr>
+    <tr><td>O‘chirish</td><td><code>aws ec2 terminate-instances --instance-ids i-…</code></td><td><code>gcloud compute instances delete web-1 --zone=europe-west1-b</code></td></tr>
+  </tbody></table></div>
+
+  <h3>Terminal trenajori: gcloud bilan IaaS</h3>
+  <p>Pastdagi terminal — <b>simulyator</b> (haqiqiy bulutga ulanmaydi). Unda Google Cloud CLI’ning soddalashtirilgan ko‘rinishi ishlaydi. Vazifalarni ketma-ket bajaring; har bir to‘g‘ri buyruqdan keyin vazifa yashil bo‘ladi. <code>help</code> — yordam, ↑ — oldingi buyruq. Kompyuteringizda haqiqiy Google Cloud CLI o‘rnatilgan bo‘lsa, aynan shu buyruqlar ishlaydi (bepul sinov hisobi kerak bo‘ladi).</p>
+  <div class="card" id="m03-cli">
+    <h4 style="margin-top:0">:ik-terminal: gcloud trenajori — «talaba-lab» loyihasi</h4>
+    <ol class="m03-tasks">
+      <li data-k="1">○ 1. Loyihadagi virtual serverlar ro‘yxatini ko‘ring.</li>
+      <li data-k="2">○ 2. <code>europe-west1-b</code> zonasida <code>e2-micro</code> turidagi <code>web-1</code> serverini yarating.</li>
+      <li data-k="3">○ 3. Ro‘yxatni qayta ko‘rib, server holati RUNNING ekanini tekshiring.</li>
+      <li data-k="4">○ 4. <code>web-1</code> ni to‘xtating (zonani ko‘rsatishni unutmang).</li>
+      <li data-k="5">○ 5. <code>web-1</code> ni butunlay o‘chiring.</li>
+    </ol>
+    <div class="m03-scr"></div>
+    <div class="m03-in"><span>talaba@cloudshell:~$</span><input type="text" autocomplete="off" spellcheck="false" aria-label="Buyruq kiriting" placeholder="buyruqni yozing va Enter bosing"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-cli'); if(!w) return;
+    var scr=w.querySelector('.m03-scr'), inp=w.querySelector('input'), H=[], hi=0, VM={}, done={}, listed=0;
+    var ZONES=['europe-west1-b','europe-west1-c','us-central1-a','asia-south1-a'], TYPES=['e2-micro','e2-small','e2-medium','n2-standard-2'];
+    function out(t,c){ var s=document.createElement('div'); if(c) s.className=c; s.textContent=t; scr.appendChild(s); scr.scrollTop=scr.scrollHeight; }
+    function task(k){ if(done[k]) return; done[k]=1; var li=w.querySelector('.m03-tasks li[data-k="'+k+'"]'); li.classList.add('ok'); li.innerHTML=li.innerHTML.replace('○','✓'); if(Object.keys(done).length===5) out('✓ Barcha vazifalar bajarildi! Siz IaaS resursining to‘liq hayot siklini boshqardingiz: list → create → stop → delete.','m03-ok'); }
+    function flag(a,n){ for(var i=0;i<a.length;i++){ if(a[i].indexOf('--'+n+'=')===0) return a[i].split('=')[1]; if(a[i]==='--'+n) return a[i+1]||''; } return null; }
+    function list(){
+      var k=Object.keys(VM); if(!k.length){ out('Listed 0 items.','m03-dim'); return; }
+      out('NAME     ZONE            MACHINE_TYPE  INTERNAL_IP  STATUS');
+      k.forEach(function(n){ var v=VM[n]; out((n+'        ').slice(0,9)+(v.z+'                ').slice(0,16)+(v.t+'              ').slice(0,14)+v.ip+'     '+v.s); });
+    }
+    function run(cmd){
+      var a=cmd.trim().split(/\s+/); if(!a[0]) return;
+      if(a[0]==='help'){ out('Mavjud buyruqlar (simulyator):\n  gcloud compute instances list\n  gcloud compute instances create NOM --zone=ZONA --machine-type=TUR\n  gcloud compute instances stop|start|delete NOM --zone=ZONA\n  gcloud compute zones list · gcloud compute machine-types list · clear','m03-dim'); return; }
+      if(a[0]==='clear'){ scr.innerHTML=''; return; }
+      if(a[0]==='aws'||a[0]==='az'||a[0]==='yc'){ out('Bu trenajorda faqat gcloud ishlaydi. '+a[0]+' buyruqlari mantig‘i o‘xshash: 3.3-jadvalga qarang.','m03-er'); return; }
+      if(a[0]!=='gcloud'){ out('bash: '+a[0]+': command not found  (maslahat: help)','m03-er'); return; }
+      if(a[1]!=='compute'){ out('ERROR: (gcloud) Invalid choice: \''+(a[1]||'')+'\'. Bu trenajorda: gcloud compute …','m03-er'); return; }
+      if(a[2]==='zones'&&a[3]==='list'){ ZONES.forEach(function(z){ out(z+'   UP'); }); return; }
+      if(a[2]==='machine-types'&&a[3]==='list'){ out('e2-micro (2 vCPU, ulushli, 1 GB) · e2-small (2 GB) · e2-medium (4 GB) · n2-standard-2 (2 vCPU, 8 GB)'); return; }
+      if(a[2]!=='instances'){ out('ERROR: (gcloud.compute) Invalid choice: \''+(a[2]||'')+'\'. «instances» bo‘lishi kerak.','m03-er'); return; }
+      var act=a[3], name=a[4]&&a[4].indexOf('--')!==0?a[4]:null, z=flag(a,'zone');
+      if(act==='list'){ list(); task(1); if(VM['web-1']&&VM['web-1'].s==='RUNNING'&&done[2]) task(3); return; }
+      if(['create','stop','start','delete'].indexOf(act)<0){ out('ERROR: (gcloud.compute.instances) Invalid choice: \''+(act||'')+'\'.','m03-er'); return; }
+      if(!name){ out('ERROR: (gcloud.compute.instances.'+act+') argument INSTANCE_NAMES: Must be specified.','m03-er'); return; }
+      if(!z){ out('ERROR: zona ko‘rsatilmagan. --zone=europe-west1-b kabi parametr qo‘shing.','m03-er'); return; }
+      if(ZONES.indexOf(z)<0){ out('ERROR: Invalid value for [--zone]: '+z+'  (gcloud compute zones list)','m03-er'); return; }
+      if(act==='create'){
+        if(VM[name]){ out('ERROR: The resource \''+name+'\' already exists','m03-er'); return; }
+        var t=flag(a,'machine-type')||'n1-standard-1'; if(TYPES.indexOf(t)<0){ out('ERROR: Invalid value for [--machine-type]: '+t,'m03-er'); return; }
+        VM[name]={z:z,t:t,s:'RUNNING',ip:'10.132.0.'+(Object.keys(VM).length+2)};
+        out('Created [https://www.googleapis.com/compute/v1/projects/talaba-lab/zones/'+z+'/instances/'+name+'].','m03-ok'); list();
+        if(name==='web-1'&&z==='europe-west1-b'&&t==='e2-micro') task(2); else out('Eslatma: 2-vazifa uchun nom web-1, zona europe-west1-b, tur e2-micro bo‘lishi kerak.','m03-dim');
+        return;
+      }
+      if(!VM[name]){ out('ERROR: The resource \'projects/talaba-lab/zones/'+z+'/instances/'+name+'\' was not found','m03-er'); return; }
+      if(VM[name].z!==z){ out('ERROR: \''+name+'\' serveri '+z+' zonasida emas (u '+VM[name].z+' da).','m03-er'); return; }
+      if(act==='stop'){ VM[name].s='TERMINATED'; out('Stopping instance(s) '+name+'...done.','m03-ok'); out('(gcloud’da to‘xtatilgan VM holati TERMINATED deb ko‘rsatiladi, lekin disk saqlanib qoladi)','m03-dim'); if(name==='web-1') task(4); return; }
+      if(act==='start'){ VM[name].s='RUNNING'; out('Starting instance(s) '+name+'...done.','m03-ok'); return; }
+      if(act==='delete'){ delete VM[name]; out('Deleted [https://www.googleapis.com/compute/v1/projects/talaba-lab/zones/'+z+'/instances/'+name+'].','m03-ok'); if(name==='web-1'&&done[4]) task(5); else if(name==='web-1') out('Maslahat: vazifalar tartibida avval to‘xtatib, keyin o‘chiring.','m03-dim'); return; }
+    }
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ var c=inp.value; out('talaba@cloudshell:~$ '+c,'m03-dim'); if(c.trim()){ H.push(c); hi=H.length; } inp.value=''; run(c); }
+      else if(e.key==='ArrowUp'){ if(hi>0){ hi--; inp.value=H[hi]; } e.preventDefault(); }
+      else if(e.key==='ArrowDown'){ if(hi<H.length-1){ hi++; inp.value=H[hi]; } else { hi=H.length; inp.value=''; } e.preventDefault(); }
+    });
+    out('Google Cloud Shell simulyatori. Loyiha: talaba-lab. Yordam: help','m03-dim');
+    w.__run=run;
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">Uyda sinab ko‘rish</span><p>Haqiqiy bulutda mashq qilish uchun yirik provayderlarning <b>bepul sinov (free tier)</b> dasturlaridan foydalanish mumkin — shartlari va limitlari vaqti-vaqti bilan o‘zgaradi, shuning uchun ularni rasmiy saytdan o‘qing. Ro‘yxatdan o‘tishda odatda bank kartasi so‘raladi: mashqdan keyin resurslarni <b>albatta o‘chiring</b> va byudjet ogohlantirishini yoqing. Kartasiz mashq uchun esa VirtualBox’dagi virtual mashina ham IaaS g‘oyasini yaxshi ko‘rsatadi (6–7-laboratoriya ishlari).</p></div>
+</section>
+
+<section class="sec" data-toc="PaaS" data-sub="3.3-mavzu">
+  <h2>PaaS — Platform as a Service</h2>
+  <p class="lead-p">IT Park’dagi uch kishilik jamoa Telegram-bot orqali talabalarga dars jadvalini yuboradigan xizmat yaratdi. Ularda tizim administratori yo‘q, server sozlashga vaqt ham yo‘q. Ular kodni yozadi va bitta buyruq bilan bulutga joylaydi — qolganini platforma o‘zi qiladi. Bu — PaaS.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (NIST)</span><p><strong>PaaS</strong> — iste’molchiga provayder qo‘llab-quvvatlaydigan dasturlash tillari, kutubxonalar, xizmatlar va vositalar yordamida yaratilgan (yoki sotib olingan) ilovalarni bulut infratuzilmasiga joylashtirish imkoniyati beriladigan model. Iste’molchi tarmoq, serverlar, OT va saqlashni boshqarmaydi, lekin joylashtirilgan ilovalar va ehtimol muhit sozlamalari ustidan nazoratga ega.</p></div>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Runtime tayyor</h4><p>Python, Node.js, Java, Go, .NET — kerakli versiya tanlanadi, o‘rnatish va yangilash provayderda.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Avtomasshtablash</h4><p>Foydalanuvchilar ko‘paysa, platforma ilova nusxalarini o‘zi ko‘paytiradi — siz faqat chegaralarni belgilaysiz.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Tayyor xizmatlar</h4><p>Boshqariladigan ma’lumotlar bazasi, kesh, navbat, autentifikatsiya, jurnallar va monitoring — bir necha bosishda ulanadi.</p></div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">3.4-jadval. Mashhur PaaS platformalari (misol sifatida)</div>
+  <table><thead><tr><th>Platforma</th><th>Provayder</th><th>Xususiyati</th></tr></thead><tbody>
+    <tr><td>Google App Engine</td><td>Google Cloud</td><td>2008-yildan beri; veb-ilovalar va API’lar uchun, avtomasshtablash bilan</td></tr>
+    <tr><td>Azure App Service</td><td>Microsoft</td><td>Veb-ilovalar va API’lar, .NET, Java, Python, Node.js va boshqalar</td></tr>
+    <tr><td>AWS Elastic Beanstalk</td><td>Amazon</td><td>Kodni yuklaysiz — u EC2, yuk taqsimlagich va masshtablashni o‘zi sozlaydi</td></tr>
+    <tr><td>Heroku</td><td>Salesforce</td><td>Dasturchilar orasida mashhur «git push bilan joylash» yondashuvi</td></tr>
+    <tr><td>Firebase</td><td>Google</td><td>Mobil va veb-ilovalar uchun tayyor back-end (BaaS): autentifikatsiya, baza, xabarnomalar</td></tr>
+  </tbody></table></div>
+
+  <h3>PaaS’da ilovani joylashtirish</h3>
+  <p>Masalan, Google App Engine’da Python ilovasini joylash uchun loyiha papkasida kod va kichik sozlama fayli bo‘lishi kifoya:</p>
+  <pre class="code"><span class="code-cap">app.yaml — App Engine sozlamasi</span>runtime: python312          <span class="tc"># qaysi runtime kerak</span>
+instance_class: F1          <span class="tc"># nusxa o‘lchami</span>
+automatic_scaling:
+  max_instances: 5          <span class="tc"># xarajatni cheklash uchun yuqori chegara</span></pre>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>terminal — joylashtirish</span></div><pre>$ gcloud app deploy
+Services to deploy:
+  descriptor:  [/home/talaba/jadval-bot/app.yaml]
+  target url:  [https://talaba-lab.appspot.com]
+Do you want to continue (Y/n)?  Y
+Beginning deployment of service [default]...
+Updating service [default]...done.
+Deployed service [default] to [https://talaba-lab.appspot.com]</pre></div>
+  <p>E’tibor bering: hech qayerda server, OT yoki Nginx sozlash yo‘q. Platforma kodni qabul qiladi, qurib (build), konteynerga joylaydi, ishga tushiradi, HTTPS manzil beradi va yuklamaga qarab nusxalar sonini boshqaradi.</p>
+
+  <div class="w-order" data-title="PaaS’da joylashtirish jarayonini tartiblang" data-desc="Dasturchi kod yozgandan foydalanuvchi ilovani ochgunigacha bo‘lgan qadamlar."><script type="application/json">
+  ["Dasturchi ilova kodini va sozlama faylini (app.yaml, Procfile) tayyorlaydi","Joylashtirish buyrug‘i beriladi (gcloud app deploy yoki git push)","Platforma kodni qabul qilib, bog‘liqliklarni o‘rnatadi va quradi (build)","Ilova konteynerga joylanib, nusxalar ishga tushiriladi","Platforma HTTPS manzil beradi va yuk taqsimlagichga ulaydi","Foydalanuvchilar ko‘paysa, platforma nusxalarni avtomatik ko‘paytiradi"]
+  </script></div>
+
+  <div class="dodont">
+    <div class="do"><h4>PaaS afzalliklari</h4><ul>
+      <li>Dasturchi faqat kod bilan band — bozorga chiqish tezlashadi.</li>
+      <li>OT va runtime yangilanishlari, xavfsizlik yamoqlari — provayderda.</li>
+      <li>Avtomasshtablash va yuqori mavjudlik «qutidan tashqari».</li>
+      <li>Kichik jamoa uchun administratorga ehtiyoj kamayadi.</li>
+    </ul></div>
+    <div class="dont"><h4>PaaS cheklovlari</h4><ul>
+      <li>Faqat platforma qo‘llab-quvvatlaydigan tillar va versiyalar.</li>
+      <li>OT darajasidagi maxsus sozlamalarni qilib bo‘lmaydi.</li>
+      <li>Platformaga xos xizmatlar — vendor lock-in xavfi yuqori.</li>
+      <li>Katta, doimiy yuklamada IaaS’dan qimmatroq chiqishi mumkin.</li>
+    </ul></div>
+  </div>
+
+  <div class="w-quiz" data-title="PaaS’mi yoki emas?"><script type="application/json">
+  [{"q":"Jamoa kodni yuklaydi, platforma o‘zi Python muhitini tayyorlab, ilovani ishga tushiradi va masshtablaydi. Bu qaysi model?","o":["PaaS","IaaS","SaaS","On-premise"],"a":0,"e":"Runtime va masshtablash provayderda, kod — mijozda: PaaS."},
+   {"q":"Ilovaga OT yadrosining maxsus moduli va nostandart drayver kerak. Qaysi model mos?","o":["IaaS (yoki on-premise)","PaaS","SaaS","Hech biri"],"a":0,"e":"OT darajasidagi nazorat faqat IaaS yoki o‘z serverida bor."},
+   {"q":"PaaS modelida xavfsizlik yangilanishlarini (OT patch) kim o‘rnatadi?","o":["Provayder","Dasturchi","Foydalanuvchi","Hech kim"],"a":0,"e":"OT va runtime — provayder mas’uliyatida."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="SaaS va taqqoslash" data-sub="3.4-mavzu">
+  <h2>SaaS — Software as a Service va modellarni taqqoslash</h2>
+  <p class="lead-p">Siz kursdoshlaringiz bilan Google Docs’da referat yozasiz, Zoom’da uchrashuv o‘tkazasiz, Canva’da taqdimot tayyorlaysiz — birortasini ham o‘rnatmagansiz, yangilamagansiz. Bu dasturlar brauzerda ishlaydi va doim eng yangi versiyada. Bu — SaaS.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (NIST)</span><p><strong>SaaS</strong> — iste’molchiga provayderning bulut infratuzilmasida ishlaydigan ilovalaridan foydalanish imkoniyati beriladigan model. Ilovalarga turli qurilmalardan yupqa mijoz (masalan, veb-brauzer) yoki dastur interfeysi orqali kiriladi. Iste’molchi infratuzilmani ham, ilovaning o‘zini ham boshqarmaydi — faqat cheklangan foydalanuvchi sozlamalari bundan mustasno.</p></div>
+
+  <div class="table-wrap"><div class="cap">3.5-jadval. SaaS’ning asosiy belgilari</div>
+  <table><thead><tr><th>Belgi</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td><b>Brauzer yoki ilova orqali kirish</b></td><td>O‘rnatish shart emas yoki yengil mijoz ilova yetarli; istalgan qurilmadan</td></tr>
+    <tr><td><b>Obuna (subscription)</b></td><td>Oylik yoki yillik to‘lov, ko‘pincha foydalanuvchi soni bo‘yicha; «freemium» — bepul asosiy tarif</td></tr>
+    <tr><td><b>Ko‘p ijarachilik (multi-tenancy)</b></td><td>Bitta dastur nusxasi minglab tashkilotlarga xizmat qiladi, ma’lumotlari ajratilgan</td></tr>
+    <tr><td><b>Avtomatik yangilanish</b></td><td>Yangi funksiyalar va tuzatishlar hamma uchun bir vaqtda</td></tr>
+    <tr><td><b>API va integratsiyalar</b></td><td>Boshqa xizmatlar bilan ulanish (masalan, CRM’ni pochta va to‘lov tizimi bilan)</td></tr>
+  </tbody></table></div>
+
+  <div class="hayot">
+    <div><span class="e">:ik-xat:</span><b>Pochta va hujjatlar</b>Gmail, Outlook, Google Docs, Microsoft 365 — ofis ishining katta qismi SaaS’da.</div>
+    <div><span class="e">:ik-video:</span><b>Aloqa</b>Zoom, Google Meet, Microsoft Teams — masofaviy darslar va yig‘ilishlar.</div>
+    <div><span class="e">:ik-talaba:</span><b>Ta’lim</b>Google Classroom, Moodle’ning bulutli xostingi; talaba uchun HEMIS ham amalda SaaS kabi ishlatiladi: faqat brauzer va login.</div>
+    <div><span class="e">:ik-grafik:</span><b>Biznes</b>CRM (Salesforce), buxgalteriya, onlayn kassa va do‘kon konstruktorlari.</div>
+  </div>
+
+  <h3>Uch modelni taqqoslash</h3>
+  <div class="table-wrap"><div class="cap">3.6-jadval. IaaS, PaaS va SaaS taqqoslamasi</div>
+  <table><thead><tr><th>Mezon</th><th>IaaS</th><th>PaaS</th><th>SaaS</th></tr></thead><tbody>
+    <tr><td>Kim uchun</td><td>Tizim administratorlari, DevOps muhandislari</td><td>Dasturchilar</td><td>Oxirgi foydalanuvchilar, tashkilotlar</td></tr>
+    <tr><td>Siz boshqarasiz</td><td>OT, middleware, runtime, ilova, ma’lumot</td><td>Ilova va ma’lumot</td><td>Ma’lumot, foydalanuvchilar, sozlamalar</td></tr>
+    <tr><td>Nazorat va moslashuvchanlik</td><td>Yuqori</td><td>O‘rtacha</td><td>Past</td></tr>
+    <tr><td>Ishga tushirish tezligi</td><td>Daqiqalar (lekin sozlash — soatlar, kunlar)</td><td>Daqiqalar</td><td>Darhol</td></tr>
+    <tr><td>Kerakli bilim</td><td>Linux/Windows, tarmoq, xavfsizlik</td><td>Dasturlash</td><td>Kompyuter savodxonligi</td></tr>
+    <tr><td>To‘lov birligi</td><td>VM-soat, GB disk, trafik</td><td>Nusxa-soat, so‘rovlar, resurslar</td><td>Foydalanuvchi/oy, tarif</td></tr>
+    <tr><td>Vendor lock-in xavfi</td><td>Pastroq (VM ko‘chirish oson)</td><td>Yuqoriroq (platforma xizmatlari)</td><td>Yuqori (ma’lumot formati, jarayonlar)</td></tr>
+    <tr><td>Misollar</td><td>EC2, Azure VM, Compute Engine</td><td>App Engine, App Service, Heroku</td><td>Gmail, Microsoft 365, Zoom, Canva</td></tr>
+  </tbody></table></div>
+
+  <h3>O‘yin: xizmatlarni modellarga ajrating</h3>
+  <p>Kartochkani bosing, keyin uni kerakli qutiga joylash uchun quti ustiga bosing. Hammasini joylagach, <b>Tekshirish</b> tugmasini bosing.</p>
+  <div class="card" id="m03-sort">
+    <h4 style="margin-top:0">:ik-pazl: Qaysi model?</h4>
+    <div class="m03-cards m03-pool"></div>
+    <div class="m03-bins">
+      <div class="m03-bin" data-b="IaaS"><h5 style="color:#C2410C">IaaS</h5><div class="m03-cards"></div></div>
+      <div class="m03-bin" data-b="PaaS"><h5 style="color:#1D4ED8">PaaS</h5><div class="m03-cards"></div></div>
+      <div class="m03-bin" data-b="SaaS"><h5 style="color:#0369A1">SaaS</h5><div class="m03-cards"></div></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary m03-chk" type="button">Tekshirish</button><button class="btn sm m03-rs" type="button">Qaytadan</button><span class="m03-res" style="font-weight:600"></span></div>
+    <p class="m03-exp" style="font-size:.9rem;color:var(--text-2);margin:.6rem 0 0"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m03-sort'); if(!w) return;
+    var C=[['Amazon EC2','IaaS'],['Google Compute Engine','IaaS'],['Azure Virtual Machines','IaaS'],['Yandex Compute Cloud','IaaS'],['Google App Engine','PaaS'],['Azure App Service','PaaS'],['AWS Elastic Beanstalk','PaaS'],['Heroku','PaaS'],['Gmail','SaaS'],['Microsoft 365','SaaS'],['Zoom','SaaS'],['Canva','SaaS'],['Google Classroom','SaaS'],['Dropbox','SaaS']];
+    var pool=w.querySelector('.m03-pool'), pick=null;
+    function init(){
+      pool.innerHTML=''; [].forEach.call(w.querySelectorAll('.m03-bin .m03-cards'),function(b){ b.innerHTML=''; });
+      w.querySelector('.m03-res').textContent=''; w.querySelector('.m03-exp').textContent='';
+      C.slice().sort(function(){ return Math.random()-.5; }).forEach(function(c){
+        var d=document.createElement('span'); d.className='m03-card'; d.textContent=c[0]; d.dataset.a=c[1];
+        d.onclick=function(e){ e.stopPropagation(); if(pick) pick.classList.remove('pick'); if(pick===d){ pick=null; return; } pick=d; d.classList.add('pick'); d.classList.remove('good','bad'); };
+        pool.appendChild(d);
+      });
+      pick=null;
+    }
+    [].forEach.call(w.querySelectorAll('.m03-bin'),function(b){ b.onclick=function(){ if(!pick) return; b.querySelector('.m03-cards').appendChild(pick); pick.classList.remove('pick'); pick=null; }; });
+    pool.onclick=function(){ if(pick){ pool.appendChild(pick); pick.classList.remove('pick'); pick=null; } };
+    w.querySelector('.m03-chk').onclick=function(){
+      var ok=0, all=0, left=pool.children.length;
+      [].forEach.call(w.querySelectorAll('.m03-bin'),function(b){ [].forEach.call(b.querySelectorAll('.m03-card'),function(c){ all++; var g=c.dataset.a===b.dataset.b; c.classList.toggle('good',g); c.classList.toggle('bad',!g); if(g) ok++; }); });
+      w.querySelector('.m03-res').textContent=ok+' / '+C.length+' to‘g‘ri'+(left?' · '+left+' ta joylanmagan':'');
+      w.querySelector('.m03-exp').textContent= ok===C.length ? 'Zo‘r! Qoida: VM beradigan xizmat — IaaS; kodni qabul qilib, o‘zi ishga tushiradigan — PaaS; tayyor dastur sifatida ishlatiladigan — SaaS.' : 'Qizil kartochkalarni qayta ko‘rib chiqing. Savol bering: «Bu xizmatda operatsion tizimni kim boshqaradi? Men kod yozamanmi yoki faqat foydalanamanmi?»';
+    };
+    w.querySelector('.m03-rs').onclick=init; init();
+  })();
+  </script>
+
+  <h3>Xarajat nuqtai nazaridan: TCO</h3>
+  <p>Modelni tanlashda faqat provayder hisobini emas, <b>umumiy egalik qiymati</b> (TCO — Total Cost of Ownership) ni hisoblash kerak: bunga xodimlarning sozlash va qo‘llab-quvvatlashga sarflagan vaqti ham kiradi. Pastdagi modelda universitet uchun dars jadvali xizmatini uch xil yo‘l bilan qurish solishtiriladi (raqamlar <b>shartli</b>).</p>
+  <div class="w-py" data-title="TCO: IaaS, PaaS yoki SaaS? (shartli raqamlar)" data-desc="Provayder to‘lovi + mutaxassis vaqti. Soatlik stavka yoki administrator soatlarini o‘zgartirib ko‘ring.">
+  <script type="text/plain" class="kod">
+stavka = 8          # mutaxassisning 1 soatlik ish haqi, shartli $
+oylar = 12
+
+variantlar = {
+    # nom: (provayderga oylik to‘lov, oyiga admin/dasturchi soatlari, boshlang‘ich sozlash soatlari)
+    "IaaS (VM + o‘zimiz sozlaymiz)": (35, 20, 60),
+    "PaaS (kod platformada)":         (55, 6, 20),
+    "SaaS (tayyor jadval xizmati)":   (120, 1, 4),
+}
+
+for nom, (tolov, oylik_soat, boshl_soat) in variantlar.items():
+    tco = tolov * oylar + (oylik_soat * oylar + boshl_soat) * stavka
+    print(f"{nom:32} TCO = ${tco:6,}")
+  </script></div>
+  <div class="callout tip"><span class="ct">Tajriba</span><p><code>stavka</code> ni 3 ga tushiring (arzon mehnat) va 25 ga oshiring (qimmat mutaxassis). Qaysi model g‘olib bo‘ladi? Xulosa: mutaxassis vaqti qimmat bo‘lsa, yuqoriroq darajadagi model (PaaS, SaaS) foydaliroq; maxsus talablar va arzon mehnat esa IaaS tomonga og‘diradi.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri tasavvur</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Internetda ishlaydigan har qanday sayt — SaaS»</td><td>SaaS — bu obuna yoki foydalanish asosida taqdim etiladigan <b>dasturiy xizmat</b> (pochta, CRM, ofis). Oddiy axborot sayti xizmat modeli emas.</td></tr>
+    <tr><td>«PaaS’da server yo‘q»</td><td>Serverlar bor, lekin ularni provayder boshqaradi va siz ko‘rmaysiz. Xuddi shu fikr serverless uchun ham to‘g‘ri.</td></tr>
+    <tr><td>«SaaS’da ma’lumot xavfsizligi — faqat provayder ishi»</td><td>Parol, ikki bosqichli autentifikatsiya, kimga kirish berilgani va ommaviy havolalar — foydalanuvchi mas’uliyati.</td></tr>
+    <tr><td>«IaaS har doim eng arzon»</td><td>Provayder hisobi kichik bo‘lishi mumkin, lekin administrator vaqti qo‘shilganda TCO ko‘pincha yuqori chiqadi.</td></tr>
+    <tr><td>gcloud’da zonani ko‘rsatmaslik</td><td>Ko‘pchilik buyruqlar (stop, delete) uchun <code>--zone</code> kerak; aks holda CLI so‘raydi yoki xato beradi.</td></tr>
+    <tr><td>Bitta tashkilot faqat bitta modelni ishlatadi, deb o‘ylash</td><td>Odatda aralash: pochta — SaaS, o‘z ilovasi — PaaS, maxsus tizim — IaaS.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Xizmat modeli — qaysi qatlamgacha provayder, qaysidan boshlab mijoz javob beradi.</li>
+    <li><b>IaaS</b>: VM, disk, tarmoq; mijoz — OT va undan yuqori. EC2, Azure VM, Compute Engine.</li>
+    <li><b>PaaS</b>: runtime va masshtablash tayyor; mijoz — kod va ma’lumot. App Engine, App Service, Heroku.</li>
+    <li><b>SaaS</b>: tayyor dastur, obuna, brauzer; mijoz — ma’lumot va foydalanuvchilar. Gmail, Microsoft 365, Zoom.</li>
+    <li>Nazorat ← IaaS · PaaS · SaaS → qulaylik; tanlovda TCO va vendor lock-in’ni hisoblang.</li>
+  </ol></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Google Compute Engine — IaaS xizmati.","a":true,"e":"U virtual mashinalarni taqdim etadi."},
+   {"s":"Microsoft 365 — PaaS xizmati.","a":false,"e":"Tayyor ofis dasturlari va pochta — SaaS."},
+   {"s":"<code>gcloud compute instances list</code> loyihadagi virtual serverlar ro‘yxatini chiqaradi.","a":true,"e":"Bu IaaS resurslarini ko‘rishning asosiy buyrug‘i."},
+   {"s":"SaaS’da ko‘p ijarachilik (multi-tenancy) tamoyili keng qo‘llanadi.","a":true,"e":"Bitta dastur nusxasi ko‘plab mijozlarga xizmat qiladi."},
+   {"s":"PaaS’dan IaaS’ga qaraganda boshqa provayderga ko‘chish odatda osonroq.","a":false,"e":"PaaS platformaga xos xizmatlar sabab lock-in xavfi odatda yuqoriroq."}]
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: bulut arxitektori</h3>
+    <p>Siz IT kompaniyada bulut arxitektorisiz. Har bir mijozga eng mos xizmat modelini tanlang va izohni o‘qing. Barchasini birinchi urinishda to‘g‘ri topsangiz — <span class="xp">+50 XP</span></p>
+    <div class="w-quiz" data-title="Model tanlash: 5 ta mijoz"><script type="application/json">
+    [{"q":"Kichik o‘quv markazi o‘qituvchilar uchun korporativ pochta va umumiy hujjatlar istaydi. IT xodimi yo‘q.","o":["SaaS","IaaS","PaaS","On-premise"],"a":0,"e":"Tayyor pochta va ofis xizmati (masalan, Google Workspace yoki Microsoft 365) — sozlash minimal."},
+     {"q":"Startap Python’da yozilgan veb-ilovasini tez joylashtirib, foydalanuvchilar o‘sishiga qarab avtomatik masshtablanishini xohlaydi. Administrator yo‘q.","o":["PaaS","IaaS","SaaS","On-premise"],"a":0,"e":"Kod — ularniki, infratuzilma va runtime — platformaniki."},
+     {"q":"Bank eski, maxsus OT versiyasini talab qiladigan dasturini bulutga ko‘chirmoqchi; OT sozlamalarini o‘zi boshqarishi shart.","o":["IaaS","PaaS","SaaS","FaaS"],"a":0,"e":"OT ustidan nazorat kerak — IaaS (lift-and-shift)."},
+     {"q":"Ilmiy laboratoriya ikki hafta davomida neyron tarmoqni GPU serverlarda o‘qitishi kerak, keyin serverlar kerak emas.","o":["IaaS","SaaS","On-premise (GPU sotib olish)","Hech biri"],"a":0,"e":"Vaqtincha kuchli VM (GPU) ijarasi — IaaS’ning klassik qo‘llanilishi."},
+     {"q":"Do‘kon egasi onlayn kassa va ombor hisobini yuritmoqchi, dasturlashni bilmaydi.","o":["SaaS","PaaS","IaaS","On-premise"],"a":0,"e":"Tayyor biznes dasturi obuna asosida — SaaS."}]
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="3-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"NIST SP 800-145 nechta asosiy xizmat modelini belgilaydi?","o":["3 ta: IaaS, PaaS, SaaS","2 ta: IaaS va SaaS","4 ta: IaaS, PaaS, SaaS, FaaS","5 ta"],"a":0,"e":"Uchta asosiy model; boshqalari (FaaS, CaaS…) keyin paydo bo‘lgan qo‘shimcha atamalar."},
+   {"q":"IaaS modelida mijoz quyidagilardan qaysi birini boshqaradi?","o":["Operatsion tizimni","Gipervizorni","Jismoniy serverlarni","Ma’lumotlar markazi sovutishini"],"a":0,"e":"IaaS’da OT va undan yuqori qatlamlar mijozda."},
+   {"q":"PaaS modelida mijozning asosiy vazifasi?","o":["Ilova kodini yozish va ma’lumotlarni boshqarish","OT yangilanishlarini o‘rnatish","Serverlarni stoykaga o‘rnatish","Tarmoq kabellarini ulash"],"a":0,"e":"Qolgan qatlamlar platforma tomonidan boshqariladi."},
+   {"q":"Quyidagilardan qaysi biri SaaS’ga misol?","o":["Zoom","Amazon EC2","Google App Engine","Azure Virtual Machines"],"a":0,"e":"Tayyor videokonferensiya dasturi — SaaS."},
+   {"q":"Google App Engine qaysi modelga tegishli?","o":["PaaS","IaaS","SaaS","On-premise"],"a":0,"e":"Kodni joylaysiz, platforma ishga tushiradi va masshtablaydi."},
+   {"q":"gcloud’da <code>web-1</code> serverini to‘xtatuvchi to‘g‘ri buyruq?","o":["<code>gcloud compute instances stop web-1 --zone=europe-west1-b</code>","<code>gcloud stop web-1</code>","<code>gcloud compute stop instances web-1</code>","<code>aws ec2 stop web-1</code>"],"a":0,"e":"Tuzilma: gcloud xizmat resurs amal NOM --zone=…"},
+   {"q":"Qaysi qatlam barcha xizmat modellarida (SaaS’da ham) mijoz mas’uliyatida qoladi?","o":["Ma’lumotlar va kirish huquqlari","Runtime","Virtualizatsiya","Tarmoq uskunalari"],"a":0,"e":"Ma’lumot, akkauntlar va ruxsatlar — har doim mijozda."},
+   {"q":"SaaS’da bitta dastur nusxasining ko‘plab tashkilotlarga ajratilgan holda xizmat qilishi qanday ataladi?","o":["Multi-tenancy","Lift-and-shift","Vertikal masshtablash","Replikatsiya"],"a":0,"e":"Ko‘p ijarachilik — SaaS’ning asosiy tamoyili."},
+   {"q":"Qaysi modelda nazorat va moslashuvchanlik eng yuqori (bulut modellari orasida)?","o":["IaaS","PaaS","SaaS","Hammasida bir xil"],"a":0,"e":"IaaS mijozga OT darajasidan boshlab to‘liq nazorat beradi."},
+   {"q":"TCO (umumiy egalik qiymati) hisobiga nima kiradi?","o":["Provayder to‘lovi va xodimlarning sozlash va qo‘llab-quvvatlash xarajatlari","Faqat provayder hisob-fakturasi","Faqat uskuna narxi","Faqat internet to‘lovi"],"a":0,"e":"TCO barcha to‘g‘ridan-to‘g‘ri va bilvosita xarajatlarni qamraydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli xizmat modeli nima va u nimani belgilaydi?</summary><p>Provayder qaysi qatlamgacha resurslarni xizmat sifatida berishini va mijoz qaysi qatlamlarni o‘zi boshqarishini belgilovchi model.</p></details>
+    <details class="qa"><summary>Mas’uliyat matritsasidagi 9 ta qatlamni sanang.</summary><p>Ilovalar, ma’lumotlar, runtime, middleware, operatsion tizim, virtualizatsiya, serverlar, saqlash, tarmoq.</p></details>
+    <details class="qa"><summary>IaaS ta’rifini bering va 3 ta misol keltiring.</summary><p>Hisoblash, saqlash va tarmoq resurslarini xizmat sifatida berish; mijoz OT va ilovalarni boshqaradi. Misollar: Amazon EC2, Azure Virtual Machines, Google Compute Engine.</p></details>
+    <details class="qa"><summary>IaaS qachon tanlanadi va uning «narxi» nimada?</summary><p>OT ustidan to‘liq nazorat, lift-and-shift, test muhitlari, vaqtincha GPU hisoblash uchun. Narxi — OT, xavfsizlik, zaxira, monitoringni o‘zingiz boshqarishingiz.</p></details>
+    <details class="qa"><summary>gcloud yordamida virtual serverning hayot siklini qaysi buyruqlar bilan boshqarasiz?</summary><p><code>gcloud compute instances list</code>, <code>create NOM --zone=… --machine-type=…</code>, <code>stop</code>, <code>start</code>, <code>delete NOM --zone=…</code>.</p></details>
+    <details class="qa"><summary>PaaS’ning afzalliklari va cheklovlarini ayting.</summary><p>Afzalliklari: tez joylash, OT/runtime provayderda, avtomasshtablash, kichik jamoaga qulay. Cheklovlari: qo‘llab-quvvatlanadigan tillar bilan chegaralanish, OT sozlamalariga kirish yo‘q, lock-in, katta yuklamada qimmatroq.</p></details>
+    <details class="qa"><summary>SaaS’ning asosiy belgilari qaysilar?</summary><p>Brauzer orqali kirish, obuna asosidagi to‘lov, multi-tenancy, avtomatik yangilanish, API orqali integratsiya.</p></details>
+    <details class="qa"><summary>IaaS, PaaS va SaaS’ni kamida 4 mezon bo‘yicha taqqoslang.</summary><p>Kim uchun, mijoz nimani boshqaradi, nazorat darajasi, ishga tushirish tezligi, kerakli bilim, to‘lov birligi, lock-in xavfi (3.6-jadval).</p></details>
+    <details class="qa"><summary>TCO nima va nega model tanlashda muhim?</summary><p>Umumiy egalik qiymati: provayder to‘lovi + xodimlar vaqti + boshlang‘ich sozlash. Provayder hisobi kichik model (IaaS) mutaxassis vaqti hisobiga qimmatga tushishi mumkin.</p></details>
+    <details class="qa"><summary>FaaS, CaaS, DBaaS atamalari nimani anglatadi?</summary><p>FaaS — funksiyalar xizmat sifatida (serverless), CaaS — konteynerlar xizmat sifatida, DBaaS — boshqariladigan ma’lumotlar bazasi xizmati.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«IaaS, PaaS va SaaS xizmat modellarini taqqoslash va amaliy qo‘llanilishini o‘rganish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi vazifani uch xil yo‘l bilan (IaaS, PaaS, SaaS) hal qilish rejasini tuzing: qaysi xizmatlar ishlatiladi, mijoz nimani o‘zi qiladi.</li>
+    <li>Har bir variant uchun mas’uliyat matritsasini to‘ldiring (9 qatlam × kim javobgar).</li>
+    <li>TCO modelidagi raqamlarni variantingizga moslab (shartli bo‘lsa ham asoslangan), 12 oylik xarajatni hisoblang.</li>
+    <li>Yakuniy tavsiya yozing: qaysi model nima uchun eng mos, qanday xavflar bor (lock-in, xavfsizlik, ma’lumot lokalizatsiyasi).</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Fakultet uchun korporativ pochta va hujjat almashinuvi","Talabalar uchun dars jadvali Telegram-boti","Kichik onlayn kitob do‘koni","Maktab uchun onlayn test tizimi","Klinika uchun elektron navbat","Restoran uchun buyurtma va yetkazib berish ilovasi","IT Park startapi uchun mobil ilova back-end’i","Universitet kutubxonasi uchun elektron katalog","Fotostudiya uchun suratlarni saqlash va mijozlarga ulashish","Fermer xo‘jaligi uchun sensor ma’lumotlarini yig‘ish (IoT)","Sport klubi uchun a’zolik va to‘lovlarni hisobga olish","Neyron tarmoqni o‘qitish uchun hisoblash muhiti"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Uch model bo‘yicha yechim rejalari aniq va real xizmatlarga asoslangan</td><td>1</td></tr>
+    <tr><td>Mas’uliyat matritsalari to‘g‘ri to‘ldirilgan</td><td>1</td></tr>
+    <tr><td>TCO hisobi bajarilgan, raqamlar asoslangan (shartli ekani ko‘rsatilgan)</td><td>1</td></tr>
+    <tr><td>Tavsiya mantiqiy: afzallik, xavf va cheklovlar tahlil qilingan</td><td>1</td></tr>
+    <tr><td>Taqdimot va himoya: model farqlarini o‘z so‘zlari bilan tushuntira oladi</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Xizmat modeli</b>Qaysi qatlamgacha provayder, qaysidan boshlab mijoz javob beradi — asosiy savol shu.</div>
+    <div><b>IaaS</b>VM, disk, virtual tarmoq; OT va undan yuqorisi sizda. Maksimal nazorat.</div>
+    <div><b>CLI</b>gcloud / aws / az: list → create → stop → start → delete; zona va tur parametrlari muhim.</div>
+    <div><b>PaaS</b>Kod sizdan, runtime, OT va masshtablash platformadan. Tez joylash, lekin lock-in xavfi.</div>
+    <div><b>SaaS</b>Tayyor dastur, obuna, brauzer, multi-tenancy; siz — ma’lumot va foydalanuvchilar uchun javobgar.</div>
+    <div><b>Taqqoslash</b>Nazorat ← IaaS · PaaS · SaaS → qulaylik va tezlik.</div>
+    <div><b>TCO</b>Model tanlashda xodimlar vaqtini ham hisoblang — eng arzon hisob har doim eng arzon yechim emas.</div>
+    <div><b>XaaS</b>FaaS, CaaS, DBaaS, AIaaS — keyingi ma’ruzalarda batafsil.</div>
+  </div>
+</section>

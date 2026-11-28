@@ -1,0 +1,628 @@
+<!--meta
+{
+  "lead": "Bulutdagi eng mustahkam ma’lumotlar markazi ham sizni bitta zaif parol, GitHub’ga tushib qolgan kalit yoki tasodifan ommaviy qilingan bucket’dan himoya qila olmaydi. Bu darsda bulutda xavfsizlik kimning zimmasida ekanini, <b>autentifikatsiya</b> va <b>avtorizatsiya</b> qanday ishlashini, ma’lumot qanday <b>shifrlanishini</b> va eng ko‘p uchraydigan tahdidlardan qanday saqlanishni o‘rganasiz. IAM siyosat tekshirgichida o‘zingiz huquq yozib ko‘rasiz va «xato sozlamalar ovchisi» o‘yinida hisobni tekshirasiz.",
+  "goals": [
+    "bulutli muhitda axborot xavfsizligining asosiy tamoyillarini (CIA triadasi, mas’uliyat taqsimoti, ko‘p qatlamli himoya, Zero Trust) tushuntira olasiz",
+    "autentifikatsiya va avtorizatsiyani farqlab, MFA, SSO, OAuth 2.0 / OpenID Connect mexanizmlarini tavsiflay olasiz",
+    "IAM foydalanuvchi, guruh, rol va siyosatlarini eng kam huquq tamoyili asosida loyihalay va siyosatni baholay olasiz",
+    "simmetrik va asimmetrik shifrlash, xeshlash, saqlashda va uzatishda shifrlash hamda KMS (envelope encryption) tamoyillarini izohlay olasiz",
+    "bulutdagi asosiy tahdidlarni (noto‘g‘ri sozlash, hisobni egallash, xavfsiz bo‘lmagan API, DDoS, ransomware) aniqlab, oldini olish choralarini tanlay olasiz"
+  ],
+  "z": "Kalit — sizning qo‘lingizda",
+  "pyto": "Xavfsizlikda eng zaif bo‘g‘in ko‘pincha texnologiya emas, sozlama va odat. Bugun «hujumchi ko‘zi» bilan qarashni o‘rganamiz: siyosatdagi bitta yulduzcha (*) nimalarga yo‘l ochishini o‘zingiz ko‘rasiz."
+}
+-->
+<div class="hook"><b class="q">Agar provayder dunyodagi eng xavfsiz ma’lumotlar markaziga ega bo‘lsa, nega bulutdagi ma’lumotlar baribir sizib chiqadi?</b><p>Chunki ko‘p hodisalarda provayder emas, mijoz tomonidagi sozlama aybdor bo‘ladi: parolsiz qoldirilgan baza, hamma o‘qiy oladigan bucket, kod ichida qolib ketgan kirish kaliti. Telegram akkauntingizni ikki bosqichli tasdiq (cloud password) bilan himoyalaganingiz kabi, bulut hisobini ham himoyalash — <b>sizning</b> vazifangiz. Bugun bu vazifaning qaysi qismi kimga tegishli ekanini aniq ajratamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"CIA triadasi","d":"Axborot xavfsizligining uch maqsadi: <b>maxfiylik</b> (Confidentiality), <b>yaxlitlik</b> (Integrity), <b>foydalanish imkoniyati</b> (Availability)."},
+   {"t":"Mas’uliyat taqsimoti modeli","d":"Shared responsibility model: provayder bulutning <b>o‘zi</b> (apparat, ma’lumotlar markazi) xavfsizligiga, mijoz esa bulut <b>ichidagi</b> narsalar (ma’lumot, huquqlar, sozlamalar) xavfsizligiga javob beradi."},
+   {"t":"Autentifikatsiya (authentication)","d":"«Siz kimsiz?» — foydalanuvchi shaxsini tekshirish: parol, SMS-kod, barmoq izi, kalit."},
+   {"t":"Avtorizatsiya (authorization)","d":"«Sizga nima mumkin?» — tasdiqlangan foydalanuvchiga qaysi amallarga ruxsat borligini aniqlash."},
+   {"t":"MFA (ko‘p faktorli autentifikatsiya)","d":"Kamida ikki xil faktor: biladigan narsa (parol) + egalik qiladigan narsa (telefon, kalit) yoki o‘zingiz (biometriya)."},
+   {"t":"IAM","d":"Identity and Access Management — foydalanuvchilar, guruhlar, rollar va ularning huquqlarini (siyosatlarini) markazlashgan boshqarish tizimi."},
+   {"t":"Eng kam huquq tamoyili","d":"Principle of least privilege: har bir foydalanuvchi yoki dasturga <b>faqat vazifasi uchun zarur</b> huquq, zarur muddatga beriladi."},
+   {"t":"Shifrlash (encryption)","d":"Ma’lumotni kalitsiz o‘qib bo‘lmaydigan ko‘rinishga keltirish. Simmetrik (AES) — bitta kalit; asimmetrik (RSA, ECC) — ochiq va yopiq kalit juftligi."},
+   {"t":"KMS","d":"Key Management Service — shifrlash kalitlarini yaratish, saqlash, aylantirish (rotation) va ulardan foydalanishni nazorat qiluvchi boshqariladigan xizmat."},
+   {"t":"Zero Trust","d":"«Hech kimga avtomatik ishonma, har doim tekshir» yondashuvi: tarmoq ichida bo‘lish ham ishonch uchun asos emas, har bir so‘rov alohida tekshiriladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Xavfsizlik tushunchasi" data-sub="8.1-mavzu">
+  <h2>Bulutli muhitda axborot xavfsizligi tushunchasi</h2>
+  <p class="lead-p">Bulutli xavfsizlik — an’anaviy axborot xavfsizligining davomi, lekin ikkita muhim farq bilan: infratuzilma <b>boshqa kompaniyaga</b> tegishli va hamma narsa <b>API orqali</b> boshqariladi. Demak, kalitni qo‘lga kiritgan odam butun «ma’lumotlar markazi»ni bir buyruq bilan boshqara oladi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli hisoblashda axborot xavfsizligi</strong> (cloud security) — bulutda joylashgan ma’lumotlar, ilovalar va infratuzilmani ruxsatsiz kirish, o‘zgartirish, sizib chiqish va xizmatdan mahrum qilishdan himoyalashga qaratilgan siyosatlar, texnologiyalar, jarayonlar va boshqaruv vositalari majmui. U provayder va mijoz o‘rtasida taqsimlangan mas’uliyat asosida quriladi.</p></div>
+
+  <h3>CIA triadasi bulut misollarida</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">C</div><h4>Maxfiylik</h4><p>Talabaning baholari faqat o‘ziga, o‘qituvchiga va dekanatga ko‘rinadi. Vositalar: shifrlash, IAM, yopiq bucket.</p></div>
+    <div class="feature"><div class="ic">I</div><h4>Yaxlitlik</h4><p>Payme’dagi o‘tkazma summasi yo‘lda o‘zgarmaydi. Vositalar: xesh, raqamli imzo, TLS, audit loglari, versiyalash.</p></div>
+    <div class="feature"><div class="ic">A</div><h4>Foydalanish imkoniyati</h4><p>my.gov.uz murojaat kuni ham ochiladi. Vositalar: ko‘p zona, zaxira, balanslagich, DDoS himoyasi.</p></div>
+  </div>
+
+  <h3>Mas’uliyat taqsimoti: kim nimaga javob beradi?</h3>
+  <p>Eng muhim tushuncha. Provayder <b>«bulutning xavfsizligi»</b> (security <i>of</i> the cloud) uchun, mijoz esa <b>«bulut ichidagi xavfsizlik»</b> (security <i>in</i> the cloud) uchun javobgar. Chegara xizmat modeliga qarab siljiydi (3-ma’ruzadagi IaaS, PaaS, SaaS). Modelni tanlang va qatlamlar kimga tegishli ekanini ko‘ring:</p>
+  <div class="card" id="m08-srm">
+    <style>
+      #m08-srm .m08-tb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+      #m08-srm .m08-tb button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+      #m08-srm .m08-row{display:flex;align-items:center;gap:10px;margin:4px 0}
+      #m08-srm .m08-row span{flex:1;padding:8px 12px;border-radius:10px;font-weight:600;font-size:.92rem;transition:background .3s,color .3s}
+      #m08-srm .m08-row span.c{background:#FFEDD5;color:#7C2D12;border:1px solid #EA580C}
+      #m08-srm .m08-row span.p{background:#E0F2FE;color:#0C4A6E;border:1px solid #0284C7}
+      #m08-srm .m08-row span.s{background:linear-gradient(90deg,#FFEDD5 50%,#E0F2FE 50%);color:#1E293B;border:1px dashed #64748B}
+      #m08-srm .m08-row small{width:110px;text-align:right;color:var(--muted);font-size:.8rem}
+      #m08-srm .m08-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;margin-top:8px}
+      #m08-srm .m08-leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+      #m08-srm .m08-n{margin-top:8px;font-size:.93rem}
+    </style>
+    <h4 style="margin-top:0">:ik-qalqon: Mas’uliyat taqsimoti xaritasi</h4>
+    <div class="m08-tb">
+      <button class="btn sm" type="button" data-k="on">O‘z serverxonangiz</button>
+      <button class="btn sm" type="button" data-k="iaas">IaaS (VM)</button>
+      <button class="btn sm" type="button" data-k="paas">PaaS (boshqariladigan platforma)</button>
+      <button class="btn sm" type="button" data-k="saas">SaaS (tayyor ilova)</button>
+    </div>
+    <div class="m08-rows"></div>
+    <div class="m08-leg"><span><i style="background:#FFEDD5;border:1px solid #EA580C"></i>Mijoz (siz)</span><span><i style="background:#E0F2FE;border:1px solid #0284C7"></i>Provayder</span><span><i style="background:linear-gradient(90deg,#FFEDD5 50%,#E0F2FE 50%)"></i>Birgalikda</span></div>
+    <p class="m08-n"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m08-srm'); if(!w) return;
+    var L=['Ma’lumotlar va ularning tasnifi','Foydalanuvchilar, huquqlar (IAM)','Ilova kodi va sozlamalari','Runtime, middleware, baza dvigateli','Operatsion tizim va yangilanishlar','Tarmoq sozlamalari, firewall','Virtualizatsiya (hypervisor)','Serverlar, disklar, tarmoq apparati','Ma’lumotlar markazi: bino, elektr, qo‘riqlash'];
+    var R={on:'ccccccccc',iaas:'cccccsppp',paas:'cccppsppp',saas:'csppppppp'};
+    var T={on:'Hammasi sizda: serverni sotib olasiz, qo‘riqlaysiz, yangilaysiz. To‘liq nazorat — to‘liq mas’uliyat.',
+           iaas:'IaaS: provayder apparat va hypervisorni himoyalaydi; OS yangilanishlari, firewall qoidalari, ilova va ma’lumotlar — siz. Yangilanmagan OS — mijoz aybi.',
+           paas:'PaaS (masalan, boshqariladigan baza yoki App Service): OS va runtime’ni provayder yangilaydi; siz kod, sozlama, huquqlar va ma’lumot uchun javobgarsiz.',
+           saas:'SaaS (Google Workspace, Microsoft 365): deyarli hammasi provayderda, lekin <b>kim nimaga kirishi</b>, MFA, ulashish sozlamalari va ma’lumotning o‘zi — baribir sizda.'};
+    var box=w.querySelector('.m08-rows');
+    function show(k){
+      [].forEach.call(w.querySelectorAll('.m08-tb button'),function(b){ b.classList.toggle('on',b.getAttribute('data-k')===k); });
+      box.innerHTML=''; L.forEach(function(t,i){ var c=R[k].charAt(i), d=document.createElement('div'); d.className='m08-row';
+        d.innerHTML='<span class="'+c+'">'+t+'</span><small>'+(c==='c'?'mijoz':c==='p'?'provayder':'birgalikda')+'</small>'; box.appendChild(d); });
+      w.querySelector('.m08-n').innerHTML=T[k]+' <b>Eslab qoling:</b> ma’lumot va kirish huquqlari har qanday modelda mijozda qoladi.';
+    }
+    [].forEach.call(w.querySelectorAll('.m08-tb button'),function(b){ b.addEventListener('click',function(){ show(b.getAttribute('data-k')); }); });
+    show('iaas');
+  })();
+  </script>
+
+  <h3>Asosiy tamoyillar</h3>
+  <div class="table-wrap"><div class="cap">8.1-jadval. Bulutli xavfsizlikning asosiy tamoyillari</div>
+  <table><thead><tr><th>Tamoyil</th><th>Mazmuni</th><th>Bulutdagi misol</th></tr></thead><tbody>
+    <tr><td><b>Ko‘p qatlamli himoya</b> (defense in depth)</td><td>Bitta himoya buzilsa, keyingisi ushlaydi</td><td>WAF › balanslagich › Security Group › OS firewall › shifrlangan baza</td></tr>
+    <tr><td><b>Eng kam huquq</b></td><td>Faqat kerakli huquq, kerakli muddatga</td><td>Zaxira skripti faqat bitta bucket’ga yoza oladi, o‘chira olmaydi</td></tr>
+    <tr><td><b>Zero Trust</b></td><td>Joylashuvga emas, shaxs va qurilma holatiga ishonish</td><td>Ichki tarmoqdan ham har so‘rov token va MFA bilan</td></tr>
+    <tr><td><b>Sukut bo‘yicha xavfsiz</b> (secure by default)</td><td>Yangi resurs yopiq holatda yaratiladi</td><td>Yangi bucket — yopiq, yangi SG — hech narsa ochiq emas</td></tr>
+    <tr><td><b>Kuzatuv va audit</b></td><td>Har bir amal yoziladi va tahlil qilinadi</td><td>API chaqiruvlari jurnali, shubhali kirish haqida ogohlantirish</td></tr>
+    <tr><td><b>Avtomatlashtirish</b></td><td>Qo‘lda sozlash xatolarini kamaytirish</td><td>Infratuzilma kod sifatida (IaC), avtomatik muvofiqlik tekshiruvi</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Standartlar va qonunchilik</span><p>Provayderlar odatda <b>ISO/IEC 27001</b> (axborot xavfsizligini boshqarish tizimi), <b>ISO/IEC 27017</b> (bulut xizmatlari uchun xavfsizlik nazorati), <b>ISO/IEC 27018</b> (bulutda shaxsga doir ma’lumotlarni himoyalash) va SOC 2 hisobotlari bilan sertifikatlanadi. O‘zbekistonda bu sohani «Shaxsga doir ma’lumotlar to‘g‘risida»gi va «Kiberxavfsizlik to‘g‘risida»gi qonunlar tartibga soladi.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 8.1-mavzu"><script type="application/json">
+  [{"s":"IaaS’da VM’dagi operatsion tizimni yangilash provayderning vazifasi.","a":false,"e":"IaaS’da OS va undan yuqoridagi hamma narsa mijoz mas’uliyatida."},
+   {"s":"SaaS’da ham foydalanuvchilar huquqlari va MFA sozlamalari mijoz zimmasida qoladi.","a":true,"e":"Ma’lumot va kirish huquqlari har qanday modelda mijozda."},
+   {"s":"To‘lov summasining yo‘lda o‘zgarmasligi — CIA triadasidagi «yaxlitlik».","a":true,"e":"Integrity — ma’lumot ruxsatsiz o‘zgartirilmasligi."},
+   {"s":"Zero Trust’ga ko‘ra korporativ tarmoq ichidagi so‘rovlarga avtomatik ishonish mumkin.","a":false,"e":"Zero Trust — joylashuvdan qat’i nazar, har bir so‘rovni tekshirish."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Autentifikatsiya va avtorizatsiya" data-sub="8.2-mavzu">
+  <h2>Autentifikatsiya va avtorizatsiya mexanizmlari</h2>
+  <p class="lead-p">Universitetga kirishda turniketga ID-kartangizni tutasiz — tizim <b>kim</b> ekaningizni aniqlaydi (autentifikatsiya). Lekin karta bilan rektorat serverxonasiga kira olmaysiz — chunki sizga <b>u yerga ruxsat</b> berilmagan (avtorizatsiya). Bulutda ham har bir API so‘rov shu ikki savoldan o‘tadi.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Autentifikatsiya — «Siz kimsiz?»</h4><p style="margin:0">Login + parol, SMS-kod, autentifikator ilovasi, barmoq izi, apparat kaliti, mashina uchun — kirish kaliti yoki sertifikat. Natija: tasdiqlangan shaxs (identity) va odatda vaqtinchalik <b>token</b>.</p></div>
+    <div class="card"><h4 style="margin-top:0">Avtorizatsiya — «Sizga nima mumkin?»</h4><p style="margin:0">Tasdiqlangan shaxs uchun siyosatlar tekshiriladi: bu amalni (o‘qish, yozish, o‘chirish) shu resursda bajarish mumkinmi? Natija: <b>ruxsat</b> yoki <b>rad</b>.</p></div>
+  </div>
+
+  <h3>Autentifikatsiya faktorlari va MFA</h3>
+  <div class="table-wrap"><div class="cap">8.2-jadval. Autentifikatsiya faktorlari</div>
+  <table><thead><tr><th>Faktor</th><th>Misollar</th><th>Zaif tomoni</th></tr></thead><tbody>
+    <tr><td><b>Bilim</b> (nimanidir bilasiz)</td><td>Parol, PIN, maxfiy savol</td><td>Fishing, takroriy parollar, tanlash (brute force)</td></tr>
+    <tr><td><b>Egalik</b> (nimagadir egasiz)</td><td>Telefondagi autentifikator kodi, SMS, apparat kalit (FIDO2)</td><td>SMS — SIM almashtirish hujumi; telefon yo‘qolishi</td></tr>
+    <tr><td><b>Biometriya</b> (siz o‘zingiz)</td><td>Barmoq izi, yuz, ovoz</td><td>Almashtirib bo‘lmaydi; odatda qurilma ichida qo‘shimcha faktor sifatida</td></tr>
+  </tbody></table></div>
+  <p><b>MFA</b> — kamida ikki <b>turli</b> faktor. Parol va maxfiy savol — ikkalasi ham «bilim», bu MFA emas. Bulut hisobining bosh (root/owner) foydalanuvchisi uchun MFA — birinchi kunning birinchi vazifasi. Autentifikator ilovalaridagi 6 xonali kod qanday paydo bo‘lishini o‘zingiz ko‘ring — bu <b>TOTP</b> algoritmi (RFC 6238): umumiy maxfiy kalit + joriy vaqt (30 soniyalik oraliq) asosida HMAC hisoblanadi.</p>
+  <div class="w-py" data-title="TOTP: autentifikator ilovasi qanday kod yaratadi?" data-desc="Ishga tushiring: birinchi qator — RFC 6238 standartidagi rasmiy sinov qiymati (94287082 chiqishi kerak), keyingilari — hozirgi vaqt uchun kod. 30 soniyadan keyin qayta ishga tushiring — kod almashadi.">
+  <script type="text/plain" class="kod">
+import hmac, hashlib, struct, time, base64
+
+def totp(kalit, vaqt=None, qadam=30, xonalar=6):
+    t = int(time.time() if vaqt is None else vaqt) // qadam   # 30 soniyalik oraliq raqami
+    xabar = struct.pack(">Q", t)                               # 8 baytli son
+    h = hmac.new(kalit, xabar, hashlib.sha1).digest()          # HMAC-SHA1
+    o = h[-1] & 0x0F                                           # dinamik kesish (offset)
+    kod = (struct.unpack(">I", h[o:o + 4])[0] & 0x7FFFFFFF) % 10 ** xonalar
+    return str(kod).zfill(xonalar)
+
+print("RFC 6238 sinovi (t=59):", totp(b"12345678901234567890", 59, xonalar=8))
+
+sir = base64.b32decode("JBSWY3DPEHPK3PXP")   # QR-kod ichidagi maxfiy kalit (namuna)
+print("Hozirgi kod:", totp(sir))
+print("Kod yana", 30 - int(time.time()) % 30, "soniya amal qiladi")
+  </script></div>
+
+  <h3>Parollar qanday saqlanadi?</h3>
+  <p>To‘g‘ri tizim parolingizni <b>umuman saqlamaydi</b>. U paroldan maxsus sekin xesh-funksiya (PBKDF2, bcrypt, scrypt, Argon2) bilan «iz» hisoblaydi va tasodifiy <b>tuz</b> (salt) qo‘shadi. Kirishda kiritilgan paroldan yana iz hisoblanadi va solishtiriladi. Baza sizib chiqsa ham, hujumchi parollarni bevosita ko‘ra olmaydi.</p>
+  <div class="w-py" data-title="Parol xeshi va tuz (salt)" data-desc="Bir xil parol ikki marta xeshlanadi — tuz har xil bo‘lgani uchun natija ham har xil. Parolni o‘zgartirib ko‘ring.">
+  <script type="text/plain" class="kod">
+import hashlib, os
+
+def xeshla(parol, tuz):
+    return hashlib.pbkdf2_hmac("sha256", parol.encode(), tuz, 100_000).hex()
+
+parol = "Andijon2026!"
+for i in range(2):
+    tuz = os.urandom(16)
+    print(f"tuz={tuz.hex()[:12]}…  xesh={xeshla(parol, tuz)[:32]}…")
+
+# Kirishda tekshirish:
+tuz = os.urandom(16)
+saqlangan = xeshla(parol, tuz)
+print("To‘g‘ri parol:", xeshla("Andijon2026!", tuz) == saqlangan)
+print("Xato parol:  ", xeshla("andijon2026!", tuz) == saqlangan)
+  </script></div>
+
+  <h3>Yagona kirish (SSO) va federatsiya</h3>
+  <p>«Google orqali kirish» tugmasi yoki davlat xizmatlariga <b>OneID</b> orqali kirish — bu <b>SSO</b> (Single Sign-On): bir marta autentifikatsiyadan o‘tib, ko‘p xizmatdan foydalanasiz. Xizmat parolingizni ko‘rmaydi — u ishonchli <b>identifikatsiya provayderi</b> (IdP) bergan imzolangan tasdiqqa (token) ishonadi.</p>
+  <div class="table-wrap"><div class="cap">8.3-jadval. Asosiy protokollar</div>
+  <table><thead><tr><th>Protokol</th><th>Vazifasi</th><th>Qayerda</th></tr></thead><tbody>
+    <tr><td><b>SAML 2.0</b></td><td>Korporativ SSO: IdP XML formatdagi imzolangan tasdiq yuboradi</td><td>Kompaniya xodimlarining bulut konsoliga kirishi</td></tr>
+    <tr><td><b>OAuth 2.0</b></td><td><b>Avtorizatsiyani topshirish</b>: ilovaga parolsiz, cheklangan huquq (access token) berish</td><td>«Ilova sizning Google Drive’ingizni o‘qimoqchi — ruxsat berasizmi?»</td></tr>
+    <tr><td><b>OpenID Connect</b> (OIDC)</td><td>OAuth 2.0 ustidagi <b>autentifikatsiya</b> qatlami: foydalanuvchi kimligini bildiruvchi ID token (JWT)</td><td>«Google / Apple orqali kirish», mobil ilovalar</td></tr>
+  </tbody></table></div>
+  <p>Token odatda <b>JWT</b> (JSON Web Token) ko‘rinishida bo‘ladi: <code>sarlavha.malumot.imzo</code> — uchta Base64URL bo‘lak. Ma’lumot qismi shifrlanmagan, faqat imzolangan — uni istalgan kishi o‘qiy oladi, lekin imzoni buzmasdan o‘zgartira olmaydi:</p>
+  <div class="w-py" data-title="JWT ichiga qaraymiz" data-desc="Token o‘rta qismini dekodlaymiz. Demak, JWT ichiga parol yoki maxfiy ma’lumot yozib bo‘lmaydi!">
+  <script type="text/plain" class="kod">
+import base64, json
+
+token = ("eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9."
+         "eyJzdWIiOiJ0YWxhYmEtMjAyNi0xMjM0IiwibmFtZSI6IkF6aXogUmFoaW1vdiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3OTk5OTk5OTl9."
+         "imzo-bu-yerda")
+
+def b64url(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+sarlavha, malumot, imzo = token.split(".")
+print("Sarlavha:", json.loads(b64url(sarlavha)))
+print("Ma’lumot:", json.loads(b64url(malumot)))
+  </script></div>
+
+  <h3>IAM: foydalanuvchi, guruh, rol, siyosat</h3>
+  <div class="table-wrap"><div class="cap">8.4-jadval. IAM tarkibiy qismlari</div>
+  <table><thead><tr><th>Element</th><th>Nima</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Foydalanuvchi</b> (user)</td><td>Aniq odam yoki dastur uchun doimiy shaxs</td><td><code>aziz.rahimov</code></td></tr>
+    <tr><td><b>Guruh</b> (group)</td><td>Foydalanuvchilar to‘plami; huquq guruhga beriladi</td><td><code>oqituvchilar</code>, <code>dasturchilar</code></td></tr>
+    <tr><td><b>Rol</b> (role)</td><td>Vaqtinchalik «kiyiladigan» huquqlar to‘plami; doimiy parol/kalitsiz</td><td>VM’ning bucket’ga yozish roli, navbatchi admin roli</td></tr>
+    <tr><td><b>Siyosat</b> (policy)</td><td>JSON hujjat: kim, qaysi amalni, qaysi resursda, qanday shartda</td><td>«s3:GetObject — kafedra/hisobotlar/* — Allow»</td></tr>
+    <tr><td><b>Xizmat hisobi</b> (service account)</td><td>Dasturlar uchun shaxs</td><td>CI/CD pipeline, Telegram bot backend’i</td></tr>
+  </tbody></table></div>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">RBAC — rolga asoslangan</h4><p style="margin:0">Huquq rolga beriladi: «o‘qituvchi baho qo‘ya oladi». Oddiy, tushunarli. HEMIS kabi tizimlarning asosiy modeli.</p></div>
+    <div class="card"><h4 style="margin-top:0">ABAC — atributga asoslangan</h4><p style="margin:0">Huquq atributlar bo‘yicha: «o‘qituvchi faqat <b>o‘z</b> guruhining bahosini, faqat <b>semestr davomida</b> qo‘ya oladi». Moslashuvchan, lekin murakkabroq.</p></div>
+  </div>
+  <p>Bulut IAM siyosati (AWS uslubida) shunday ko‘rinadi. Baholash qoidasi: <b>aniq taqiq</b> (explicit Deny) har doim yutadi › keyin aniq <b>ruxsat</b> (Allow) › hech qaysi qoida mos kelmasa — <b>yashirin taqiq</b> (implicit deny). Ya’ni sukut bo‘yicha hamma narsa yopiq.</p>
+  <pre class="code"><span class="code-cap">IAM siyosati (JSON)</span>{
+  <span class="ts">"Version"</span>: <span class="ts">"2012-10-17"</span>,
+  <span class="ts">"Statement"</span>: [
+    { <span class="ts">"Effect"</span>: <span class="ts">"Allow"</span>, <span class="ts">"Action"</span>: [<span class="ts">"s3:GetObject"</span>, <span class="ts">"s3:PutObject"</span>],
+      <span class="ts">"Resource"</span>: <span class="ts">"arn:aws:s3:::kafedra/hisobotlar/*"</span> },
+    { <span class="ts">"Effect"</span>: <span class="ts">"Deny"</span>,  <span class="ts">"Action"</span>: <span class="ts">"s3:DeleteObject"</span>, <span class="ts">"Resource"</span>: <span class="ts">"*"</span> }
+  ]
+}</pre>
+
+  <h3>IAM siyosat tekshirgichi</h3>
+  <p>Endi o‘zingiz siyosat yozasiz. Topshiriqni tanlang, siyosatni tahrirlang va «Testlarni ishga tushirish»ni bosing. Simulyator AWS mantiqiga yaqin: <code>*</code> — istalgan belgilar ketma-ketligi, Deny ustun. Soddalik uchun resurslar <code>bucket/yo‘l</code> ko‘rinishida yoziladi.</p>
+  <div class="card" id="m08-iam">
+    <style>
+      #m08-iam select,#m08-iam input[type=text]{padding:7px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .88rem var(--f-mono)}
+      #m08-iam textarea{width:100%;box-sizing:border-box;min-height:230px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:#0F172A;color:#E2E8F0;font:13px/1.5 var(--f-mono);resize:vertical}
+      #m08-iam .m08-task{padding:10px 12px;border-radius:12px;background:var(--surface-2);margin:8px 0;font-size:.93rem}
+      #m08-iam table{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}
+      #m08-iam td,#m08-iam th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+      #m08-iam .ok{color:var(--ok);font-weight:700} #m08-iam .no{color:var(--bad);font-weight:700}
+      #m08-iam .m08-out{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:.9rem;min-height:20px}
+    </style>
+    <h4 style="margin-top:0">:ik-kalit: IAM siyosat tekshirgichi (simulyator)</h4>
+    <div class="row"><span>Topshiriq:</span><select class="m08-sel" aria-label="Topshiriq">
+      <option value="0">1. O‘qituvchi roli</option><option value="1">2. Monitoring boti</option><option value="2">3. Talaba (faqat o‘z papkasi)</option></select>
+      <button class="btn sm m08-sol" type="button">Namunaviy yechim</button><button class="btn sm m08-rst" type="button">Boshlang‘ich holat</button></div>
+    <div class="m08-task"></div>
+    <textarea class="m08-pol" spellcheck="false" aria-label="Siyosat JSON"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary m08-run" type="button">Testlarni ishga tushirish</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Amal (Action)</th><th>Resurs</th><th>Kutilgan</th><th>Natija</th><th>Sabab</th></tr></thead><tbody class="m08-tb"></tbody></table></div>
+    <p class="m08-out">Siyosatni tahrirlang va testlarni ishga tushiring.</p>
+    <div class="row" style="margin-top:6px"><span style="font-size:.9rem">Qo‘lda so‘rov:</span>
+      <input type="text" class="m08-a" value="s3:GetObject" aria-label="Amal" style="width:180px">
+      <input type="text" class="m08-r" value="kafedra/hisobotlar/lab06.pdf" aria-label="Resurs" style="flex:1;min-width:200px">
+      <button class="btn sm m08-one" type="button">Baholash</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m08-iam'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+    var T=[
+      {d:'<b>O‘qituvchi roli.</b> O‘qituvchilar <code>kafedra/hisobotlar/</code> ichidagi fayllarni o‘qiy va yuklay olsin, lekin hech narsani o‘chira olmasin. <code>kafedra/moliya/</code> ga umuman kira olmasin. Boshlang‘ich siyosat juda keng — uni toraytiring.',
+       p:{Version:'2012-10-17',Statement:[{Effect:'Allow',Action:'s3:*',Resource:'kafedra/*'}]},
+       s:{Version:'2012-10-17',Statement:[{Effect:'Allow',Action:['s3:GetObject','s3:PutObject'],Resource:'kafedra/hisobotlar/*'},{Effect:'Deny',Action:'s3:DeleteObject',Resource:'*'}]},
+       t:[['s3:GetObject','kafedra/hisobotlar/lab06.pdf',1],['s3:PutObject','kafedra/hisobotlar/lab07.pdf',1],['s3:DeleteObject','kafedra/hisobotlar/lab06.pdf',0],['s3:GetObject','kafedra/moliya/byudjet.xlsx',0],['s3:PutObject','kafedra/moliya/byudjet.xlsx',0]]},
+      {d:'<b>Monitoring boti.</b> Telegram’ga hisobot yuboruvchi bot barcha serverlar holatini ko‘ra olsin (<code>ec2:Describe…</code> amallari), lekin hech bir serverni to‘xtata yoki o‘chira olmasin va fayllarga kirmasin.',
+       p:{Version:'2012-10-17',Statement:[{Effect:'Allow',Action:'*',Resource:'*'}]},
+       s:{Version:'2012-10-17',Statement:[{Effect:'Allow',Action:'ec2:Describe*',Resource:'*'}]},
+       t:[['ec2:DescribeInstances','*',1],['ec2:DescribeVolumes','*',1],['ec2:StopInstances','server/web-1',0],['ec2:TerminateInstances','server/web-1',0],['s3:GetObject','kafedra/hisobotlar/a.pdf',0]]},
+      {d:'<b>Talaba Aziz.</b> U faqat o‘z papkasi <code>kafedra/talabalar/aziz/</code> da fayl o‘qiy va yuklay olsin; boshqa talabalar papkasini ko‘rmasin; o‘z fayllarini ham o‘chira olmasin (topshirilgan ish o‘zgarmasin).',
+       p:{Version:'2012-10-17',Statement:[{Effect:'Allow',Action:['s3:GetObject','s3:PutObject','s3:DeleteObject'],Resource:'kafedra/talabalar/*'}]},
+       s:{Version:'2012-10-17',Statement:[{Effect:'Allow',Action:['s3:GetObject','s3:PutObject'],Resource:'kafedra/talabalar/aziz/*'}]},
+       t:[['s3:GetObject','kafedra/talabalar/aziz/ish1.pdf',1],['s3:PutObject','kafedra/talabalar/aziz/ish2.pdf',1],['s3:GetObject','kafedra/talabalar/malika/ish1.pdf',0],['s3:DeleteObject','kafedra/talabalar/aziz/ish1.pdf',0]]}
+    ];
+    var cur=0;
+    function rx(p,ci){ return new RegExp('^'+String(p).replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*')+'$',ci?'i':''); }
+    function arr(x){ return Array.isArray(x)?x:[x]; }
+    function evalp(pol,a,r){
+      var st=pol.Statement; if(!Array.isArray(st)) st=[st]; var allow=null, deny=null;
+      st.forEach(function(s,i){ if(!s||!s.Effect||!s.Action||!s.Resource) return;
+        var am=arr(s.Action).some(function(x){ return rx(x,true).test(a); }), rm=arr(s.Resource).some(function(x){ return rx(x,false).test(r); });
+        if(am&&rm){ if(s.Effect==='Deny'&&deny===null) deny=i; if(s.Effect==='Allow'&&allow===null) allow=i; } });
+      if(deny!==null) return [0,'aniq Deny (Statement #'+(deny+1)+')'];
+      if(allow!==null) return [1,'Allow (Statement #'+(allow+1)+')'];
+      return [0,'yashirin taqiq: hech bir qoida mos kelmadi'];
+    }
+    function parse(){
+      var txt=$('.m08-pol').value, pol;
+      try{ pol=JSON.parse(txt); }catch(e){ $('.m08-out').innerHTML='<span class="no">JSON xatosi:</span> '+esc(e.message)+'. Qo‘shtirnoq, vergul va qavslarni tekshiring.'; return null; }
+      if(!pol.Statement){ $('.m08-out').innerHTML='<span class="no">Siyosatda «Statement» bo‘limi yo‘q.</span>'; return null; }
+      var bad=arr(pol.Statement).filter(function(s){ return !s||(s.Effect!=='Allow'&&s.Effect!=='Deny'); });
+      if(bad.length){ $('.m08-out').innerHTML='<span class="no">Effect faqat "Allow" yoki "Deny" bo‘lishi mumkin</span> (katta harf bilan).'; return null; }
+      return pol;
+    }
+    function load(p){ $('.m08-pol').value=JSON.stringify(p,null,2); }
+    function setTask(i){ cur=i; $('.m08-task').innerHTML=T[i].d; load(T[i].p); $('.m08-tb').innerHTML=''; $('.m08-out').textContent='Siyosatni tahrirlang va testlarni ishga tushiring.'; }
+    $('.m08-run').addEventListener('click',function(){
+      var pol=parse(); if(!pol) return; var tb=$('.m08-tb'), ok=0; tb.innerHTML='';
+      T[cur].t.forEach(function(t){ var r=evalp(pol,t[0],t[1]), g=r[0]===t[2]; if(g) ok++;
+        var tr=document.createElement('tr'); tr.innerHTML='<td><code>'+esc(t[0])+'</code></td><td><code>'+esc(t[1])+'</code></td><td>'+(t[2]?'ALLOW':'DENY')+'</td><td class="'+(g?'ok':'no')+'">'+(r[0]?'ALLOW':'DENY')+'</td><td>'+esc(r[1])+'</td>'; tb.appendChild(tr); });
+      var n=T[cur].t.length; $('.m08-out').innerHTML=ok===n?'<span class="ok">Barcha '+n+' test o‘tdi!</span> Siyosat eng kam huquq tamoyiliga mos.':'<span class="no">'+ok+' / '+n+' test o‘tdi.</span> Qizil qatorlarni ko‘ring: ortiqcha ruxsat (DENY kutilgan, ALLOW chiqdi) xavfliroq, chunki u teshik ochadi.';
+    });
+    $('.m08-one').addEventListener('click',function(){ var pol=parse(); if(!pol) return; var r=evalp(pol,$('.m08-a').value.trim(),$('.m08-r').value.trim()); $('.m08-out').innerHTML='<b class="'+(r[0]?'ok':'no')+'">'+(r[0]?'ALLOW':'DENY')+'</b> — '+esc(r[1]); });
+    $('.m08-sel').addEventListener('change',function(){ setTask(+this.value); });
+    $('.m08-sol').addEventListener('click',function(){ load(T[cur].s); $('.m08-out').textContent='Namunaviy yechim yuklandi. Testlarni ishga tushiring va har bir qatorni tahlil qiling.'; });
+    $('.m08-rst').addEventListener('click',function(){ setTask(cur); });
+    setTask(0);
+  })();
+  </script>
+
+  <p>Endi xuddi shu mantiqni Python’da RBAC ko‘rinishida yozing. Bu topshiriq avtomatik tekshiriladi.</p>
+  <div class="w-py" data-title="Topshiriq: RBAC tekshiruvi" data-desc="Ikki qator kiritiladi: rol va amal. Agar amal shu rolning huquqlari ro‘yxatida bo‘lsa «RUXSAT», aks holda (shu jumladan noma’lum rol uchun) «RAD ETILDI» chiqaring. ROLLAR lug‘ati tayyor." data-stdin="oqituvchi\nbaho_qoyish">
+  <script type="text/plain" class="kod">
+ROLLAR = {
+    "talaba": {"baho_korish"},
+    "oqituvchi": {"baho_korish", "baho_qoyish"},
+    "dekan": {"baho_korish", "baho_qoyish", "hisobot"},
+}
+rol = input()
+amal = input()
+# shu yerdan davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"oqituvchi\nbaho_qoyish","out":"RUXSAT","nom":"o‘qituvchi baho qo‘yadi"},{"in":"talaba\nbaho_qoyish","out":"RAD ETILDI","nom":"talaba baho qo‘ya olmaydi"},{"in":"mehmon\nbaho_korish","out":"RAD ETILDI","nom":"noma’lum rol"},{"in":"dekan\nhisobot","out":"RUXSAT","nom":"dekan hisoboti"}]</script>
+  <script type="text/plain" class="yechim">
+ROLLAR = {
+    "talaba": {"baho_korish"},
+    "oqituvchi": {"baho_korish", "baho_qoyish"},
+    "dekan": {"baho_korish", "baho_qoyish", "hisobot"},
+}
+rol = input()
+amal = input()
+if amal in ROLLAR.get(rol, set()):
+    print("RUXSAT")
+else:
+    print("RAD ETILDI")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Shifrlash" data-sub="8.3-mavzu">
+  <h2>Ma’lumotlarni shifrlash va himoyalash</h2>
+  <p class="lead-p">Telegram’dagi «maxfiy chat», bank ilovasidagi qulf belgisi, Wi-Fi paroli — bularning barchasi shifrlashga tayanadi. Bulutda shifrlash «oxirgi himoya chizig‘i»: boshqa hamma narsa buzilsa ham, kalitsiz ma’lumot shunchaki ma’nosiz baytlar to‘plami bo‘lib qoladi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Shifrlash</strong> — ochiq ma’lumotni (plaintext) kriptografik algoritm va kalit yordamida shifrmatnga (ciphertext) aylantirish jarayoni; teskari jarayon — <strong>deshifrlash</strong> — faqat tegishli kalit bilan mumkin. <strong>Xeshlash</strong> esa bir tomonlama: ma’lumotdan qat’iy uzunlikdagi «barmoq izi» hisoblanadi va undan asl ma’lumotni tiklab bo‘lmaydi.</p></div>
+
+  <div class="table-wrap"><div class="cap">8.5-jadval. Kriptografik usullar</div>
+  <table><thead><tr><th>Usul</th><th>Kalit</th><th>Algoritmlar</th><th>Bulutda qayerda</th></tr></thead><tbody>
+    <tr><td><b>Simmetrik shifrlash</b></td><td>Bitta maxfiy kalit — shifrlash va deshifrlash uchun</td><td>AES-256 (GCM rejimi), ChaCha20</td><td>Disklar, bucket’lar, bazalar (saqlashda)</td></tr>
+    <tr><td><b>Asimmetrik shifrlash</b></td><td>Juftlik: ochiq kalit shifrlaydi/imzoni tekshiradi, yopiq kalit deshifrlaydi/imzolaydi</td><td>RSA, ECC (ECDSA, X25519)</td><td>TLS’da kalit almashish, SSH kalitlari, raqamli imzo, JWT imzosi</td></tr>
+    <tr><td><b>Xeshlash</b></td><td>Kalitsiz (HMAC’da — kalit bilan)</td><td>SHA-256, SHA-3; parollar uchun bcrypt, Argon2</td><td>Fayl butunligi (ETag, checksum), parollar, imzolar</td></tr>
+  </tbody></table></div>
+
+  <p>Xesh-funksiyaning ajoyib xususiyati — <b>ko‘chki effekti</b>: kirishdagi bitta harf o‘zgarsa, natija butunlay boshqacha bo‘ladi. Shu sabab yuklab olingan fayl yoki tranzaksiya yo‘lda o‘zgarmaganini xesh bilan tekshirish mumkin:</p>
+  <div class="w-py" data-title="SHA-256: bitta harf — butunlay boshqa xesh" data-desc="Matnlarni o‘zgartirib ko‘ring. Xesh uzunligi har doim 64 ta o‘n oltilik belgi (256 bit).">
+  <script type="text/plain" class="kod">
+import hashlib
+
+for matn in ["Payme: 150000 so‘m", "Payme: 150001 so‘m", "Payme: 150000 so‘m "]:
+    h = hashlib.sha256(matn.encode()).hexdigest()
+    print(f"{matn!r:24} -> {h}")
+
+# Farq qiluvchi bitlar ulushi
+a = int(hashlib.sha256("salom".encode()).hexdigest(), 16)
+b = int(hashlib.sha256("Salom".encode()).hexdigest(), 16)
+print("«salom» va «Salom» xeshlarida farq qiluvchi bitlar:", bin(a ^ b).count("1"), "/ 256")
+  </script></div>
+  <div class="w-py" data-title="Topshiriq: fayl «barmoq izi»" data-desc="Bitta qator matn kiritiladi. Uning SHA-256 xeshining birinchi 16 belgisini «SHA-256: …» ko‘rinishida chiqaring. Ishora: hashlib.sha256(matn.encode()).hexdigest()[:16]" data-stdin="salom">
+  <script type="text/plain" class="kod">
+import hashlib
+matn = input()
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"salom","out":"SHA-256: 038f270ca678c66f","nom":"salom"},{"in":"Salom","out":"SHA-256: 441f71d48aacacdc","nom":"Salom (katta harf)"},{"in":"Payme: 150000 som","out":"SHA-256: 8fed6bc52927478a","nom":"tranzaksiya matni"}]</script>
+  <script type="text/plain" class="yechim">
+import hashlib
+matn = input()
+print("SHA-256:", hashlib.sha256(matn.encode()).hexdigest()[:16])
+  </script></div>
+
+  <h3>Ma’lumotning uch holati — uch xil shifrlash</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">:ik-saqlash:</div><h4>Saqlashda (at rest)</h4><p>Disk, bucket, baza, zaxira nusxalar. Odatda AES-256. Ko‘p bulut xizmatlarida sukut bo‘yicha yoqilgan.</p></div>
+    <div class="feature"><div class="ic">:ik-strelka:</div><h4>Uzatishda (in transit)</h4><p>Brauzer–server, server–baza, ofis–bulut. TLS 1.2/1.3 (HTTPS), VPN (IPsec). Shifrlanmagan HTTP — qizil chiroq.</p></div>
+    <div class="feature"><div class="ic">:ik-miya:</div><h4>Ishlov berishda (in use)</h4><p>Ma’lumot xotirada ochiq turadi. <b>Confidential computing</b> — protsessorning himoyalangan anklavlarida hisoblash.</p></div>
+  </div>
+
+  <h3>TLS qisqacha: HTTPS’dagi qulf qanday paydo bo‘ladi?</h3>
+  <div class="w-order" data-title="TLS ulanish bosqichlarini tartiblang (soddalashtirilgan)" data-desc="Brauzer my.gov.uz bilan xavfsiz ulanish o‘rnatmoqda."><script type="application/json">
+  ["Brauzer «salom» yuboradi: qo‘llab-quvvatlanadigan TLS versiyalari va shifrlar ro‘yxati","Server o‘z sertifikatini (ochiq kalit + ishonchli markaz imzosi) yuboradi","Brauzer sertifikat imzosini, muddatini va domen nomini tekshiradi","Tomonlar asimmetrik usul bilan umumiy sessiya kalitini kelishib oladi","Qolgan barcha ma’lumot tez simmetrik shifr (masalan, AES-GCM) bilan almashiladi"]
+  </script></div>
+
+  <h3>Kalitlarni boshqarish: KMS va «konvert» shifrlash</h3>
+  <p>Shifrlashning eng qiyin qismi — algoritm emas, <b>kalitni saqlash</b>. Kalitni ma’lumot yonida saqlash — eshik kalitini eshik ostiga qo‘yish bilan barobar. Bulutda buning uchun <b>KMS</b> (Key Management Service) va <b>konvert shifrlash</b> (envelope encryption) ishlatiladi:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 690 230" role="img" aria-label="Envelope encryption sxemasi">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+        <rect x="14" y="20" width="150" height="54" rx="12" fill="#F1F5F9" stroke="#475569"/><text x="89" y="44" text-anchor="middle" fill="#1E293B" font-weight="700">Ochiq ma’lumot</text><text x="89" y="62" text-anchor="middle" fill="#1E293B">baholar.csv</text>
+        <rect x="14" y="140" width="150" height="54" rx="12" fill="#FEF3C7" stroke="#D97706"/><text x="89" y="164" text-anchor="middle" fill="#78350F" font-weight="700">Ma’lumot kaliti (DEK)</text><text x="89" y="182" text-anchor="middle" fill="#78350F">har fayl uchun yangi</text>
+        <line x1="164" y1="47" x2="270" y2="90" stroke="#475569" stroke-width="2"/><line x1="164" y1="167" x2="270" y2="110" stroke="#D97706" stroke-width="2"/>
+        <rect x="270" y="74" width="120" height="50" rx="12" fill="#E0F2FE" stroke="#0284C7"/><text x="330" y="96" text-anchor="middle" fill="#0C4A6E" font-weight="700">AES-256</text><text x="330" y="113" text-anchor="middle" fill="#0C4A6E">shifrlash</text>
+        <line x1="390" y1="99" x2="490" y2="60" stroke="#0284C7" stroke-width="2"/>
+        <rect x="490" y="30" width="186" height="54" rx="12" fill="#DCFCE7" stroke="#059669"/><text x="583" y="54" text-anchor="middle" fill="#064E3B" font-weight="700">Shifrlangan fayl</text><text x="583" y="72" text-anchor="middle" fill="#064E3B">+ shifrlangan DEK yonida</text>
+        <rect x="270" y="160" width="120" height="54" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="330" y="183" text-anchor="middle" fill="#4C1D95" font-weight="700">KMS</text><text x="330" y="200" text-anchor="middle" fill="#4C1D95">bosh kalit (KEK)</text>
+        <line x1="164" y1="180" x2="270" y2="186" stroke="#7C3AED" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="390" y1="186" x2="560" y2="84" stroke="#7C3AED" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="500" y="150" fill="#6D28D9">DEK KMS’da bosh kalit</text><text x="500" y="166" fill="#6D28D9">bilan shifrlanadi; bosh kalit</text><text x="500" y="182" fill="#6D28D9">KMS’dan hech qachon chiqmaydi</text>
+      </g>
+    </svg>
+    <figcaption><b>8.1-rasm.</b> Konvert shifrlash: ma’lumot DEK bilan, DEK esa KMS ichidagi bosh kalit (KEK) bilan shifrlanadi. Kalitga kirish IAM bilan nazorat qilinadi va har murojaat audit qilinadi</figcaption>
+  </figure>
+  <div class="w-py" data-title="Konvert shifrlash g‘oyasi (o‘quv modeli)" data-desc="Diqqat: bu yerda tushunish uchun sodda XOR-shifr ishlatilgan, u himoya uchun YAROQSIZ. Real tizimlarda AES-GCM va KMS ishlatiladi. Mantiqni kuzating: bosh kalitsiz DEK’ni, DEK’siz faylni ochib bo‘lmaydi.">
+  <script type="text/plain" class="kod">
+import hashlib, os
+
+def oqim(kalit, n):                       # kalitdan baytlar oqimi (o‘quv maqsadida)
+    out, i = b"", 0
+    while len(out) < n:
+        out += hashlib.sha256(kalit + i.to_bytes(4, "big")).digest(); i += 1
+    return out[:n]
+
+def xor_shifr(kalit, data):               # shifrlash = deshifrlash (XOR)
+    return bytes(a ^ b for a, b in zip(data, oqim(kalit, len(data))))
+
+KEK = os.urandom(32)                      # KMS ichidagi bosh kalit (tashqariga chiqmaydi)
+DEK = os.urandom(32)                      # shu fayl uchun ma’lumot kaliti
+
+fayl = "Aziz Rahimov: Bulutli texnologiyalar - 86 ball".encode()
+shifr_fayl = xor_shifr(DEK, fayl)
+shifr_dek = xor_shifr(KEK, DEK)           # DEK ochiq holda saqlanmaydi!
+
+print("Diskda:", shifr_fayl.hex()[:48], "…")
+print("Yonida shifrlangan DEK:", shifr_dek.hex()[:32], "…")
+
+# O‘qish: KMS'dan DEK'ni ochishni so‘raymiz (IAM ruxsat bersa)
+dek = xor_shifr(KEK, shifr_dek)
+print("Ochildi:", xor_shifr(dek, shifr_fayl).decode())
+  </script></div>
+  <div class="table-wrap"><div class="cap">8.6-jadval. Kalitlarni boshqarish variantlari</div>
+  <table><thead><tr><th>Variant</th><th>Kalit kimda</th><th>Nazorat</th><th>Qachon</th></tr></thead><tbody>
+    <tr><td>Provayder boshqaradigan kalit</td><td>Provayder</td><td>Minimal, lekin eng oson</td><td>Ko‘p oddiy holatlar</td></tr>
+    <tr><td>Mijoz boshqaradigan kalit (KMS’da)</td><td>KMS, siz huquq va aylantirishni boshqarasiz</td><td>Kim ishlatishi, qachon o‘chirilishi sizda</td><td>Shaxsga doir, moliyaviy ma’lumotlar</td></tr>
+    <tr><td>O‘z kalitingizni olib kelish (BYOK) / HSM</td><td>Siz yaratasiz, maxsus apparat modulda</td><td>Maksimal</td><td>Bank, davlat, qat’iy talablar</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Kalit gigiyenasi</span><p>Kalitlarni muntazam <b>aylantiring</b> (rotation), har bir muhit (test, ishlab chiqarish) uchun alohida kalit ishlating, kalitni o‘chirishdan oldin «kutish muddati» qoldiring — o‘chirilgan kalit bilan shifrlangan ma’lumotni <b>hech kim</b>, hatto provayder ham tiklay olmaydi.</p></div>
+</section>
+
+<section class="sec" data-toc="Tahdidlar va himoya" data-sub="8.4-mavzu">
+  <h2>Bulutli xavfsizlik tahdidlari va ularning oldini olish</h2>
+  <p class="lead-p">Cloud Security Alliance (CSA) kabi tashkilotlarning bulutdagi eng jiddiy tahdidlar haqidagi hisobotlarida yildan-yilga bir xil xulosa takrorlanadi: birinchi o‘rinlarda — <b>noto‘g‘ri sozlash</b>, <b>zaif IAM</b> va <b>xavfsiz bo‘lmagan API</b>. Ya’ni asosiy xavf — inson xatosi.</p>
+
+  <div class="table-wrap"><div class="cap">8.7-jadval. Asosiy tahdidlar va himoya choralari</div>
+  <table><thead><tr><th>Tahdid</th><th>Qanday sodir bo‘ladi</th><th>Oldini olish</th></tr></thead><tbody>
+    <tr><td><b>Noto‘g‘ri sozlash</b> (misconfiguration)</td><td>Ommaviy bucket, ochiq baza porti, shifrlashsiz zaxira</td><td>Xavfsiz andozalar, IaC, avtomatik muvofiqlik tekshiruvi (CSPM)</td></tr>
+    <tr><td><b>Kalit va parollarning sizishi</b></td><td>Kirish kaliti GitHub’da, parol konfiguratsiya faylida</td><td>Secrets manager, vaqtinchalik huquqlar (rollar), kod skanerlari</td></tr>
+    <tr><td><b>Hisobni egallash</b> (account hijacking)</td><td>Fishing sahifa, takroriy parol, SMS-kodni aldab olish</td><td>MFA (afzali — apparat kalit), xodimlarni o‘qitish, shubhali kirishni kuzatish</td></tr>
+    <tr><td><b>Xavfsiz bo‘lmagan API</b></td><td>Autentifikatsiyasiz endpoint, boshqa foydalanuvchi ID’sini almashtirib ma’lumot olish</td><td>Har so‘rovda avtorizatsiya, rate limiting, API gateway, WAF</td></tr>
+    <tr><td><b>DDoS</b></td><td>Millionlab so‘rov bilan xizmatni «bo‘g‘ish»</td><td>Provayderning DDoS himoyasi, CDN, avtomatik masshtablash</td></tr>
+    <tr><td><b>Ransomware</b></td><td>Ma’lumotni shifrlab, to‘lov talab qilish; zaxirani ham o‘chirishga urinish</td><td>Immutable zaxira, versiyalash, eng kam huquq, tarmoqni segmentlash</td></tr>
+    <tr><td><b>Ichki tahdid</b> (insider)</td><td>Ortiqcha huquqli xodim yoki ishdan ketgan xodimning faol hisobi</td><td>Eng kam huquq, hisoblarni muntazam qayta ko‘rish, audit</td></tr>
+    <tr><td><b>Ta’minot zanjiri</b></td><td>Zararlangan konteyner obrazi yoki kutubxona</td><td>Ishonchli registrlar, zaifliklarni skanerlash, imzolangan obrazlar</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">O‘zbekistondagi tipik ssenariy</span><p>«Hisobingiz bloklandi, tasdiqlash uchun havolaga o‘ting» degan SMS yoki Telegram xabari — klassik fishing. Bulut administratoriga ham xuddi shunday «provayderdan» xat keladi: soxta login sahifasi parolni va hatto bir martalik kodni ham so‘raydi. Himoya: havolani bosmasdan, saytga o‘zingiz kiring; fishingga chidamli MFA (FIDO2 kalit, passkey) ishlating.</p></div>
+
+  <h3>O‘yin: xato sozlamalar ovchisi</h3>
+  <p>Siz yangi ishga kelgan bulut xavfsizlik muhandisisiz. Kompaniya hisobining sozlamalari ro‘yxati oldingizda. <b>Xavfli</b> deb hisoblagan qatorlarni belgilang va «Tekshirish»ni bosing.</p>
+  <div class="card" id="m08-hunt">
+    <style>
+      #m08-hunt .m08-it{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;border:1px solid var(--line);margin:6px 0;cursor:pointer;background:var(--surface)}
+      #m08-hunt .m08-it.sel{border-color:var(--bad);background:rgba(220,38,38,.06)}
+      #m08-hunt .m08-it.good{border-color:var(--ok)} #m08-hunt .m08-it.bad{border-color:var(--bad);border-width:2px}
+      #m08-hunt .m08-it input{margin-top:4px}
+      #m08-hunt .m08-it small{display:block;color:var(--text-2);margin-top:4px}
+      #m08-hunt .m08-it code{font-size:.85rem}
+      #m08-hunt .m08-res{margin-top:8px;font-size:.95rem}
+    </style>
+    <h4 style="margin-top:0">:ik-qidiruv: Hisob auditi: 12 ta sozlama</h4>
+    <div class="m08-list"></div>
+    <div class="row"><button class="btn sm primary m08-chk" type="button">Tekshirish</button><button class="btn sm m08-again" type="button">Qaytadan</button></div>
+    <p class="m08-res"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m08-hunt'); if(!w) return;
+    var I=[
+      ['Bosh (root/owner) hisobda MFA yoqilmagan, kundalik ishlar ham shu hisobdan bajariladi.',1,'Bosh hisob — eng kuchli kalit. MFA majburiy, kundalik ish esa cheklangan foydalanuvchi/rol orqali.'],
+      ['<code>backup-2026</code> bucket’ida Block Public Access yoqilgan, versiyalash yoqilgan.',0,'To‘g‘ri sozlama: zaxira yopiq va versiyalangan.'],
+      ['Security Group: <code>TCP 22 manba 0.0.0.0/0</code> (SSH butun Internetga ochiq).',1,'SSH faqat VPN yoki ofis IP’sidan, yaxshisi provayderning sessiya menejeri orqali.'],
+      ['Ma’lumotlar bazasi snapshot’i «barcha hisoblar bilan ulashilgan» (public).',1,'Ommaviy snapshot — butun bazaning nusxasini istalgan kishi o‘z hisobiga tiklay oladi.'],
+      ['IAM foydalanuvchi <code>ci-bot</code>: faqat <code>s3:PutObject</code>, resurs <code>deploy-bucket/*</code>.',0,'Eng kam huquq tamoyiliga mos.'],
+      ['Dasturchining kirish kaliti 400 kun oldin yaratilgan va hech qachon almashtirilmagan.',1,'Uzoq muddatli kalitlar sizish xavfini oshiradi: muntazam aylantirish yoki vaqtinchalik rollar.'],
+      ['API chaqiruvlari audit jurnali barcha regionlarda yoqilgan, alohida hisobga saqlanadi.',0,'To‘g‘ri: hodisani tekshirish uchun loglar o‘zgartirib bo‘lmaydigan joyda.'],
+      ['Ilova konfiguratsiyasidagi baza paroli ochiq matnda Git repozitoriyda turibdi.',1,'Parollar secrets manager’da saqlanishi va repozitoriydan o‘chirilib, almashtirilishi kerak.'],
+      ['Disklar va bucket’lar mijoz boshqaradigan KMS kaliti bilan shifrlangan, kalit aylantirish yoqilgan.',0,'Yaxshi amaliyot.'],
+      ['<code>admin</code> roliga <code>"Action": "*", "Resource": "*"</code> berilgan va unga 15 dasturchi biriktirilgan.',1,'Hammaga to‘liq huquq — eng kam huquq tamoyilining aksi. Vazifaga qarab alohida rollar kerak.'],
+      ['Balanslagich faqat HTTPS (TLS 1.2+) qabul qiladi, HTTP so‘rovlari HTTPS’ga yo‘naltiriladi.',0,'To‘g‘ri: uzatishda shifrlash ta’minlangan.'],
+      ['Uch oy oldin ishdan ketgan xodimning bulut hisobi hali ham faol.',1,'Ishdan ketish jarayoniga hisoblarni darhol bloklash kiritilishi kerak (ichki tahdid).']
+    ];
+    var o, list=w.querySelector('.m08-list'), done=false;
+    function build(){
+      o=I.map(function(_,i){return i;}).sort(function(){return Math.random()-0.5;}); done=false; list.innerHTML='';
+      o.forEach(function(k){ var it=I[k], d=document.createElement('label'); d.className='m08-it';
+        d.innerHTML='<input type="checkbox"><span>'+it[0]+'<small style="display:none"></small></span>';
+        var cb=d.querySelector('input'); cb.addEventListener('change',function(){ if(done){ cb.checked=!cb.checked; return; } d.classList.toggle('sel',cb.checked); });
+        d.setAttribute('data-k',k); list.appendChild(d); });
+      w.querySelector('.m08-res').textContent='';
+    }
+    w.querySelector('.m08-chk').addEventListener('click',function(){
+      if(done) return; done=true; var ok=0;
+      [].forEach.call(list.children,function(d){ var it=I[+d.getAttribute('data-k')], ch=d.querySelector('input').checked, g=(ch===!!it[1]); if(g) ok++;
+        d.classList.add(g?'good':'bad'); var s=d.querySelector('small'); s.style.display='block'; s.innerHTML=(it[1]?'<b style="color:var(--bad)">Xavfli.</b> ':'<b style="color:var(--ok)">Xavfsiz.</b> ')+it[2]+(g?'':' <b>(siz noto‘g‘ri baholadingiz)</b>'); });
+      var r=w.querySelector('.m08-res'); r.innerHTML='Natija: <b>'+ok+' / '+I.length+'</b>. '+(ok===I.length?'A’lo! Siz haqiqiy auditor bo‘la olasiz.':ok>=9?'Yaxshi. Qizil chegarali qatorlarning izohini o‘qing.':'Jadvaldagi tahdidlarni yana ko‘rib chiqing va qaytadan urinib ko‘ring.');
+    });
+    w.querySelector('.m08-again').addEventListener('click',build);
+    build();
+  })();
+  </script>
+
+  <h3>Hodisaga javob berish</h3>
+  <p>Eng yaxshi himoya ham 100% kafolat bermaydi. Shuning uchun tashkilotda <b>hodisaga javob berish rejasi</b> (incident response plan) bo‘lishi kerak — kim, nima, qaysi tartibda qiladi:</p>
+  <div class="w-order" data-title="Hodisaga javob berish bosqichlari" data-desc="Dasturchining kirish kaliti GitHub’ga tushib qoldi va kimdir u bilan yangi serverlar ishga tushiryapti. To‘g‘ri tartibni tiklang."><script type="application/json">
+  ["Tayyorgarlik: reja, mas’ullar, loglar va ogohlantirishlar oldindan sozlangan","Aniqlash va tahlil: g‘ayrioddiy API chaqiruvlari haqida ogohlantirish, kalit qayerdan sizganini aniqlash","Cheklash: sizgan kalitni darhol o‘chirish (deaktivatsiya), begona serverlarni to‘xtatish","Bartaraf etish: begona resurslarni o‘chirish, boshqa kalitlarni ham almashtirish, repozitoriyni tozalash","Tiklash: xizmatlarni normal holatga qaytarish va kuzatuvni kuchaytirish","Xulosa: sabablarni tahlil qilish, jarayonni yangilash (masalan, kod skanerini joriy qilish)"]
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 8.3–8.4-mavzular"><script type="application/json">
+  [{"s":"Xeshdan asl ma’lumotni kalit yordamida tiklash mumkin.","a":false,"e":"Xeshlash bir tomonlama — tiklab bo‘lmaydi. Kalit bilan qaytariladigan jarayon — shifrlash."},
+   {"s":"Konvert shifrlashda bosh kalit KMS’dan tashqariga chiqmaydi.","a":true,"e":"KMS faqat DEK’ni shifrlaydi/ochadi; bosh kalit xizmat ichida qoladi."},
+   {"s":"TLS’da barcha ma’lumot asimmetrik shifr bilan almashiladi.","a":false,"e":"Asimmetrik usul faqat sessiya kalitini kelishish uchun; ma’lumot tez simmetrik shifr bilan almashiladi."},
+   {"s":"Bulutdagi tahdidlar hisobotlarida noto‘g‘ri sozlash eng jiddiy xavflar qatorida turadi.","a":true,"e":"Inson xatosi — bulutdagi hodisalarning asosiy sababi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Bulut provayderi hammasini himoyalaydi» deb o‘ylash</td><td>Ma’lumot va huquqlar nazoratsiz qoladi</td><td>Mas’uliyat taqsimotini bilish: ma’lumot va IAM — sizda</td></tr>
+    <tr><td>Bosh hisobdan kundalik ish qilish, MFA’siz</td><td>Bitta fishing — butun hisob yo‘qotiladi</td><td>Bosh hisobga MFA, ishlar uchun alohida cheklangan rollar</td></tr>
+    <tr><td><code>"Action": "*"</code> — «keyin toraytiramiz»</td><td>«Keyin» hech qachon kelmaydi; teshik ochiq qoladi</td><td>Boshidan eng kam huquq; kerak bo‘lsa vaqtinchalik kengaytirish</td></tr>
+    <tr><td>Autentifikatsiya va avtorizatsiyani chalkashtirish</td><td>Tizimga kirgan har kim hamma narsani qila oladi</td><td>Har so‘rovda «bu foydalanuvchiga bu resurs mumkinmi?» tekshiruvi</td></tr>
+    <tr><td>JWT ichiga maxfiy ma’lumot yozish</td><td>Token’ni istalgan kishi dekodlab o‘qiydi</td><td>JWT — imzolangan, shifrlanmagan; maxfiy ma’lumot qo‘ymang</td></tr>
+    <tr><td>Shifrlash kalitini ma’lumot bilan bir joyda saqlash</td><td>Shifrlash amalda foydasiz</td><td>KMS, konvert shifrlash, IAM bilan kalitga kirishni cheklash</td></tr>
+    <tr><td>Parollarni oddiy SHA-256 bilan, tuzsiz saqlash</td><td>Tayyor jadvallar bilan tez topiladi</td><td>Sekin funksiyalar (bcrypt, Argon2, PBKDF2) + tasodifiy tuz</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>CIA: maxfiylik, yaxlitlik, foydalanish imkoniyati. Provayder — bulutning xavfsizligi, mijoz — bulut ichidagi xavfsizlik.</li>
+    <li>Autentifikatsiya — kimsiz; avtorizatsiya — nima mumkin. MFA — turli faktorlar.</li>
+    <li>SSO: SAML, OAuth 2.0 (huquq topshirish), OpenID Connect (kimlik, ID token).</li>
+    <li>IAM: foydalanuvchi, guruh, rol, siyosat. Deny › Allow › yashirin taqiq. Eng kam huquq.</li>
+    <li>Shifrlash: simmetrik (AES), asimmetrik (RSA/ECC), xesh (SHA-256); saqlashda, uzatishda, ishlov berishda; KMS va konvert.</li>
+    <li>Tahdidlar: noto‘g‘ri sozlash, kalit sizishi, hisobni egallash, xavfsiz bo‘lmagan API, DDoS, ransomware.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Telegram</b>Bulutli parol (ikki bosqichli tasdiq) — SMS-kod o‘g‘irlansa ham akkauntni saqlab qoladigan ikkinchi faktor.</div>
+    <div><span class="e">:ik-bino:</span><b>Davlat xizmatlari</b>OneID orqali yagona kirish — SSO: bir marta tasdiqlanib, ko‘p xizmatdan foydalanish.</div>
+    <div><span class="e">:ik-pul:</span><b>To‘lov ilovalari</b>Karta ma’lumotlari saqlashda shifrlangan, ilova–server aloqasi TLS bilan himoyalangan, kirish barmoq izi bilan.</div>
+  </div>
+  <div class="w-match" data-title="Mexanizm va vazifasi"><script type="application/json">
+  [["MFA","Parol o‘g‘irlansa ham hisobni himoyalash"],["OAuth 2.0","Ilovaga parolsiz, cheklangan huquq berish"],["OpenID Connect","Foydalanuvchi kimligini ID token bilan tasdiqlash"],["KMS","Shifrlash kalitlarini boshqarish va audit"],["TLS","Uzatishdagi ma’lumotni shifrlash"],["Explicit Deny","Har qanday Allow’dan ustun turuvchi taqiq"]]
+  </script></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Parol va maxfiy savol birgalikda — ikki faktorli autentifikatsiya.","a":false,"e":"Ikkalasi ham «bilim» faktori. MFA turli faktorlarni talab qiladi."},
+   {"s":"IAM’da hech qaysi qoida mos kelmasa, so‘rov rad etiladi.","a":true,"e":"Yashirin taqiq (implicit deny) — sukut bo‘yicha hamma narsa yopiq."},
+   {"s":"Rol — doimiy parolga ega bo‘lgan foydalanuvchi turi.","a":false,"e":"Rol vaqtinchalik «kiyiladigan» huquqlar to‘plami; uning doimiy paroli yoki kaliti bo‘lmaydi."},
+   {"s":"AES — simmetrik shifrlash algoritmi.","a":true,"e":"Bitta kalit bilan shifrlaydi va deshifrlaydi."},
+   {"s":"Ommaviy qilingan baza snapshot’i — xavfsiz, chunki u shunchaki nusxa.","a":false,"e":"Nusxa — butun ma’lumot. Uni istalgan kishi tiklab o‘qishi mumkin."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="8-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"IaaS modelida VM’dagi operatsion tizim xavfsizligi uchun kim javobgar?","o":["Mijoz","Provayder","Davlat regulyatori","Hech kim"],"a":0,"e":"IaaS’da OS va undan yuqori qatlamlar mijozda."},
+   {"q":"Autentifikatsiya nimani aniqlaydi?","o":["Foydalanuvchi kim ekanini","Foydalanuvchiga qaysi amallar mumkinligini","Trafik qaysi yo‘ldan borishini","Diskning hajmini"],"a":0,"e":"Huquqlarni aniqlash — avtorizatsiya."},
+   {"q":"Qaysi juftlik haqiqiy MFA?","o":["Parol + autentifikator ilovasidagi kod","Parol + PIN","Parol + maxfiy savol","Ikki xil parol"],"a":0,"e":"Bilim + egalik — ikki turli faktor."},
+   {"q":"«Google orqali kirish» qaysi protokolga asoslanadi?","o":["OpenID Connect (OAuth 2.0 ustida)","FTP","SMTP","DHCP"],"a":0,"e":"OIDC autentifikatsiya qatlamini, OAuth 2.0 esa huquq topshirishni beradi."},
+   {"q":"IAM siyosatida bir so‘rovga Allow va Deny ikkalasi mos kelsa, natija?","o":["Rad etiladi (explicit Deny ustun)","Ruxsat beriladi","Birinchi yozilgani amal qiladi","Tasodifiy"],"a":0,"e":"Aniq taqiq har doim yutadi."},
+   {"q":"Eng kam huquq tamoyiliga mos misol?","o":["Zaxira skripti faqat bitta bucket’ga yoza oladi","Barcha dasturchilarga admin roli","Bitta umumiy kalit hamma uchun","Bot uchun Action: *"],"a":0,"e":"Faqat vazifaga zarur huquq."},
+   {"q":"Simmetrik shifrlashga misol?","o":["AES-256","RSA","SHA-256","ECDSA"],"a":0,"e":"SHA-256 — xesh; RSA va ECDSA — asimmetrik."},
+   {"q":"Konvert shifrlashda ma’lumot kaliti (DEK) qanday saqlanadi?","o":["KMS bosh kaliti bilan shifrlangan holda, ma’lumot yonida","Ochiq holda ma’lumot yonida","Faqat foydalanuvchi xotirasida","Kod ichida"],"a":0,"e":"Bosh kalit KMS’da qoladi, DEK shifrlangan holda saqlanadi."},
+   {"q":"Bulutdagi hodisalarning eng ko‘p uchraydigan sababi?","o":["Noto‘g‘ri sozlash va zaif IAM","Provayder serverining fizik o‘g‘irlanishi","Meteorit","Kvant kompyuterlar"],"a":0,"e":"Inson xatosi — asosiy xavf."},
+   {"q":"Kirish kaliti GitHub’ga tushib qolsa, birinchi qadam?","o":["Kalitni darhol deaktivatsiya qilish (cheklash)","Repozitoriyni yopish va kutish","Faqat parolni almashtirish","Provayderga xat yozib, javob kutish"],"a":0,"e":"Avval zararni cheklash: kalitni o‘chirish, keyin tahlil va tozalash."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli muhitda axborot xavfsizligi nimani o‘z ichiga oladi?</summary><p>Bulutdagi ma’lumot, ilova va infratuzilmani ruxsatsiz kirish, o‘zgartirish, sizish va xizmatdan mahrum qilishdan himoyalovchi siyosat, texnologiya va jarayonlar; provayder va mijoz o‘rtasida taqsimlangan.</p></details>
+    <details class="qa"><summary>CIA triadasini bulut misollari bilan tushuntiring.</summary><p>Maxfiylik — baholar faqat ruxsat berilganlarga; yaxlitlik — to‘lov summasi o‘zgarmaydi; foydalanish imkoniyati — portal yuklama kunida ham ishlaydi.</p></details>
+    <details class="qa"><summary>Mas’uliyat taqsimoti modeli IaaS, PaaS va SaaS’da qanday o‘zgaradi?</summary><p>IaaS’da mijoz OS’dan yuqorisiga javob beradi; PaaS’da — ilova, sozlama, ma’lumot va huquqlarga; SaaS’da — asosan ma’lumot va kirish huquqlariga. Ma’lumot va IAM har doim mijozda.</p></details>
+    <details class="qa"><summary>Autentifikatsiya va avtorizatsiyaning farqi nimada?</summary><p>Autentifikatsiya — shaxsni tasdiqlash («kimsiz?»), avtorizatsiya — ruxsatlarni aniqlash («nima mumkin?»).</p></details>
+    <details class="qa"><summary>Autentifikatsiya faktorlarini va MFA’ni tushuntiring.</summary><p>Bilim (parol), egalik (telefon, kalit), biometriya (barmoq izi). MFA — kamida ikki turli faktor.</p></details>
+    <details class="qa"><summary>OAuth 2.0 va OpenID Connect nimasi bilan farq qiladi?</summary><p>OAuth 2.0 — ilovaga resursga cheklangan kirish huquqini topshirish (access token); OIDC — uning ustidagi autentifikatsiya qatlami, foydalanuvchi kimligini ID token bilan beradi.</p></details>
+    <details class="qa"><summary>IAM siyosati qanday baholanadi?</summary><p>Aniq Deny bo‘lsa — rad; aks holda mos Allow bo‘lsa — ruxsat; hech narsa mos kelmasa — yashirin taqiq.</p></details>
+    <details class="qa"><summary>Simmetrik va asimmetrik shifrlash, xeshlashni taqqoslang.</summary><p>Simmetrik — bitta kalit, tez (AES); asimmetrik — ochiq/yopiq kalit juftligi (RSA, ECC), kalit almashish va imzo uchun; xesh — bir tomonlama barmoq izi (SHA-256).</p></details>
+    <details class="qa"><summary>KMS va konvert shifrlash qanday ishlaydi?</summary><p>Ma’lumot DEK bilan shifrlanadi, DEK esa KMS’dagi bosh kalit bilan shifrlanib saqlanadi; bosh kalit KMS’dan chiqmaydi, unga kirish IAM bilan cheklanadi va audit qilinadi.</p></details>
+    <details class="qa"><summary>Bulutdagi asosiy tahdidlarni va himoya choralarini sanang.</summary><p>Noto‘g‘ri sozlash, kalit sizishi, hisobni egallash, xavfsiz bo‘lmagan API, DDoS, ransomware, ichki tahdid; choralar: xavfsiz andozalar, secrets manager, MFA, API himoyasi, DDoS xizmatlari, immutable zaxira, eng kam huquq, audit.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli hisoblashda axborot xavfsizligi va zamonaviy himoya mexanizmlaridan foydalanish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Shaxsiy hisoblaringizni (Google, Telegram, elektron pochta) tekshiring: ikki bosqichli tasdiq yoqilganmi, qaysi qurilmalar ulangan, qaysi ilovalarga ruxsat berilgan. Natijalarni (shaxsiy ma’lumotlarsiz) jadvalga yozing.</li>
+    <li>Individual variantingizdagi tizim uchun xavfsizlik rejasini tuzing: mas’uliyat taqsimoti, rollar va ularning huquqlari (kamida bitta IAM siyosati JSON ko‘rinishida), shifrlash (saqlashda, uzatishda, kalitlar), 5 ta asosiy tahdid va ularga qarshi choralar.</li>
+    <li>Kalit sizib chiqishi yoki fishing hodisasi uchun qisqa hodisaga javob berish rejasini (6 bosqich) yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet LMS (HEMIS kabi): talabalar, o‘qituvchilar, dekanat, administratorlar.","Telegram bot orqali buyurtma qabul qiluvchi kafe: bot backend’i bulutdagi VM’da, baza boshqariladigan xizmatda.","Onlayn do‘kon: mijozlar, sotuvchilar, kuryerlar, buxgalteriya; to‘lov tizimi bilan integratsiya.","Oilaviy poliklinika: elektron tibbiy karta, shifokorlar, registratura; shaxsga doir ma’lumotlar.","IT Park startapi: mobil ilova, CI/CD pipeline, 8 nafar dasturchi, test va ishlab chiqarish muhiti.","Maktab elektron kundaligi: o‘quvchilar, ota-onalar, o‘qituvchilar, direksiya.","Mikromoliya tashkiloti: mijozlar arizalari, skaner qilingan pasportlar, kredit qarorlari.","Yangiliklar sayti: jurnalistlar, muharrirlar, admin panel, CDN orqali kontent.","Fitnes-klub tarmog‘i: a’zolik kartalari, yuz orqali kirish tizimi, to‘lovlar.","Logistika kompaniyasi: GPS trekerlar (IoT), haydovchilar ilovasi, dispetcherlik paneli.","Kafedra laboratoriyasi: talabalar uchun VM’lar, o‘qituvchilar uchun administrator huquqlari, umumiy fayl ombori.","Shahar hokimligi murojaatlar portali: fuqarolar OneID orqali kiradi, xodimlar murojaatlarni ko‘radi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Mas’uliyat taqsimoti va CIA bo‘yicha tahlil to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Rollar va IAM siyosati eng kam huquq tamoyiliga mos, JSON to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Autentifikatsiya (MFA, SSO) va shifrlash (saqlash, uzatish, kalitlar) asoslangan</td><td>1</td></tr>
+    <tr><td>Tahdidlar va himoya choralari aniq, real ssenariyga bog‘langan</td><td>1</td></tr>
+    <tr><td>Hodisaga javob berish rejasi to‘liq va mantiqiy</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>CIA triadasi</b>Maxfiylik, yaxlitlik, foydalanish imkoniyati — har bir chora shulardan biriga xizmat qiladi.</div>
+    <div><b>Mas’uliyat taqsimoti</b>Provayder — bulutning o‘zi; mijoz — ma’lumot, huquqlar, sozlamalar.</div>
+    <div><b>Autentifikatsiya</b>Kimligingizni tasdiqlash; MFA va fishingga chidamli kalitlar.</div>
+    <div><b>Avtorizatsiya va IAM</b>Rollar, siyosatlar, Deny ustunligi, eng kam huquq.</div>
+    <div><b>SSO</b>SAML, OAuth 2.0, OpenID Connect; JWT imzolangan, lekin ochiq.</div>
+    <div><b>Shifrlash</b>AES, RSA/ECC, SHA-256; saqlashda va uzatishda (TLS).</div>
+    <div><b>KMS</b>Konvert shifrlash: kalit ma’lumotdan alohida va nazorat ostida.</div>
+    <div><b>Tahdidlar</b>Asosiy xavf — inson xatosi: sozlama, kalit sizishi, fishing; reja va audit kerak.</div>
+  </div>
+</section>

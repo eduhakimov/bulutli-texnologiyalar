@@ -1,0 +1,621 @@
+<!--meta
+{
+  "lead": "Telegram botingiz kuniga 200 marta, imtihon kuni esa daqiqasiga 5 000 marta chaqiriladi. Kechasi esa — umuman hech kim. Buning uchun 24 soat ishlab turadigan server ijaraga olish shartmi? <b>Serverless</b> yondashuvda siz faqat <b>funksiya</b> yozasiz, uni qachon, nechta nusxada va qayerda ishga tushirishni bulut o‘zi hal qiladi, to‘lov esa faqat funksiya ishlagan millisekundlar uchun. Bu darsda FaaS modeli, sovuq start, voqealarga asoslangan ilovalar hamda serverless’ning kuchli va zaif tomonlarini simulyatorlar yordamida o‘rganasiz.",
+  "goals": [
+    "serverless computing tushunchasini va «server yo‘q» emas, «serverni siz boshqarmaysiz» degan ma’nosini tushuntira olasiz",
+    "serverless arxitekturaning tarkibiy qismlarini (API Gateway, funksiyalar, BaaS xizmatlari, voqea manbalari) sxemada ko‘rsata olasiz",
+    "FaaS modelida funksiyaning hayot siklini: trigger, sovuq va iliq start, nolga masshtablashni tushuntira olasiz",
+    "handler(event, context) ko‘rinishidagi oddiy HTTP funksiyani yozib, tekshira olasiz",
+    "event-driven yondashuvda voqea manbalari va ularga mos funksiyalarni loyihalay olasiz",
+    "serverless’ning afzalliklari, cheklovlari va iqtisodiy chegarasini (doimiy server bilan taqqoslab) asoslay olasiz"
+  ],
+  "z": "Kod bor — server tashvishi yo‘q",
+  "pyto": "Serverless — «serversiz» degani emas: serverlar bor, faqat ularni siz ko‘rmaysiz va boshqarmaysiz. Bugungi simulyatorda funksiyaga so‘rov yuborib, sovuq startni o‘z ko‘zingiz bilan ko‘rasiz. Narxlarning hammasi <b>shartli</b>, real tariflarni provayder saytidan tekshiring."
+}
+-->
+<style>
+  #m12-faas .m12-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  #m12-faas .m12-row label{font-size:.82rem;color:var(--muted)}
+  #m12-faas .m12-clock{font:600 .9rem var(--f-mono);color:var(--accent);margin-left:auto}
+  #m12-faas .m12-pool{display:flex;flex-wrap:wrap;gap:8px;min-height:86px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--line-2)}
+  #m12-faas .m12-inst{width:112px;padding:8px;border-radius:10px;border:2px solid var(--ok);background:var(--surface);font:600 .72rem var(--f-mono);text-align:center}
+  #m12-faas .m12-inst small{display:block;color:var(--muted);font-weight:400;margin-top:3px}
+  #m12-faas .m12-inst.cold{border-color:var(--accent-2);background:rgba(234,88,12,.08)}
+  #m12-faas .m12-zero{color:var(--muted);font-size:.88rem;align-self:center}
+  #m12-faas .m12-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:12px}
+  #m12-faas .m12-kpi div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m12-faas .m12-kpi small{display:block;color:var(--muted);font-size:.74rem}
+  #m12-faas .m12-kpi b{font:700 1.08rem var(--f-mono);color:var(--accent)}
+  #m12-faas .m12-log{margin-top:10px;max-height:170px;overflow:auto;background:#05080F;color:#CFFFE3;border-radius:12px;padding:10px 14px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #m12-faas .m12-mis{margin:10px 0 0;padding-left:0;list-style:none;font-size:.88rem}
+  #m12-faas .m12-mis li{padding:3px 0;color:var(--text-2)}
+  #m12-faas .m12-mis li.ok{color:var(--ok);font-weight:600}
+  #m12-cost .m12-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  #m12-cost label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+  #m12-cost input[type=range]{width:100%}
+  #m12-cost .m12-v{font:600 .9rem var(--f-mono);color:var(--accent)}
+  #m12-cost .m12-bars{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  #m12-cost .m12-bar{display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;font-size:.88rem}
+  #m12-cost .m12-bar div{height:22px;border-radius:7px;background:var(--surface-2);overflow:hidden}
+  #m12-cost .m12-bar i{display:block;height:100%;border-radius:7px;transition:width .3s}
+  #m12-cost .m12-bar b{font-family:var(--f-mono);text-align:right}
+  #m12-cost .m12-ver{margin-top:12px;padding:10px 14px;border-radius:12px;border-left:4px solid var(--accent);background:rgba(var(--accent-rgb),.07);font-size:.92rem}
+  .m12-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Agar server faqat kimdir eshikni taqillatgandagina «uyg‘onsa»-chi?</b><p>Oddiy server — kechayu kunduz ochiq turadigan do‘kon: xaridor bo‘lmasa ham ijara, elektr, sotuvchi maoshi to‘lanadi. Serverless esa «chaqiruv bo‘yicha usta»ga o‘xshaydi: qo‘ng‘iroq bo‘lsa — keladi, ishni bajaradi, ketadi; siz faqat ishlagan vaqti uchun to‘laysiz. 100 ta buyurtma bo‘lsa — bulut 100 ta «usta»ni bir vaqtda yuboradi. Talabalar uchun bu ayniqsa qulay: Telegram bot, kichik API yoki fayl qayta ishlovchi skript ko‘pincha provayderlarning <b>bepul limitlari</b> ichida qoladi. Lekin bu usulning ham o‘z «tuzoqlari» bor — ularni ham bugun ko‘ramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Serverless computing","d":"Dasturchi serverlarni ko‘rmaydigan va boshqarmaydigan bulut modeli: resurs ajratish, masshtablash, yamoqlash (patch) provayder zimmasida, to‘lov — faqat haqiqiy foydalanish uchun."},
+   {"t":"FaaS (Function as a Service)","d":"Kodni kichik funksiyalar shaklida yuklab, ularni voqealar bo‘yicha ishga tushiradigan xizmat: AWS Lambda, Azure Functions, Google Cloud Run functions, Yandex Cloud Functions."},
+   {"t":"BaaS (Backend as a Service)","d":"Tayyor boshqariladigan backend xizmatlari: autentifikatsiya, ma’lumotlar bazasi, fayl ombori, push-xabarlar (masalan, Firebase)."},
+   {"t":"Trigger (ishga tushiruvchi)","d":"Funksiyani chaqiradigan voqea manbai: HTTP so‘rov, faylning omborga yuklanishi, navbatdagi xabar, taymer, bazadagi o‘zgarish."},
+   {"t":"Handler","d":"Platforma chaqiradigan kirish funksiyasi. Python’da odatda: <code>def handler(event, context):</code> — event ichida voqea ma’lumoti keladi."},
+   {"t":"Sovuq start (cold start)","d":"Funksiyaning yangi nusxasi noldan ishga tushganda qo‘shiladigan kechikish: muhit ajratish, runtime va kodni yuklash, ishga tushirish kodi."},
+   {"t":"Iliq start (warm start)","d":"So‘rov allaqachon tayyor turgan nusxaga tushadi — kechikish juda kichik."},
+   {"t":"Nolga masshtablash (scale to zero)","d":"So‘rov bo‘lmasa, funksiya nusxalari butunlay o‘chiriladi va hech narsa to‘lanmaydi."},
+   {"t":"Stateless (holatsiz)","d":"Funksiya chaqiruvlar orasida o‘z xotirasida ma’lumot saqlashga tayanmaydi; holat tashqi bazada yoki omborda saqlanadi."},
+   {"t":"GB-soniya","d":"FaaS hisob birligi: ajratilgan xotira (GB) × ishlash vaqti (soniya). 512 MB funksiya 2 soniya ishlasa — 1 GB-soniya."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Serverless tushunchasi" data-sub="12.1-mavzu">
+  <h2>Serverless Computing tushunchasi va arxitekturasi</h2>
+  <p class="lead-p">Avvalgi darslarda biz tobora ko‘proq ishni provayderga topshirib bordik: IaaS’da apparatni, konteynerlarda OS’ni, Kubernetes’da konteynerlarni joylashni. Serverless — bu yo‘lning keyingi bekati: endi siz <b>serverni ham, konteynerni ham, masshtablashni ham</b> o‘ylamaysiz, faqat biznes mantiqni yozasiz.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Serverless computing</strong> (serversiz hisoblash) — ilovalarni <b>serverlarni boshqarmasdan</b> qurish va ishga tushirish modeli. Serverlar albatta mavjud, ammo ularni ajratish, sozlash, yamoqlash, masshtablash va nosozlikdan tiklash bilan provayder shug‘ullanadi. Serverless’ning ikki tarkibiy qismi bor: <b>FaaS</b> (voqea bo‘yicha ishlaydigan funksiyalar) va <b>BaaS</b> (tayyor boshqariladigan backend xizmatlari).</p></div>
+
+  <div class="table-wrap"><div class="cap">12.1-jadval. Kim nimani boshqaradi? (abstraksiya pog‘onalari)</div>
+  <table><thead><tr><th>Qatlam</th><th>O‘z serverxonasi</th><th>IaaS (VM)</th><th>Konteynerlar (K8s)</th><th>Serverless (FaaS)</th></tr></thead><tbody>
+    <tr><td>Apparat, tarmoq, bino</td><td>Siz</td><td>Provayder</td><td>Provayder</td><td>Provayder</td></tr>
+    <tr><td>Operatsion tizim, yamoqlar</td><td>Siz</td><td>Siz</td><td>Provayder / siz (tugunlar)</td><td>Provayder</td></tr>
+    <tr><td>Runtime (Python, Node.js)</td><td>Siz</td><td>Siz</td><td>Siz (obrazda)</td><td>Provayder</td></tr>
+    <tr><td>Masshtablash</td><td>Siz (uskuna sotib olish)</td><td>Siz (autoscaling sozlash)</td><td>Siz (HPA sozlash)</td><td>Avtomatik</td></tr>
+    <tr><td>Ilova kodi va ma’lumotlar</td><td>Siz</td><td>Siz</td><td>Siz</td><td>Siz</td></tr>
+    <tr><td>To‘lov birligi</td><td>Uskuna + xodimlar</td><td>Soat (ishlasa-ishlamasa)</td><td>Tugun soatlari</td><td>Chaqiruv + GB-soniya</td></tr>
+  </tbody></table></div>
+
+  <h3>Serverless ilova arxitekturasi</h3>
+  <figure class="fig">
+    <svg class="m12-svg" viewBox="0 0 720 260" role="img" aria-label="Serverless ilova arxitekturasi">
+      <defs><marker id="m12ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#64748B"/></marker></defs>
+      <g font-size="12" text-anchor="middle">
+        <rect x="10" y="100" width="100" height="56" rx="12" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/><text x="60" y="124" font-weight="700" fill="#0C4A6E">Mijoz</text><text x="60" y="142" fill="#0C4A6E" font-size="11">bot / ilova</text>
+        <rect x="140" y="100" width="110" height="56" rx="12" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/><text x="195" y="124" font-weight="700" fill="#7C2D12">API Gateway</text><text x="195" y="142" fill="#7C2D12" font-size="11">HTTPS kirish</text>
+        <rect x="290" y="20" width="140" height="46" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="360" y="40" font-weight="700" fill="#7C2D12">λ buyurtma()</text><text x="360" y="56" fill="#7C2D12" font-size="10.5">HTTP trigger</text>
+        <rect x="290" y="105" width="140" height="46" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="360" y="125" font-weight="700" fill="#7C2D12">λ rasm_kichrayt()</text><text x="360" y="141" fill="#7C2D12" font-size="10.5">storage trigger</text>
+        <rect x="290" y="190" width="140" height="46" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="360" y="210" font-weight="700" fill="#7C2D12">λ kunlik_hisobot()</text><text x="360" y="226" fill="#7C2D12" font-size="10.5">taymer (cron)</text>
+        <rect x="480" y="20" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="40" fill="#334155" font-weight="700">NoSQL baza</text><text x="535" y="56" fill="#334155" font-size="10.5">BaaS</text>
+        <rect x="480" y="105" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="125" fill="#334155" font-weight="700">Obyekt ombori</text><text x="535" y="141" fill="#334155" font-size="10.5">rasmlar</text>
+        <rect x="480" y="190" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="210" fill="#334155" font-weight="700">Xabar navbati</text><text x="535" y="226" fill="#334155" font-size="10.5">voqealar</text>
+        <rect x="620" y="100" width="92" height="56" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="666" y="124" font-weight="700" fill="#4C1D95">Auth</text><text x="666" y="142" fill="#4C1D95" font-size="10.5">BaaS</text>
+      </g>
+      <g stroke="#64748B" stroke-width="1.7" fill="none">
+        <line x1="110" y1="128" x2="138" y2="128" marker-end="url(#m12ar)"/>
+        <path d="M250 128 C268 128,270 43,288 43" marker-end="url(#m12ar)"/>
+        <line x1="430" y1="43" x2="478" y2="43" marker-end="url(#m12ar)"/>
+        <path d="M535 66 L535 103" stroke-dasharray="4 3" marker-end="url(#m12ar)"/>
+        <line x1="478" y1="128" x2="432" y2="128" stroke-dasharray="4 3" marker-end="url(#m12ar)"/>
+        <line x1="430" y1="213" x2="478" y2="213" marker-end="url(#m12ar)"/>
+        <path d="M195 100 C195 60,600 60,640 98" stroke-dasharray="3 4"/>
+      </g>
+    </svg>
+    <figcaption><b>12.1-rasm.</b> Tipik serverless ilova: so‘rov API Gateway orqali funksiyaga keladi; funksiyalar boshqariladigan bazaga, omborga va navbatga (BaaS) yozadi; ombor va taymer kabi voqealar boshqa funksiyalarni o‘zi «uyg‘otadi». Hech bir blokda «server» yo‘q — ularni provayder yuritadi.</figcaption>
+  </figure>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Server boshqaruvi yo‘q</h4><p>OS o‘rnatish, yamoqlash, disk to‘lib qolishi — provayder tashvishi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Avtomatik masshtab</h4><p>0 dan minglab parallel chaqiruvgacha va yana 0 ga — sozlamasiz.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Ishlatgancha to‘lov</h4><p>Chaqiruvlar soni va millisekundlar bo‘yicha; bo‘sh turish bepul.</p></div>
+  </div>
+
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Zamonaviy FaaS’ning boshlanishi sifatida ko‘pincha 2014-yilda e’lon qilingan <b>AWS Lambda</b> tilga olinadi. Keyinroq Microsoft Azure Functions va Google Cloud Functions (hozir Cloud Run tarkibida) paydo bo‘ldi. Ochiq manbali muqobillar ham bor — masalan, Kubernetes ustida ishlaydigan <b>Knative</b> va <b>OpenFaaS</b>: ular bilan serverless’ni o‘z serverxonangizda ham qurish mumkin.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 12.1-mavzu"><script type="application/json">
+  [{"s":"Serverless ilovalar umuman serversiz, ya’ni hech qanday kompyuterda ishlamaydi.","a":false,"e":"Serverlar bor, faqat ularni provayder boshqaradi va siz ularni ko‘rmaysiz."},
+   {"s":"Serverless ikki qismdan iborat deb qaraladi: FaaS (funksiyalar) va BaaS (tayyor backend xizmatlari).","a":true,"e":"Masalan, Lambda + DynamoDB yoki Cloud Functions + Firestore."},
+   {"s":"Serverless’da masshtablash qoidalarini (nechta server qo‘shish) dasturchi o‘zi yozishi shart.","a":false,"e":"Masshtablash avtomatik: har bir parallel so‘rov uchun platforma o‘zi nusxa ajratadi (limitlar doirasida)."},
+   {"s":"Serverless’da ilova kodi va ma’lumotlar xavfsizligi uchun mijoz javobgar bo‘lib qoladi.","a":true,"e":"Umumiy mas’uliyat modeli saqlanadi: kod, ruxsatlar, ma’lumotlar — sizda."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="FaaS modeli" data-sub="12.2-mavzu">
+  <h2>Function as a Service (FaaS) modeli</h2>
+  <p class="lead-p">FaaS’da yoziladigan narsa — <b>bitta funksiya</b>. Platforma unga voqeani (event) uzatadi, funksiya natija qaytaradi. Funksiya qisqa yashaydi: millisekundlardan bir necha daqiqagacha.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>FaaS</strong> (Function as a Service, «xizmat sifatidagi funksiya») — dasturchi kodini kichik, holatsiz funksiyalar ko‘rinishida yuklaydigan, platforma esa ularni <b>voqea kelganda</b> izolyatsiyalangan muhitda ishga tushiradigan, avtomatik masshtablaydigan va <b>chaqiruvlar soni hamda ishlash vaqti</b> bo‘yicha hisob yuritadigan bulut xizmati.</p></div>
+
+  <h3>Funksiya qanday ko‘rinadi?</h3>
+  <div class="tabs">
+    <div class="tab" data-label="AWS Lambda (Python)"><pre class="code"><span class="tb">import</span> json
+
+<span class="tb">def</span> lambda_handler(event, context):
+    ism = (event.get(<span class="ts">"queryStringParameters"</span>) <span class="tb">or</span> {}).get(<span class="ts">"ism"</span>, <span class="ts">"mehmon"</span>)
+    <span class="tb">return</span> {
+        <span class="ts">"statusCode"</span>: <span class="tn">200</span>,
+        <span class="ts">"headers"</span>: {<span class="ts">"Content-Type"</span>: <span class="ts">"application/json"</span>},
+        <span class="ts">"body"</span>: json.dumps({<span class="ts">"xabar"</span>: <span class="ts">f"Salom, {ism}!"</span>}, ensure_ascii=<span class="tb">False</span>)
+    }</pre></div>
+    <div class="tab" data-label="Azure Functions (Python)"><pre class="code"><span class="tb">import</span> azure.functions <span class="tb">as</span> func
+
+app = func.FunctionApp()
+
+<span class="tc">@app.route(route="salom")</span>
+<span class="tb">def</span> salom(req: func.HttpRequest) -&gt; func.HttpResponse:
+    ism = req.params.get(<span class="ts">"ism"</span>, <span class="ts">"mehmon"</span>)
+    <span class="tb">return</span> func.HttpResponse(<span class="ts">f"Salom, {ism}!"</span>)</pre></div>
+    <div class="tab" data-label="Google Cloud (Python)"><pre class="code"><span class="tb">import</span> functions_framework
+
+<span class="tc">@functions_framework.http</span>
+<span class="tb">def</span> salom(request):
+    ism = request.args.get(<span class="ts">"ism"</span>, <span class="ts">"mehmon"</span>)
+    <span class="tb">return</span> <span class="ts">f"Salom, {ism}!"</span></pre></div>
+  </div>
+  <p>Uch provayderda sintaksis biroz farq qiladi, lekin g‘oya bir xil: <b>kirishda voqea yoki so‘rov, chiqishda javob</b>. Funksiya ichida server ochish, port tinglash, sikl yozish yo‘q — bularning hammasini platforma qiladi.</p>
+
+  <h3>Funksiyaning hayot sikli</h3>
+  <ol class="steps">
+    <li><span class="st-title">Voqea keladi</span>HTTP so‘rov, fayl yuklanishi, navbatdagi xabar yoki taymer funksiyani chaqiradi.</li>
+    <li><span class="st-title">Bo‘sh nusxa bormi?</span>Iliq (warm) nusxa bo‘lsa — so‘rov darhol unga beriladi. Bo‘lmasa — <b>sovuq start</b>: izolyatsiyalangan muhit (mikro-VM yoki konteyner) ajratiladi, runtime yuklanadi, kodingiz va kutubxonalar import qilinadi.</li>
+    <li><span class="st-title">Handler bajariladi</span>Funksiya voqeani qayta ishlaydi, bazaga yozadi, javob qaytaradi. Vaqt millisekundlarda o‘lchanadi.</li>
+    <li><span class="st-title">Nusxa «iliq» qoladi</span>Bir muddat keyingi so‘rovlarni kutadi — ular tez xizmat oladi.</li>
+    <li><span class="st-title">Nolga masshtablash</span>Uzoq vaqt so‘rov bo‘lmasa, nusxa o‘chiriladi. To‘lov ham to‘xtaydi.</li>
+  </ol>
+
+  <h3>Simulyator: funksiya nusxalari va sovuq start</h3>
+  <p>Pastda shartli FaaS platformasi. Har bir nusxa bir vaqtda <b>bitta</b> so‘rovni bajaradi (AWS Lambda modeli shunday). Sovuq start ≈ 900 ms, iliq start ≈ 20 ms, bo‘sh turgan nusxa <b>10 daqiqadan</b> keyin o‘chiriladi (hamma qiymatlar shartli). Xotira hajmini o‘zgartirib, tezlik va narx qanday bog‘liqligini ham kuzating: ko‘p provayderlarda xotira bilan birga CPU ulushi ham oshadi.</p>
+
+  <div class="card" id="m12-faas">
+    <div class="m12-row">
+      <label>Xotira:</label>
+      <select class="m12-mem"><option value="128">128 MB</option><option value="512" selected>512 MB</option><option value="1024">1024 MB</option></select>
+      <span class="m12-clock">Vaqt: 00:00</span>
+    </div>
+    <div class="m12-row">
+      <button class="btn sm primary m12-ev" data-n="1" data-t="HTTP" type="button">▶ 1 ta HTTP so‘rov</button>
+      <button class="btn sm m12-ev" data-n="10" data-t="HTTP" type="button">10 ta so‘rov birdan</button>
+      <button class="btn sm m12-ev" data-n="1" data-t="Storage: rasm.jpg yuklandi" type="button">Rasm yuklandi (storage)</button>
+      <button class="btn sm m12-ev" data-n="1" data-t="Taymer 02:00 (cron)" type="button">Taymer (cron)</button>
+    </div>
+    <div class="m12-row">
+      <button class="btn sm m12-wait" data-m="1" type="button">+1 daqiqa kutish</button>
+      <button class="btn sm m12-wait" data-m="15" type="button">+15 daqiqa kutish</button>
+      <button class="btn sm m12-reset" type="button">Qaytadan</button>
+    </div>
+    <div class="m12-pool"></div>
+    <div class="m12-kpi">
+      <div><small>Chaqiruvlar</small><b class="m12-k1">0</b></div>
+      <div><small>Sovuq startlar</small><b class="m12-k2">0</b></div>
+      <div><small>O‘rtacha javob vaqti</small><b class="m12-k3">—</b></div>
+      <div><small>GB-soniya</small><b class="m12-k4">0</b></div>
+      <div><small>Hisob (shartli)</small><b class="m12-k5" style="color:var(--accent-2)">$0.000000</b></div>
+    </div>
+    <ul class="m12-mis">
+      <li data-m="1">○ 1. Birinchi so‘rovni yuboring — sovuq startni ko‘ring</li>
+      <li data-m="2">○ 2. Darhol yana so‘rov yuboring — iliq start qanchalik tez?</li>
+      <li data-m="3">○ 3. «10 ta so‘rov birdan» — platforma nechta nusxa ochdi?</li>
+      <li data-m="4">○ 4. 15 daqiqa kuting — nolga masshtablashni kuzating</li>
+    </ul>
+    <div class="m12-log">$ faas deploy buyurtma --runtime python3.12
+✓ Funksiya joylandi. Nusxalar: 0 (so‘rov kutilmoqda)</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m12-faas'); if(!w) return;
+    var DUR={128:380,512:110,1024:70}, COLD=900, WARM=20, IDLE=10, P_REQ=0.20/1e6, P_GBS=0.0000167;
+    var st;
+    function reset(){ st={T:0,I:[],n:0,cold:0,lat:0,gbs:0,seq:0,M:{}}; w.querySelector('.m12-log').textContent='$ faas deploy buyurtma --runtime python3.12\n✓ Funksiya joylandi. Nusxalar: 0 (so‘rov kutilmoqda)'; [].forEach.call(w.querySelectorAll('.m12-mis li'),function(li){ li.classList.remove('ok'); li.textContent=li.textContent.replace('✓','○'); }); draw(); }
+    function log(s){ var l=w.querySelector('.m12-log'); l.textContent+='\n'+s; l.scrollTop=l.scrollHeight; }
+    function mis(k){ if(st.M[k]) return; st.M[k]=1; var li=w.querySelector('.m12-mis li[data-m="'+k+'"]'); li.classList.add('ok'); li.textContent=li.textContent.replace('○','✓'); }
+    function hm(t){ var h=Math.floor(t/60)%24, m=t%60; return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
+    function draw(){
+      var pool=w.querySelector('.m12-pool'); pool.innerHTML='';
+      if(!st.I.length){ var z=document.createElement('span'); z.className='m12-zero'; z.textContent='Nusxalar: 0 — funksiya «uxlayapti», hech narsa to‘lanmaydi'; pool.appendChild(z); }
+      st.I.forEach(function(x){ var d=document.createElement('div'); d.className='m12-inst'+(x.fresh?' cold':''); d.textContent='nusxa #'+x.id; var s=document.createElement('small'); s.textContent=(x.fresh?'yangi (sovuq start)':'iliq')+' · bo‘sh: '+(st.T-x.last)+' daq'; d.appendChild(s); pool.appendChild(d); });
+      w.querySelector('.m12-clock').textContent='Vaqt: '+hm(st.T);
+      w.querySelector('.m12-k1').textContent=st.n; w.querySelector('.m12-k2').textContent=st.cold;
+      w.querySelector('.m12-k3').textContent=st.n?Math.round(st.lat/st.n)+' ms':'—';
+      w.querySelector('.m12-k4').textContent=st.gbs.toFixed(3);
+      w.querySelector('.m12-k5').textContent='$'+(st.n*P_REQ+st.gbs*P_GBS).toFixed(6);
+    }
+    function fire(n,t){
+      var mem=+w.querySelector('.m12-mem').value, d=DUR[mem], used=0, colds=0, line=[];
+      st.I.forEach(function(x){ x.fresh=false; });
+      var free=st.I.slice();
+      for(var i=0;i<n;i++){
+        var inst, cold=false;
+        if(free.length){ inst=free.shift(); } else { inst={id:++st.seq,last:st.T,fresh:true}; st.I.push(inst); cold=true; colds++; }
+        inst.last=st.T; used++;
+        var lat=(cold?COLD:WARM)+d; st.n++; st.lat+=lat; if(cold) st.cold++;
+        st.gbs+=(mem/1024)*(d/1000);
+        if(n===1) line.push('→ '+t+': nusxa #'+inst.id+' · '+(cold?'SOVUQ start':'iliq start')+' · javob '+lat+' ms');
+      }
+      if(n>1) line.push('→ '+n+' ta parallel '+t+' so‘rov: '+colds+' ta yangi nusxa ochildi (har nusxa bir vaqtda 1 so‘rov), jami nusxalar: '+st.I.length);
+      log(line.join('\n'));
+      if(n===1&&colds===1) mis(1);
+      if(n===1&&colds===0&&st.M[1]) mis(2);
+      if(n>=10) mis(3);
+      draw();
+    }
+    function wait(m){
+      st.T+=m; var before=st.I.length;
+      st.I=st.I.filter(function(x){ x.fresh=false; return st.T-x.last<IDLE; });
+      var off=before-st.I.length;
+      log('… '+m+' daqiqa o‘tdi'+(off?': '+off+' ta bo‘sh nusxa o‘chirildi (scale to zero)':'' ));
+      if(before>0&&st.I.length===0) mis(4);
+      draw();
+    }
+    [].forEach.call(w.querySelectorAll('.m12-ev'),function(b){ b.onclick=function(){ fire(+b.dataset.n,b.dataset.t); }; });
+    [].forEach.call(w.querySelectorAll('.m12-wait'),function(b){ b.onclick=function(){ wait(+b.dataset.m); }; });
+    w.querySelector('.m12-reset').onclick=reset;
+    reset();
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">Sovuq startni kamaytirish usullari</span><p>Kutubxonalarni kamaytirish va yengil runtime tanlash; og‘ir obyektlarni (baza ulanishi, ML modeli) handler’dan <b>tashqarida</b> yaratish — ular iliq nusxada qayta ishlatiladi; ba’zi provayderlardagi «oldindan isitilgan» nusxalar (AWS’da provisioned concurrency, Azure’da Premium reja, Google Cloud’da minimal nusxalar soni) — lekin ular uchun bo‘sh turganda ham to‘lanadi.</p></div>
+
+  <h3>FaaS’ning odatiy cheklovlari</h3>
+  <div class="table-wrap"><div class="cap">12.2-jadval. Funksiyalarga qo‘yiladigan tipik cheklovlar (aniq qiymatlar provayder va rejaga bog‘liq)</div>
+  <table><thead><tr><th>Cheklov</th><th>Mazmuni</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Maksimal ishlash vaqti</b></td><td>Funksiya belgilangan muddatdan oshsa, majburan to‘xtatiladi</td><td>AWS Lambda’da eng ko‘pi 15 daqiqa; boshqa platformalarda ham daqiqalar bilan o‘lchanadi</td></tr>
+    <tr><td><b>Xotira</b></td><td>Ajratiladigan RAM oralig‘i cheklangan, CPU ko‘pincha xotiraga proporsional</td><td>128 MB dan bir necha GB gacha</td></tr>
+    <tr><td><b>Paket hajmi</b></td><td>Kod va kutubxonalar hajmiga chegara bor</td><td>Katta ML modellari uchun konteyner obrazi kerak bo‘ladi</td></tr>
+    <tr><td><b>Parallellik</b></td><td>Hisob yoki region bo‘yicha bir vaqtdagi nusxalar limiti</td><td>Limitdan oshgan so‘rovlar rad etiladi yoki navbatga qo‘yiladi</td></tr>
+    <tr><td><b>Lokal disk</b></td><td>Faqat vaqtinchalik (masalan, /tmp), nusxa o‘chsa yo‘qoladi</td><td>Doimiy fayllar — obyekt omborida</td></tr>
+  </tbody></table></div>
+
+  <div class="boss">
+    <h3>Mini-topshiriq: «Baho» funksiyasi (HTTP API)</h3>
+    <p>HEMIS uchun kichik serverless API yozing. <code>handler(event)</code> funksiyasi <code>event["queryStringParameters"]</code> ichidagi <code>ball</code> qiymatini (matn) olib, javob qaytarsin:</p>
+    <ul>
+      <li>parametr yo‘q yoki <code>queryStringParameters</code> = <code>None</code> → <code>400</code>, <code>ball parametri kerak</code></li>
+      <li>ball 0..100 oralig‘ida emas → <code>400</code>, <code>ball 0..100 oralig‘ida bo‘lsin</code></li>
+      <li>86–100 → <code>Baho: 5 (a’lo)</code>; 71–85 → <code>Baho: 4 (yaxshi)</code>; 55–70 → <code>Baho: 3 (qoniqarli)</code>; 0–54 → <code>Baho: 2 (qoniqarsiz)</code> (status <code>200</code>)</li>
+    </ul>
+    <p>Pastki «platforma» qismiga tegmang: u so‘rovni JSON sifatida o‘qib, funksiyangizni chaqiradi va <code>statusCode body</code> ni chiqaradi. <span class="xp">+40 XP</span></p>
+    <div class="w-py" data-title="Serverless «Baho» API" data-stdin="{&quot;queryStringParameters&quot;: {&quot;ball&quot;: &quot;86&quot;}}">
+    <script type="text/plain" class="kod">
+import json
+
+def handler(event, context=None):
+    params = event.get("queryStringParameters") or {}
+    # shu yerdan davom ettiring
+    return {"statusCode": 200, "body": "..."}
+
+# ---- platforma qismi (o‘zgartirmang) ----
+event = json.loads(input())
+javob = handler(event)
+print(javob["statusCode"], javob["body"])
+    </script>
+    <script type="application/json" class="testlar">[{"in":"{\"queryStringParameters\": {\"ball\": \"86\"}}","out":"200 Baho: 5 (a’lo)","nom":"86 ball"},{"in":"{\"queryStringParameters\": {\"ball\": \"71\"}}","out":"200 Baho: 4 (yaxshi)","nom":"71 ball (chegara)"},{"in":"{\"queryStringParameters\": {\"ball\": \"60\"}}","out":"200 Baho: 3 (qoniqarli)","nom":"60 ball"},{"in":"{\"queryStringParameters\": {\"ball\": \"12\"}}","out":"200 Baho: 2 (qoniqarsiz)","nom":"12 ball"},{"in":"{\"queryStringParameters\": null}","out":"400 ball parametri kerak","nom":"parametrsiz so‘rov"},{"in":"{\"queryStringParameters\": {\"ball\": \"120\"}}","out":"400 ball 0..100 oralig‘ida bo‘lsin","nom":"120 ball"}]</script>
+    <script type="text/plain" class="yechim">
+import json
+
+def handler(event, context=None):
+    params = event.get("queryStringParameters") or {}
+    if "ball" not in params:
+        return {"statusCode": 400, "body": "ball parametri kerak"}
+    ball = int(params["ball"])
+    if ball < 0 or ball > 100:
+        return {"statusCode": 400, "body": "ball 0..100 oralig‘ida bo‘lsin"}
+    if ball >= 86:
+        baho = "5 (a’lo)"
+    elif ball >= 71:
+        baho = "4 (yaxshi)"
+    elif ball >= 55:
+        baho = "3 (qoniqarli)"
+    else:
+        baho = "2 (qoniqarsiz)"
+    return {"statusCode": 200, "body": "Baho: " + baho}
+
+# ---- platforma qismi (o‘zgartirmang) ----
+event = json.loads(input())
+javob = handler(event)
+print(javob["statusCode"], javob["body"])
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Event-driven" data-sub="12.3-mavzu">
+  <h2>Event-driven computing va serverless ilovalar</h2>
+  <p class="lead-p">Telefoningizga Payme’dan «To‘lov amalga oshirildi» degan SMS keladi. Bu SMS’ni hech kim qo‘lda yubormaydi: to‘lov <b>voqeasi</b> sodir bo‘ldi, unga «obuna bo‘lgan» xizmat avtomatik reaksiya qildi. Dasturni «nima bo‘lsa, shunga javob ber» tamoyili asosida qurish — voqealarga asoslangan hisoblash.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Voqealarga asoslangan hisoblash</strong> (event-driven computing) — tizim komponentlari bir-birini to‘g‘ridan-to‘g‘ri chaqirmasdan, <b>voqealar</b> (holat o‘zgarishi haqidagi xabarlar) orqali o‘zaro ta’sir qiladigan arxitektura. Voqeani yaratuvchi (<b>producer</b>) uni kim qayta ishlashini bilmaydi; voqeani qabul qiluvchi (<b>consumer</b>) esa faqat o‘ziga kerakli voqealarga obuna bo‘ladi. Serverless funksiyalar — tabiiy consumer’lar: voqea kelganda uyg‘onadi, ishini qiladi va yana «uxlaydi».</p></div>
+
+  <div class="table-wrap"><div class="cap">12.3-jadval. Tipik voqea manbalari va serverless ssenariylar</div>
+  <table><thead><tr><th>Voqea manbai</th><th>Qachon yuz beradi</th><th>Funksiya nima qiladi</th><th>Hayotiy misol</th></tr></thead><tbody>
+    <tr><td><b>HTTP so‘rov</b> (API Gateway)</td><td>Mijoz URL’ga murojaat qildi</td><td>So‘rovga javob beradi (REST API)</td><td>Telegram bot webhook’i, mobil ilova API’si</td></tr>
+    <tr><td><b>Obyekt ombori</b></td><td>Fayl yuklandi yoki o‘chirildi</td><td>Rasmni kichraytiradi, PDF’ni tekshiradi, matnni ajratadi</td><td>Marketpleysga mahsulot surati yuklanganda 3 xil o‘lchamdagi nusxa</td></tr>
+    <tr><td><b>Xabar navbati</b></td><td>Navbatga yangi xabar tushdi</td><td>Buyurtmani qayta ishlaydi, SMS/e-mail yuboradi</td><td>«order.paid» → chek, SMS, omborga xabar</td></tr>
+    <tr><td><b>Ma’lumotlar bazasi o‘zgarishi</b></td><td>Jadvalga yozuv qo‘shildi/o‘zgardi</td><td>Kesh, qidiruv indeksi yoki analitikani yangilaydi</td><td>Yangi talaba qo‘shilganda LMS’da hisob ochish</td></tr>
+    <tr><td><b>Taymer (cron)</b></td><td>Jadval bo‘yicha (har kuni 02:00)</td><td>Hisobot, tozalash, zaxira nusxa</td><td>Har kecha davomat hisobotini dekanatga yuborish</td></tr>
+    <tr><td><b>IoT qurilma</b></td><td>Sensor ma’lumot yubordi</td><td>Chegaradan oshsa ogohlantiradi</td><td>Issiqxonada harorat 35 °C dan oshdi — fermerga xabar</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg class="m12-svg" viewBox="0 0 720 200" role="img" aria-label="Voqea fan-out sxemasi">
+      <defs><marker id="m12ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#64748B"/></marker></defs>
+      <g font-size="12" text-anchor="middle">
+        <rect x="10" y="70" width="130" height="60" rx="12" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/><text x="75" y="96" font-weight="700" fill="#0C4A6E">To‘lov xizmati</text><text x="75" y="114" font-size="11" fill="#0C4A6E">producer</text>
+        <rect x="190" y="62" width="150" height="76" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="265" y="92" font-weight="700" fill="#4C1D95">Voqealar shinasi</text><text x="265" y="112" font-size="11" fill="#4C1D95">«order.paid»</text>
+        <rect x="400" y="10" width="160" height="44" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="480" y="37" fill="#7C2D12" font-weight="700">λ sms_yubor()</text>
+        <rect x="400" y="78" width="160" height="44" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="480" y="105" fill="#7C2D12" font-weight="700">λ omborni_kamaytir()</text>
+        <rect x="400" y="146" width="160" height="44" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="480" y="173" fill="#7C2D12" font-weight="700">λ chek_pdf()</text>
+        <rect x="600" y="146" width="110" height="44" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="655" y="173" fill="#334155">Obyekt ombori</text>
+      </g>
+      <g stroke="#64748B" stroke-width="1.7" fill="none">
+        <line x1="140" y1="100" x2="188" y2="100" marker-end="url(#m12ar2)"/>
+        <path d="M340 100 C370 100,370 32,398 32" marker-end="url(#m12ar2)"/>
+        <line x1="340" y1="100" x2="398" y2="100" marker-end="url(#m12ar2)"/>
+        <path d="M340 100 C370 100,370 168,398 168" marker-end="url(#m12ar2)"/>
+        <line x1="560" y1="168" x2="598" y2="168" marker-end="url(#m12ar2)"/>
+      </g>
+    </svg>
+    <figcaption><b>12.2-rasm.</b> «Fan-out» naqshi: bitta voqea bir nechta mustaqil funksiyani ishga tushiradi. To‘lov xizmati SMS, ombor yoki chek haqida hech narsa bilmaydi — yangi funksiya qo‘shish uchun uni o‘zgartirish shart emas.</figcaption>
+  </figure>
+
+  <div class="callout warn"><span class="ct">Idempotentlik — majburiy odat</span><p>Voqealar tizimlari odatda «<b>kamida bir marta</b>» (at-least-once) yetkazib beradi: tarmoq uzilsa, bitta voqea ikki marta kelishi mumkin. Agar funksiya ikki marta SMS yuborsa yoki ombordan ikki marta ayirsa — muammo. Shuning uchun funksiya <b>idempotent</b> bo‘lishi kerak: bir xil voqeani qayta ishlash natijani o‘zgartirmasin (masalan, voqea ID sini bazada belgilab borish).</p></div>
+
+  <div class="w-match" data-title="Voqea va unga mos funksiya"><script type="application/json">
+  [["Talaba HEMIS’ga kurs ishi PDF faylini yukladi","Storage trigger: faylni tekshirish va sahifalar sonini aniqlash"],["Har kuni soat 02:00","Taymer: kunlik zaxira nusxa va hisobot"],["Telegram foydalanuvchisi botga /start yozdi","HTTP trigger (webhook): xush kelibsiz xabarini qaytarish"],["Navbatga «order.paid» xabari tushdi","Queue trigger: xaridorga SMS yuborish"],["Issiqxona sensori 38 °C yubordi","IoT trigger: fermerga ogohlantirish"]]
+  </script></div>
+
+  <h3>Amaliyot: Telegram bot webhook funksiyasi</h3>
+  <p>Telegram botlari ko‘pincha serverless’da yashaydi: foydalanuvchi xabar yozganda Telegram serveri bot URL’iga (webhook) HTTP so‘rov yuboradi — bu funksiyani uyg‘otadi. Quyida brauzerdagi soddalashtirilgan model: <code>handler(event)</code> funksiyasini yozing. <code>event.body</code> — JSON matn, ichida <code>text</code> maydoni bor.</p>
+  <div class="w-web" data-title="UzShop bot: webhook handler" data-height="190" data-desc="handler(event): event.body ichidagi JSON’dan text ni oling. «/start» → «Salom! Men UzShop botiman», «/narx» → «Narxlar: choy 5000, non 4000 so‘m», boshqa matn → «Buyruq tushunilmadi». Har doim {statusCode: 200, body: javob_matni} qaytaring.">
+  <script type="text/plain" class="html">
+<p>Botga xabar: <input id="xabar" value="/start"> <button id="yubor">Yuborish</button></p>
+<pre id="javob">javob shu yerda chiqadi</pre>
+  </script>
+  <script type="text/plain" class="css">
+body{font-family:sans-serif;padding:8px}
+pre{background:#0f172a;color:#a7f3d0;padding:10px;border-radius:8px}
+  </script>
+  <script type="text/plain" class="js">
+// Serverless funksiya: Telegram webhook so‘rovini qayta ishlaydi
+function handler(event) {
+  const data = JSON.parse(event.body);
+  // data.text ga qarab javob tayyorlang
+  return {statusCode: 200, body: "..."};
+}
+
+// ---- «Platforma»: tugma bosilganda funksiyani chaqiradi (tegmang) ----
+document.getElementById("yubor").onclick = function () {
+  const event = {httpMethod: "POST", body: JSON.stringify({text: document.getElementById("xabar").value})};
+  document.getElementById("javob").textContent = JSON.stringify(handler(event), null, 2);
+};
+  </script>
+  <script type="application/json" class="talablar">[
+    {"js":"var r=window.handler({body:JSON.stringify({text:'/start'})}); return r.statusCode===200 && r.body==='Salom! Men UzShop botiman'","nom":"/start → salomlashish"},
+    {"js":"var r=window.handler({body:JSON.stringify({text:'/narx'})}); return r.statusCode===200 && r.body.indexOf('Narxlar')===0","nom":"/narx → narxlar ro‘yxati"},
+    {"js":"var r=window.handler({body:JSON.stringify({text:'salom bot'})}); return r.statusCode===200 && r.body==='Buyruq tushunilmadi'","nom":"noma’lum matn → «Buyruq tushunilmadi»"}
+  ]</script>
+  <script type="text/plain" class="yechim-js">
+// Serverless funksiya: Telegram webhook so‘rovini qayta ishlaydi
+function handler(event) {
+  const data = JSON.parse(event.body);
+  let javob;
+  if (data.text === "/start") javob = "Salom! Men UzShop botiman";
+  else if (data.text === "/narx") javob = "Narxlar: choy 5000, non 4000 so‘m";
+  else javob = "Buyruq tushunilmadi";
+  return {statusCode: 200, body: javob};
+}
+
+// ---- «Platforma»: tugma bosilganda funksiyani chaqiradi (tegmang) ----
+document.getElementById("yubor").onclick = function () {
+  const event = {httpMethod: "POST", body: JSON.stringify({text: document.getElementById("xabar").value})};
+  document.getElementById("javob").textContent = JSON.stringify(handler(event), null, 2);
+};
+  </script></div>
+  <div class="callout note"><span class="ct">Real hayotda</span><p>Haqiqiy botda funksiya javobni Telegram Bot API’ning <code>sendMessage</code> metodi orqali yuboradi, bot tokeni esa kodda emas, <b>maxfiy o‘zgaruvchi</b> (secret) sifatida saqlanadi. 19-laboratoriya ishida shunday funksiyani bulutda yoki lokal emulyatorda ishga tushirasiz.</p></div>
+
+  <div class="w-order" data-title="Rasm yuklash konveyeri: voqealar tartibi"><script type="application/json">
+  ["Sotuvchi mahsulot suratini ilovaga yuklaydi","Fayl obyekt omboridagi «originals» papkasiga yoziladi","Ombor «fayl yaratildi» voqeasini chiqaradi","rasm_kichrayt() funksiyasi uyg‘onadi va 3 ta o‘lchamda nusxa yaratadi","Nusxalar «thumbnails» papkasiga saqlanadi, bazaga havolalar yoziladi","Funksiya ishini tugatadi, nusxa bir muddatdan keyin nolga masshtablanadi"]
+  </script></div>
+  <div class="callout warn"><span class="ct">Cheksiz sikl tuzog‘i</span><p>Agar <code>rasm_kichrayt()</code> natijani <b>o‘zi kuzatayotgan papkaga</b> yozsa, yangi fayl yana voqea chiqaradi, funksiya yana ishga tushadi… va hisob soatlar ichida keskin o‘sadi. Kirish va chiqish uchun alohida papka (yoki ombor) ishlating.</p></div>
+</section>
+
+<section class="sec" data-toc="Afzallik va cheklovlar" data-sub="12.4-mavzu">
+  <h2>Serverless texnologiyalarning afzalliklari, cheklovlari va qo‘llanilishi</h2>
+  <p class="lead-p">Serverless — har qanday muammo uchun universal javob emas. Notekis, kichik-o‘rta yuklamada u juda arzon va qulay; doimiy yuqori yuklamada esa oddiy server yoki konteyner arzonroq bo‘lib chiqishi mumkin. Keling, hisoblab ko‘ramiz.</p>
+
+  <div class="dodont">
+    <div class="do"><h4>Afzalliklari</h4><ul>
+      <li><b>Server boshqaruvi yo‘q:</b> OS, yamoqlar, masshtablash — provayderda.</li>
+      <li><b>Avtomatik masshtab:</b> nol so‘rovdan minglab parallel so‘rovgacha.</li>
+      <li><b>Bo‘sh turish bepul:</b> scale to zero; kichik loyihalar ko‘pincha bepul limit ichida.</li>
+      <li><b>Tez bozorga chiqish:</b> faqat biznes mantiq yoziladi — MVP kunlarda tayyor.</li>
+      <li><b>O‘rnatilgan yuqori mavjudlik:</b> funksiyalar bir necha zona bo‘ylab ishlaydi.</li>
+      <li><b>Voqealar bilan tabiiy integratsiya:</b> ombor, navbat, baza, taymer.</li>
+    </ul></div>
+    <div class="dont"><h4>Cheklovlari</h4><ul>
+      <li><b>Sovuq start:</b> kam chaqiriladigan funksiyada birinchi javob sekin.</li>
+      <li><b>Vaqt va resurs limitlari:</b> uzoq hisob-kitob (masalan, soatlab video kodlash) mos emas.</li>
+      <li><b>Holatsizlik:</b> sessiya, kesh, fayllar — tashqi xizmatlarda saqlanadi.</li>
+      <li><b>Vendor lock-in:</b> triggerlar va BaaS provayderga xos — ko‘chish qiyin.</li>
+      <li><b>Kuzatish va debug murakkab:</b> o‘nlab funksiyalar bo‘ylab tarqalgan loglar.</li>
+      <li><b>Doimiy yuqori yuklamada qimmat:</b> 24/7 band funksiya serverdan qimmatga tushishi mumkin.</li>
+    </ul></div>
+  </div>
+
+  <h3>Simulyator: serverless yoki doimiy server?</h3>
+  <p>Oylik so‘rovlar sonini, o‘rtacha bajarilish vaqtini va xotirani o‘zgartiring. FaaS narxi = so‘rovlar narxi + GB-soniyalar narxi. Doimiy server varianti: yuqori mavjudlik uchun kamida 2 ta VM (har biri shartli $25/oy, 2 vCPU), cho‘qqi yuklama zaxirasi bilan. Hamma tariflar <b>shartli</b>, faqat tendensiyani ko‘rish uchun.</p>
+
+  <div class="card" id="m12-cost">
+    <div class="m12-g">
+      <div><label>So‘rovlar / oy: <span class="m12-v m12-vr"></span></label><input type="range" class="m12-r" min="3" max="9.5" step="0.1" value="6"></div>
+      <div><label>O‘rtacha bajarilish vaqti: <span class="m12-v m12-vd"></span></label><input type="range" class="m12-d" min="20" max="2000" step="10" value="100"></div>
+      <div><label>Xotira: <span class="m12-v m12-vm"></span></label><input type="range" class="m12-m" min="128" max="2048" step="128" value="512"></div>
+    </div>
+    <label style="margin-top:10px;display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--text-2)"><input type="checkbox" class="m12-free" checked> Oylik bepul limitni hisobga olish (shartli: 1 mln so‘rov va 400 000 GB-soniya)</label>
+    <div class="m12-bars">
+      <div class="m12-bar"><span>Serverless (FaaS)</span><div><i class="m12-b1" style="background:var(--accent-2)"></i></div><b class="m12-c1">$0</b></div>
+      <div class="m12-bar"><span>Doimiy VM’lar</span><div><i class="m12-b2" style="background:var(--accent)"></i></div><b class="m12-c2">$0</b></div>
+    </div>
+    <div class="m12-ver"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m12-cost'); if(!w) return;
+    var P_REQ=0.20/1e6, P_GBS=0.0000167, VM=25, CAP=1.6, PEAK=1.3, SEC=2592000;
+    function fmt(n){ if(n>=1e9) return (n/1e9).toFixed(1)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; if(n>=1e3) return (n/1e3).toFixed(0)+' ming'; return Math.round(n)+''; }
+    function upd(){
+      var r=Math.pow(10,+w.querySelector('.m12-r').value), d=+w.querySelector('.m12-d').value, m=+w.querySelector('.m12-m').value, free=w.querySelector('.m12-free').checked;
+      w.querySelector('.m12-vr').textContent=fmt(r); w.querySelector('.m12-vd').textContent=d+' ms'; w.querySelector('.m12-vm').textContent=m+' MB';
+      var gbs=r*(d/1000)*(m/1024), rq=r;
+      if(free){ gbs=Math.max(0,gbs-400000); rq=Math.max(0,rq-1e6); }
+      var faas=rq*P_REQ+gbs*P_GBS;
+      var conc=r/SEC*(d/1000), vms=Math.max(2,Math.ceil(conc*PEAK/CAP)), vm=vms*VM;
+      var mx=Math.max(faas,vm,1);
+      w.querySelector('.m12-b1').style.width=(faas/mx*100)+'%'; w.querySelector('.m12-b2').style.width=(vm/mx*100)+'%';
+      w.querySelector('.m12-c1').textContent='$'+faas.toFixed(2); w.querySelector('.m12-c2').textContent='$'+vm.toFixed(0)+' ('+vms+' VM)';
+      var t;
+      if(faas<vm*0.5) t='Serverless ancha arzon: yuklama kichik yoki notekis, doimiy serverlar asosan bo‘sh turardi. O‘rtacha parallel band nusxalar: '+conc.toFixed(2)+'.';
+      else if(faas<=vm) t='Narxlar yaqinlashdi. Endi qaror boshqa omillarga bog‘liq: sovuq start, limitlar, jamoa tajribasi, lock-in.';
+      else t='Doimiy serverlar arzonroq: yuklama yuqori va barqaror — funksiyalar deyarli doim band (o‘rtacha '+conc.toFixed(1)+' parallel nusxa). Bu holda VM, konteyner yoki rezerv qilingan resurslar foydaliroq.';
+      w.querySelector('.m12-ver').textContent=t;
+    }
+    [].forEach.call(w.querySelectorAll('input'),function(i){ i.addEventListener('input',upd); i.addEventListener('change',upd); });
+    upd();
+  })();
+  </script>
+
+  <p>Simulyatorda so‘rovlarni yuz millionlab va bajarilish vaqtini soniyalarga yaqinlashtirsangiz, serverless qimmatlashadi. Bu — «<b>serverless har doim arzon</b>» degan afsonaga javob. Qaror raqamlar bilan qabul qilinadi. Xuddi shu hisobni Python’da ham bajaramiz:</p>
+  <div class="w-py" data-title="Muvozanat nuqtasi (break-even)" data-desc="Qaysi oylik so‘rovlar sonida FaaS narxi 2 ta VM (shartli $50) narxiga tenglashadi? 100 ms va 512 MB uchun hisoblang, keyin parametrlarni o‘zgartiring.">
+  <script type="text/plain" class="kod">
+P_REQ = 0.20 / 1_000_000     # 1 so‘rov narxi (shartli, $)
+P_GBS = 0.0000167            # 1 GB-soniya narxi (shartli, $)
+vm_oylik = 2 * 25            # 2 ta VM (shartli, $/oy)
+
+ms, mb = 100, 512
+bir_sorov = P_REQ + (ms / 1000) * (mb / 1024) * P_GBS
+chegara = vm_oylik / bir_sorov
+print(f"1 so‘rov narxi: ${bir_sorov:.10f}")
+print(f"Muvozanat: oyiga ~{chegara/1e6:.0f} mln so‘rov")
+print(f"Bu o‘rtacha ~{chegara/2_592_000:.0f} so‘rov/soniya degani")
+  </script></div>
+
+  <h3>Qayerda qo‘llanadi va qayerda qo‘llanmaydi?</h3>
+  <div class="table-wrap"><div class="cap">12.4-jadval. Serverless uchun mos va nomos vazifalar</div>
+  <table><thead><tr><th>Mos keladi</th><th>Mos kelmaydi yoki ehtiyotkorlik talab qiladi</th></tr></thead><tbody>
+    <tr><td>Telegram/WhatsApp bot webhook’lari, kichik REST API’lar</td><td>Doimiy va juda yuqori yuklamali API’lar (24/7 minglab so‘rov/soniya)</td></tr>
+    <tr><td>Fayllarni qayta ishlash: rasm kichraytirish, PDF tekshirish, OCR</td><td>Soatlab davom etadigan hisob-kitoblar (katta video kodlash, model o‘qitish)</td></tr>
+    <tr><td>Rejalashtirilgan vazifalar: hisobotlar, tozalash, zaxira</td><td>Millisekund kechikish muhim bo‘lgan tizimlar (birja savdosi, real vaqt o‘yin serveri)</td></tr>
+    <tr><td>IoT ma’lumotlarini qabul qilish, ETL konveyerlari</td><td>Doimiy ochiq ulanish va katta lokal holat talab qiladigan ilovalar</td></tr>
+    <tr><td>Startap MVP’lari, xakaton loyihalari, mavsumiy aksiyalar</td><td>Provayderdan mustaqil bo‘lish qat’iy talab bo‘lgan tizimlar</td></tr>
+  </tbody></table></div>
+
+  <div class="hayot">
+    <div><span class="e">:ik-chat:</span><b>Telegram bot</b>Universitet dars jadvali boti: kuniga bir necha yuz so‘rov — oylik hisob deyarli nol.</div>
+    <div><span class="e">:ik-rasm:</span><b>Marketpleys suratlari</b>Sotuvchi surat yuklaydi — funksiya bir necha o‘lchamdagi nusxa yaratadi.</div>
+    <div><span class="e">:ik-kalendar:</span><b>Tungi hisobot</b>Har kecha 02:00 da taymer davomat jadvalini yig‘ib, dekanatga PDF yuboradi.</div>
+    <div><span class="e">:ik-raketa:</span><b>IT Park startapi</b>MVP’ni serverless’da chiqaradi: foydalanuvchi yo‘q payt to‘lov ham yo‘q.</div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Funksiya xotirasida (global o‘zgaruvchida) foydalanuvchi savatini saqlash</td><td>Keyingi so‘rov boshqa nusxaga tushadi — savat «yo‘qoladi»</td><td>Holatni bazada yoki keshda saqlang (stateless funksiya)</td></tr>
+    <tr><td>Har chaqiruvda baza ulanishini handler ichida qayta ochish</td><td>Sekinlik, bazada ulanishlar tugab qolishi</td><td>Ulanishni handler’dan tashqarida yarating va qayta ishlating</td></tr>
+    <tr><td>Natijani funksiyani ishga tushirgan papkaga yozish</td><td>Cheksiz sikl, keskin oshgan hisob</td><td>Kirish va chiqish uchun alohida papka/ombor</td></tr>
+    <tr><td>Bitta voqea ikki marta kelishini hisobga olmaslik</td><td>Ikki marta SMS, ikki marta yechilgan pul</td><td>Idempotentlik: voqea ID sini tekshirish</td></tr>
+    <tr><td>Uzoq jarayonni bitta funksiyaga tiqish</td><td>Taym-aut, yarim bajarilgan ish</td><td>Ishni kichik qadamlarga bo‘ling yoki workflow xizmatidan (Step Functions, Durable Functions, Workflows) foydalaning</td></tr>
+    <tr><td>Bot tokeni yoki parolni kod ichiga yozish</td><td>Repozitoriy orqali sizib chiqadi</td><td>Secrets manager yoki shifrlangan muhit o‘zgaruvchilari</td></tr>
+    <tr><td>Byudjet ogohlantirishini sozlamaslik</td><td>Xato yoki hujum tufayli kutilmagan katta hisob</td><td>Byudjet limiti, ogohlantirish va parallellik limitini qo‘ying</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><b>Serverless</b> = serverlarni siz boshqarmaysiz; FaaS + BaaS; to‘lov — chaqiruv va GB-soniya.</li>
+    <li><b>FaaS hayot sikli:</b> voqea → (sovuq yoki iliq start) → handler → iliq kutish → nolga masshtablash.</li>
+    <li><b>Event-driven:</b> producer voqea chiqaradi, consumer obuna bo‘ladi; fan-out; idempotentlik shart.</li>
+    <li><b>Cheklovlar:</b> sovuq start, vaqt/xotira limiti, holatsizlik, lock-in, debug murakkabligi.</li>
+    <li><b>Iqtisod:</b> notekis va kichik yuklamada arzon; doimiy katta yuklamada server/konteyner arzonroq bo‘lishi mumkin.</li>
+  </ol></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Sovuq start funksiyaning yangi nusxasi noldan ishga tushganda yuz beradi.","a":true,"e":"Muhit ajratish, runtime va kodni yuklash vaqti qo‘shiladi."},
+   {"s":"Serverless funksiya chaqiruvlar orasida global o‘zgaruvchida saqlangan ma’lumotni har doim saqlab qoladi.","a":false,"e":"Iliq nusxada ba’zan saqlanadi, lekin kafolat yo‘q: keyingi so‘rov boshqa nusxaga tushishi yoki nusxa o‘chirilishi mumkin."},
+   {"s":"So‘rov bo‘lmagan vaqtda FaaS funksiyasi uchun hisoblash haqi odatda olinmaydi.","a":true,"e":"Scale to zero — asosiy afzalliklardan biri (oldindan isitilgan nusxalar bundan mustasno)."},
+   {"s":"Voqealar tizimi bitta voqeani hech qachon ikki marta yetkazmaydi.","a":false,"e":"Ko‘p tizimlar «kamida bir marta» kafolat beradi — shuning uchun idempotentlik kerak."},
+   {"s":"Bir necha soat davom etadigan video kodlash vazifasi uchun oddiy FaaS funksiyasi eng yaxshi tanlov.","a":false,"e":"Vaqt limitlari sabab mos emas; konteyner, VM yoki maxsus batch xizmatlari ishlatiladi."}]
+  </script></div>
+  <div class="w-match" data-title="Tushuncha va ta’rif"><script type="application/json">
+  [["FaaS","Voqea bo‘yicha ishga tushadigan funksiyalar xizmati"],["BaaS","Tayyor boshqariladigan backend: auth, baza, ombor"],["Trigger","Funksiyani chaqiruvchi voqea manbai"],["Scale to zero","So‘rov bo‘lmasa nusxalar butunlay o‘chiriladi"],["Idempotentlik","Bir voqeani qayta ishlash natijani o‘zgartirmasligi"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="12-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"«Serverless» atamasining to‘g‘ri ma’nosi qaysi?","o":["Serverlar bor, lekin ularni dasturchi boshqarmaydi","Ilova umuman serversiz, faqat brauzerda ishlaydi","Faqat mahalliy kompyuterda ishlaydigan dastur","Internetga ulanmaydigan tizim"],"a":0,"e":"Server boshqaruvi to‘liq provayderga o‘tadi."},
+   {"q":"FaaS’da hisob odatda nimaga qarab yuritiladi?","o":["Chaqiruvlar soni va GB-soniya","Serverning oylik ijarasi","Dasturchilar soni","Kod qatorlari soni"],"a":0,"e":"Xotira × vaqt va so‘rovlar soni bo‘yicha."},
+   {"q":"Sovuq start qachon yuz beradi?","o":["Funksiya uchun tayyor nusxa yo‘q va yangisi noldan ishga tushirilganda","Funksiya xatoga uchraganda","Funksiya juda tez ishlaganda","Faqat qishda"],"a":0,"e":"Yangi nusxa uchun muhit, runtime va kod yuklanadi."},
+   {"q":"512 MB xotirali funksiya 2 soniya ishladi. Necha GB-soniya?","o":["1","2","0,5","1024"],"a":0,"e":"0,5 GB × 2 s = 1 GB-soniya."},
+   {"q":"Qaysi biri BaaS’ga misol?","o":["Boshqariladigan autentifikatsiya va ma’lumotlar bazasi xizmati","Siz o‘rnatgan Linux server","Noutbukdagi Docker","Wi-Fi router"],"a":0,"e":"Firebase Auth, Firestore, DynamoDB kabi xizmatlar."},
+   {"q":"Event-driven arxitekturada producer nimani biladi?","o":["Faqat voqeani chiqarishni; kim qayta ishlashini bilmaydi","Barcha consumer’lar ro‘yxatini","Consumer’larning parollarini","Hech narsani"],"a":0,"e":"Producer va consumer bo‘sh bog‘langan (loosely coupled)."},
+   {"q":"Funksiya natijani o‘zini ishga tushirgan ombor papkasiga yozsa, qanday xavf bor?","o":["Cheksiz chaqiruvlar sikli va katta hisob","Fayl shifrlanib qoladi","Funksiya tezlashadi","Hech qanday xavf yo‘q"],"a":0,"e":"Har yangi fayl yana trigger bo‘ladi."},
+   {"q":"Nima uchun serverless funksiyalar idempotent bo‘lishi kerak?","o":["Bitta voqea bir necha marta yetkazilishi mumkin","Funksiyalar faqat bir marta ishlaydi","Idempotentlik narxni nolga tushiradi","Bu faqat Java’da talab qilinadi"],"a":0,"e":"At-least-once yetkazish — takroriy voqealar ehtimoli."},
+   {"q":"Qaysi vazifa serverless uchun eng kam mos keladi?","o":["Soatlab davom etadigan uzluksiz video kodlash","Telegram bot webhook’i","Rasm yuklanganda kichraytirish","Tungi hisobot"],"a":0,"e":"Vaqt limitlari va doimiy yuklama sabab."},
+   {"q":"Sovuq start ta’sirini kamaytirish uchun qaysi usul to‘g‘ri?","o":["Og‘ir obyektlarni handler’dan tashqarida yaratish va oldindan isitilgan nusxalardan foydalanish","Har so‘rovda barcha kutubxonalarni qayta o‘rnatish","Xotirani minimal qilib, kodni kattalashtirish","Funksiyani har soniyada qo‘lda o‘chirish"],"a":0,"e":"Iliq nusxada qayta ishlatish va provisioned/minimal nusxalar yordam beradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Serverless computing nima? Nega u «serversiz» deb ataladi?</summary><p>Serverlarni boshqarmasdan ilova qurish modeli. Serverlar bor, lekin ularni ajratish, sozlash va masshtablash provayder zimmasida — dasturchi uchun ular «ko‘rinmaydi».</p></details>
+    <details class="qa"><summary>FaaS va BaaS farqi nimada?</summary><p>FaaS — o‘zingiz yozgan funksiyalarni voqea bo‘yicha ishga tushiruvchi xizmat. BaaS — tayyor backend xizmatlari (auth, baza, ombor, push), ularni kod yozmasdan ishlatasiz.</p></details>
+    <details class="qa"><summary>Serverless ilova arxitekturasining tipik komponentlarini sanang.</summary><p>Mijoz, API Gateway, funksiyalar, boshqariladigan baza, obyekt ombori, xabar navbati yoki voqea shinasi, autentifikatsiya xizmati, monitoring.</p></details>
+    <details class="qa"><summary>Funksiyaning hayot siklini tushuntiring.</summary><p>Voqea keladi → bo‘sh nusxa bo‘lsa iliq start, bo‘lmasa sovuq start → handler bajariladi → nusxa bir muddat iliq turadi → so‘rov bo‘lmasa nolga masshtablanadi.</p></details>
+    <details class="qa"><summary>Sovuq start nima va uni qanday kamaytirish mumkin?</summary><p>Yangi nusxani noldan ishga tushirishdagi kechikish. Kamaytirish: yengil runtime va kam bog‘liqlik, og‘ir obyektlarni handler’dan tashqarida yaratish, oldindan isitilgan nusxalar.</p></details>
+    <details class="qa"><summary>GB-soniya qanday hisoblanadi? Misol keltiring.</summary><p>Xotira (GB) × ishlash vaqti (s). 256 MB funksiya 4 s ishlasa: 0,25 × 4 = 1 GB-soniya.</p></details>
+    <details class="qa"><summary>Event-driven computing’da producer va consumer kim?</summary><p>Producer — voqeani yaratuvchi (masalan, to‘lov xizmati), consumer — unga obuna bo‘lib qayta ishlovchi (SMS funksiyasi). Ular bir-birini bilmaydi.</p></details>
+    <details class="qa"><summary>Voqea manbalariga 5 ta misol keltiring.</summary><p>HTTP so‘rov, obyekt omboriga fayl yuklanishi, xabar navbati, ma’lumotlar bazasi o‘zgarishi, taymer (cron), IoT sensor xabari.</p></details>
+    <details class="qa"><summary>Serverless’ning asosiy cheklovlari qaysilar?</summary><p>Sovuq start, vaqt va xotira limitlari, holatsizlik, vendor lock-in, debug va monitoring murakkabligi, doimiy katta yuklamada qimmatlik.</p></details>
+    <details class="qa"><summary>Qanday holatda serverless o‘rniga doimiy server yoki konteyner tanlaysiz?</summary><p>Yuklama yuqori va barqaror bo‘lsa, jarayon uzoq davom etsa, millisekund kechikish muhim bo‘lsa yoki doimiy ulanish va lokal holat kerak bo‘lsa.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Serverless Computing va Function as a Service (FaaS) texnologiyalarini o‘rganish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi ssenariy uchun serverless arxitektura sxemasini chizing: voqea manbalari, funksiyalar (kamida 3 ta), BaaS xizmatlari va ular orasidagi oqimlar.</li>
+    <li>Har bir funksiya uchun: trigger turi, kirish ma’lumoti (event), chiqish natijasi, taxminiy bajarilish vaqti va xotirani jadvalga yozing.</li>
+    <li>Oylik yuklamani taxmin qilib, darsdagi simulyator yoki Python dasturi bilan FaaS va doimiy server narxini (<b>shartli</b> tariflar bilan) solishtiring.</li>
+    <li>Asosiy funksiyalardan birining kodini Python’da yozing (<code>handler(event, context)</code>) va imkon bo‘lsa, AWS, Azure, Google Cloud yoki Yandex Cloud bepul limitida yoxud lokal emulyatorda ishga tushirib, natija skrinshotini ilova qiling.</li>
+    <li>Ssenariyingizdagi kamida 3 ta xavf (sovuq start, idempotentlik, cheksiz sikl, lock-in, maxfiy kalitlar) va ularga qarshi choralarni yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet dars jadvali Telegram boti (HTTP webhook + baza)","Marketpleys mahsulot suratlarini avtomatik kichraytirish (storage trigger)","Talabalar kurs ishlarini qabul qilish: PDF tekshirish va sahifalarni sanash","Kunlik davomat hisobotini PDF qilib dekanatga yuborish (taymer)","Onlayn do‘kon: to‘lovdan keyin SMS va chek yuborish (navbat, fan-out)","Issiqxona harorat sensorlari ma’lumotlarini qabul qilish va ogohlantirish (IoT)","Shahar avtobuslari GPS ma’lumotlarini qabul qilib, keyingi bekatga kelish vaqtini hisoblash","Kutubxona: kitob qaytarish muddati yaqinlashganda eslatma yuborish","Restoran stol bron qilish API’si","Rasmlardagi matnni ajratib olish (OCR) xizmatiga ulangan funksiya","Valyuta kurslarini har soatda yig‘ib, botda ko‘rsatish","Imtihon natijalari e’lon qilinganda talabalarga xabar yuborish (cho‘qqi yuklama)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Arxitektura sxemasi to‘liq: triggerlar, funksiyalar, BaaS xizmatlari, oqimlar</td><td>1</td></tr>
+    <tr><td>Funksiyalar jadvali (trigger, event, natija, vaqt, xotira) aniq va mantiqli</td><td>1</td></tr>
+    <tr><td>Narx taqqoslash hisob-kitob bilan, xulosa asoslangan</td><td>1</td></tr>
+    <tr><td>Handler kodi ishlaydi (lokal yoki bulutda), skrinshot yoki namoyish bor</td><td>1</td></tr>
+    <tr><td>Xavflar va choralar tahlili, taqdimotda ravon himoya</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Serverless</b>Serverlar bor, lekin boshqaruv to‘liq provayderda; dasturchi faqat biznes mantiqni yozadi.</div>
+    <div><b>FaaS + BaaS</b>Voqea bo‘yicha ishlaydigan funksiyalar va tayyor boshqariladigan backend xizmatlari.</div>
+    <div><b>Hisob birligi</b>Chaqiruvlar soni va GB-soniya; bo‘sh turish bepul (scale to zero).</div>
+    <div><b>Hayot sikli</b>Voqea → sovuq yoki iliq start → handler → iliq kutish → o‘chirish.</div>
+    <div><b>Event-driven</b>Producer va consumer bo‘sh bog‘langan; fan-out; idempotentlik majburiy.</div>
+    <div><b>Cheklovlar</b>Sovuq start, vaqt/xotira limitlari, holatsizlik, lock-in, debug murakkabligi.</div>
+    <div><b>Iqtisod</b>Notekis va kichik yuklamada arzon; doimiy katta yuklamada VM yoki konteyner arzonroq bo‘lishi mumkin.</div>
+    <div><b>Qo‘llanilishi</b>Botlar, API’lar, fayl qayta ishlash, cron vazifalar, IoT, startap MVP’lari.</div>
+  </div>
+</section>

@@ -1,0 +1,621 @@
+<!--meta
+{
+  "lead": "Bitta konteynerni <code>docker run</code> bilan ishga tushirish oson. Lekin Uzum’dagi chegirma kunida bir xil konteynerdan 50 ta kerak bo‘lsa, ulardan biri yiqilsa, yangi versiyani foydalanuvchilar sezmasdan chiqarish kerak bo‘lsa-chi? Bu ishni <b>Kubernetes</b> qiladi. Bugun kubectl trenajorida klasterni «jonli» boshqarasiz: Deployment yaratasiz, masshtablaysiz, Service bilan ochasiz, versiyani yangilab-qaytarasiz, podni o‘chirib o‘z-o‘zini tiklashini kuzatasiz va avtomasshtablashni sinaysiz.",
+  "goals": [
+    "Kubernetes klasteri tarkibini (control plane, tugunlar, pod, Deployment, ReplicaSet, Service) tushuntira olasiz",
+    "kubectl bilan Deployment yaratish, masshtablash, Service orqali ochish, loglar va holatni ko‘rish buyruqlarini bajara olasiz",
+    "rolling update va rollback’ni bajarib, maxSurge/maxUnavailable parametrlarini hisoblay olasiz",
+    "Deployment YAML manifestini yozib, uning xatolarini (selector, teglar, image tegi, resurslar) topa olasiz",
+    "HPA avtomasshtablash formulasini va rejalashtiruvchi (scheduler) mantig‘ini Python’da modellashtira olasiz",
+    "boshqariladigan Kubernetes xizmatlari (EKS, AKS, GKE) va mahalliy vositalar (minikube, kind) farqini ayta olasiz"
+  ],
+  "z": "Siz «nima» deysiz — klaster «qanday»ni topadi",
+  "pyto": "Kubernetes’da buyruq bermaysiz, <b>istalgan holatni</b> e’lon qilasiz: «web’dan 3 ta nusxa bo‘lsin». Shundan keyin kontrollerlar haqiqiy holatni istalganiga tinimsiz yaqinlashtiradi — pod o‘lsa ham, tugun yiqilsa ham."
+}
+-->
+<style>
+  #a18-k8s .a18-cl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+  @media (max-width:700px){#a18-k8s .a18-cl{grid-template-columns:1fr}}
+  #a18-k8s .a18-node{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surface-2);min-height:110px}
+  #a18-k8s .a18-node.down{opacity:.45;border-style:dashed}
+  #a18-k8s .a18-node h5{margin:0 0 6px;font:700 .8rem var(--f-mono);display:flex;justify-content:space-between}
+  #a18-k8s .a18-pods{display:flex;flex-wrap:wrap;gap:5px}
+  #a18-k8s .a18-pod{font:600 .66rem var(--f-mono);padding:4px 6px;border-radius:8px;border:1px solid;line-height:1.2}
+  #a18-k8s .a18-pod.v1{background:rgba(14,165,233,.15);border-color:#0EA5E9}
+  #a18-k8s .a18-pod.v2{background:rgba(234,88,12,.15);border-color:#EA580C}
+  #a18-k8s .a18-pod.v3{background:rgba(139,92,246,.15);border-color:#8B5CF6}
+  #a18-k8s .a18-pod.pend{background:transparent;border-style:dashed;border-color:var(--muted);color:var(--muted)}
+  #a18-k8s .a18-pod.term{opacity:.4;text-decoration:line-through}
+  #a18-k8s .a18-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px;font-size:.84rem}
+  #a18-k8s .a18-bar input[type=range]{width:160px}
+  #a18-k8s .a18-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:280px;overflow:auto;white-space:pre-wrap}
+  #a18-k8s .a18-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a18-k8s .a18-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a18-k8s .a18-in input{flex:1;font-family:var(--f-mono)}
+  #a18-k8s .a18-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:4px 14px}
+  #a18-k8s .a18-tasks li{color:var(--text-2)}
+  #a18-k8s .a18-tasks li.ok{color:var(--ok);font-weight:600}
+  #a18-k8s .a18-tasks code{font-size:.76rem}
+  #a18-k8s .a18-svc{font:600 .8rem var(--f-mono);color:var(--accent);margin-bottom:6px}
+  #a18-ym textarea{width:100%;min-height:360px;font:13px/1.5 var(--f-mono);background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;border:1px solid var(--line);tab-size:2}
+  #a18-ym .a18-chk{list-style:none;padding:0;margin:10px 0 0;font-size:.88rem}
+  #a18-ym .a18-chk li{padding:2px 0}
+  #a18-ym .a18-chk li.ok{color:var(--ok)}
+  #a18-ym .a18-chk li.bad{color:#DC2626}
+  .a18-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Kecha soat 23:59 da Uzum’da «11.11» chegirmasi boshlandi. Serverlar soni 3 tadan 40 taga chiqdi, yarim tunda yana 3 taga tushdi. Buni kim qildi?</b><p>Hech kim tunda turib server qo‘shmagan. Bunday tizimlarda odatda <b>konteyner orkestratori</b> ishlaydi — eng mashhuri Kubernetes (qisqacha K8s). U yuklamaga qarab konteyner nusxalarini ko‘paytiradi va kamaytiradi, ishdan chiqqanini yangisi bilan almashtiradi, yangi versiyani asta-sekin chiqaradi va xato bo‘lsa bir buyruq bilan orqaga qaytaradi. 8-laboratoriyada Docker bilan bitta konteyner yaratdingiz; bugun ularni <b>bir jamoa</b> sifatida boshqarishni o‘rganasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Klaster (cluster)","d":"Kubernetes boshqaradigan mashinalar to‘plami: boshqaruv qismi (control plane: API server, scheduler, kontrollerlar, etcd) va ishchi tugunlar (worker nodes), ularda podlar ishlaydi."},
+   {"t":"Pod","d":"Kubernetes’dagi eng kichik ishga tushirish birligi: bir yoki bir nechta konteyner, umumiy IP manzil va disklar bilan. Pod «yakkama-yakka» qo‘lda emas, odatda Deployment orqali yaratiladi."},
+   {"t":"Deployment","d":"Istalgan holatni e’lon qiluvchi obyekt: qaysi obraz, nechta nusxa (replicas), qanday yangilash strategiyasi. U ReplicaSet orqali podlar sonini kerakli darajada ushlab turadi."},
+   {"t":"ReplicaSet","d":"Belgilangan selector’ga mos podlardan aynan N tasi ishlab turishini ta’minlaydi. Har yangi versiya (image) uchun Deployment yangi ReplicaSet yaratadi — rollback shu tufayli mumkin."},
+   {"t":"Service","d":"O‘zgarib turadigan podlar guruhiga doimiy nom va IP beruvchi obyekt; trafikni teglar (labels) bo‘yicha podlarga taqsimlaydi. Turlari: ClusterIP (ichki), NodePort, LoadBalancer (tashqi)."},
+   {"t":"Teg va selector (label, selector)","d":"Teg — obyektga yopishtirilgan «kalit=qiymat» (app=web). Selector — shu teglar bo‘yicha obyektlarni tanlash qoidasi. Deployment va Service podlarni aynan teglar orqali «taniydi»."},
+   {"t":"Rolling update va rollback","d":"Yangi versiyaga bosqichma-bosqich o‘tish: eski podlar asta-sekin yangilari bilan almashtiriladi, xizmat to‘xtamaydi. Rollback — oldingi ReplicaSet’ga qaytish (kubectl rollout undo)."},
+   {"t":"HPA (Horizontal Pod Autoscaler)","d":"Podlar sonini metrikaga (masalan, CPU yuklamasi) qarab avtomatik o‘zgartiruvchi obyekt. Formula: kerakli = ⌈joriy × joriy_yuklama / maqsad_yuklama⌉, min va max chegaralarda."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>11-ma’ruzada mikroxizmatlar va Kubernetes arxitekturasini ko‘rdik. Eng muhim g‘oya — <b>deklarativ boshqaruv</b>: siz YAML faylda «qanday bo‘lishi kerak»ligini yozasiz (<code>kubectl apply -f</code>), Kubernetes esa «qanday qilib» erishishni o‘zi hal qiladi va natijani doimiy kuzatib turadi (reconciliation loop).</p>
+  <figure class="fig">
+    <svg class="a18-svg" viewBox="0 0 740 250" role="img" aria-label="Kubernetes klasteri: kubectl API serverga, scheduler podlarni tugunlarga joylaydi, Service trafikni podlarga taqsimlaydi">
+      <defs><marker id="a18-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="20" width="120" height="50" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="70" y="50" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">kubectl</text>
+      <path d="M130 45 L180 45" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a18-ar)"/>
+      <rect x="182" y="10" width="250" height="75" rx="12" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="307" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Control plane</text>
+      <text x="196" y="52" font-size="10.5" fill="currentColor">API server · etcd (holat)</text><text x="196" y="72" font-size="10.5" fill="currentColor">scheduler · kontrollerlar</text>
+      <rect x="470" y="10" width="260" height="75" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="600" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Service: web (LoadBalancer)</text><text x="600" y="54" text-anchor="middle" font-size="10.5" fill="currentColor">selector: app=web</text><text x="600" y="72" text-anchor="middle" font-size="10.5" fill="currentColor">tashqi IP → podlarga taqsimlash</text>
+      <rect x="20" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="130" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-1 (kubelet)</text>
+      <rect x="260" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="370" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-2 (kubelet)</text>
+      <rect x="500" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="610" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-3 (kubelet)</text>
+      <rect x="40" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="80" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <rect x="135" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="175" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod api</text>
+      <rect x="290" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="330" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <rect x="530" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="570" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <path d="M307 85 L307 118" stroke="#EA580C" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a18-ar)"/><text x="315" y="108" font-size="10" fill="currentColor">joylash</text>
+      <path d="M560 85 L90 158 M590 85 L330 158 M620 85 L570 158" stroke="#059669" stroke-width="1.2" fill="none" stroke-dasharray="3 3"/>
+    </svg>
+    <figcaption>18.1-rasm. kubectl istalgan holatni API serverga yozadi; scheduler podlarni bo‘sh resursli tugunlarga joylaydi; Service esa <code>app=web</code> tegli podlarni topib, trafikni ularga taqsimlaydi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">18.1-jadval. Kubernetes’ni qayerda ishga tushirish mumkin</div>
+  <table><thead><tr><th>Variant</th><th>Misollar</th><th>Kim boshqaradi</th><th>Qachon qulay</th></tr></thead><tbody>
+    <tr><td>Mahalliy (o‘quv)</td><td>minikube, kind, Docker Desktop’dagi Kubernetes, k3d</td><td>Siz, o‘z kompyuteringizda</td><td>O‘rganish, test</td></tr>
+    <tr><td>Boshqariladigan (managed)</td><td>Amazon EKS, Azure AKS, Google GKE, Yandex Managed Service for Kubernetes</td><td>Provayder control plane’ni boshqaradi, siz — tugunlar va ilovalarni</td><td>Production</td></tr>
+    <tr><td>O‘z serverlaringizda</td><td>kubeadm, k3s, Rancher</td><td>To‘liq siz</td><td>Maxsus talablar, o‘z ma’lumotlar markazi</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Deployment’dagi bitta podni qo‘lda o‘chirsangiz, Kubernetes uning o‘rniga yangisini yaratadi.","a":true,"e":"ReplicaSet istalgan nusxalar sonini ushlab turadi — haqiqiy holat istalganidan kam bo‘lsa, yangi pod yaratiladi."},
+   {"s":"Service podlarni ularning IP manzili bo‘yicha topadi.","a":false,"e":"Pod IP’lari o‘zgarib turadi. Service ularni teglar (selector) bo‘yicha topadi."},
+   {"s":"Rolling update vaqtida xizmat to‘liq to‘xtaydi.","a":false,"e":"Eski podlar yangilari tayyor bo‘lgani sari asta-sekin almashtiriladi — foydalanuvchi uchun uzilish bo‘lmaydi (to‘g‘ri sozlansa)."},
+   {"s":"Boshqariladigan Kubernetes’da (EKS, AKS, GKE) control plane’ni provayder boshqaradi.","a":true,"e":"API server, etcd va boshqa boshqaruv komponentlari provayder zimmasida; siz ilovalar va tugunlar bilan ishlaysiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="18-laboratoriya">
+  <h2>Kubernetes yordamida konteynerlarni joylashtirish va boshqarish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Kubernetes klasterida konteynerlashtirilgan ilovani Deployment sifatida joylashtirish, uni masshtablash, Service orqali tashqi tarmoqqa chiqarish, versiyani bosqichma-bosqich yangilash va orqaga qaytarish, o‘z-o‘zini tiklash va avtomatik masshtablash mexanizmlarini amalda kuzatish; Deployment YAML manifestini to‘g‘ri yozish ko‘nikmasini hosil qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">18.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer</td><td>Klaster simulyatori, YAML tekshiruvchi va Python topshiriqlari</td><td>Ha</td></tr>
+    <tr><td><code>kubectl</code></td><td>Klaster bilan ishlash uchun buyruq satri vositasi</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>minikube yoki kind (Docker Desktop bilan), yoki Docker Desktop’dagi o‘rnatilgan Kubernetes</td><td>Kompyuterda bir tugunli o‘quv klasteri</td><td>Uy vazifasi uchun (kamida 8 GB RAM tavsiya etiladi)</td></tr>
+    <tr><td>Boshqariladigan klaster: GKE, AKS, EKS yoki Yandex Managed Kubernetes</td><td>Haqiqiy bulutli klaster</td><td>Ixtiyoriy — tez qimmatlashadi, ish oxirida o‘chiring</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Pul eslatmasi</span><p>Bulutdagi klasterda tugunlar — oddiy virtual serverlar, LoadBalancer turidagi Service esa alohida pullik balanslagich yaratadi. Ish tugagach <code>kubectl delete svc web</code> va klasterning o‘zini o‘chiring; aks holda bo‘sh klaster ham pul oladi.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Klasterni ishga tushirish</div><p>Mahalliy: <code>minikube start</code> yoki <code>kind create cluster</code>. Bulutda: masalan, <code>gcloud container clusters create-auto lab --region=europe-west3</code>, so‘ng <code>get-credentials</code>.</p></li>
+    <li><div class="st-title">Ulanishni tekshirish</div><p><code>kubectl get nodes</code> — tugunlar <i>Ready</i> holatda bo‘lishi kerak.</p></li>
+    <li><div class="st-title">Deployment yaratish</div><p><code>kubectl create deployment web --image=nginx:1.27 --replicas=3</code> yoki YAML fayl bilan <code>kubectl apply -f deployment.yaml</code>.</p></li>
+    <li><div class="st-title">Holatni ko‘rish</div><p><code>kubectl get pods -o wide</code>, <code>kubectl describe pod NOM</code>, <code>kubectl logs NOM</code>.</p></li>
+    <li><div class="st-title">Tashqariga ochish</div><p><code>kubectl expose deployment web --port=80 --type=LoadBalancer</code>; minikube’da <code>minikube service web</code>.</p></li>
+    <li><div class="st-title">Masshtablash</div><p><code>kubectl scale deployment web --replicas=5</code>; avtomatik: <code>kubectl autoscale deployment web --min=2 --max=8 --cpu-percent=60</code> (metrics-server kerak).</p></li>
+    <li><div class="st-title">Yangilash va qaytarish</div><p><code>kubectl set image deployment/web nginx=nginx:1.28</code>, <code>kubectl rollout status deployment/web</code>, muammo bo‘lsa <code>kubectl rollout undo deployment/web</code>.</p></li>
+    <li><div class="st-title">O‘z-o‘zini tiklashni sinash</div><p>Bitta podni o‘chiring: <code>kubectl delete pod NOM</code> — bir necha soniyada yangisi paydo bo‘ladi.</p></li>
+    <li><div class="st-title">Tozalash</div><p><code>kubectl delete svc web</code>, <code>kubectl delete deployment web</code>; mahalliy klasterni <code>minikube delete</code>, bulutdagisini konsoldan o‘chiring.</p></li>
+  </ol>
+
+  <h3>Simulyator: kubectl va jonli klaster</h3>
+  <p>Quyida 3 tugunli klaster. Buyruqlar natijasi terminalda, podlar esa tugunlar ichida «jonli» ko‘rinadi: rangi — versiya, punktir — kutilmoqda (Pending/yaratilmoqda). Pastdagi tugmalar bilan tugun nosozligini va trafikni o‘zgartiring. <code>help</code> — buyruqlar ro‘yxati, yuqori strelka — oldingi buyruq.</p>
+  <div class="card" id="a18-k8s">
+    <ul class="a18-tasks"></ul>
+    <div class="a18-svc">Service: hali yo‘q</div>
+    <div class="a18-cl"></div>
+    <div class="a18-bar">
+      <button class="btn sm a18-fail" type="button">node-2 ishdan chiqdi</button>
+      <button class="btn sm a18-heal" type="button">node-2 ni tiklash</button>
+      <span>Trafik: <input type="range" class="a18-rps" min="0" max="3000" step="100" value="300"> <b class="a18-rpsv">300</b> so‘rov/s · CPU: <b class="a18-cpu">—</b></span>
+    </div>
+    <div class="a18-scr" aria-live="polite"></div>
+    <div class="a18-in"><span>$</span><input type="text" class="a18-cmd" autocomplete="off" spellcheck="false" aria-label="kubectl buyrug‘i"><button class="btn sm primary a18-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a18-k8s'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var scr=q('.a18-scr'), inp=q('.a18-cmd'), hist=[], hi=0;
+    var NODES=[{n:'node-1',up:true},{n:'node-2',up:true},{n:'node-3',up:true}], CAP=6;
+    var deps={}, pods=[], svcs={}, done={}, t0=Date.now(), deleted=null, failSeen=false, hpaMoved=false, rps=300;
+    var T=[['nodes','<code>kubectl get nodes</code> — tugunlar Ready'],['create','<code>kubectl create deployment web --image=nginx:1.27</code>'],['scale','<code>kubectl scale</code> — web’ni 5 nusxaga'],['expose','<code>kubectl expose … --type=LoadBalancer --port=80</code>'],['wide','<code>kubectl get pods -o wide</code> — podlar qaysi tugunda'],['heal','<code>kubectl delete pod …</code> — o‘z-o‘zini tiklashni ko‘ring'],['update','<code>kubectl set image deployment/web nginx=nginx:1.28</code> — yangilash yakunlansin'],['undo','<code>kubectl rollout undo deployment/web</code>'],['hpa','<code>kubectl autoscale …</code> + trafikni oshirib HPA ishlashini ko‘ring'],['node','«node-2 ishdan chiqdi» — barcha nusxalar boshqa tugunlarda tiklansin']];
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=q('.a18-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 10 topshiriq bajarildi — siz klasterni boshqardingiz!'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; tasks();} }
+    function hsh(s){var x=5381; for(var i=0;i<s.length;i++) x=((x<<5)+x+s.charCodeAt(i))>>>0; return x.toString(16).slice(0,9).padEnd(9,'0');}
+    function rnd5(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s=''; for(var i=0;i<5;i++) s+=a[Math.floor(Math.random()*a.length)]; return s;}
+    function goodImg(i){ return /^nginx:1\.(2[4-8])(\.\d+)?(-alpine)?$/.test(i)||/^nginx:(stable|alpine)$/.test(i)||/^httpd:2\.4(-alpine)?$/.test(i)||/^(hashicorp\/http-echo|traefik\/whoami)(:[\w.-]+)?$/.test(i); }
+    function age(p){var s=Math.floor((Date.now()-p.t)/1000); return s<60?s+'s':Math.floor(s/60)+'m';}
+    function live(d){return pods.filter(function(p){return p.dep===d && p.st!=='Terminating';});}
+    function place(){ var best=null, bc=1e9; NODES.forEach(function(nd){ if(!nd.up) return; var c=pods.filter(function(p){return p.node===nd.n && p.st!=='Terminating';}).length; if(c<CAP && c<bc){best=nd.n; bc=c;} }); return best; }
+    function mk(d){ var D=deps[d]; var p={name:d+'-'+hsh(D.image)+'-'+rnd5(),dep:d,image:D.image,ver:D.ver[D.image]||1,node:null,st:'Pending',t:Date.now(),rs:0}; var nd=place(); if(nd){p.node=nd; p.st=goodImg(D.image)?'ContainerCreating':'ErrImagePull';} pods.push(p); return p; }
+    function reconcile(){
+      Object.keys(deps).forEach(function(d){ var D=deps[d], L=live(d);
+        var nw=L.filter(function(p){return p.image===D.image;}), old=L.filter(function(p){return p.image!==D.image;});
+        var readyNew=nw.filter(function(p){return p.st==='Running';}).length, readyOld=old.filter(function(p){return p.st==='Running';}).length;
+        if(old.length){ if(nw.length<D.replicas && L.length<D.replicas+1) mk(d);
+          if(old.length && readyNew+readyOld>D.replicas-0 && readyNew>0){ var o=old[old.length-1]; o.st='Terminating'; o.tt=Date.now(); }
+          else if(old.length && readyNew>=D.replicas){ old[0].st='Terminating'; old[0].tt=Date.now(); } }
+        else { if(nw.length<D.replicas){ for(var i=nw.length;i<D.replicas;i++) mk(d); }
+          else if(nw.length>D.replicas){ nw.slice(D.replicas).forEach(function(p){p.st='Terminating'; p.tt=Date.now();}); } }
+      }); }
+    function tick(){
+      pods.forEach(function(p){ if(p.st==='Pending'){ var nd=place(); if(nd){p.node=nd; p.st=goodImg(p.image)?'ContainerCreating':'ErrImagePull';} }
+        else if(p.st==='ContainerCreating' && Date.now()-p.t>700) p.st='Running';
+        else if(p.st==='ErrImagePull' && Date.now()-p.t>1500) p.st='ImagePullBackOff'; });
+      pods=pods.filter(function(p){ return !(p.st==='Terminating' && Date.now()-p.tt>600); });
+      reconcile(); hpa(); draw(); checks(); }
+    var lastH=0;
+    function hpa(){ var D=deps.web; var ready=D?live('web').filter(function(p){return p.st==='Running';}).length:0;
+      var cpu=ready?Math.round(rps/(ready*250)*100):0; q('.a18-cpu').textContent=D?cpu+'%'+(D.hpa?' (maqsad '+D.hpa.t+'%)':''):'—';
+      if(!D||!D.hpa||Date.now()-lastH<2500||!ready) return; lastH=Date.now();
+      var want=Math.max(D.hpa.min,Math.min(D.hpa.max,Math.ceil(ready*cpu/D.hpa.t)));
+      if(want!==D.replicas && !live('web').some(function(p){return p.st!=='Running';})){ out('[HPA] web: CPU '+cpu+'% (maqsad '+D.hpa.t+'%) → replikalar '+D.replicas+' → '+want); D.replicas=want; hpaMoved=true; } }
+    function checks(){ var D=deps.web; if(!D) return; var L=live('web'), run=L.filter(function(p){return p.st==='Running';});
+      if(deleted && run.length>=D.replicas && L.length===D.replicas && !L.some(function(p){return p.name===deleted;})){ ok('heal'); deleted=null; out('[kontroller] O‘chirilgan pod o‘rniga yangisi yaratildi — haqiqiy holat istalgan holatga qaytdi.'); }
+      if(D.upd && run.length===D.replicas && L.length===D.replicas && L.every(function(p){return p.image===D.image;})){ D.upd=false; out('[rollout] deployment "web" successfully rolled out ('+D.image+')'); if(D.image!==D.hist[0]) ok('update'); if(D.undo){ok('undo'); D.undo=false;} }
+      if(failSeen && !NODES[1].up && run.length>=D.replicas && L.every(function(p){return p.node!=='node-2' && p.st==='Running';})){ ok('node'); failSeen=false; out('[scheduler] Barcha nusxalar node-1 va node-3 da qayta ishga tushdi.'); }
+      if(hpaMoved && D.hpa){ ok('hpa'); } }
+    function draw(){ var cl=q('.a18-cl'); cl.innerHTML=''; NODES.forEach(function(nd){ var box=document.createElement('div'); box.className='a18-node'+(nd.up?'':' down'); var ps=pods.filter(function(p){return p.node===nd.n;});
+        box.innerHTML='<h5><span>'+nd.n+'</span><span>'+(nd.up?'Ready':'NotReady')+' · '+ps.filter(function(p){return p.st!=='Terminating';}).length+'/'+CAP+'</span></h5><div class="a18-pods"></div>';
+        var pc=box.querySelector('.a18-pods'); ps.forEach(function(p){ var e=document.createElement('span'); e.className='a18-pod '+(p.st==='Running'?'v'+(((p.ver-1)%3)+1):p.st==='Terminating'?'v'+(((p.ver-1)%3)+1)+' term':'pend'); e.textContent=p.name.split('-').slice(-1)[0]+' '+(p.st==='Running'?p.image.split(':')[1]||p.image:p.st); e.title=p.name+' · '+p.image+' · '+p.st; pc.appendChild(e); }); cl.appendChild(box); });
+      var pend=pods.filter(function(p){return !p.node;}); if(pend.length){ var b=document.createElement('div'); b.className='a18-node'; b.innerHTML='<h5><span>Pending (joy yo‘q)</span><span>'+pend.length+'</span></h5>'; cl.appendChild(b); }
+      var s=svcs.web; q('.a18-svc').textContent=s?('Service web ('+s.type+') → '+(s.type==='LoadBalancer'?'EXTERNAL-IP 34.89.12.7:':'ClusterIP 10.96.14.22:')+s.port+' · endpointlar: '+live('web').filter(function(p){return p.st==='Running';}).length):'Service: hali yo‘q'; }
+    function pad(s,n){s=String(s); while(s.length<n) s+=' '; return s;}
+    function getPods(wide,sel){ var L=pods.filter(function(p){ return !sel || p.dep===sel; }); if(!L.length){out('No resources found in default namespace.');return;}
+      out(pad('NAME',26)+pad('READY',8)+pad('STATUS',19)+pad('RESTARTS',10)+pad('AGE',6)+(wide?pad('IP',13)+'NODE':''));
+      L.forEach(function(p,i){ out(pad(p.name,26)+pad(p.st==='Running'?'1/1':'0/1',8)+pad(p.st,19)+pad(p.rs,10)+pad(age(p),6)+(wide?pad(p.node?'10.244.'+(NODES.findIndex(function(n){return n.n===p.node;})+1)+'.'+(10+i):'<none>',13)+(p.node||'<none>'):'')); }); }
+    function depName(a,b){ if(!a) return null; if(a.indexOf('deployment/')===0||a.indexOf('deploy/')===0) return a.split('/')[1]; if((a==='deployment'||a==='deploy'||a==='deployments')&&b) return b; return null; }
+    function fv(tk,name){ for(var i=0;i<tk.length;i++){ if(tk[i].indexOf('--'+name+'=')===0) return tk[i].slice(name.length+3); if(tk[i]==='--'+name && tk[i+1]) return tk[i+1]; } return null; }
+    function run(c){ var s=c.trim().replace(/\s+/g,' '); out('$ '+c); if(!s) return; var tk=s.split(' ');
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('kubectl get nodes|pods [-o wide] [-l app=web]|deploy|rs|svc|hpa|all\nkubectl create deployment NOM --image=OBRAZ [--replicas=N]\nkubectl apply -f deployment.yaml   (pastdagi YAML muharriridan)\nkubectl scale deployment NOM --replicas=N\nkubectl expose deployment NOM --port=80 --type=LoadBalancer|NodePort|ClusterIP\nkubectl set image deployment/NOM nginx=nginx:1.28\nkubectl rollout status|history|undo deployment/NOM\nkubectl delete pod|deployment|svc NOM\nkubectl describe pod NOM | kubectl logs NOM\nkubectl autoscale deployment NOM --min=2 --max=8 --cpu-percent=60');return;}
+      if(tk[0]!=='kubectl'){ out('bash: '+tk[0]+': command not found (Kubernetes buyruqlari kubectl bilan boshlanadi)'); return; }
+      var v=tk[1], a=tk[2], b=tk[3];
+      if(v==='version'){out('Client Version: v1.3x (trenajor)\nServer Version: v1.3x');return;}
+      if(v==='cluster-info'){out('Kubernetes control plane is running at https://34.89.0.10 (trenajor)');return;}
+      if(v==='get'){
+        if(a==='nodes'||a==='node'||a==='no'){ out(pad('NAME',10)+pad('STATUS',11)+pad('ROLES',9)+pad('AGE',6)+'VERSION'); NODES.forEach(function(n){out(pad(n.n,10)+pad(n.up?'Ready':'NotReady',11)+pad('<none>',9)+pad('2d',6)+'v1.3x');}); ok('nodes'); return; }
+        if(a==='pods'||a==='pod'||a==='po'){ var wd=s.indexOf('-o wide')>=0, sl=(s.match(/-l app=([\w-]+)/)||[])[1]; getPods(wd,sl); if(wd&&deps.web) ok('wide'); return; }
+        if(a==='deploy'||a==='deployment'||a==='deployments'){ var ks=Object.keys(deps); if(!ks.length){out('No resources found in default namespace.');return;} out(pad('NAME',8)+pad('READY',8)+pad('UP-TO-DATE',12)+pad('AVAILABLE',11)+'AGE'); ks.forEach(function(k){var L=live(k), r=L.filter(function(p){return p.st==='Running';}).length; out(pad(k,8)+pad(r+'/'+deps[k].replicas,8)+pad(L.filter(function(p){return p.image===deps[k].image;}).length,12)+pad(r,11)+'5m');}); return; }
+        if(a==='rs'||a==='replicasets'||a==='replicaset'){ var any=false; out(pad('NAME',20)+pad('DESIRED',9)+pad('CURRENT',9)+'READY'); Object.keys(deps).forEach(function(k){ deps[k].hist.forEach(function(im){ any=true; var L=live(k).filter(function(p){return p.image===im;}); var des=im===deps[k].image?deps[k].replicas:0; out(pad(k+'-'+hsh(im),20)+pad(des,9)+pad(L.length,9)+L.filter(function(p){return p.st==='Running';}).length); }); }); if(!any) out('No resources found.'); return; }
+        if(a==='svc'||a==='services'||a==='service'){ out(pad('NAME',12)+pad('TYPE',14)+pad('CLUSTER-IP',13)+pad('EXTERNAL-IP',14)+'PORT(S)'); out(pad('kubernetes',12)+pad('ClusterIP',14)+pad('10.96.0.1',13)+pad('<none>',14)+'443/TCP'); Object.keys(svcs).forEach(function(k){var x=svcs[k]; out(pad(k,12)+pad(x.type,14)+pad('10.96.14.22',13)+pad(x.type==='LoadBalancer'?'34.89.12.7':'<none>',14)+x.port+(x.type!=='ClusterIP'?':3'+(1000+x.port)+'/TCP':'/TCP'));}); return; }
+        if(a==='hpa'){ var D=deps.web; if(!D||!D.hpa){out('No resources found in default namespace.');return;} out('NAME  REFERENCE        TARGETS          MINPODS  MAXPODS  REPLICAS\nweb   Deployment/web   cpu: '+q('.a18-cpu').textContent.split(' ')[0]+'/'+D.hpa.t+'%   '+D.hpa.min+'        '+D.hpa.max+'        '+D.replicas); return; }
+        if(a==='all'){ getPods(false); run('kubectl get svc'); run('kubectl get deploy'); return; }
+        out('error: the server doesn\'t have a resource type "'+(a||'')+'"'); return; }
+      if(v==='create'&&a==='deployment'){ var nm=b, im=fv(tk,'image'), rp=parseInt(fv(tk,'replicas')||'1',10);
+        if(!nm||!/^[a-z][a-z0-9-]*$/.test(nm)){out('error: deployment nomi kichik harf, raqam va chiziqchadan iborat bo‘lsin');return;}
+        if(!im){out('error: required flag(s) "image" not set');return;} if(deps[nm]){out('Error from server (AlreadyExists): deployments.apps "'+nm+'" already exists');return;}
+        if(!(rp>=1&&rp<=12)){out('error: --replicas 1..12 oralig‘ida bo‘lsin (trenajor cheklovi)');return;}
+        deps[nm]={image:im,replicas:rp,hist:[im],revs:[im],ver:{},cont:im.split(':')[0].split('/').pop()}; deps[nm].ver[im]=1; reconcile(); draw(); out('deployment.apps/'+nm+' created'+(im.indexOf(':')<0||/:latest$/.test(im)?'\n(trenajor) Obrazni aniq teg bilan yozing (nginx:1.27). «latest» qaysi versiya ishlayotganini noaniq qiladi.':'')+(goodImg(im)?'':'\n(trenajor) Bu obraz registrda topilmaydi — podlar ImagePullBackOff holatiga tushadi. get pods bilan ko‘ring.'));
+        if(nm==='web'&&goodImg(im)) ok('create'); return; }
+      if(v==='apply'){ var Y=window.a18Yaml; if(!/-f (\S+\.ya?ml)/.test(s)){out('error: must specify one of -f and -k');return;}
+        if(!Y||!Y.ok){out('error: error validating "deployment.yaml": manifestda xatolar bor — pastdagi YAML muharririda hammasini yashil qiling.');return;}
+        if(deps[Y.name]){ var D0=deps[Y.name]; D0.replicas=Y.replicas; if(D0.image!==Y.image){ D0.image=Y.image; if(D0.hist.indexOf(Y.image)<0){D0.hist.push(Y.image); D0.ver[Y.image]=D0.hist.length;} D0.revs=D0.revs.filter(function(x){return x!==Y.image;}); D0.revs.push(Y.image); D0.upd=true; } out('deployment.apps/'+Y.name+' configured'); }
+        else { deps[Y.name]={image:Y.image,replicas:Y.replicas,hist:[Y.image],revs:[Y.image],ver:{},cont:'nginx'}; deps[Y.name].ver[Y.image]=1; out('deployment.apps/'+Y.name+' created'); if(Y.name==='web'&&goodImg(Y.image)) ok('create'); }
+        reconcile(); draw(); return; }
+      if(v==='scale'){ var dn=depName(a,b), r=parseInt(fv(tk,'replicas'),10); if(!dn||!deps[dn]){out('Error from server (NotFound): deployments.apps "'+(dn||a)+'" not found');return;} if(!(r>=0&&r<=20)){out('error: --replicas=N (0..20)');return;}
+        if(deps[dn].hpa) out('(trenajor) Diqqat: HPA yoqilgan — u replikalar sonini o‘zi qayta o‘zgartiradi.');
+        deps[dn].replicas=r; out('deployment.apps/'+dn+' scaled'); if(r>3*CAP) out('(trenajor) Tugunlarda joy yetmasa, ortiqcha podlar Pending holatida qoladi.'); if(dn==='web'&&r===5) ok('scale'); return; }
+      if(v==='expose'){ var dn2=depName(a,b), pt=parseInt(fv(tk,'port'),10), ty=fv(tk,'type')||'ClusterIP'; if(!dn2||!deps[dn2]){out('Error from server (NotFound): deployments.apps "'+(dn2||a)+'" not found');return;} if(!pt){out('error: couldn\'t find port via --port flag or introspection');return;} if(['ClusterIP','NodePort','LoadBalancer'].indexOf(ty)<0){out('error: --type ClusterIP, NodePort yoki LoadBalancer');return;}
+        svcs[dn2]={type:ty,port:pt}; out('service/'+dn2+' exposed'+(ty==='LoadBalancer'?'\n(trenajor) Bulutda bu tashqi IP’li balanslagich yaratadi (alohida to‘lov). EXTERNAL-IP bir necha daqiqada paydo bo‘ladi.':'')); if(dn2==='web'&&ty==='LoadBalancer'&&pt===80) ok('expose'); draw(); return; }
+      if(v==='set'&&a==='image'){ var dn3=depName(b,null), asg=tk[4]||''; if(!dn3||!deps[dn3]){out('error: deployment/NOM ko‘rinishida yozing: kubectl set image deployment/web nginx=nginx:1.28');return;} var m=asg.match(/^([\w-]+)=(\S+)$/); if(!m){out('error: KONTEYNER=OBRAZ ko‘rinishida: nginx=nginx:1.28');return;}
+        var D3=deps[dn3]; if(m[1]!==D3.cont){out('error: unable to find container named "'+m[1]+'" (bu deploymentdagi konteyner nomi: '+D3.cont+')');return;} if(m[2]===D3.image){out('deployment.apps/'+dn3+' image updated (o‘zgarish yo‘q)');return;}
+        D3.image=m[2]; if(D3.hist.indexOf(m[2])<0){D3.hist.push(m[2]); D3.ver[m[2]]=D3.hist.length;} D3.revs=D3.revs.filter(function(x){return x!==m[2];}); D3.revs.push(m[2]); D3.upd=true; out('deployment.apps/'+dn3+' image updated'+(goodImg(m[2])?'':'\n(trenajor) Bu teg mavjud emas: yangi podlar ImagePullBackOff bo‘ladi, eski podlar esa ishlashda davom etadi (maxUnavailable=0). rollout undo bilan qaytaring.')); return; }
+      if(v==='rollout'){ var dn4=depName(b,tk[4]); if(!dn4||!deps[dn4]){out('error: kubectl rollout status|history|undo deployment/NOM');return;} var D4=deps[dn4];
+        if(a==='status'){ var L4=live(dn4), r4=L4.filter(function(p){return p.st==='Running'&&p.image===D4.image;}).length; out(r4===D4.replicas&&L4.length===D4.replicas?'deployment "'+dn4+'" successfully rolled out':'Waiting for deployment "'+dn4+'" rollout to finish: '+r4+' of '+D4.replicas+' updated replicas are available...'+(L4.some(function(p){return /ImagePull|ErrImage/.test(p.st);})?'\n(trenajor) Yangi podlar obrazni yuklay olmayapti — rollout to‘xtab qoldi.':'')); return; }
+        if(a==='history'){ out('deployment.apps/'+dn4+'\nREVISION  CHANGE-CAUSE'); D4.revs.forEach(function(im,i){out(pad(i+1,10)+'image='+im+(im===D4.image?'  (joriy)':''));}); return; }
+        if(a==='undo'){ if(D4.revs.length<2){out('error: no rollout history found for deployment "'+dn4+'"');return;} var prev=D4.revs[D4.revs.length-2]; D4.revs=D4.revs.filter(function(x){return x!==prev;}); D4.revs.push(prev); D4.image=prev; D4.upd=true; D4.undo=true; out('deployment.apps/'+dn4+' rolled back (→ '+prev+')'); return; }
+        out('error: rollout status|history|undo'); return; }
+      if(v==='delete'){ if(a==='pod'||a==='pods'||a==='po'){ var p=pods.filter(function(x){return x.name===b && x.st!=='Terminating';})[0]; if(!p){out('Error from server (NotFound): pods "'+(b||'')+'" not found\n(trenajor: nomni get pods natijasidan to‘liq nusxalang)');return;} p.st='Terminating'; p.tt=Date.now(); out('pod "'+b+'" deleted'); deleted=b; return; }
+        var dn5=depName(a,b); if(dn5){ if(!deps[dn5]){out('Error from server (NotFound): deployments.apps "'+dn5+'" not found');return;} delete deps[dn5]; pods.forEach(function(x){ if(x.dep===dn5){x.st='Terminating'; x.tt=Date.now();} }); out('deployment.apps "'+dn5+'" deleted'); return; }
+        if(a==='svc'||a==='service'){ if(!svcs[b]){out('Error from server (NotFound): services "'+(b||'')+'" not found');return;} delete svcs[b]; out('service "'+b+'" deleted'); draw(); return; }
+        out('error: kubectl delete pod|deployment|svc NOM'); return; }
+      if(v==='describe'&&(a==='pod'||a==='pods')){ var p2=pods.filter(function(x){return x.name===b;})[0]; if(!p2){out('Error from server (NotFound): pods "'+(b||'')+'" not found');return;}
+        out('Name:         '+p2.name+'\nNode:         '+(p2.node||'<none>')+'\nLabels:       app='+p2.dep+'\nStatus:       '+p2.st+'\nContainers:\n  '+deps[p2.dep].cont+':\n    Image:      '+p2.image+'\nEvents:\n  Normal  Scheduled  default-scheduler  Successfully assigned default/'+p2.name+' to '+(p2.node||'?')+(/ImagePull|ErrImage/.test(p2.st)?'\n  Warning Failed     kubelet  Failed to pull image "'+p2.image+'": not found\n  Normal  BackOff    kubelet  Back-off pulling image':'\n  Normal  Pulled     kubelet  Container image "'+p2.image+'" already present on machine\n  Normal  Started    kubelet  Started container')); return; }
+      if(v==='logs'){ var p3=pods.filter(function(x){return x.name===a;})[0]; if(!p3){out('error: pod nomini ko‘rsating: kubectl logs NOM');return;} if(p3.st!=='Running'){out('Error from server (BadRequest): container is waiting to start: '+p3.st);return;} out('/docker-entrypoint.sh: Configuration complete; ready for start up\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "kube-probe"\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "Mozilla/5.0"'); return; }
+      if(v==='autoscale'){ var dn6=depName(a,b), mn=parseInt(fv(tk,'min'),10), mx=parseInt(fv(tk,'max'),10), cp=parseInt(fv(tk,'cpu-percent'),10); if(!dn6||!deps[dn6]){out('Error from server (NotFound): deployment topilmadi');return;} if(!(mx>=1)){out('error: --max majburiy');return;} mn=mn||1; cp=cp||80; if(mn>mx){out('error: --min --max dan katta bo‘lmasin');return;}
+        deps[dn6].hpa={min:mn,max:Math.min(mx,15),t:cp}; out('horizontalpodautoscaler.autoscaling/'+dn6+' autoscaled\n(trenajor) Endi «Trafik» slayderini 2000+ ga suring va kuting.'); return; }
+      out('error: unknown command "'+s.replace(/^kubectl /,'')+'" for "kubectl" (help)'); }
+    function go(){ var v2=inp.value; if(v2.trim()){hist.push(v2); hi=hist.length;} run(v2); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1); inp.value=hist[hi]; e.preventDefault();} else if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1); inp.value=hist[hi]||''; e.preventDefault();} });
+    q('.a18-run').addEventListener('click',go);
+    q('.a18-fail').addEventListener('click',function(){ if(!NODES[1].up) return; NODES[1].up=false; var lost=pods.filter(function(p){return p.node==='node-2';}); pods=pods.filter(function(p){return p.node!=='node-2';}); out('[klaster] node-2 NotReady. U yerdagi '+lost.length+' ta pod yo‘qoldi — kontroller ularni boshqa tugunlarda qayta yaratadi.'); failSeen=deps.web?true:false; if(!deps.web) out('(trenajor) Avval web deploymentini yarating, keyin bu tajribani takrorlang.'); });
+    q('.a18-heal').addEventListener('click',function(){ if(NODES[1].up) return; NODES[1].up=true; out('[klaster] node-2 yana Ready. Mavjud podlar ko‘chirilmaydi — yangi podlar u yerga joylasha boshlaydi.'); });
+    q('.a18-rps').addEventListener('input',function(){ rps=+this.value; q('.a18-rpsv').textContent=rps; });
+    out('Klaster: 3 tugun (trenajor). Boshlash uchun: kubectl get nodes'); tasks(); draw(); setInterval(tick,400);
+  })();
+  </script>
+
+  <h3>Deployment manifestini tuzatish</h3>
+  <p>Quyidagi <code>deployment.yaml</code>da bir nechta xato bor. Matnni tahrirlang — tekshiruv ro‘yxati darhol yangilanadi. Hammasi yashil bo‘lgach, yuqoridagi terminalda <code>kubectl apply -f deployment.yaml</code> buyrug‘ini bajaring: manifest klasterga qo‘llanadi. YAML’da bo‘sh joylar (2 tadan) muhim, tab belgisi ishlatilmaydi.</p>
+  <div class="card" id="a18-ym">
+    <textarea class="a18-ta" spellcheck="false" aria-label="deployment.yaml">apiVersion: v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: uch
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: veb
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          ports:
+            - containerPort: 80
+</textarea>
+    <ul class="a18-chk"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a18-ym'); if(!w) return;
+    var ta=w.querySelector('.a18-ta'), ul=w.querySelector('.a18-chk');
+    function chk(){ var t=ta.value.replace(/\r/g,''), r=[];
+      var tabs=/\t/.test(t), odd=t.split('\n').some(function(l){ var m=l.match(/^( *)\S/); return m && m[1].length%2===1; });
+      r.push([!tabs&&!odd,'Chekinishlar: faqat bo‘sh joy, 2 tadan (tab yo‘q)']);
+      r.push([/^apiVersion:\s*apps\/v1\s*$/m.test(t),'apiVersion: apps/v1 (Deployment «apps» guruhida)']);
+      r.push([/^kind:\s*Deployment\s*$/m.test(t),'kind: Deployment']);
+      var nm=(t.match(/^metadata:\s*\n\s+name:\s*([a-z][a-z0-9-]*)\s*$/m)||[])[1];
+      r.push([!!nm,'metadata.name — kichik harfli nom (masalan, web)']);
+      var rp=(t.match(/^\s+replicas:\s*(\S+)\s*$/m)||[])[1]; var rpn=/^\d+$/.test(rp||'')?+rp:NaN;
+      r.push([rpn>=1&&rpn<=12,'spec.replicas — butun son (1–12), masalan 3']);
+      var sel=(t.match(/matchLabels:\s*\n\s+app:\s*([\w-]+)/)||[])[1], lab=(t.match(/template:\s*\n\s+metadata:\s*\n\s+labels:\s*\n\s+app:\s*([\w-]+)/)||[])[1];
+      r.push([!!sel&&sel===lab,'selector.matchLabels.app = template.metadata.labels.app'+(sel&&lab&&sel!==lab?' (hozir: «'+sel+'» va «'+lab+'»)':'')]);
+      var im=(t.match(/^\s+image:\s*(\S+)\s*$/m)||[])[1]||'';
+      r.push([/^[\w.\/-]+:[\w.-]+$/.test(im)&&!/:latest$/.test(im),'image — aniq teg bilan (nginx:1.27), «latest» emas']);
+      r.push([/containerPort:\s*\d+/.test(t),'ports.containerPort ko‘rsatilgan']);
+      r.push([/resources:\s*\n\s+requests:\s*\n[\s\S]*?cpu:\s*["']?\d+m?["']?[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t) && /limits:\s*\n[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t),'resources.requests (cpu, memory) va limits.memory — HPA va scheduler uchun shart']);
+      ul.innerHTML=''; var all=true; r.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]?'ok':'bad'; li.textContent=(x[0]?'✓ ':'✗ ')+x[1]; ul.appendChild(li); if(!x[0]) all=false; });
+      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Manifest to‘g‘ri! Endi terminalda: kubectl apply -f deployment.yaml'; ul.appendChild(li); }
+      window.a18Yaml={ok:all,name:nm||'web',replicas:rpn||1,image:im}; }
+    ta.addEventListener('input',chk); ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; chk(); } });
+    chk();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Maslahat: resources bloki</span><p>Konteyner ostiga (image va ports bilan bir darajada) qo‘shing:</p>
+  <pre class="code">          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              memory: "128Mi"</pre></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Mavjud bo‘lmagan teg","task":"<p>3 ta nusxali web ishlab turibdi (nginx:1.27). <code>kubectl set image deployment/web nginx=nginx:9.9</code> bajarildi — bunday teg registrda yo‘q. Strategiya: maxSurge 1, maxUnavailable 0.</p>","predict":{"q":"Foydalanuvchilar uchun nima bo‘ladi?","o":["Sayt to‘liq to‘xtaydi","Sayt ishlashda davom etadi: eski 3 pod qoladi, yangi pod ImagePullBackOff’da osilib turadi","Kubernetes avtomatik eski versiyaga qaytaradi va xabar bermaydi","Barcha podlar CrashLoopBackOff bo‘ladi"],"a":1},"result":"Eski podlar ishlaydi, rollout to‘xtaydi","why":"maxUnavailable 0 — yangi pod tayyor bo‘lmaguncha eski pod o‘chirilmaydi.","more":"Avtomatik qaytish yo‘q: <code>kubectl rollout undo</code> ni o‘zingiz bajarasiz. Simulyatorda sinab ko‘ring!"},
+   {"t":"Teglar mos emas","task":"<p>Deployment’da <code>selector.matchLabels: app=web</code>, shablonda esa <code>labels: app=veb</code>.</p>","predict":{"q":"kubectl apply nima qiladi?","o":["Deployment yaratiladi va ishlaydi","API server manifestni rad etadi: selector shablon teglariga mos emas","Podlar yaratiladi, lekin Service ularni topadi","Teg avtomatik tuzatiladi"],"a":1},"result":"Rad etiladi","why":"Deployment o‘zi yaratadigan podlarni selector bo‘yicha topishi kerak; mos bo‘lmasa validatsiya xatosi qaytadi.","more":"Service selector’i ham xuddi shu teglarga mos bo‘lishi kerak, aks holda endpointlar bo‘sh qoladi."},
+   {"t":"Joy yetmadi","task":"<p>Har tugunga ko‘pi bilan 6 pod sig‘adi, tugunlar 3 ta. <code>kubectl scale deployment web --replicas=20</code>.</p>","predict":{"q":"Nechta pod Running bo‘ladi?","o":["20","18, qolgan 2 tasi Pending","0 — buyruq rad etiladi","6"],"a":1},"result":"18 Running, 2 Pending","why":"Scheduler podni faqat resursi yetarli tugunga joylaydi; joy bo‘lmasa pod Pending holatida kutadi.","more":"Bulutda Cluster Autoscaler bunday holatda yangi tugun qo‘shishi mumkin."},
+   {"t":"HPA formulasi","task":"<p>HPA: maqsad CPU 60%, min 2, max 10. Hozir 3 pod, o‘rtacha CPU 90%.</p>","predict":{"q":"HPA nechta replikani tanlaydi?","o":["3","5","9","10"],"a":1},"result":"5","why":"⌈3 × 90 / 60⌉ = ⌈4.5⌉ = 5, bu min va max oralig‘ida.","more":"3-mustaqil topshiriqda shu formulani Python’da yozasiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida Kubernetes ichidagi mexanizmlarni (HPA, rolling update, teg-selektor, kvota) modellashtirasiz. <code>input()</code> ni taklif matnisiz yozing.</p>
+
+  <h3>1. Ilovani klasterga chiqarish tartibi</h3>
+  <div class="w-order" data-title="Kubernetes’da ilovani joylashtirish ketma-ketligi"><script type="application/json">
+  ["Ilova uchun konteyner obrazini yig‘ish va registrga yuklash (docker build, docker push)","Klasterga ulanishni tekshirish (kubectl get nodes)","Deployment manifestini yozish (obraz, replicas, teglar, resurslar)","kubectl apply -f deployment.yaml bilan qo‘llash","kubectl get pods bilan podlar Running ekanini tekshirish","Service yaratib (expose) ilovani tarmoqqa ochish","Yangi versiyani set image yoki yangilangan manifest bilan chiqarish","Muammo bo‘lsa kubectl rollout undo bilan qaytarish"]
+  </script></div>
+
+  <h3>2. Obyekt ↔ vazifasi</h3>
+  <div class="w-match" data-title="Kubernetes obyektlarini vazifasiga bog‘lang"><script type="application/json">
+  [["Pod","Bir yoki bir nechta konteyner: umumiy IP va disklar"],["Deployment","Istalgan obraz va nusxalar soni, yangilash strategiyasi"],["ReplicaSet","Aynan N ta pod ishlab turishini ta’minlash"],["Service (LoadBalancer)","Podlar guruhiga doimiy tashqi manzil"],["HorizontalPodAutoscaler","Yuklamaga qarab nusxalar sonini o‘zgartirish"],["ConfigMap / Secret","Sozlamalar va maxfiy ma’lumotlarni obrazdan ajratib saqlash"],["Namespace","Klaster ichida resurslarni guruhlarga (jamoalar, muhitlar) ajratish"]]
+  </script></div>
+
+  <h3>3. HPA formulasi</h3>
+  <div class="w-py" data-title="3. Avtomasshtablash qarori" data-desc="Kiritiladi: joriy replikalar, o‘rtacha CPU yuklama (%), maqsad (%), bir qatorda min va max. kerakli = ⌈joriy × yuklama / maqsad⌉, so‘ng [min, max] oralig‘iga keltiriladi. «Kerakli replikalar: N» va «Amal: ko‘paytirish / kamaytirish / o‘zgarishsiz» chiqaring." data-stdin="3\n90\n60\n2 10">
+  <script type="text/plain" class="kod">
+import math
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5\nAmal: ko‘paytirish"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2\nAmal: kamaytirish"},{"in":"2\n60\n60\n1 5","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8\nAmal: ko‘paytirish","nom":"max chegarasi"},{"in":"2\n10\n70\n2 6","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz","nom":"min chegarasi"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+kerak = math.ceil(joriy * yuk / maqsad)
+kerak = max(mn, min(mx, kerak))
+print(f"Kerakli replikalar: {kerak}")
+if kerak > joriy:
+    print("Amal: ko‘paytirish")
+elif kerak < joriy:
+    print("Amal: kamaytirish")
+else:
+    print("Amal: o‘zgarishsiz")
+  </script></div>
+
+  <h3>4. Rolling update chegaralari</h3>
+  <div class="w-py" data-title="4. maxSurge va maxUnavailable" data-desc="Kiritiladi: replicas, maxSurge, maxUnavailable (son yoki foiz, masalan 25%). Foizdagi maxSurge yuqoriga, maxUnavailable pastga yaxlitlanadi (Kubernetes qoidasi). «Eng ko‘p pod: R+S» va «Eng kam tayyor pod: R−U» chiqaring." data-stdin="4\n25%\n25%">
+  <script type="text/plain" class="kod">
+import math
+r = int(input())
+surge = input().strip()
+unav = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n25%\n25%","out":"Eng ko‘p pod: 5\nEng kam tayyor pod: 3","nom":"standart qiymatlar"},{"in":"10\n25%\n25%","out":"Eng ko‘p pod: 13\nEng kam tayyor pod: 8"},{"in":"3\n1\n0","out":"Eng ko‘p pod: 4\nEng kam tayyor pod: 3","nom":"simulyatordagi sozlama"},{"in":"5\n50%\n0","out":"Eng ko‘p pod: 8\nEng kam tayyor pod: 5"},{"in":"1\n25%\n25%","out":"Eng ko‘p pod: 2\nEng kam tayyor pod: 1","nom":"yaxlitlash"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+r = int(input())
+surge = input().strip()
+unav = input().strip()
+s = math.ceil(r * int(surge[:-1]) / 100) if surge.endswith("%") else int(surge)
+u = math.floor(r * int(unav[:-1]) / 100) if unav.endswith("%") else int(unav)
+print(f"Eng ko‘p pod: {r + s}")
+print(f"Eng kam tayyor pod: {r - u}")
+  </script></div>
+
+  <h3>5. kubectl get pods natijasini tahlil qilish</h3>
+  <div class="w-py" data-title="5. Pod holatlari statistikasi" data-desc="Birinchi qator — sarlavha (NAME READY STATUS RESTARTS AGE), keyin podlar qatorlari, oxirida «tamom». Har bir holat (STATUS) uchun podlar sonini holat nomi bo‘yicha alifbo tartibida «Holat: n» ko‘rinishida, so‘ng «Jami qayta ishga tushishlar: k» chiqaring." data-stdin="NAME READY STATUS RESTARTS AGE\nweb-7d4b9-abcde 1/1 Running 0 5m\nweb-7d4b9-fghij 1/1 Running 1 5m\napi-55c8f-klmno 0/1 CrashLoopBackOff 6 9m\nworker-6bd7-pqrst 0/1 Pending 0 1m\ntamom">
+  <script type="text/plain" class="kod">
+input()  # sarlavha
+holat = {}
+restart = 0
+  </script>
+  <script type="application/json" class="testlar">[{"in":"NAME READY STATUS RESTARTS AGE\nweb-7d4b9-abcde 1/1 Running 0 5m\nweb-7d4b9-fghij 1/1 Running 1 5m\napi-55c8f-klmno 0/1 CrashLoopBackOff 6 9m\nworker-6bd7-pqrst 0/1 Pending 0 1m\ntamom","out":"CrashLoopBackOff: 1\nPending: 1\nRunning: 2\nJami qayta ishga tushishlar: 7"},{"in":"NAME READY STATUS RESTARTS AGE\na 1/1 Running 0 1m\ntamom","out":"Running: 1\nJami qayta ishga tushishlar: 0"},{"in":"NAME READY STATUS RESTARTS AGE\nx 0/1 ImagePullBackOff 0 2m\ny 0/1 ImagePullBackOff 0 2m\nz 1/1 Running 3 2d\ntamom","out":"ImagePullBackOff: 2\nRunning: 1\nJami qayta ishga tushishlar: 3"}]</script>
+  <script type="text/plain" class="yechim">
+input()
+holat = {}
+restart = 0
+while True:
+    s = input().split()
+    if s[0] == "tamom":
+        break
+    holat[s[2]] = holat.get(s[2], 0) + 1
+    restart += int(s[3])
+for h in sorted(holat):
+    print(f"{h}: {holat[h]}")
+print(f"Jami qayta ishga tushishlar: {restart}")
+  </script></div>
+
+  <h3>6. Teg-selektor</h3>
+  <div class="w-py" data-title="6. kubectl get pods -l …" data-desc="Birinchi qatorda selector «k=v,k2=v2», keyin n va n qatorda «pod_nomi k=v,k=v». Selector’dagi BARCHA juftliklar mos keladigan podlar nomlarini bir qatorda bo‘sh joy bilan chiqaring; hech biri bo‘lmasa «No resources found»." data-stdin="app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db">
+  <script type="text/plain" class="kod">
+sel = dict(x.split("=") for x in input().split(","))
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db","out":"web-1 web-2"},{"in":"app=web,tier=frontend\n3\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=canary\napi-1 app=api,tier=frontend","out":"web-1","nom":"ikki shart"},{"in":"env=prod\n2\na app=x,env=dev\nb app=y","out":"No resources found"}]</script>
+  <script type="text/plain" class="yechim">
+sel = dict(x.split("=") for x in input().split(","))
+n = int(input())
+topildi = []
+for _ in range(n):
+    q = input().split()
+    nom = q[0]
+    teg = dict(x.split("=") for x in q[1].split(","))
+    if all(teg.get(k) == v for k, v in sel.items()):
+        topildi.append(nom)
+print(" ".join(topildi) if topildi else "No resources found")
+  </script></div>
+
+  <h3>7. Namespace kvotasi</h3>
+  <div class="w-py" data-title="7. CPU kvotasini tekshirish" data-desc="Birinchi qatorda namespace CPU kvotasi («4», «1.5» yadro yoki «2000m»), keyin n va n qatorda «replikalar cpu_request» (masalan, 3 250m yoki 1 1). Jami so‘ralgan CPU’ni millikorlarda «So‘ralgan: Xm / Km» va «Ruxsat» yoki «Rad: kvotadan Ym oshdi» chiqaring." data-stdin="4\n3\n3 250m\n2 500m\n1 1">
+  <script type="text/plain" class="kod">
+def m(s):
+    # "250m" -> 250, "1" -> 1000, "1.5" -> 1500
+    pass
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n3\n3 250m\n2 500m\n1 1","out":"So‘ralgan: 2750m / 4000m\nRuxsat"},{"in":"2000m\n2\n4 250m\n2 600m","out":"So‘ralgan: 2200m / 2000m\nRad: kvotadan 200m oshdi"},{"in":"1.5\n1\n3 500m","out":"So‘ralgan: 1500m / 1500m\nRuxsat","nom":"aynan kvota"}]</script>
+  <script type="text/plain" class="yechim">
+def m(s):
+    return int(s[:-1]) if s.endswith("m") else int(float(s) * 1000)
+kvota = m(input().strip())
+n = int(input())
+jami = 0
+for _ in range(n):
+    replika, cpu = input().split()
+    jami += int(replika) * m(cpu)
+print(f"So‘ralgan: {jami}m / {kvota}m")
+print("Ruxsat" if jami <= kvota else f"Rad: kvotadan {jami - kvota}m oshdi")
+  </script></div>
+
+  <h3>8. Holat ↔ sabab</h3>
+  <div class="w-quiz" data-title="8. Pod nega ishlamayapti? (diagnostika)"><script type="application/json">
+  [{"q":"Pod holati <b>ImagePullBackOff</b>. Eng ehtimolli sabab?","o":["Obraz nomi yoki tegi xato, yoki yopiq registrga kirish yo‘q","Tugunda CPU yetmayapti","Ilova ishga tushib, darhol xato bilan chiqib ketmoqda","Service yaratilmagan"],"a":0,"e":"Kubelet obrazni yuklay olmayapti — <code>kubectl describe pod</code> Events bo‘limida aniq xabar bo‘ladi."},
+   {"q":"Pod holati <b>CrashLoopBackOff</b>, RESTARTS soni o‘sib bormoqda. Birinchi qadam?","o":["kubectl logs POD --previous bilan ilova xatosini o‘qish","Obraz tegini o‘zgartirish","Tugunni qayta yuklash","Service turini LoadBalancer qilish"],"a":0,"e":"Konteyner ishga tushib yiqilmoqda — sabab odatda ilova logida (sozlama, parol, port)."},
+   {"q":"Pod holati <b>Pending</b> va Events’da «Insufficient cpu». Nima qilinadi?","o":["requests’ni kamaytirish yoki klasterga tugun qo‘shish","Obrazni qayta yuklash","Podni qo‘lda boshqa tugunga ko‘chirish","Namespace’ni o‘chirish"],"a":0,"e":"Scheduler requests’ga sig‘adigan tugun topa olmayapti."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Belgisi</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>image: nginx:latest</code> yoki tegsiz obraz</td><td>Qaysi versiya ishlayotgani noma’lum, rollback ishonchsiz</td><td>Aniq teg (nginx:1.27) yoki digest</td></tr>
+    <tr><td>Selector va shablon teglari mos emas</td><td>apply xatosi yoki Service endpointlari bo‘sh</td><td>Bir xil <code>app: web</code> teglari</td></tr>
+    <tr><td>resources.requests ko‘rsatilmagan</td><td>HPA ishlamaydi, scheduler noto‘g‘ri joylaydi</td><td>Har konteynerga requests (cpu, memory) va limits.memory</td></tr>
+    <tr><td>Podlarni qo‘lda (kubectl run) yaratish</td><td>O‘chsa — qayta tiklanmaydi</td><td>Deployment orqali</td></tr>
+    <tr><td>YAML’da tab yoki noto‘g‘ri chekinish</td><td>«mapping values are not allowed» kabi xatolar</td><td>Faqat bo‘sh joy, 2 tadan; muharrirda YAML rejimi</td></tr>
+    <tr><td>Parol va kalitlarni obrazga yoki manifestga ochiq yozish</td><td>Repozitoriy orqali sizib chiqish</td><td>Secret obyekti yoki bulutdagi maxfiy ma’lumotlar xizmati</td></tr>
+    <tr><td>Laboratoriyadan keyin bulut klasterini qoldirish</td><td>Tugunlar va LoadBalancer uchun to‘lov davom etadi</td><td>Service, deployment va klasterni o‘chirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: HPA hisoblagichi" data-desc="Dastur joriy replikalar, CPU yuklama (%), maqsad (%) va bir qatorda min, max ni o‘qib, «Kerakli replikalar: N» chiqarishi kerak: N = ⌈joriy × yuklama / maqsad⌉, so‘ng [min, max] oralig‘iga keltiriladi. Kodda 3 ta xato bor." data-stdin="3\n90\n60\n2 10">
+  <script type="text/plain" class="kod">
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+kerak = round(joriy * maqsad / yuk)
+kerak = min(mn, max(mx, kerak))
+print(f"Kerakli replikalar: {kerak}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8"},{"in":"3\n65\n60\n1 10","out":"Kerakli replikalar: 4","nom":"yuqoriga yaxlitlash"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+joriy = int(input())
+yuk = float(input())
+maqsad = float(input())
+mn, mx = map(int, input().split())
+kerak = math.ceil(joriy * yuk / maqsad)
+kerak = max(mn, min(mx, kerak))
+print(f"Kerakli replikalar: {kerak}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: o‘z scheduler’ingiz <span class="xp">+60 XP</span></h3>
+    <p>Kubernetes scheduler’i har bir podni resurslari yetadigan tugunga joylaydi. Uning soddalashtirilgan «eng kam band» (least allocated) strategiyasini yozing. Kirish: tugunlar soni k, keyin k qatorda «<code>nom cpu_m ram_Mi</code>» (sig‘im), so‘ng podlar soni n va n qatorda «<code>pod cpu_m ram_Mi</code>» (requests).</p>
+    <ul class="checklist">
+      <li data-pts="1">har podni kiritilgan tartibda, CPU va RAM ikkalasi sig‘adigan tugunlar orasidan <b>bo‘sh CPU’si eng ko‘p</b> bo‘lganiga joylang (teng bo‘lsa — ro‘yxatda birinchisi): «<code>pod -> tugun</code>»;</li>
+      <li data-pts="1">sig‘adigan tugun bo‘lmasa: «<code>pod -> Pending</code>»;</li>
+      <li data-pts="1">oxirida har tugun uchun: «<code>nom: CPU band/jami m, RAM band/jami Mi</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Mini scheduler" data-stdin="3\nnode-1 2000 4096\nnode-2 2000 4096\nnode-3 1000 2048\n5\nweb-1 500 512\nweb-2 500 512\napi-1 1000 1024\ndb-1 1500 3072\nml-1 2000 2048" data-rows="16">
+    <script type="text/plain" class="kod">
+k = int(input())
+tugun = []
+for _ in range(k):
+    nom, cpu, mem = input().split()
+    tugun.append([nom, int(cpu), int(mem), 0, 0])   # nom, cpu, ram, band_cpu, band_ram
+    </script>
+    <script type="application/json" class="testlar">[{"in":"3\nnode-1 2000 4096\nnode-2 2000 4096\nnode-3 1000 2048\n5\nweb-1 500 512\nweb-2 500 512\napi-1 1000 1024\ndb-1 1500 3072\nml-1 2000 2048","out":"web-1 -> node-1\nweb-2 -> node-2\napi-1 -> node-1\ndb-1 -> node-2\nml-1 -> Pending\nnode-1: CPU 1500/2000m, RAM 1536/4096Mi\nnode-2: CPU 2000/2000m, RAM 3584/4096Mi\nnode-3: CPU 0/1000m, RAM 0/2048Mi"},{"in":"2\nn1 1000 1024\nn2 1000 1024\n3\na 600 256\nb 600 256\nc 600 256","out":"a -> n1\nb -> n2\nc -> Pending\nn1: CPU 600/1000m, RAM 256/1024Mi\nn2: CPU 600/1000m, RAM 256/1024Mi"},{"in":"1\nsolo 4000 8192\n2\nbig 3000 9000\nok 3000 8000","out":"big -> Pending\nok -> solo\nsolo: CPU 3000/4000m, RAM 8000/8192Mi","nom":"RAM yetmaydi"}]</script>
+    <script type="text/plain" class="yechim">
+k = int(input())
+tugun = []
+for _ in range(k):
+    nom, cpu, mem = input().split()
+    tugun.append([nom, int(cpu), int(mem), 0, 0])
+n = int(input())
+for _ in range(n):
+    pod, cpu, mem = input().split()
+    cpu, mem = int(cpu), int(mem)
+    eng = None
+    for t in tugun:
+        if t[1] - t[3] >= cpu and t[2] - t[4] >= mem:
+            if eng is None or t[1] - t[3] > eng[1] - eng[3]:
+                eng = t
+    if eng:
+        eng[3] += cpu
+        eng[4] += mem
+        print(f"{pod} -> {eng[0]}")
+    else:
+        print(f"{pod} -> Pending")
+for t in tugun:
+    print(f"{t[0]}: CPU {t[3]}/{t[1]}m, RAM {t[4]}/{t[2]}Mi")
+    </script></div>
+    <p style="font-size:.9rem;color:var(--muted)">E’tibor bering: 1-testda <code>ml-1</code> uchun klasterda jami 1500m bo‘sh CPU bor, lekin u bir nechta tugunga bo‘lingan — bitta pod bo‘laklarga bo‘linmaydi. Shu sababli real klasterlarda Cluster Autoscaler yangi tugun qo‘shadi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Deployment → ReplicaSet → Pod; Service podlarni teg bo‘yicha topadi.</li>
+    <li>create / apply, get, describe, logs, scale, expose, set image, rollout status | undo, delete.</li>
+    <li>O‘chirilgan pod o‘rniga yangisi yaratiladi — istalgan holat doim tiklanadi.</li>
+    <li>Rolling update: maxSurge (yuqoriga), maxUnavailable (pastga); xato tegda rollout to‘xtaydi, undo qaytaradi.</li>
+    <li>HPA: ⌈joriy × yuklama / maqsad⌉, [min, max]; requests ko‘rsatilmasa ishlamaydi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Chegirma kunlari</b>Marketplace’larda yuklama bir necha baravar oshadi — HPA va klaster avtomasshtablashi podlar va tugunlarni qo‘shadi.</div>
+    <div><span class="e">:ik-takror:</span><b>Ilova yangilanishi</b>Bank yoki to‘lov ilovasi yangilanganda xizmat to‘xtamaydi — rolling update shu uchun.</div>
+    <div><span class="e">:ik-qalqon:</span><b>Server yiqilsa</b>Bitta tugun ishdan chiqsa ham Kubernetes podlarni boshqa tugunlarda qayta ko‘taradi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Deployment’dagi bitta pod qo‘lda o‘chirildi. Nima bo‘ladi?","o":["ReplicaSet yangi pod yaratib, nusxalar sonini tiklaydi","Deployment ham o‘chadi","Service ishlamay qoladi","Hech narsa — endi 1 ta kam pod ishlaydi"],"a":0,"e":"Istalgan holat (replicas) o‘zgarmagan — kontroller farqni darhol to‘ldiradi."},
+   {"q":"Ilovani klasterdan tashqariga bulutdagi balanslagich orqali chiqaruvchi Service turi?","o":["LoadBalancer","ClusterIP","Headless","ExternalName"],"a":0,"e":"LoadBalancer provayderning tashqi balanslagichini yaratadi; ClusterIP faqat klaster ichida."},
+   {"q":"Yangi versiya xato chiqdi. Eng tez qaytish buyrug‘i?","o":["kubectl rollout undo deployment/web","kubectl delete deployment web","kubectl scale deployment web --replicas=0","kubectl expose deployment web"],"a":0,"e":"undo oldingi ReplicaSet’ga qaytaradi, xizmat to‘xtamaydi."},
+   {"q":"HPA: 4 pod, CPU 30%, maqsad 60%, min 2, max 10. Natija?","o":["2","4","1","8"],"a":0,"e":"⌈4 × 30 / 60⌉ = 2, min chegarasi ham 2."},
+   {"q":"Service endpointlari bo‘sh (podlarga trafik bormayapti). Avvalo nimani tekshirasiz?","o":["Service selector’i podlar teglariga mosligini","Tugunlar sonini","Obraz hajmini","kubectl versiyasini"],"a":0,"e":"Service podlarni faqat teglar orqali topadi; bitta harf farqi ham hamma narsani uzadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Kubernetes klasteri qanday qismlardan iborat?</summary><p>Control plane (API server, etcd, scheduler, controller manager) va ishchi tugunlar (kubelet, konteyner muhiti, kube-proxy). Ilovalar podlar ko‘rinishida tugunlarda ishlaydi.</p></details>
+    <details class="qa"><summary>Pod, ReplicaSet va Deployment o‘rtasidagi bog‘liqlikni tushuntiring.</summary><p>Deployment istalgan holatni (obraz, nusxalar soni, strategiya) belgilaydi va har versiya uchun ReplicaSet yaratadi; ReplicaSet aniq N ta podni ushlab turadi; pod — konteyner(lar)ning o‘zi.</p></details>
+    <details class="qa"><summary>Deklarativ va imperativ boshqaruv farqi nimada?</summary><p>Imperativ — «buni qil» (kubectl create, scale). Deklarativ — «shunday bo‘lsin» (YAML + kubectl apply), Kubernetes farqni o‘zi topib bartaraf etadi. Production’da manifestlar Git’da saqlanadi.</p></details>
+    <details class="qa"><summary>Service turlari va ularning vazifasi qanday?</summary><p>ClusterIP — faqat klaster ichida doimiy manzil; NodePort — har tugunning porti orqali; LoadBalancer — bulut balanslagichi bilan tashqi IP. Hammasi podlarni selector bo‘yicha topadi.</p></details>
+    <details class="qa"><summary>Rolling update qanday ishlaydi, maxSurge va maxUnavailable nimani bildiradi?</summary><p>Eski podlar yangilari bilan bosqichma-bosqich almashtiriladi. maxSurge — istalgandan ortiq qancha pod bo‘lishi mumkin; maxUnavailable — yangilash vaqtida qancha pod mavjud bo‘lmasligi mumkin.</p></details>
+    <details class="qa"><summary>Rollback qanday bajariladi va nega u mumkin?</summary><p><code>kubectl rollout undo deployment/NOM</code>. Deployment eski ReplicaSet’larni (tarixni) saqlaydi, shuning uchun oldingi versiyaga qaytish — eski ReplicaSet’ni kattalashtirish demak.</p></details>
+    <details class="qa"><summary>HPA qanday ishlaydi va unga nima kerak?</summary><p>Metrikani (masalan, CPU) davriy o‘lchaydi va kerakli = ⌈joriy × joriy_metrika / maqsad⌉ formulasi bilan replikalarni [min, max] oralig‘ida o‘zgartiradi. Metrics-server va konteynerlarda resources.requests kerak.</p></details>
+    <details class="qa"><summary>Pod holatlari ImagePullBackOff, CrashLoopBackOff va Pending nimani bildiradi?</summary><p>ImagePullBackOff — obrazni yuklab bo‘lmayapti; CrashLoopBackOff — konteyner ishga tushib yiqilmoqda; Pending — scheduler joy topa olmayapti yoki obraz hali yuklanmoqda.</p></details>
+    <details class="qa"><summary>EKS, AKS, GKE nima va mahalliy minikube/kind’dan farqi?</summary><p>Bular boshqariladigan Kubernetes xizmatlari: control plane’ni provayder boshqaradi, tugunlar bulut serverlari, LoadBalancer va disklar bulut xizmatlariga ulanadi. minikube/kind — o‘quv va test uchun kompyuterdagi kichik klaster.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Simulyatorda 10 ta topshiriq bajarilgani skrinshoti va ishlatilgan kubectl buyruqlari ro‘yxati (har biriga 1 qator izoh).</li>
+    <li data-pts="1">Mavjud bo‘lmagan teg bilan yangilash tajribasi: get pods natijasi, rollout status xabari va undo’dan keyingi holat.</li>
+    <li data-pts="1">Tuzatilgan deployment.yaml to‘liq matni va apply natijasi.</li>
+    <li data-pts="1">HPA tajribasi: trafik qiymati, CPU foizi va replikalar soni jadvali (kamida 3 qator).</li>
+    <li data-pts="1">3–7-Python topshiriqlari va boss level kodi, tekshiruv natijalari; bug hunt’dagi 3 ta xato izohi.</li>
+    <li data-pts="1">Uy vazifasi (ixtiyoriy, qo‘shimcha ball): minikube yoki kind’da xuddi shu buyruqlar skrinshoti.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Docker va Kubernetes asosida konteyner texnologiyalarini o‘rganish»</b> (6 soat). Variantingizdagi ilova uchun: 1) konteynerlarga bo‘lish sxemasi (qaysi xizmat alohida konteyner); 2) har biri uchun Dockerfile g‘oyasi (asosiy obraz, port); 3) Kubernetes manifestlari: Deployment (replicas, resources, teglar) va Service (turi); 4) masshtablash rejasi (qaysi xizmatga HPA, min/max, maqsad CPU); 5) yangilash strategiyasi va rollback rejasi; 6) mahalliy klaster (minikube/kind) yoki boshqariladigan (EKS/AKS/GKE) tanlovi va asoslanishi.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Telegram-bot + PostgreSQL + Redis (navbat).","Onlayn do‘kon: frontend, katalog API, buyurtmalar API, to‘lov xizmati.","Universitet LMS: veb-ilova, test xizmati, fayl yuklash xizmati.","Taksi buyurtma tizimi: mijoz API, haydovchi API, xarita/marshrut xizmati.","Yangiliklar portali: sayt, izohlar xizmati, qidiruv (Elasticsearch).","Shifoxona navbat tizimi: navbat API, SMS bildirishnoma xizmati, admin panel.","Onlayn kinoteatr: katalog, foydalanuvchi profillari, tavsiya xizmati.","Restoran yetkazib berish: menyu API, buyurtma, kuryer kuzatuvi.","IoT monitoring: datchik qabul qiluvchi xizmat, tahlil xizmati, dashboard.","Kutubxona: katalog, bron qilish, eslatma xizmati.","Fintech hamyon: autentifikatsiya, hisoblar, tranzaksiyalar xizmati.","Ta’lim platformasi: video xizmati, kurslar API, sertifikat generatori."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Konteynerlarga bo‘lish sxemasi va Dockerfile g‘oyalari</td><td>1</td></tr>
+    <tr><td>Deployment va Service manifestlari to‘g‘ri (teglar, resources, turi)</td><td>1</td></tr>
+    <tr><td>HPA va masshtablash rejasi asoslangan</td><td>1</td></tr>
+    <tr><td>Yangilash/rollback strategiyasi va klaster tanlovi</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, diagramma, manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Deklarativ</b>Istalgan holatni yozasiz — klaster uni doimiy tiklab turadi.</div>
+    <div><b>Uch qavat</b>Deployment → ReplicaSet → Pod; Service — teglar orqali doimiy manzil.</div>
+    <div><b>O‘z-o‘zini tiklash</b>Pod yoki tugun yiqilsa, nusxalar boshqa joyda qayta ko‘tariladi.</div>
+    <div><b>Xavfsiz yangilash</b>Rolling update bilan uzilishsiz; xato bo‘lsa — rollout undo.</div>
+    <div><b>Avtomasshtab</b>HPA formulasi oddiy, lekin requests’siz ishlamaydi.</div>
+    <div><b>YAML intizomi</b>Aniq teg, mos teglar, resurslar, to‘g‘ri chekinish.</div>
+    <div><b>Pulni unutmang</b>Bulut klasteri va LoadBalancer ish tugagach o‘chiriladi.</div>
+  </div>
+</section>

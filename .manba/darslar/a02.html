@@ -1,0 +1,494 @@
+<!--meta
+{
+  "lead": "Google Drive va Microsoft OneDrive — eng ko‘p ishlatiladigan SaaS saqlash xizmatlari: telefoningizdagi suratlar, guruh referatlari, kurs ishi qoralamalari shu yerda yashaydi. Bugun ularni «fayl tashlab qo‘yiladigan papka» sifatida emas, balki <b>kvota, ulashish huquqlari, versiyalar tarixi, savat va sinxronlash</b>ga ega professional vosita sifatida o‘rganasiz. Drive simulyatorida xavfli ulashishlarni topasiz va sinxronlash konfliktini o‘z ko‘zingiz bilan ko‘rasiz.",
+  "goals": [
+    "Google Drive va OneDrive interfeysi, kvotasi va asosiy imkoniyatlarini taqqoslay olasiz",
+    "papka tuzilmasini yaratib, fayl yuklash, onlayn hujjat yaratish va birgalikda tahrirlashni bajara olasiz",
+    "ulashish rollarini (ko‘ruvchi, izohlovchi, muharrir) va havola orqali kirish sozlamalarini to‘g‘ri tanlay olasiz",
+    "versiyalar tarixi va savat yordamida o‘chirilgan yoki buzilgan faylni tiklay olasiz",
+    "kompyuter klienti orqali sinxronlash qanday ishlashini va konflikt nusxalari qanday paydo bo‘lishini tushuntira olasiz",
+    "kvota, fayl hajmi va yuklash vaqtini Python’da hisoblay olasiz"
+  ],
+  "z": "Ulashishdan oldin o‘ylang",
+  "pyto": "Guruh chatiga «havolasi bor har kim tahrirlay oladi» deb fayl tashlash — eshikni ochiq qoldirib ketish bilan barobar. Bugungi oltin qoida: <b>eng kam kerakli huquq</b>. Ko‘rishi yetarli odamga muharrir huquqini bermang."
+}
+-->
+<style>
+  #a02-drv .a02-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:10px}
+  #a02-drv .a02-top b{font-family:var(--f-display)}
+  #a02-drv .a02-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  #a02-drv .a02-tabs button{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font:600 .84rem var(--f-body)}
+  #a02-drv .a02-tabs button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+  #a02-drv .a02-q{height:12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;display:flex}
+  #a02-drv .a02-q i{display:block;height:100%}
+  #a02-drv .a02-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--muted);margin:4px 0 10px}
+  #a02-drv .a02-leg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+  #a02-drv table{width:100%;border-collapse:collapse;font-size:.86rem}
+  #a02-drv th,#a02-drv td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  #a02-drv th{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em}
+  #a02-drv .a02-acc{display:inline-block;padding:2px 8px;border-radius:99px;font:600 .72rem var(--f-mono);background:var(--surface-2);border:1px solid var(--line)}
+  #a02-drv .a02-acc.pub{background:rgba(234,88,12,.14);color:#C2410C;border-color:rgba(234,88,12,.4)}
+  #a02-drv .a02-acc.rx{background:rgba(220,38,38,.14);color:var(--bad);border-color:rgba(220,38,38,.4)}
+  #a02-drv label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a02-drv select,#a02-drv input[type=text]{max-width:300px;width:100%}
+  #a02-drv .a02-box{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);margin-top:8px}
+  #a02-drv .a02-log{margin-top:10px;max-height:140px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a02-drv .a02-mis{list-style:none;padding:0;margin:0;font-size:.88rem}
+  #a02-drv .a02-mis li{padding:3px 0;color:var(--text-2)}
+  #a02-drv .a02-mis li.ok{color:var(--ok);font-weight:600}
+  #a02-sync .a02-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media (max-width:700px){#a02-sync .a02-g{grid-template-columns:1fr}}
+  #a02-sync .a02-dev{padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+  #a02-sync .a02-dev h4{margin:0 0 6px;font-size:.95rem}
+  #a02-sync .a02-dev.cl{background:rgba(var(--accent-rgb),.08);border-color:var(--accent)}
+  #a02-sync .a02-dev.off{opacity:.6;border-style:dashed}
+  #a02-sync .a02-f{font:12.5px/1.5 var(--f-mono);background:var(--surface-2);border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap}
+  #a02-sync .a02-f.cf{border:1px solid #EA580C}
+  #a02-sync .a02-msg{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.9rem}
+  .a02-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Kurs ishingizning yagona nusxasi o‘g‘irlangan noutbukda qoldi. Yoki guruh chatidagi «hamma tahrirlay oladi» havolasi orqali kimdir hujjatni o‘chirib yubordi. Endi nima qilasiz?</b><p>Har ikki voqea har semestrda kimdir bilan sodir bo‘ladi. Birinchisidan <b>bulutli saqlash va sinxronlash</b>, ikkinchisidan <b>to‘g‘ri ulashish huquqlari</b> va <b>versiyalar tarixi</b> qutqaradi. Google Drive va OneDrive — 3-ma’ruzada o‘rganiladigan SaaS modelining eng yaxshi namunasi: siz hech qanday server sozlamaysiz, faqat foydalanasiz. Lekin to‘g‘ri foydalanishni bilish — alohida ko‘nikma.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Bulutli saqlash xizmati (cloud storage service)","d":"Fayllarni provayder serverlarida saqlab, ularga istalgan qurilmadan internet orqali kirish imkonini beruvchi xizmat: Google Drive, OneDrive, Dropbox, iCloud Drive, Yandex Disk."},
+   {"t":"Kvota (quota)","d":"Hisobingizga ajratilgan saqlash hajmi. Google’da bepul hajm Drive, Gmail va Google Photos o‘rtasida umumiy; OneDrive’da Outlook ilovalari bilan bo‘lishiladi."},
+   {"t":"Sinxronlash (sync)","d":"Kompyuterdagi papka va bulutdagi nusxani avtomatik bir xil holatda ushlab turish: bir joyda o‘zgarsa — ikkinchisida ham o‘zgaradi."},
+   {"t":"Ulashish roli","d":"Faylga kirgan odam nima qila olishini belgilaydi. Google Drive: ko‘ruvchi (Viewer), izohlovchi (Commenter), muharrir (Editor). OneDrive: ko‘ra oladi / tahrirlay oladi."},
+   {"t":"Umumiy kirish (General access)","d":"Havola darajasidagi sozlama: «Cheklangan» — faqat qo‘shilgan odamlar; «Havolasi bor har kim» — havolani olgan istalgan odam (tanlangan rol bilan)."},
+   {"t":"Versiyalar tarixi (version history)","d":"Fayl avvalgi holatlari ro‘yxati. Noto‘g‘ri tahrirdan keyin oldingi versiyani ko‘rish va tiklash mumkin."},
+   {"t":"Savat (Trash / Recycle bin)","d":"O‘chirilgan fayllar vaqtincha saqlanadigan joy. Muddat (ko‘pincha 30 kun) tugagach yoki savat tozalansa — fayl butunlay o‘chadi."},
+   {"t":"Talab bo‘yicha fayllar (Files On-Demand / streaming)","d":"Kompyuterda faylning faqat «belgisi» turadi, ochilganda yuklab olinadi. Diskda joy tejaladi; oflayn kerakli fayllarni «doim shu qurilmada saqlash» deb belgilash mumkin."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Ikkala xizmat ham bir xil g‘oyaga qurilgan: fayl provayder ma’lumotlar markazida (odatda bir necha nusxada) saqlanadi, siz esa unga brauzer, telefon ilovasi yoki kompyuter klienti orqali kirasiz. Farqlar — ekotizimda.</p>
+  <div class="table-wrap"><div class="cap">2.1-jadval. Google Drive va Microsoft OneDrive (umumiy taqqoslash; tarif va hajmlar o‘zgarib turadi — rasmiy saytdan tekshiring)</div>
+  <table><thead><tr><th>Mezon</th><th>Google Drive</th><th>Microsoft OneDrive</th></tr></thead><tbody>
+    <tr><td>Hisob</td><td>Google hisobi (Gmail)</td><td>Microsoft hisobi (Outlook/Hotmail) yoki tashkilot hisobi</td></tr>
+    <tr><td>Bepul hajm</td><td>15 GB — Drive, Gmail va Google Photos uchun umumiy</td><td>5 GB</td></tr>
+    <tr><td>Onlayn ofis</td><td>Google Docs, Sheets, Slides, Forms</td><td>Word, Excel, PowerPoint (veb-versiyalar)</td></tr>
+    <tr><td>Kompyuter klienti</td><td>Google Drive for desktop</td><td>Windows 10/11 ga o‘rnatilgan OneDrive ilovasi</td></tr>
+    <tr><td>Ulashish rollari</td><td>Ko‘ruvchi, izohlovchi, muharrir; egalikni o‘tkazish</td><td>Ko‘ra oladi, tahrirlay oladi; ba’zi tariflarda havola muddati va paroli</td></tr>
+    <tr><td>Tiklash</td><td>Savat (odatda 30 kun), versiyalar tarixi</td><td>Savat (shaxsiy hisobda odatda 30 kun), versiyalar tarixi</td></tr>
+    <tr><td>Ta’limda</td><td>Google Workspace for Education, Classroom</td><td>Microsoft 365 ta’lim tariflari, Teams</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a02-svg" viewBox="0 0 720 200" role="img" aria-label="Uch qurilma bulut orqali sinxronlanadi">
+      <ellipse cx="360" cy="62" rx="120" ry="44" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="360" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Bulut (Drive / OneDrive)</text><text x="360" y="78" text-anchor="middle" font-size="11.5" fill="currentColor">asl nusxa + versiyalar</text>
+      <rect x="40" y="140" width="160" height="46" rx="10" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="120" y="168" text-anchor="middle" font-size="13" fill="currentColor">Noutbuk (klient)</text>
+      <rect x="280" y="140" width="160" height="46" rx="10" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="360" y="168" text-anchor="middle" font-size="13" fill="currentColor">Telefon (ilova)</text>
+      <rect x="520" y="140" width="160" height="46" rx="10" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="600" y="168" text-anchor="middle" font-size="13" fill="currentColor">Kutubxona PK (brauzer)</text>
+      <path d="M150 140 L290 100 M360 140 L360 106 M570 140 L430 100" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6 4" fill="none"/>
+      <text x="200" y="112" font-size="11" fill="currentColor">yuklash ↑ / yuklab olish ↓</text>
+    </svg>
+    <figcaption>2.1-rasm. Bulut — «haqiqat manbai». Qurilmalar o‘zgarishlarni bulutga yuboradi va undan oladi. Ikki qurilma bir vaqtda, oflayn holatda bitta faylni o‘zgartirsa — konflikt yuzaga keladi.</figcaption>
+  </figure>
+  <div class="callout warn"><span class="ct">Sinxronlash ≠ zaxira nusxa</span><p>Sinxronlash o‘chirishni ham sinxronlaydi: noutbukdagi papkani o‘chirsangiz, u bulutdan ham (savatga) o‘chadi. Haqiqiy zaxira nusxa — mustaqil, alohida joyda saqlanadigan nusxa. Bu mavzu 10-laboratoriyada chuqur o‘rganiladi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Google’ning bepul 15 GB hajmi Gmail xatlari va Google Photos’dagi rasmlar bilan umumiy.","a":true,"e":"Kvota bitta: Drive + Gmail + Photos. Pochta to‘lib qolsa, Drive’ga ham joy qolmaydi."},
+   {"s":"Faylni «Havolasi bor har kim — muharrir» qilib ulashish guruh ishi uchun eng xavfsiz yo‘l.","a":false,"e":"Havola tarqalib ketsa, begona odam ham tahrirlay va buzishi mumkin. Aniq odamlarni qo‘shish xavfsizroq."},
+   {"s":"Sinxronlangan papkadan faylni o‘chirsangiz, u bulutda ham savatga tushadi.","a":true,"e":"Sinxronlash o‘chirishni ham uzatadi. Shuning uchun sinxronlash zaxira nusxa o‘rnini bosmaydi."},
+   {"s":"Versiyalar tarixi faylning oldingi holatini tiklashga imkon beradi.","a":true,"e":"Noto‘g‘ri tahrir yoki buzilgan fayl oldingi versiyaga qaytariladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="2-laboratoriya">
+  <h2>Google Drive va Microsoft OneDrive bulutli saqlash xizmatlaridan foydalanish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Google Drive va Microsoft OneDrive xizmatlarida fayl va papkalar bilan ishlash, onlayn hujjat yaratish, ulashish huquqlarini boshqarish, versiyalar tarixi va savatdan tiklash, kompyuter klienti orqali sinxronlash ko‘nikmalarini egallash; ikki xizmatni amaliy taqqoslash.</p></div>
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><table><thead><tr><th>Vosita</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>Google hisobi va Microsoft hisobi</td><td>Shaxsiy yoki universitet tomonidan berilgan; ikkalasi ham bepul ochiladi</td></tr>
+    <tr><td>Brauzer</td><td>drive.google.com va onedrive.live.com (yoki office.com)</td></tr>
+    <tr><td>Google Drive for desktop, OneDrive ilovasi</td><td>Sinxronlash bosqichi uchun (OneDrive Windows’da odatda o‘rnatilgan bo‘ladi)</td></tr>
+    <tr><td>Smartfon ilovalari (ixtiyoriy)</td><td>Hujjatni skanerlash va telefondan yuklash uchun</td></tr>
+    <tr><td>Juftlik</td><td>Ulashish va birgalikda tahrirlashni kursdoshingiz bilan sinaysiz</td></tr>
+  </tbody></table></div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Kirish va kvotani ko‘rish</div><p>Google Drive’ga kiring, chap pastdagi «Xotira» (Storage) ko‘rsatkichini oching: Drive, Gmail, Photos qanchadan joy egallaganini yozib oling. OneDrive’da sozlamalar → «Xotira» bo‘limida xuddi shuni qiling.</p></li>
+    <li><div class="st-title">Papka tuzilmasi</div><p>Ikkala xizmatda bir xil tuzilma yarating: <code>BT_Lab/</code> ichida <code>01_Hujjatlar</code>, <code>02_Rasmlar</code>, <code>03_Guruh_loyihasi</code>. Nomlashda sana va raqamdan foydalaning — tartiblash oson bo‘ladi.</p></li>
+    <li><div class="st-title">Yuklash</div><p>Kompyuterdan 3–4 ta fayl va bitta butun papkani sudrab tashlang (drag and drop). Yuklash jarayoni oynasini kuzating.</p></li>
+    <li><div class="st-title">Onlayn hujjat yaratish</div><p>Drive’da Google Docs, OneDrive’da Word hujjati yarating: «Bulutli saqlash — mening tajribam» sarlavhasi va 3–4 gap yozing. Saqlash tugmasi yo‘qligiga e’tibor bering — o‘zgarishlar avtomatik saqlanadi.</p></li>
+    <li><div class="st-title">Ulashish: odamni qo‘shish</div><p>Hujjatni kursdoshingizga <b>izohlovchi</b> (Commenter) sifatida ulashing. U izoh qoldirsin, siz javob bering va izohni «hal qilindi» deb belgilang.</p></li>
+    <li><div class="st-title">Ulashish: havola</div><p><code>03_Guruh_loyihasi</code> papkasini «Havolasi bor har kim — ko‘ruvchi» qiling. Shaxsiy (masalan, pasport nusxasi kabi) fayllar hech qachon havola orqali ochiq bo‘lmasligi kerak.</p></li>
+    <li><div class="st-title">Birgalikda tahrirlash</div><p>Kursdoshingizni bitta hujjatga muharrir qilib qo‘shing va bir vaqtda yozing: kursorlar va ismlar real vaqtda ko‘rinishini kuzating.</p></li>
+    <li><div class="st-title">Versiyalar tarixi</div><p>Hujjat matnining yarmini o‘chiring. So‘ng Fayl → Versiyalar tarixi bo‘limidan oldingi versiyani tiklang.</p></li>
+    <li><div class="st-title">Savat</div><p>Bitta faylni o‘chiring, savatdan toping va tiklang. Savatdagi fayllar ham kvotani egallashini yodda tuting.</p></li>
+    <li><div class="st-title">Sinxronlash</div><p>Kompyuter klientini o‘rnating, <code>BT_Lab</code> papkasini sinxronlang. Kompyuterda faylni o‘zgartiring va brauzerda yangilanganini tekshiring. OneDrive’da «Faqat onlayn» va «Doim shu qurilmada saqlash» holatlarini sinang.</p></li>
+  </ol>
+
+  <h3>Simulyator: «BulutDisk» — kvota, ulashish, savat va versiyalar</h3>
+  <p>Simulyator Google Drive mantiqiga yaqin qurilgan. Hisobning 15 GB kvotasi pochta va suratlar bilan umumiy. Missiyalarni bajaring; xavfli ulashishlar avtomatik qizil bilan belgilanadi.</p>
+  <div class="card" id="a02-drv">
+    <div class="a02-top"><b>:ik-papka: BulutDisk · talaba@example.com</b><span class="a02-qt" style="font:600 .84rem var(--f-mono)"></span></div>
+    <div class="a02-q"><i class="a02-qm" style="background:#0EA5E9"></i><i class="a02-qp" style="background:#F59E0B"></i><i class="a02-qd" style="background:#EA580C"></i><i class="a02-qt2" style="background:#94A3B8"></i></div>
+    <div class="a02-leg"><span style="--c:#0EA5E9">Pochta</span><span style="--c:#F59E0B">Suratlar</span><span style="--c:#EA580C">Disk</span><span style="--c:#94A3B8">Savat</span></div>
+    <div class="a02-tabs"><button type="button" class="on" data-t="f">Fayllar</button><button type="button" data-t="s">Ulashish</button><button type="button" data-t="v">Versiyalar</button><button type="button" data-t="t">Savat</button><button type="button" data-t="m">Missiyalar</button></div>
+    <div data-p="f">
+      <div class="row"><button class="btn sm a02-up" type="button" data-n="Lab_video.mp4" data-s="2.4">Yuklash: Lab_video.mp4 (2.4 GB)</button><button class="btn sm a02-up" type="button" data-n="Konspekt_skan.pdf" data-s="0.05">Yuklash: Konspekt_skan.pdf (50 MB)</button><button class="btn sm a02-up" type="button" data-n="Telefon_rasmlari.zip" data-s="4.2">Yuklash: Telefon_rasmlari.zip (4.2 GB)</button></div>
+      <div class="table-wrap"><table style="margin-top:8px"><thead><tr><th>Fayl</th><th>Hajmi</th><th>Kirish</th><th></th></tr></thead><tbody class="a02-tb"></tbody></table></div>
+    </div>
+    <div data-p="s" style="display:none">
+      <div class="a02-box">
+        <label>Fayl</label><select class="a02-sf"></select>
+        <label>Odam qo‘shish (e-pochta) va rol</label>
+        <div class="row"><input type="text" class="a02-em" placeholder="rahbar@adu.uz"><select class="a02-role" style="max-width:150px"><option value="v">Ko‘ruvchi</option><option value="c">Izohlovchi</option><option value="e">Muharrir</option></select><button class="btn sm a02-add" type="button">Qo‘shish</button></div>
+        <label>Umumiy kirish (havola)</label>
+        <div class="row"><select class="a02-gen" style="max-width:300px"><option value="r">Cheklangan — faqat qo‘shilganlar</option><option value="lv">Havolasi bor har kim — ko‘ruvchi</option><option value="le">Havolasi bor har kim — muharrir</option></select><button class="btn sm a02-setgen" type="button">Saqlash</button></div>
+        <div class="a02-who" style="margin-top:8px;font-size:.88rem"></div>
+      </div>
+    </div>
+    <div data-p="v" style="display:none">
+      <div class="a02-box"><p style="margin:0 0 6px"><b>Kurs_ishi.docx</b> versiyalari. Kursdoshingiz kecha 23:40 da matnning yarmini tasodifan o‘chirib yuborgan.</p><div class="a02-vl"></div></div>
+    </div>
+    <div data-p="t" style="display:none"><div class="a02-box a02-trash"></div></div>
+    <div data-p="m" style="display:none"><ul class="a02-mis"></ul></div>
+    <div class="a02-log">BulutDisk ochildi. Missiyalar ro‘yxatini «Missiyalar» yorlig‘ida ko‘ring.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a02-drv'); if(!w) return;
+    function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
+    var Q=15, mail=3.1, photo=6.8;
+    var F=[{n:'Kurs_ishi.docx',s:0.004,g:'r',p:[],tr:false},{n:'Pasport_nusxasi.pdf',s:0.002,g:'le',p:[],tr:false},{n:'Guruh_jadvali.xlsx',s:0.001,g:'r',p:[],tr:false},{n:'Referat_eski.pptx',s:0.35,g:'r',p:[],tr:false},{n:'Kino_arxiv.mkv',s:3.9,g:'r',p:[],tr:false}];
+    var V=[['09:12','Birinchi qoralama (2 bet)'],['14:05','Kirish va 1-bob (11 bet)'],['21:30','2-bob qo‘shildi (19 bet)'],['23:40','Kursdosh: matnning yarmi o‘chirildi (9 bet)']], cur=3;
+    var MIS=[['PAS','Pasport_nusxasi.pdf dan havola orqali kirishni yoping (Cheklangan)'],['RAH','Kurs_ishi.docx ni rahbar@adu.uz ga Izohlovchi qilib ulashing'],['JAD','Guruh_jadvali.xlsx: havolasi bor har kim — faqat ko‘ruvchi'],['VER','Kurs_ishi.docx ning 21:30 dagi versiyasini tiklang'],['KVO','Telefon_rasmlari.zip ni yuklab ko‘ring; joy yetmasa — Kino_arxiv.mkv ni o‘chirib, savatni ham tozalang va qayta yuklang'],['TIK','Referat_eski.pptx ni o‘chirib, savatdan tiklang']];
+    var done={}, deletedRef=false;
+    function log(t){var l=q('.a02-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
+    function used(){var d=0,t=0; F.forEach(function(f){ if(f.tr) t+=f.s; else d+=f.s;}); return {d:d,t:t,all:mail+photo+d+t};}
+    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function mis(){var ul=q('.a02-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi — siz Drive’ni professional darajada boshqaryapsiz!'; ul.appendChild(li);} }
+    function acc(f){ var s=f.g==='r'?(f.p.length?'Cheklangan · '+f.p.length+' kishi':'Faqat siz'):f.g==='lv'?'Havola: ko‘ruvchi':'Havola: muharrir'; var risk=(f.g!=='r' && /Pasport/.test(f.n))||f.g==='le'; return '<span class="a02-acc'+(f.g!=='r'?' pub':'')+(risk?' rx':'')+'">'+s+(risk?' · XAVF':'')+'</span>'; }
+    function render(){ var u=used(); q('.a02-qt').textContent=u.all.toFixed(2)+' GB / '+Q+' GB';
+      q('.a02-qm').style.width=(mail/Q*100)+'%'; q('.a02-qp').style.width=(photo/Q*100)+'%'; q('.a02-qd').style.width=(u.d/Q*100)+'%'; q('.a02-qt2').style.width=(u.t/Q*100)+'%';
+      var tb=q('.a02-tb'); tb.innerHTML=''; F.forEach(function(f,i){ if(f.tr) return; var tr=document.createElement('tr'); tr.innerHTML='<td>'+f.n+'</td><td>'+(f.s<1?(f.s*1024).toFixed(0)+' MB':f.s.toFixed(1)+' GB')+'</td><td>'+acc(f)+'</td><td><button class="btn sm" type="button" data-d="'+i+'">O‘chirish</button></td>'; tb.appendChild(tr); });
+      var sf=q('.a02-sf'), keep=sf.value; sf.innerHTML=''; F.forEach(function(f,i){ if(!f.tr){var o=document.createElement('option'); o.value=i; o.textContent=f.n; sf.appendChild(o);} }); if(keep && sf.querySelector('option[value="'+keep+'"]')) sf.value=keep; who();
+      var tz=q('.a02-trash'); var trs=F.filter(function(f){return f.tr;}); tz.innerHTML=trs.length?'':'<p style="margin:0">Savat bo‘sh.</p>';
+      F.forEach(function(f,i){ if(!f.tr) return; var d=document.createElement('div'); d.className='row'; d.style.marginBottom='6px'; d.innerHTML='<span style="flex:1">'+f.n+' ('+(f.s<1?(f.s*1024).toFixed(0)+' MB':f.s.toFixed(1)+' GB')+') — 30 kundan keyin butunlay o‘chadi</span><button class="btn sm" type="button" data-r="'+i+'">Tiklash</button>'; tz.appendChild(d); });
+      if(trs.length){var b=document.createElement('button'); b.className='btn sm'; b.type='button'; b.textContent='Savatni tozalash (qaytarib bo‘lmaydi)'; b.setAttribute('data-empty','1'); tz.appendChild(b);}
+      var vl=q('.a02-vl'); vl.innerHTML=''; V.forEach(function(v,i){ var d=document.createElement('div'); d.className='row'; d.style.marginBottom='5px'; d.innerHTML='<code>'+v[0]+'</code><span style="flex:1">'+v[1]+(i===cur?' <b>(joriy)</b>':'')+'</span>'+(i===cur?'':'<button class="btn sm" type="button" data-v="'+i+'">Shu versiyani tiklash</button>'); vl.appendChild(d); });
+    }
+    function who(){ var f=F[+q('.a02-sf').value]; if(!f){q('.a02-who').textContent='';return;} q('.a02-gen').value=f.g; var r={v:'Ko‘ruvchi',c:'Izohlovchi',e:'Muharrir'}; q('.a02-who').innerHTML='<b>Kirish huquqiga ega:</b> siz (egasi)'+f.p.map(function(p){return ', '+p[0]+' ('+r[p[1]]+')';}).join('')+'<br><b>Havola:</b> '+acc(f); }
+    function check(){ var p=F[1]; if(p.g==='r') ok('PAS'); var k=F[0]; if(k.p.some(function(x){return x[0]==='rahbar@adu.uz'&&x[1]==='c';})) ok('RAH'); var j=F[2]; if(j.g==='lv') ok('JAD'); }
+    qa('.a02-tabs button').forEach(function(b){ b.addEventListener('click',function(){ qa('.a02-tabs button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); qa('#a02-drv>div[data-p]').forEach(function(d){d.style.display=d.getAttribute('data-p')===b.getAttribute('data-t')?'':'none';}); mis(); }); });
+    qa('.a02-up').forEach(function(b){ b.addEventListener('click',function(){ var n=b.getAttribute('data-n'), s=+b.getAttribute('data-s'); if(F.some(function(f){return f.n===n&&!f.tr;})){log(n+' allaqachon yuklangan.');return;} var u=used(); if(u.all+s>Q){ log('XATO: joy yetarli emas. Kerak: '+s+' GB, bo‘sh: '+(Q-u.all).toFixed(2)+' GB. Savatdagi fayllar ham joy egallaydi!'); return;} F.push({n:n,s:s,g:'r',p:[],tr:false}); log(n+' yuklandi ('+s+' GB).'); if(n==='Telefon_rasmlari.zip') ok('KVO'); render(); }); });
+    w.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
+      if(b.hasAttribute('data-d')){ var f=F[+b.getAttribute('data-d')]; f.tr=true; log(f.n+' savatga o‘tkazildi. U hali ham kvotani egallaydi.'); if(f.n==='Referat_eski.pptx') deletedRef=true; render(); }
+      if(b.hasAttribute('data-r')){ var f2=F[+b.getAttribute('data-r')]; f2.tr=false; log(f2.n+' savatdan tiklandi.'); if(f2.n==='Referat_eski.pptx'&&deletedRef) ok('TIK'); render(); }
+      if(b.hasAttribute('data-empty')){ var before=F.length; F=F.filter(function(f){ if(f.tr && f.n==='Referat_eski.pptx') log('Diqqat: Referat_eski.pptx butunlay o‘chdi — endi tiklab bo‘lmaydi.'); return !f.tr;}); log('Savat tozalandi. '+(before-F.length)+' ta fayl butunlay o‘chirildi.'); render(); }
+      if(b.hasAttribute('data-v')){ var i=+b.getAttribute('data-v'); V.push([new Date().toTimeString().slice(0,5),'Tiklandi: «'+V[i][1]+'» versiyasi']); cur=V.length-1; log(V[i][0]+' versiyasi tiklandi (yangi versiya sifatida). Eski versiyalar o‘chmadi.'); if(V[i][0]==='21:30') ok('VER'); else log('Maslahat: eng ko‘p sahifali, buzilmagan versiya — 21:30.'); render(); }
+    });
+    q('.a02-sf').addEventListener('change',who);
+    q('.a02-add').addEventListener('click',function(){ var f=F[+q('.a02-sf').value], em=q('.a02-em').value.trim().toLowerCase(), r=q('.a02-role').value; if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em)){log('E-pochta manzili noto‘g‘ri.');return;} var ex=f.p.filter(function(x){return x[0]===em;})[0]; if(ex) ex[1]=r; else f.p.push([em,r]); log(f.n+': '+em+' qo‘shildi ('+({v:'ko‘ruvchi',c:'izohlovchi',e:'muharrir'})[r]+').'); if(r==='e' && f.n==='Kurs_ishi.docx') log('Savol: rahbar hujjatni tahrirlashi kerakmi yoki faqat izoh qoldirishimi? Eng kam kerakli huquqni tanlang.'); check(); render(); });
+    q('.a02-setgen').addEventListener('click',function(){ var f=F[+q('.a02-sf').value]; f.g=q('.a02-gen').value; log(f.n+': umumiy kirish → '+q('.a02-gen').selectedOptions[0].textContent); if(f.g==='le') log('OGOHLANTIRISH: havolani olgan istalgan odam faylni o‘zgartira oladi!'); check(); render(); });
+    render(); mis();
+  })();
+  </script>
+
+  <h3>Simulyator: sinxronlash va konflikt</h3>
+  <p>Noutbuk va telefon bitta <code>Hisobot.docx</code> faylini sinxronlaydi. Avval oddiy holatni sinang: noutbukda tahrirlang → sinxronlang. Keyin noutbukni <b>oflayn</b> qiling, ikkala qurilmada tahrirlang va internetni qaytaring — nima bo‘ladi?</p>
+  <div class="card" id="a02-sync">
+    <div class="a02-g">
+      <div class="a02-dev a02-lap"><h4>:ik-noutbuk: Noutbuk <small class="a02-ls">(onlayn)</small></h4><div class="a02-fl"></div><div class="row"><button class="btn sm a02-el" type="button">Tahrirlash</button><button class="btn sm a02-net" type="button">Internetni o‘chirish</button></div></div>
+      <div class="a02-dev cl"><h4>:ik-bulut: Bulut</h4><div class="a02-fc"></div></div>
+      <div class="a02-dev a02-ph"><h4>:ik-telefon: Telefon <small>(onlayn)</small></h4><div class="a02-fp"></div><div class="row"><button class="btn sm a02-ep" type="button">Tahrirlash</button></div></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn sm a02-rs" type="button">↻ Boshidan</button></div>
+    <div class="a02-msg">Hozir uchala joyda bir xil versiya: v1.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a02-sync'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var S;
+    function reset(){ S={on:true,lap:['Hisobot.docx  v1'],cl:['Hisobot.docx  v1'],ph:['Hisobot.docx  v1'],lv:1,cv:1,pv:1,lapDirty:false,n:0}; draw(); msg('Hozir uchala joyda bir xil versiya: v1.'); }
+    function msg(t){q('.a02-msg').innerHTML=t;}
+    function box(el,arr){ el.innerHTML=''; arr.forEach(function(x){ var d=document.createElement('div'); d.className='a02-f'+(/konflikt/.test(x)?' cf':''); d.textContent=x; el.appendChild(d); }); }
+    function draw(){ box(q('.a02-fl'),S.lap); box(q('.a02-fc'),S.cl); box(q('.a02-fp'),S.ph); q('.a02-ls').textContent=S.on?'(onlayn)':'(oflayn)'; q('.a02-lap').classList.toggle('off',!S.on); q('.a02-net').textContent=S.on?'Internetni o‘chirish':'Internetni yoqish'; }
+    function setAll(v){ S.cv=v; S.cl=['Hisobot.docx  v'+v]; S.ph=['Hisobot.docx  v'+v]; S.lap=['Hisobot.docx  v'+v]; S.lv=S.pv=v; }
+    q('.a02-el').addEventListener('click',function(){ S.n++; if(S.on){ setAll(Math.max(S.cv,S.lv)+1); draw(); msg('Noutbukda tahrirlandi → darhol bulutga yuklandi → telefonga tushdi. Hamma joyda v'+S.cv+'.'); }
+      else { S.lv=S.lv+0.1; S.lapDirty=true; S.lap=['Hisobot.docx  v'+S.cv+' + noutbuk o‘zgarishi (yuborilmagan)']; draw(); msg('Noutbuk oflayn: o‘zgarish faqat mahalliy diskda turibdi va navbatda kutmoqda.'); } });
+    q('.a02-ep').addEventListener('click',function(){ var v=S.cv+1; S.cv=v; S.cl=['Hisobot.docx  v'+v+' (telefondan)']; S.ph=['Hisobot.docx  v'+v+' (telefondan)']; if(S.on){S.lap=['Hisobot.docx  v'+v+' (telefondan)'];} draw();
+      msg(S.on?'Telefonda tahrirlandi va hamma qurilmaga tarqaldi.':'Telefondagi o‘zgarish bulutga yetdi (v'+v+'). Noutbuk oflayn — u buni hali bilmaydi.'); });
+    q('.a02-net').addEventListener('click',function(){ S.on=!S.on;
+      if(S.on && S.lapDirty){ S.lapDirty=false; S.cl=['Hisobot.docx  v'+S.cv,'Hisobot (Noutbuk — konflikt nusxasi).docx']; S.ph=S.cl.slice(); S.lap=S.cl.slice(); draw();
+        msg('<b>Konflikt!</b> Bulutda yangiroq versiya bor edi, noutbukda esa yuborilmagan boshqa o‘zgarish. Xizmat hech birini yo‘qotmaslik uchun <b>ikkinchi nusxa</b> yaratdi. Endi siz ikkala faylni solishtirib, qo‘lda birlashtirasiz. Google Docs / Word Online kabi onlayn tahrirlashda bunday konflikt deyarli bo‘lmaydi — chunki hamma bitta nusxada ishlaydi.'); }
+      else if(S.on){ setAll(S.cv); draw(); msg('Noutbuk onlayn: bulutdagi oxirgi versiya (v'+S.cv+') yuklab olindi.'); }
+      else { draw(); msg('Noutbuk oflayn. Endi uni ham, telefonni ham tahrirlab ko‘ring, so‘ng internetni yoqing.'); } });
+    q('.a02-rs').addEventListener('click',reset);
+    reset();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Kvota to‘ldi","task":"<p>Google hisobida Gmail 4 GB, Photos 10,5 GB, Drive 0,4 GB egallagan. Talaba 300 MB’lik PDF yuklamoqchi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Muammosiz yuklanadi","Joy yetmaydi — kvota umumiy (14,9 GB band)","Faqat Gmail ishlamay qoladi","Fayl avtomatik siqiladi"],"a":1},"result":"Joy yetmaydi","why":"15 GB — uchala xizmat uchun umumiy. Bo‘sh joy ~0,1 GB qolgan.","more":"Yechim: savatni tozalash, katta xatlar va dublikat rasmlarni o‘chirish yoki tarifni oshirish."},
+   {"t":"Ulashilgan papkaga qo‘shilgan fayl","task":"<p>Papka kursdoshga «ko‘ruvchi» sifatida ulashilgan. Siz shu papkaga yangi fayl qo‘shdingiz.</p>","predict":{"q":"Kursdosh yangi faylni ko‘ra oladimi?","o":["Ha, papka huquqlari ichidagi fayllarga meros bo‘ladi","Yo‘q, har bir faylni alohida ulashish kerak","Faqat muharrir bo‘lsa","Faqat 24 soatdan keyin"],"a":0},"result":"Ha, ko‘ra oladi","why":"Papkaga berilgan huquq uning ichidagi fayllarga meros (inheritance) bo‘lib o‘tadi.","more":"Shu sabab maxfiy faylni ulashilgan papkaga tashlashdan oldin o‘ylang."},
+   {"t":"Savatdagi fayl","task":"<p>Talaba 2 GB’lik videoni o‘chirdi, lekin savatni tozalamadi.</p>","predict":{"q":"Kvotadagi band joy kamaydimi?","o":["Ha, darhol 2 GB bo‘shadi","Yo‘q, savatdagi fayl ham joy egallaydi","Faqat yarmi bo‘shadi","Kvota savatga bog‘liq emas"],"a":1},"result":"Kamaymadi","why":"Savat — vaqtinchalik saqlash, fayl hali disk xotirasida.","more":"Muddat tugagach yoki savat qo‘lda tozalangach joy bo‘shaydi."},
+   {"t":"Sinxronlashda o‘chirish","task":"<p>Kompyuterdagi sinxronlangan <code>BT_Lab</code> papkasi «joy bo‘shatish» uchun o‘chirildi.</p>","predict":{"q":"Bulutdagi nusxa bilan nima bo‘ladi?","o":["O‘zgarmaydi","U ham o‘chadi (savatga tushadi)","Ikki baravar ko‘payadi","Faqat telefonda qoladi"],"a":1},"result":"Bulutda ham o‘chadi","why":"Sinxronlash ikki tomonlama: o‘chirish ham uzatiladi.","more":"Joy tejash uchun papkani o‘chirish emas, «Faqat onlayn» (Files On-Demand) rejimiga o‘tkazish kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">7 ta topshiriq va bitta «bug hunt». Python topshiriqlarida natijani aynan namunadagidek chiqaring. Hisob-kitoblarda 1 GB = 1024 MB, 1 MB = 1024 KB deb oling.</p>
+
+  <h3>1. Rol ↔ imkoniyat</h3>
+  <div class="w-match" data-title="Ulashish rollari va sozlamalari"><script type="application/json">
+  [["Ko‘ruvchi (Viewer)","Faqat o‘qiydi va (ruxsat bo‘lsa) yuklab oladi"],["Izohlovchi (Commenter)","O‘qiydi va izoh/taklif qoldiradi, matnni o‘zgartirmaydi"],["Muharrir (Editor)","Matnni o‘zgartiradi va odatda boshqalarga ulasha oladi"],["Egasi (Owner)","Faylni butunlay o‘chirish va egalikni o‘tkazish huquqi"],["Cheklangan (Restricted)","Faqat aniq qo‘shilgan odamlar kira oladi"],["Havolasi bor har kim","Havolani olgan istalgan odam kira oladi"]]
+  </script></div>
+
+  <h3>2. O‘chirilgan faylni tiklash</h3>
+  <div class="w-order" data-title="Tasodifan o‘chirilgan hujjatni qaytarish tartibi"><script type="application/json">
+  ["Vahimaga tushmasdan, savatni tozalamaslik","Drive (yoki OneDrive) chap menyusidan Savat (Trash / Recycle bin) bo‘limini ochish","Faylni nomi yoki o‘chirilgan sanasi bo‘yicha topish","«Tiklash» (Restore) tugmasini bosish","Fayl asl papkasiga qaytganini tekshirish","Agar mazmun buzilgan bo‘lsa — Versiyalar tarixidan oldingi versiyani tiklash"]
+  </script></div>
+
+  <h3>3. Joy yetadimi?</h3>
+  <div class="w-py" data-title="3. Kvota tekshiruvi" data-desc="Kvota 15 GB. Kiritiladi: Gmail, Photos va Drive egallagan hajm (GB, kasr) hamda yuklanadigan fayl hajmi (MB). Joy yetsa «Joy yetarli. Qoladi: X.XX GB», aks holda «Joy yetmaydi. Yana X.XX GB kerak»." data-stdin="3.1\n6.8\n4.2\n300">
+  <script type="text/plain" class="kod">
+gmail = float(input())
+photos = float(input())
+drive = float(input())
+fayl_mb = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3.1\n6.8\n4.2\n300","out":"Joy yetarli. Qoladi: 0.61 GB"},{"in":"4\n10.5\n0.4\n300","out":"Joy yetmaydi. Yana 0.19 GB kerak"},{"in":"1\n1\n1\n2048","out":"Joy yetarli. Qoladi: 10.00 GB"},{"in":"5\n5\n3\n2048","out":"Joy yetarli. Qoladi: 0.00 GB","nom":"aynan to‘ladi"}]</script>
+  <script type="text/plain" class="yechim">
+gmail = float(input())
+photos = float(input())
+drive = float(input())
+fayl_mb = float(input())
+band = gmail + photos + drive + fayl_mb / 1024
+if band <= 15:
+    print(f"Joy yetarli. Qoladi: {15 - band:.2f} GB")
+else:
+    print(f"Joy yetmaydi. Yana {band - 15:.2f} GB kerak")
+  </script></div>
+
+  <h3>4. Turli birliklardagi fayllar</h3>
+  <div class="w-py" data-title="4. Jami hajm (GB)" data-desc="Birinchi qatorda fayllar soni n, keyin n qatorda «son birlik» (birlik: KB, MB yoki GB). Jami hajmni GB’da 2 xona aniqlikda chiqaring: «Jami: X.XX GB»." data-stdin="3\n250 MB\n1.5 GB\n800 KB">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n250 MB\n1.5 GB\n800 KB","out":"Jami: 1.74 GB"},{"in":"2\n512 MB\n512 MB","out":"Jami: 1.00 GB"},{"in":"1\n1048576 KB","out":"Jami: 1.00 GB"},{"in":"4\n2 GB\n2 GB\n100 MB\n0.5 GB","out":"Jami: 4.60 GB"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+kop = {"KB": 1 / (1024 * 1024), "MB": 1 / 1024, "GB": 1}
+jami = 0
+for i in range(n):
+    son, birlik = input().split()
+    jami += float(son) * kop[birlik]
+print(f"Jami: {jami:.2f} GB")
+  </script></div>
+
+  <h3>5. Yuklash vaqti</h3>
+  <div class="w-py" data-title="5. Yuklash vaqti" data-desc="Fayl hajmi (MB) va internetning yuklash (upload) tezligi (Mbit/s) kiritiladi. 1 bayt = 8 bit. Vaqtni butun soniyaga yuqoriga yaxlitlab, «Yuklash vaqti: M daq S s» ko‘rinishida chiqaring." data-stdin="200\n10">
+  <script type="text/plain" class="kod">
+import math
+mb = float(input())
+tezlik = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"200\n10","out":"Yuklash vaqti: 2 daq 40 s"},{"in":"50\n100","out":"Yuklash vaqti: 0 daq 4 s"},{"in":"4300\n20","out":"Yuklash vaqti: 28 daq 40 s"},{"in":"1\n3","out":"Yuklash vaqti: 0 daq 3 s","nom":"2.67 → 3"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+mb = float(input())
+tezlik = float(input())
+s = math.ceil(mb * 8 / tezlik)
+print(f"Yuklash vaqti: {s // 60} daq {s % 60} s")
+  </script></div>
+
+  <h3>6. Ruxsat tekshiruvchi</h3>
+  <div class="w-py" data-title="6. Rol va amal" data-desc="Rol (korish, izoh, muharrir, egasi) va amal (oqish, izoh_yozish, tahrirlash, ulashish, egalik_berish) kiritiladi. Rol bu amalni bajara olsa «Ruxsat», aks holda «Taqiq». Qoida: oqish — hamma; izoh_yozish — izoh, muharrir, egasi; tahrirlash va ulashish — muharrir, egasi; egalik_berish — faqat egasi. Noma’lum rol yoki amal — «Xato»." data-stdin="izoh\ntahrirlash">
+  <script type="text/plain" class="kod">
+rol = input().strip()
+amal = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"izoh\ntahrirlash","out":"Taqiq"},{"in":"korish\noqish","out":"Ruxsat"},{"in":"muharrir\nulashish","out":"Ruxsat"},{"in":"muharrir\negalik_berish","out":"Taqiq"},{"in":"egasi\negalik_berish","out":"Ruxsat"},{"in":"izoh\nizoh_yozish","out":"Ruxsat"},{"in":"mehmon\noqish","out":"Xato"},{"in":"korish\nochirish","out":"Xato"}]</script>
+  <script type="text/plain" class="yechim">
+rol = input().strip()
+amal = input().strip()
+darajalar = {"korish": 1, "izoh": 2, "muharrir": 3, "egasi": 4}
+kerak = {"oqish": 1, "izoh_yozish": 2, "tahrirlash": 3, "ulashish": 3, "egalik_berish": 4}
+if rol not in darajalar or amal not in kerak:
+    print("Xato")
+elif darajalar[rol] >= kerak[amal]:
+    print("Ruxsat")
+else:
+    print("Taqiq")
+  </script></div>
+
+  <h3>7. Qaysi versiyani tiklaymiz?</h3>
+  <div class="w-py" data-title="7. Versiyalar tarixi" data-desc="Birinchi qatorda versiyalar soni n, keyin vaqt bo‘yicha o‘sish tartibida n qator «SS:DD izoh». Oxirgi qatorda vaqt T (SS:DD). T dan kech bo‘lmagan eng oxirgi versiyani «Tiklanadi: SS:DD izoh» ko‘rinishida chiqaring; bunday versiya bo‘lmasa — «Bunday versiya yo‘q»." data-stdin="4\n09:12 qoralama\n14:05 1-bob\n21:30 2-bob\n23:40 buzilgan\n23:00">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n09:12 qoralama\n14:05 1-bob\n21:30 2-bob\n23:40 buzilgan\n23:00","out":"Tiklanadi: 21:30 2-bob"},{"in":"4\n09:12 qoralama\n14:05 1-bob\n21:30 2-bob\n23:40 buzilgan\n14:05","out":"Tiklanadi: 14:05 1-bob","nom":"aynan vaqt"},{"in":"2\n10:00 a\n11:00 b\n08:30","out":"Bunday versiya yo‘q"},{"in":"3\n07:05 tong\n12:00 tush\n18:45 kech\n23:59","out":"Tiklanadi: 18:45 kech"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+versiyalar = []
+for i in range(n):
+    vaqt, izoh = input().split(maxsplit=1)
+    versiyalar.append((vaqt, izoh))
+t = input().strip()
+topildi = None
+for vaqt, izoh in versiyalar:
+    if vaqt <= t:
+        topildi = (vaqt, izoh)
+if topildi:
+    print(f"Tiklanadi: {topildi[0]} {topildi[1]}")
+else:
+    print("Bunday versiya yo‘q")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Havolasi bor har kim — muharrir» guruh chatiga</td><td>Havola tarqaladi, begona odam faylni buzadi yoki o‘chiradi</td><td>Aniq odamlarni qo‘shish; havola kerak bo‘lsa — faqat ko‘ruvchi</td></tr>
+    <tr><td>Maxfiy hujjatni ulashilgan papkaga tashlash</td><td>Papka huquqi faylga meros bo‘ladi — hamma ko‘radi</td><td>Maxfiy fayllar alohida, ulashilmagan papkada</td></tr>
+    <tr><td>Joy bo‘shatish uchun sinxron papkani o‘chirish</td><td>Bulutdagi nusxa ham savatga tushadi</td><td>«Faqat onlayn» rejimi yoki klient sozlamasidan papkani sinxronlashdan chiqarish</td></tr>
+    <tr><td>Savatni tekshirmasdan tozalash</td><td>Kerakli fayl qaytarib bo‘lmas darajada o‘chadi</td><td>Tozalashdan oldin ro‘yxatni ko‘rib chiqish</td></tr>
+    <tr><td>Sinxronlashni zaxira deb hisoblash</td><td>Shifrlovchi virus yoki xato o‘chirish bulutga ham tarqaladi</td><td>Alohida zaxira nusxa (10-laboratoriya) + versiyalar tarixi</td></tr>
+    <tr><td>Fayllarni «yangi papka (3)», «hujjat_final_final2» deb nomlash</td><td>Topish va versiyani aniqlash qiyin</td><td>Tizimli nomlash: <code>2026-11-28_BT_lab02_hisobot.docx</code></td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: bo‘sh joy kalkulyatori" data-desc="Dastur egallangan hajmni (GB) va kvotani (GB) o‘qib, «Bo‘sh: X.XX GB (Y%)» ni chiqarishi kerak; Y — bo‘sh joyning kvotaga nisbati, butun songa yaxlitlangan (round). 3 ta xato bor." data-stdin="12.5\n15">
+  <script type="text/plain" class="kod">
+band = input()
+kvota = float(input())
+bosh = band - kvota
+foiz = round(bosh / band * 100)
+print(f"Bo‘sh: {bosh:.2f} GB ({foiz}%)")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"12.5\n15","out":"Bo‘sh: 2.50 GB (17%)"},{"in":"1\n5","out":"Bo‘sh: 4.00 GB (80%)"},{"in":"100\n100","out":"Bo‘sh: 0.00 GB (0%)"}]</script>
+  <script type="text/plain" class="yechim">
+band = float(input())
+kvota = float(input())
+bosh = kvota - band
+foiz = round(bosh / kvota * 100)
+print(f"Bo‘sh: {bosh:.2f} GB ({foiz}%)")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: guruh sardori uchun ulashish auditi <span class="xp">+60 XP</span></h3>
+    <p>Guruh sardori umumiy Drive papkasidagi fayllar qanday ulashilganini tekshirmoqchi. Har qatorda «<code>fayl_nomi kirish</code>», oxirida <code>tamom</code>. Kirish turlari: <code>shaxsiy</code>, <code>odamlar</code>, <code>havola-korish</code>, <code>havola-tahrir</code>.</p>
+    <ul class="checklist">
+      <li data-pts="1">Fayl nomida (kichik harfga o‘tkazilganda) <code>pasport</code>, <code>parol</code> yoki <code>karta</code> so‘zi bo‘lsa va kirish <code>havola</code> bilan boshlansa — «<code>XAVF: nom</code>»;</li>
+      <li data-pts="1">aks holda kirish <code>havola-tahrir</code> bo‘lsa — «<code>DIQQAT: nom</code>»; qolganlari — «<code>OK: nom</code>»;</li>
+      <li data-pts="1">oxirida: «<code>Xavf: X, Diqqat: Y, OK: Z</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Ulashish auditi" data-stdin="Pasport_nusxa.pdf havola-korish\nGuruh_jadvali.xlsx havola-tahrir\nReferat.docx odamlar\ntamom" data-rows="16">
+    <script type="text/plain" class="kod">
+# «tamom» kelguncha qatorlarni o‘qing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"Pasport_nusxa.pdf havola-korish\nGuruh_jadvali.xlsx havola-tahrir\nReferat.docx odamlar\ntamom","out":"XAVF: Pasport_nusxa.pdf\nDIQQAT: Guruh_jadvali.xlsx\nOK: Referat.docx\nXavf: 1, Diqqat: 1, OK: 1"},{"in":"Wifi_PAROL.txt havola-tahrir\nKarta_rekvizit.png shaxsiy\nRasm.jpg havola-korish\ntamom","out":"XAVF: Wifi_PAROL.txt\nOK: Karta_rekvizit.png\nOK: Rasm.jpg\nXavf: 1, Diqqat: 0, OK: 2","nom":"katta harf, shaxsiy karta"},{"in":"tamom","out":"Xavf: 0, Diqqat: 0, OK: 0","nom":"bo‘sh papka"},{"in":"Loyiha.pptx havola-tahrir\nHisobot.docx havola-tahrir\ntamom","out":"DIQQAT: Loyiha.pptx\nDIQQAT: Hisobot.docx\nXavf: 0, Diqqat: 2, OK: 0"}]</script>
+    <script type="text/plain" class="yechim">
+maxfiy = ("pasport", "parol", "karta")
+xavf = diqqat = ok = 0
+while True:
+    satr = input().strip()
+    if satr == "tamom":
+        break
+    nom, kirish = satr.split()
+    sezgir = any(s in nom.lower() for s in maxfiy)
+    if sezgir and kirish.startswith("havola"):
+        print("XAVF:", nom)
+        xavf += 1
+    elif kirish == "havola-tahrir":
+        print("DIQQAT:", nom)
+        diqqat += 1
+    else:
+        print("OK:", nom)
+        ok += 1
+print(f"Xavf: {xavf}, Diqqat: {diqqat}, OK: {ok}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Google: 15 GB bepul — Drive, Gmail, Photos uchun umumiy; OneDrive: 5 GB bepul.</li>
+    <li>Rollar: ko‘ruvchi → izohlovchi → muharrir → egasi. Eng kam kerakli huquqni bering.</li>
+    <li>«Havolasi bor har kim» — havola tarqalishi mumkinligini unutmang.</li>
+    <li>Savat va versiyalar tarixi — ikki xil tiklash vositasi: biri o‘chirilganni, ikkinchisi buzilganni qaytaradi.</li>
+    <li>Sinxronlash o‘chirishni ham uzatadi; u zaxira nusxa emas.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-talaba:</span><b>Kurs ishi</b>Rahbarga «izohlovchi» huquqi: u xatolarni belgilaydi, matnni esa siz o‘zingiz tuzatasiz.</div>
+    <div><span class="e">:ik-odamlar:</span><b>Guruh loyihasi</b>Bitta Google Slides taqdimotida 5 kishi bir vaqtda ishlaydi — fayllarni chatda u yoqdan-bu yoqqa yuborish shart emas.</div>
+    <div><span class="e">:ik-kamera:</span><b>Telefon suratlari</b>Avtomatik yuklash yoqilsa, telefon yo‘qolganda ham suratlar saqlanadi — lekin kvota tez to‘ladi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Ilmiy rahbar kurs ishingizga faqat izoh qoldirishi kerak. Qaysi rolni berasiz?","o":["Izohlovchi (Commenter)","Muharrir (Editor)","Egasi (Owner)","Havolasi bor har kim — muharrir"],"a":0,"e":"Izoh uchun izohlovchi roli yetarli — eng kam kerakli huquq tamoyili."},
+   {"q":"Google hisobida joy tugadi. Quyidagilardan qaysi biri joy bo‘shatmaydi?","o":["Faylni o‘chirib, savatda qoldirish","Savatni tozalash","Katta Gmail xatlarini o‘chirish","Dublikat suratlarni o‘chirish"],"a":0,"e":"Savatdagi fayl hali kvotani egallaydi."},
+   {"q":"Hujjat matnini kursdosh buzib qo‘ydi, fayl esa o‘chmagan. Qaysi vosita yordam beradi?","o":["Versiyalar tarixi","Savat","Kvota","Umumiy kirish sozlamasi"],"a":0,"e":"Versiyalar tarixi faylning oldingi holatini qaytaradi."},
+   {"q":"Noutbuk oflayn paytda u yerda ham, telefonda ham bitta fayl tahrirlandi. Internet qaytgach sinxronlash klienti odatda nima qiladi?","o":["Konflikt nusxasini yaratadi","Ikkala o‘zgarishni o‘chiradi","Kompyuterni bloklaydi","Telefon versiyasini jimgina o‘chiradi"],"a":0,"e":"Ma’lumot yo‘qolmasligi uchun ikkinchi (konflikt) nusxa yaratiladi; birlashtirishni foydalanuvchi qiladi."},
+   {"q":"Windows’da OneDrive «Faqat onlayn» (Files On-Demand) rejimining asosiy foydasi?","o":["Kompyuter diskida joy tejaladi","Fayllar shifrlanadi","Kvota ikki baravar oshadi","Internetsiz ham hamma fayl ochiladi"],"a":0,"e":"Diskda faqat belgi turadi, fayl ochilganda yuklab olinadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Google Drive va OneDrive qaysi xizmat modeliga kiradi va nega?</summary><p>SaaS: foydalanuvchi tayyor dasturdan brauzer yoki ilova orqali foydalanadi, serverlar, saqlash tizimlari va dasturni provayder boshqaradi.</p></details>
+    <details class="qa"><summary>Google hisobining bepul kvotasi qanday taqsimlanadi?</summary><p>15 GB Drive, Gmail va Google Photos o‘rtasida umumiy; bittasi to‘lsa, qolganlariga ham joy qolmaydi.</p></details>
+    <details class="qa"><summary>Ko‘ruvchi, izohlovchi va muharrir rollari farqi nimada?</summary><p>Ko‘ruvchi — faqat o‘qiydi; izohlovchi — o‘qiydi va izoh/taklif qoldiradi; muharrir — matnni o‘zgartiradi va odatda ulasha oladi.</p></details>
+    <details class="qa"><summary>«Cheklangan» va «Havolasi bor har kim» sozlamalari qachon ishlatiladi?</summary><p>Cheklangan — shaxsiy va ichki hujjatlar uchun (faqat qo‘shilgan odamlar). Havola orqali — ommaviy materiallar uchun, odatda faqat ko‘rish huquqi bilan.</p></details>
+    <details class="qa"><summary>Savat va versiyalar tarixi qanday vaziyatlarda yordam beradi?</summary><p>Savat — fayl o‘chirilganda (muddat ichida tiklash). Versiyalar tarixi — fayl mavjud, lekin mazmuni noto‘g‘ri o‘zgartirilganda.</p></details>
+    <details class="qa"><summary>Sinxronlash qanday ishlaydi va u nega zaxira nusxa emas?</summary><p>Klient mahalliy papka va bulutdagi nusxani bir xil holatda ushlaydi. O‘chirish va buzilish ham sinxronlanadi; zaxira esa mustaqil, alohida nusxa bo‘lishi kerak.</p></details>
+    <details class="qa"><summary>Sinxronlash konflikti qachon yuzaga keladi?</summary><p>Bitta fayl ikki joyda (masalan, biri oflayn holatda) bir-biridan xabarsiz o‘zgartirilsa. Klient ikkinchi nusxa yaratadi va birlashtirishni foydalanuvchiga qoldiradi.</p></details>
+    <details class="qa"><summary>Papkaga berilgan huquq ichidagi fayllarga qanday ta’sir qiladi?</summary><p>Meros bo‘lib o‘tadi: papkaga ulashilgan odam uning ichidagi barcha (keyin qo‘shilganlari ham) fayllarga o‘sha rol bilan kira oladi.</p></details>
+    <details class="qa"><summary>Fayl yuklash vaqti qanday hisoblanadi?</summary><p>Vaqt (s) ≈ hajm (MB) × 8 / tezlik (Mbit/s). Masalan, 200 MB 10 Mbit/s da ≈ 160 s. Real vaqt tarmoq yuklamasi tufayli biroz ko‘proq bo‘ladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <ul class="checklist">
+    <li data-pts="1">Titul va ishning maqsadi.</li>
+    <li data-pts="1">Ikkala xizmatdagi kvota ko‘rsatkichi skrinshoti va «kim qancha joy egallagan» jadvali.</li>
+    <li data-pts="1">Papka tuzilmasi (BT_Lab) va yuklangan fayllar skrinshoti.</li>
+    <li data-pts="1">Ulashish oynasi: kursdosh izohlovchi sifatida qo‘shilgani va izoh-javob yozishmasi.</li>
+    <li data-pts="1">Versiyalar tarixidan tiklash va savatdan tiklash jarayoni (oldin/keyin skrinshotlari).</li>
+    <li data-pts="1">BulutDisk simulyatoridagi 6 missiya va sinxronlash konflikti tajribasi bo‘yicha qisqa izoh.</li>
+    <li data-pts="1">Google Drive va OneDrive taqqoslash jadvali (kamida 6 mezon) va qaysi biri sizga qulayroq ekanini asoslash.</li>
+    <li data-pts="1">3–7-topshiriqlar kodi va Tekshirish natijalari.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli ma’lumotlarni saqlash texnologiyalari va zamonaviy Cloud Storage xizmatlaridan foydalanish»</b> (6 soat). Variantingizdagi vaziyat uchun: 1) mos bulutli saqlash xizmatini tanlang va tanlovni asoslang; 2) papka tuzilmasi va nomlash qoidasini ishlab chiqing; 3) kim qaysi rol bilan kirishini jadval qiling; 4) kvota va yuklash vaqtini hisoblang; 5) zaxira va tiklash rejasini yozing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kafedra: 12 o‘qituvchining o‘quv-uslubiy majmualari (jami ~40 GB) va talabalar uchun ommaviy materiallar.","Talabalar turar joyi kengashi: navbatchilik jadvallari, e’lonlar va 300 ta talabaning arizalari.","To‘y-marosim fotografi: har oy 200 GB suratlar, mijozlarga faqat ko‘rish va yuklab olish havolasi.","Maktab bitiruvchilari: 30 kishilik sinfning xotira albomi (rasmlar va videolar).","Kichik buxgalteriya firmasi: mijozlarning maxfiy hisobotlari va shartnomalari.","Talabalar ilmiy to‘garagi: maqola qoralamalari ustida 4 muallif birgalikda ishlaydi.","Futbol klubi akademiyasi: o‘yin videolari (har biri 3–5 GB) va murabbiylar tahlillari.","Oilaviy arxiv: eski fotosuratlarning skanerlangan nusxalari va hujjatlar.","Onlayn kurs muallifi: 60 ta video dars va o‘quvchilar topshiriqlari.","Kichik dizayn studiyasi: katta grafik fayllar, mijoz bilan kelishish jarayoni.","Viloyat gazetasi tahririyati: maqolalar, suratlar, sahifalash fayllari.","Universitet sport musobaqasi tashkiliy qo‘mitasi: ro‘yxatlar, jadval, natijalar va suratlar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Xizmat tanlovi va uni asoslash (kvota, narx, ekotizim)</td><td>1</td></tr>
+    <tr><td>Papka tuzilmasi va nomlash qoidasi</td><td>1</td></tr>
+    <tr><td>Rollar jadvali eng kam huquq tamoyiliga mos</td><td>1</td></tr>
+    <tr><td>Kvota va yuklash vaqti hisob-kitobi to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Zaxira va tiklash rejasi, rasmiylashtirish</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>SaaS saqlash</b>Drive va OneDrive — serverlarni emas, tayyor xizmatni ijaraga olish.</div>
+    <div><b>Kvota umumiy</b>Google’da 15 GB Drive, Gmail va Photos o‘rtasida bo‘linadi; savat ham joy egallaydi.</div>
+    <div><b>Eng kam huquq</b>Ko‘rish yetarli bo‘lsa — ko‘ruvchi; izoh kerak bo‘lsa — izohlovchi.</div>
+    <div><b>Havola ehtiyotkorligi</b>«Havolasi bor har kim — muharrir» faqat istisno holatda.</div>
+    <div><b>Ikki xil tiklash</b>Savat — o‘chirilganni, versiyalar tarixi — buzilganni qaytaradi.</div>
+    <div><b>Sinxronlash ≠ zaxira</b>O‘chirish ham, buzilish ham tarqaladi.</div>
+    <div><b>Konflikt nusxasi</b>Oflayn tahrirlar to‘qnashsa, ma’lumot yo‘qolmaydi — ikkinchi nusxa paydo bo‘ladi.</div>
+  </div>
+</section>

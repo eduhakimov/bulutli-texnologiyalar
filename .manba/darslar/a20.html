@@ -1,0 +1,620 @@
+<!--meta
+{
+  "lead": "Dasturchi «git push» qiladi — va 10 daqiqadan so‘ng yangi versiya foydalanuvchilarda. Orada hech kim qo‘lda serverga kirmaydi: kodni tekshirish, testlar, Docker obraz yig‘ish, staging’ga chiqarish va production’ga ehtiyotkor o‘tish avtomatik bajariladi. Bugun <b>CI/CD pipeline</b> simulyatorida bosqichlarni o‘zingiz yig‘asiz, testni buzuvchi kommit production’ga yetib bormasligini ta’minlaysiz, canary deploy bilan xavfni kamaytirasiz va GitHub Actions workflow faylini tuzatasiz.",
+  "goals": [
+    "Continuous Integration, Continuous Delivery va Continuous Deployment farqini tushuntira olasiz",
+    "pipeline bosqichlarini (checkout, lint, test, build, push, deploy, approval) to‘g‘ri tartibda loyihalay olasiz",
+    "GitHub Actions workflow faylining tuzilmasini (on, jobs, runs-on, steps, needs, secrets) yoza va xatolarini topa olasiz",
+    "rolling, blue-green va canary deploy strategiyalarini taqqoslab, mosini tanlay olasiz",
+    "semantik versiyalash, test hisobotlari, DORA metrikalari va pipeline kritik yo‘lini Python’da hisoblay olasiz",
+    "maxfiy ma’lumotlarni pipeline’da xavfsiz saqlash qoidalarini qo‘llay olasiz"
+  ],
+  "z": "Push qildingizmi — robot tekshiradi",
+  "pyto": "CI/CD’ning maqsadi tezlik emas, <b>ishonch</b>: har kommit bir xil yo‘ldan o‘tadi, xato erta ushlanadi, chiqarish esa zerikarli darajada oddiy bo‘ladi. Zerikarli deploy — yaxshi deploy."
+}
+-->
+<style>
+  #a20-pipe .a20-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a20-pipe .a20-top b{font-family:var(--f-display)}
+  #a20-pipe .a20-pool{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+  #a20-pipe .a20-pool button{font:600 .78rem var(--f-mono)}
+  #a20-pipe .a20-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:54px;padding:8px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2)}
+  #a20-pipe .a20-st{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 .76rem var(--f-mono)}
+  #a20-pipe .a20-st button{border:0;background:transparent;color:var(--muted);cursor:pointer;font:700 .8rem var(--f-mono);padding:0 2px}
+  #a20-pipe .a20-st.run{border-color:var(--accent);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.25)}
+  #a20-pipe .a20-st.ok{border-color:#059669;background:rgba(5,150,105,.12)}
+  #a20-pipe .a20-st.bad{border-color:#DC2626;background:rgba(220,38,38,.12)}
+  #a20-pipe .a20-st.skip{opacity:.45}
+  #a20-pipe .a20-arr{color:var(--muted);font:700 .8rem var(--f-mono)}
+  #a20-pipe label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a20-pipe select{width:100%}
+  #a20-pipe .a20-log{margin-top:10px;max-height:200px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a20-pipe .a20-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+  #a20-pipe .a20-kpi div{padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a20-pipe .a20-kpi small{display:block;color:var(--muted);font-size:.7rem}
+  #a20-pipe .a20-kpi b{font:700 .98rem var(--f-mono)}
+  #a20-pipe .a20-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a20-pipe .a20-mis li{color:var(--text-2)}
+  #a20-pipe .a20-mis li.ok{color:var(--ok);font-weight:600}
+  #a20-pipe .a20-users{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+  #a20-pipe .a20-users i{width:12px;height:12px;border-radius:3px;background:rgba(5,150,105,.55);display:inline-block}
+  #a20-pipe .a20-users i.bad{background:#DC2626}
+  #a20-pipe .a20-users i.new{background:#EA580C}
+  #a20-yml textarea{width:100%;min-height:380px;font:13px/1.5 var(--f-mono);background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;border:1px solid var(--line);tab-size:2}
+  #a20-yml .a20-chk{list-style:none;padding:0;margin:10px 0 0;font-size:.88rem}
+  #a20-yml .a20-chk li{padding:2px 0}
+  #a20-yml .a20-chk li.ok{color:var(--ok)}
+  #a20-yml .a20-chk li.bad{color:#DC2626}
+  .a20-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Juma kuni kechqurun «kichik o‘zgarish» qo‘lda serverga yuklandi. Shanba ertalab to‘lov sahifasi ishlamayapti, kim nima o‘zgartirganini hech kim bilmaydi. Tanish manzarami?</b><p>Qo‘lda deploy qilishning uchta og‘riqli nuqtasi bor: testlar unutiladi, qadamlar har safar biroz boshqacha bajariladi va orqaga qaytish yo‘li noma’lum. CI/CD bularning hammasini <b>kod</b> ko‘rinishidagi pipeline bilan almashtiradi: har kommitda bir xil tekshiruvlar, bir xil yig‘ish, bir xil chiqarish. Payme, Uzum, bank ilovalari kabi kuniga bir necha marta yangilanadigan tizimlar aynan shu yo‘l bilan ishlaydi. 13-ma’ruzada nazariyasini ko‘rdik — bugun qo‘l bilan quramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Continuous Integration (CI)","d":"Har bir kommit yoki pull request’da kodni avtomatik yig‘ish va testlash. Maqsad — xatoni u boshqalar kodiga aralashmasdan, darhol topish."},
+   {"t":"Continuous Delivery","d":"Har muvaffaqiyatli o‘zgarish production’ga chiqarishga tayyor holga keltiriladi (staging’da sinalgan); production’ga chiqarish — bir tugma yoki tasdiq bilan."},
+   {"t":"Continuous Deployment","d":"Barcha tekshiruvlardan o‘tgan o‘zgarish inson tasdig‘isiz avtomatik production’ga chiqadi. Kuchli testlar va monitoring talab qiladi."},
+   {"t":"Pipeline, stage, job, step","d":"Pipeline — butun avtomatik jarayon; stage/job — mantiqiy bosqich (test, build, deploy); step — bitta buyruq yoki tayyor action. Job’lar parallel yoki ketma-ket (needs) ishlaydi."},
+   {"t":"Runner (agent)","d":"Pipeline qadamlarini bajaradigan mashina: provayder beradigan (GitHub-hosted runner, Microsoft-hosted agent) yoki o‘zingizning serveringiz (self-hosted)."},
+   {"t":"Artefakt va registr","d":"Artefakt — build natijasi (Docker obraz, paket, zip). Registr — ularni saqlash joyi: Docker Hub, GitHub Container Registry, Amazon ECR, Azure Container Registry, Google Artifact Registry."},
+   {"t":"Blue-green va canary","d":"Blue-green — yangi versiya alohida muhitda ko‘tarilib, trafik birdan o‘tkaziladi (orqaga qaytish oson). Canary — avval foydalanuvchilarning kichik qismi (masalan, 5%) yangi versiyaga yo‘naltiriladi, metrikalar yaxshi bo‘lsa — asta-sekin hammasi."},
+   {"t":"Secrets (maxfiy o‘zgaruvchilar)","d":"Token, parol, kalitlar pipeline sozlamalarida shifrlangan holda saqlanadi va <code>${{ secrets.NOMI }}</code> kabi havola bilan ishlatiladi; loglarda yashiriladi. Kodga hech qachon yozilmaydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Pipeline — bu «konveyer»: har kommit bir qator darvozadan o‘tadi va qaysidir darvozada to‘xtasa, keyingilariga o‘tmaydi. Qoida oddiy: <b>tez va arzon tekshiruvlar oldinda</b> (lint, unit test), sekin va qimmatlari keyin (integratsion test, deploy).</p>
+  <figure class="fig">
+    <svg class="a20-svg" viewBox="0 0 740 200" role="img" aria-label="CI/CD pipeline: commit, lint, test, build, push, staging, tasdiq, production">
+      <defs><marker id="a20-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="5" y="20" width="350" height="30" rx="8" fill="rgba(14,165,233,.10)" stroke="#0EA5E9"/><text x="180" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">CI — har kommitda</text>
+      <rect x="370" y="20" width="365" height="30" rx="8" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="552" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">CD — chiqarish</text>
+      <g font-size="11" fill="currentColor" text-anchor="middle">
+        <rect x="5" y="80" width="80" height="44" rx="10" fill="rgba(148,163,184,.14)" stroke="#94A3B8"/><text x="45" y="106">git push</text>
+        <rect x="100" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="137" y="106">lint</text>
+        <rect x="190" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="227" y="106">test</text>
+        <rect x="280" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="317" y="100">build</text><text x="317" y="115">obraz</text>
+        <rect x="370" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="407" y="100">push</text><text x="407" y="115">registr</text>
+        <rect x="460" y="80" width="80" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="500" y="106">staging</text>
+        <rect x="555" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="592" y="106">tasdiq</text>
+        <rect x="645" y="80" width="90" height="44" rx="10" fill="rgba(5,150,105,.16)" stroke="#059669"/><text x="690" y="100">production</text><text x="690" y="115">canary → 100%</text>
+      </g>
+      <path d="M85 102 L98 102 M175 102 L188 102 M265 102 L278 102 M355 102 L368 102 M445 102 L458 102 M540 102 L553 102 M630 102 L643 102" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a20-ar)"/>
+      <text x="227" y="150" text-anchor="middle" font-size="10.5" fill="#DC2626">test yiqilsa — to‘xtaydi</text>
+      <text x="592" y="150" text-anchor="middle" font-size="10.5" fill="currentColor">Delivery: inson</text>
+      <text x="592" y="166" text-anchor="middle" font-size="10.5" fill="currentColor">Deployment: avtomatik</text>
+    </svg>
+    <figcaption>20.1-rasm. Har bosqich — darvoza. Continuous Delivery va Continuous Deployment farqi bitta joyda: production oldidagi tasdiq inson tomonidanmi yoki avtomatikmi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">20.1-jadval. CI/CD vositalari (umumiy ma’lumot uchun)</div>
+  <table><thead><tr><th>Vosita</th><th>Pipeline fayli</th><th>Qayerda ishlaydi</th></tr></thead><tbody>
+    <tr><td>GitHub Actions</td><td><code>.github/workflows/*.yml</code></td><td>GitHub-hosted yoki self-hosted runner</td></tr>
+    <tr><td>GitLab CI/CD</td><td><code>.gitlab-ci.yml</code></td><td>GitLab runner</td></tr>
+    <tr><td>Azure Pipelines (Azure DevOps)</td><td><code>azure-pipelines.yml</code></td><td>Microsoft-hosted yoki o‘z agentlari</td></tr>
+    <tr><td>AWS CodePipeline + CodeBuild</td><td><code>buildspec.yml</code></td><td>AWS ichida</td></tr>
+    <tr><td>Google Cloud Build</td><td><code>cloudbuild.yaml</code></td><td>Google Cloud ichida</td></tr>
+    <tr><td>Jenkins</td><td><code>Jenkinsfile</code></td><td>O‘z serveringizda</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Continuous Delivery’da har o‘zgarish production’ga inson tasdig‘isiz avtomatik chiqadi.","a":false,"e":"Bu Continuous Deployment. Delivery’da o‘zgarish chiqarishga tayyor, lekin production’ga o‘tish tasdiq bilan."},
+   {"s":"Lint va unit testlarni pipeline boshida qo‘yish mantiqli.","a":true,"e":"Ular tez va arzon — xatoni sekin build va deploy’dan oldin ushlaydi."},
+   {"s":"Bulut kalitini workflow fayliga to‘g‘ridan-to‘g‘ri yozish qulay va xavfsiz.","a":false,"e":"Repozitoriyni ko‘rgan har kim kalitni oladi. Kalit secrets’da saqlanadi yoki OIDC orqali qisqa muddatli ruxsat olinadi."},
+   {"s":"Canary deploy’da yangi versiyadagi xato faqat foydalanuvchilarning bir qismiga ta’sir qiladi.","a":true,"e":"Avval kichik foiz yangi versiyaga yo‘naltiriladi; metrikalar yomonlashsa — rollback."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="20-laboratoriya">
+  <h2>Bulutli muhitda CI/CD pipeline yaratish va avtomatik deployment</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulutli CI/CD vositasi (GitHub Actions, GitLab CI, Azure Pipelines, Cloud Build yoki CodePipeline) yordamida ilova uchun pipeline yaratish: kodni avtomatik tekshirish, testlash, konteyner obrazini yig‘ish va registrga yuklash, staging va production muhitlariga avtomatik deployment qilish; deploy strategiyalari va maxfiy ma’lumotlarni xavfsiz boshqarishni o‘rganish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">20.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer</td><td>Pipeline simulyatori, workflow tekshiruvchi, Python topshiriqlari</td><td>Ha</td></tr>
+    <tr><td>Git va GitHub (yoki GitLab) hisobi</td><td>Repozitoriy, workflow fayllari, Actions</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>Docker Desktop</td><td>Obrazni kompyuterda yig‘ib sinash</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Deploy manzili: bulutdagi konteyner xizmati (Cloud Run, Azure Container Apps, AWS App Runner/ECS) yoki 18-laboratoriyadagi Kubernetes</td><td>Avtomatik deployment</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Maxfiy ma’lumotlar</span><p>Bulut kalitlari, Telegram bot tokeni, baza paroli — faqat repozitoriy <i>Settings → Secrets</i> bo‘limida (yoki provayderning maxfiy ma’lumotlar xizmatida). Iloji bo‘lsa, uzoq muddatli kalit o‘rniga OIDC bilan qisqa muddatli ruxsatdan foydalaning. Ochiq repozitoriyda secrets fork’lardan kelgan pull request’larga berilmasligini tekshiring.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Repozitoriy va ilova</div><p>Kichik ilova (masalan, Python Flask yoki Node.js API) va uning unit testlari bilan GitHub repozitoriy yarating; <code>Dockerfile</code> qo‘shing.</p></li>
+    <li><div class="st-title">Workflow fayli</div><p><code>.github/workflows/ci.yml</code> yarating: <code>on: push</code> va <code>pull_request</code>, <code>jobs: test</code> (checkout, setup, o‘rnatish, lint, pytest).</p></li>
+    <li><div class="st-title">Birinchi ishga tushirish</div><p>Kommit qiling va <i>Actions</i> yorlig‘ida pipeline loglarini kuzating. Ataylab testni buzib, pipeline qizil bo‘lishini ko‘ring.</p></li>
+    <li><div class="st-title">Build va push</div><p><code>build</code> job’i (<code>needs: test</code>): Docker obrazni kommit SHA tegi bilan yig‘ish va registrga (masalan, GitHub Container Registry) yuklash.</p></li>
+    <li><div class="st-title">Secrets</div><p>Deploy uchun kerakli ma’lumotlarni Secrets’ga qo‘shing; workflow’da <code>${{ secrets.NOMI }}</code> bilan ishlating.</p></li>
+    <li><div class="st-title">Staging deploy</div><p><code>deploy-staging</code> job’i: obrazni staging muhitiga chiqarish va tutun testi (smoke test: <code>curl -f https://staging…/health</code>).</p></li>
+    <li><div class="st-title">Production — tasdiq bilan</div><p>GitHub <i>Environments</i>’da production uchun «required reviewers» qo‘ying — bu Continuous Delivery. Faqat <code>main</code> filialdan deploy (<code>if: github.ref == 'refs/heads/main'</code>).</p></li>
+    <li><div class="st-title">Strategiya va qaytish</div><p>Canary yoki blue-green strategiyasini tanlang, xatoda avtomatik qaytish shartini yozing (xato foizi, health check).</p></li>
+    <li><div class="st-title">Metrikalar</div><p>Bir necha deploy’dan so‘ng deploy chastotasi, o‘zgarish muvaffaqiyatsizligi foizi va tiklash vaqtini hisoblang (DORA).</p></li>
+  </ol>
+
+  <h3>Simulyator: pipeline quruvchi</h3>
+  <p>Yuqoridagi tugmalardan bosqichlarni tanlab, pipeline yig‘ing (× — o‘chirish). Keyin kommit turini va deploy strategiyasini tanlab, «Ishga tushirish»ni bosing. Bosqich vaqtlari daqiqada va <b>shartli</b>. Pastdagi 40 ta kvadrat — foydalanuvchilar: yashil — eski versiya, to‘q sariq — yangi versiya, qizil — xatoga duch kelganlar.</p>
+  <div class="card" id="a20-pipe">
+    <div class="a20-top"><b>:ik-takror: CI/CD · uzshop-api</b><span style="font:600 .8rem var(--f-mono)">filial: main</span></div>
+    <div class="a20-pool"></div>
+    <div class="a20-flow"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm a20-clear" type="button">Tozalash</button><button class="btn sm a20-sample" type="button">Namuna pipeline</button></div>
+    <div class="grid c2">
+      <div><label>Kommit</label><select class="a20-sc"><option value="clean">feat: yangi chegirma sahifasi (toza)</option><option value="test">fix: narxni yaxlitlash (testni buzadi)</option><option value="lint">style: formatlanmagan kod</option><option value="secret">chore: sozlama — kodda AWS kaliti qolgan</option><option value="prod">feat: kesh (faqat real trafikda xato beradi)</option></select></div>
+      <div><label>Production strategiyasi</label><select class="a20-str"><option value="recreate">Recreate (hammasini o‘chirib yoqish)</option><option value="rolling">Rolling update</option><option value="bluegreen">Blue-green</option><option value="canary">Canary (5% → 25% → 100%)</option></select></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary a20-run" type="button">Ishga tushirish</button></div>
+    <div class="a20-users"></div>
+    <div class="a20-kpi"><div><small>Deploylar (prod)</small><b class="a20-k1">0</b></div><div><small>Change failure rate</small><b class="a20-k2">—</b></div><div><small>Oxirgi lead time</small><b class="a20-k3">—</b></div><div><small>O‘rtacha MTTR</small><b class="a20-k4">—</b></div></div>
+    <div class="a20-log">Pipeline bo‘sh. Bosqichlarni qo‘shing yoki «Namuna pipeline» ni bosing.</div>
+    <h4 style="margin:14px 0 4px">Missiyalar</h4>
+    <ul class="a20-mis"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a20-pipe'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var ST={checkout:['checkout',1],install:['install deps',2],lint:['lint',1],unit:['unit-test',4],scan:['secret-scan',1],build:['build image',3],push:['push registry',1],stg:['deploy-staging',2],integ:['integration-test',5],approve:['approval',10],prod:['deploy-prod',3]};
+    var ORDER=['checkout','install','lint','unit','scan','build','push','stg','integ','approve','prod'];
+    var flow=[], busy=false, done={}, M={deploys:0,fails:0,mttr:[],runs:0};
+    var MIS=[['ORDER','To‘g‘ri tartib: checkout → … unit-test … → build → push → … deploy-prod'],['BLOCK','Testni buzuvchi kommit production’ga yetmasin'],['SECRET','Koddagi kalit secret-scan’da to‘xtatilsin'],['CANARY','«Faqat real trafikda xato» kommitida zarar 5% foydalanuvchidan oshmasin'],['CLEAN','Toza kommit staging, integration-test va approval orqali production’ga chiqsin'],['DORA','Kamida 5 marta ishga tushiring va DORA metrikalarini ko‘ring']];
+    function mis(){var ul=q('.a20-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Pipeline ishonchli — endi juma kechqurun ham deploy qo‘rqinchli emas!'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function log(t){var l=q('.a20-log'); l.textContent+='\n'+t; l.scrollTop=l.scrollHeight;}
+    function pool(){ var p=q('.a20-pool'); p.innerHTML=''; ORDER.forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='+ '+ST[k][0]; b.disabled=flow.indexOf(k)>=0||busy; b.addEventListener('click',function(){ flow.push(k); draw(); }); p.appendChild(b); }); }
+    function draw(cls){ var f=q('.a20-flow'); f.innerHTML=''; if(!flow.length){ f.innerHTML='<span style="color:var(--muted);font-size:.85rem">(bo‘sh pipeline)</span>'; }
+      flow.forEach(function(k,i){ if(i){ var a=document.createElement('span'); a.className='a20-arr'; a.textContent='→'; f.appendChild(a);} var s=document.createElement('span'); s.className='a20-st'+(cls&&cls[i]?' '+cls[i]:''); s.textContent=ST[k][0]+' '; var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.title='o‘chirish'; x.addEventListener('click',function(){ if(busy) return; flow.splice(i,1); draw(); }); s.appendChild(x); f.appendChild(s); }); pool(); }
+    function users(nw,bad){ var u=q('.a20-users'); u.innerHTML=''; for(var i=0;i<40;i++){ var e=document.createElement('i'); if(i<Math.round(bad*40)) e.className='bad'; else if(i<Math.round(nw*40)) e.className='new'; u.appendChild(e);} }
+    function kpi(){ q('.a20-k1').textContent=M.deploys; q('.a20-k2').textContent=M.deploys?Math.round(M.fails/M.deploys*100)+'%':'—'; q('.a20-k4').textContent=M.mttr.length?Math.round(M.mttr.reduce(function(a,b){return a+b;},0)/M.mttr.length)+' daq':'—'; }
+    function validate(){ var e=[], ix=function(k){return flow.indexOf(k);};
+      if(!flow.length) e.push('pipeline bo‘sh');
+      if(flow.length && flow[0]!=='checkout') e.push('birinchi bosqich checkout bo‘lishi kerak (kodsiz hech narsa qilib bo‘lmaydi)');
+      if(ix('push')>=0 && (ix('build')<0||ix('build')>ix('push'))) e.push('push’dan oldin build bo‘lishi kerak');
+      ['stg','prod'].forEach(function(d){ if(ix(d)>=0 && (ix('push')<0||ix('push')>ix(d))) e.push(ST[d][0]+' uchun avval obraz registrga push qilinishi kerak'); });
+      if(ix('integ')>=0 && (ix('stg')<0||ix('stg')>ix('integ'))) e.push('integration-test staging’dan keyin bo‘ladi');
+      if(ix('prod')>=0 && ix('prod')!==flow.length-1) e.push('deploy-prod — oxirgi bosqich');
+      ['lint','unit','scan'].forEach(function(t){ if(ix(t)>=0 && ix('build')>=0 && ix(t)>ix('build')) e.push(ST[t][0]+' build’dan oldin bo‘lsin (tez tekshiruvlar oldinda)'); });
+      if(ix('approve')>=0 && ix('prod')>=0 && ix('approve')>ix('prod')) e.push('approval deploy-prod’dan oldin');
+      return e; }
+    q('.a20-clear').addEventListener('click',function(){ if(busy) return; flow=[]; draw(); });
+    q('.a20-sample').addEventListener('click',function(){ if(busy) return; flow=ORDER.slice(); draw(); });
+    q('.a20-run').addEventListener('click',function(){ if(busy) return; var e=validate(); if(e.length){ log('\nPipeline xato tuzilgan:\n  - '+e.join('\n  - ')); return; }
+      var sc=q('.a20-sc').value, str=q('.a20-str').value, has=function(k){return flow.indexOf(k)>=0;};
+      if(has('unit')&&has('build')&&has('push')&&has('prod')) ok('ORDER');
+      busy=true; M.runs++; pool(); var cls=[], i=0, t=0; log('\n=== Run #'+M.runs+': '+q('.a20-sc').selectedOptions[0].text+' ===');
+      function step(){ if(i>=flow.length){ finish(true); return; } var k=flow[i]; cls[i]='run'; draw(cls);
+        setTimeout(function(){ t+=ST[k][1]; var fail=null;
+          if(k==='lint'&&sc==='lint') fail='lint: 14 ta uslub xatosi (flake8/eslint)';
+          if(k==='unit'&&sc==='test') fail='unit-test: test_narx_yaxlitlash FAILED — kutilgan 12500, olindi 12499.99';
+          if(k==='scan'&&sc==='secret') fail='secret-scan: config.py:12 da AWS access key topildi (AKIA…). Kalitni darhol bekor qiling va secrets’ga o‘tkazing';
+          if(k==='integ'&&sc==='test') fail='integration-test: /api/savat 500 qaytardi (narx hisobi xato)';
+          if(fail){ cls[i]='bad'; for(var j=i+1;j<flow.length;j++) cls[j]='skip'; draw(cls); log('✗ '+fail+'\n  Keyingi bosqichlar o‘tkazib yuborildi. Production o‘zgarmadi.'); finish(false,k); return; }
+          if(k==='approve') log('✓ approval: jamoa yetakchisi tasdiqladi (simulyatsiya) — kutish '+ST[k][1]+' daq');
+          else if(k==='prod') log('✓ deploy-prod ('+str+')');
+          else log('✓ '+ST[k][0]+' ('+ST[k][1]+' daq)');
+          cls[i]='ok'; draw(cls); i++; step(); },380); }
+      function finish(passed,at){ busy=false; draw(cls); q('.a20-k3').textContent=t+' daq';
+        if(!passed){ if(sc==='test') ok('BLOCK'); if(sc==='secret'&&at==='scan') ok('SECRET'); kpi(); if(M.runs>=5) ok('DORA'); return; }
+        if(!has('prod')){ log('Pipeline tugadi, lekin deploy-prod yo‘q — o‘zgarish foydalanuvchilarga yetmadi.'); if(M.runs>=5) ok('DORA'); return; }
+        M.deploys++; var bad=0, nw=1, mt=0;
+        if(sc==='lint') log('Diqqat: lint bosqichi yo‘q edi — formatlanmagan kod production’ga tushdi (ishlaydi, lekin texnik qarz).');
+        if(sc==='secret') log('XAVF: secret-scan yo‘q — kodda qolgan AWS kaliti repozitoriy va obraz ichida! Kalitni bekor qilish shart.');
+        if(sc==='test'||sc==='prod'){ M.fails++;
+          if(str==='canary'){ bad=0.05; nw=0.05; mt=3; log('Canary 5%: xato foizi 0.2% → 6.1% ga oshdi. Avtomatik rollback! Zarar ko‘rganlar: ~5% foydalanuvchi, tiklash ~3 daq.'); if(sc==='prod') ok('CANARY'); }
+          else if(str==='bluegreen'){ bad=1; nw=1; mt=2; log('Blue-green: trafik to‘liq «green»ga o‘tdi — 100% foydalanuvchi xatoga duch keldi. «Blue»ga qaytarildi: tiklash ~2 daq.'); }
+          else if(str==='rolling'){ bad=1; nw=1; mt=15; log('Rolling: barcha podlar asta-sekin yangilandi — oxir-oqibat 100% foydalanuvchi xatoni ko‘rdi. Rollback ~15 daq.'); }
+          else { bad=1; nw=1; mt=25; log('Recreate: avval qisqa uzilish, keyin 100% foydalanuvchida xato. Qayta deploy ~25 daq.'); }
+          M.mttr.push(mt); if(sc==='test') log('Saboq: testni buzuvchi kommit production’ga yetdi — pipeline’da unit-test yoki integration-test yo‘q.');
+          users(nw,bad); }
+        else { if(str==='canary'){ t+=10; q('.a20-k3').textContent=t+' daq'; log('Canary: 5% → 25% → 100%, xato foizi me’yorda (0.2%). +10 daq kuzatuv.'); }
+          log('Yangi versiya production’da. Foydalanuvchilar 100% yangi versiyada.'); users(1,0);
+          if(sc==='clean'&&has('stg')&&has('integ')&&has('approve')) ok('CLEAN'); }
+        kpi(); if(M.runs>=5) ok('DORA'); }
+      step(); });
+    draw(); users(0,0); mis(); kpi();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>Bir xil «faqat real trafikda xato beradi» kommitini to‘rtta strategiya bilan ishga tushiring va foydalanuvchilar kvadratlari, MTTR va change failure rate’ni jadvalga yozing. Testlar hamma xatoni ushlay olmaydi — shuning uchun production’ga ehtiyotkor chiqish (canary, blue-green) va tez qaytish ham pipeline’ning bir qismi.</p></div>
+
+  <h3>GitHub Actions workflow’ini tuzatish</h3>
+  <p>Quyidagi <code>.github/workflows/ci.yml</code> faylida xatolar va xavfli joylar bor. Matnni tahrirlang — tekshiruv ro‘yxati darhol yangilanadi. YAML’da chekinish — 2 ta bo‘sh joy.</p>
+  <div class="card" id="a20-yml">
+    <textarea class="a20-ta" spellcheck="false" aria-label="ci.yml">name: CI
+
+on: push
+
+jobs:
+  test:
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy.sh
+        env:
+          CLOUD_TOKEN: "sk-live-9f8a7c6b5d4e3f2a1b0c"
+</textarea>
+    <ul class="a20-chk"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a20-yml'); if(!w) return;
+    var ta=w.querySelector('.a20-ta'), ul=w.querySelector('.a20-chk');
+    function blk(t,name){ var m=t.match(new RegExp('^  '+name+':\\s*\\n((?:    .*\\n?|\\s*\\n)*)','m')); return m?m[1]:''; }
+    function chk(){ var t=ta.value.replace(/\r/g,'')+'\n', r=[];
+      var tabs=/\t/.test(t), odd=t.split('\n').some(function(l){var m=l.match(/^( *)\S/); return m&&m[1].length%2===1;});
+      r.push([!tabs&&!odd,'Chekinishlar: faqat bo‘sh joy, 2 tadan']);
+      r.push([/^on:\s*\n(\s+.*\n)*?\s+push:\s*\n\s+branches:\s*\[?\s*["']?main["']?/m.test(t)&&/pull_request/.test(t),'on: push (faqat main filiali) va pull_request triggerlari']);
+      var T=blk(t,'test'), D=blk(t,'deploy');
+      r.push([/runs-on:\s*\S+/.test(T),'test job’ida runs-on (masalan, ubuntu-latest) — runner’siz job ishlamaydi']);
+      r.push([/actions\/checkout@v\d/.test(T)&&/run:\s*pytest/.test(T),'test: checkout va pytest qadamlari bor']);
+      r.push([/run:\s*(flake8|ruff|pylint)/.test(T),'test: lint qadami (flake8, ruff yoki pylint) pytest’dan oldin']);
+      r.push([/needs:\s*\[?\s*test/.test(D),'deploy: needs: test — testlar o‘tmasa deploy boshlanmaydi']);
+      r.push([/if:\s*github\.ref\s*==\s*'refs\/heads\/main'/.test(D),'deploy: if: github.ref == \'refs/heads/main\' — faqat main’dan']);
+      r.push([!/sk-live-|AKIA[0-9A-Z]{12,}|["'][A-Za-z0-9_\-]{20,}["']\s*$/m.test(t)&&/\$\{\{\s*secrets\.CLOUD_TOKEN\s*\}\}/.test(D),'token kodda emas: CLOUD_TOKEN: ${{ secrets.CLOUD_TOKEN }}']);
+      r.push([/environment:\s*\S+/.test(D),'deploy: environment: production (tasdiqlovchilar shu yerda sozlanadi)']);
+      ul.innerHTML=''; var all=true; r.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]?'ok':'bad'; li.textContent=(x[0]?'✓ ':'✗ ')+x[1]; ul.appendChild(li); if(!x[0]) all=false; });
+      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Workflow tayyor! Uni hisobotga ko‘chiring — uyda o‘z repozitoriyingizda sinab ko‘ring.'; ul.appendChild(li);} }
+    ta.addEventListener('input',chk); ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; chk(); } });
+    chk();
+  })();
+  </script>
+  <details class="qa"><summary>Maslahat: to‘g‘ri workflow qanday ko‘rinadi? (avval o‘zingiz urinib ko‘ring)</summary>
+  <pre class="code">name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: flake8 .
+      - run: pytest
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy.sh
+        env:
+          CLOUD_TOKEN: ${{ secrets.CLOUD_TOKEN }}</pre></details>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"needs yo‘q","task":"<p>Workflow’da <code>test</code> va <code>deploy</code> job’lari bor, lekin deploy’da <code>needs: test</code> yozilmagan. Kommitda test yiqildi.</p>","predict":{"q":"Deploy nima qiladi?","o":["Kutadi va bajarilmaydi","Test bilan parallel ishlab, buzilgan kodni chiqarib yuboradi","Avtomatik test qiladi","Workflow umuman ishlamaydi"],"a":1},"result":"Parallel ishlaydi va deploy qiladi","why":"GitHub Actions’da job’lar standart holatda parallel; bog‘liqlik faqat needs bilan beriladi.","more":"Shuning uchun deploy har doim needs: [test, build] kabi bog‘liqliklar bilan yoziladi."},
+   {"t":"Secret logda","task":"<p>Qadamda <code>run: echo ${{ secrets.CLOUD_TOKEN }}</code> yozilgan.</p>","predict":{"q":"Logda nima ko‘rinadi?","o":["Token to‘liq","*** (yashirilgan qiymat)","Bo‘sh satr","Xato"],"a":1},"result":"***","why":"GitHub Actions secrets qiymatlarini loglarda niqoblaydi.","more":"Lekin bu kafolat emas: qiymat o‘zgartirilib (masalan, base64) chiqarilsa, niqob ishlamasligi mumkin. Secrets’ni umuman chop etmang."},
+   {"t":"latest tegi","task":"<p>Pipeline har safar obrazni <code>uzshop-api:latest</code> tegi bilan push qiladi. Yangi versiyada xato chiqdi.</p>","predict":{"q":"Tez qaytish oson bo‘ladimi?","o":["Ha, latest — har doim eng yaxshisi","Qiyin: oldingi versiya qaysi obraz ekanini aniq bilib bo‘lmaydi","Registr avtomatik qaytaradi","Obraz o‘chib ketadi"],"a":1},"result":"Qiyin","why":"latest har push’da ustidan yoziladi — tarix yo‘qoladi.","more":"Obrazga kommit SHA yoki semantik versiya tegini bering: uzshop-api:1.4.3, uzshop-api:3f2c1ab."},
+   {"t":"Canary signal","task":"<p>Canary 5% trafikda: asosiy versiya xato foizi 0.2%, canary’da 1.5%. Avtomatik qaror qoidasi: canary &gt; 2 × asosiy VA farq &gt; 0.5 punkt bo‘lsa — rollback.</p>","predict":{"q":"Qaror?","o":["Davom ettirish","Rollback","Trafikni 100% ga oshirish","Qoida ishlamaydi"],"a":1},"result":"Rollback","why":"1.5 &gt; 0.4 va 1.5 − 0.2 = 1.3 &gt; 0.5 — ikkala shart bajarildi.","more":"Shu qoidani 5-mustaqil topshiriqda Python’da yozasiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida CI/CD vositalari ichida ishlaydigan kichik mexanizmlarni yozasiz: versiya raqami, test hisoboti, DORA metrikalari, canary qarori va pipeline vaqti.</p>
+
+  <h3>1. Pipeline bosqichlari tartibi</h3>
+  <div class="w-order" data-title="Kommitdan production’gacha"><script type="application/json">
+  ["Dasturchi kommit qilib, pull request ochadi","Runner kodni checkout qiladi va bog‘liqliklarni o‘rnatadi","Lint va unit testlar bajariladi","Secret-scan va zaiflik tekshiruvi","Docker obraz kommit SHA tegi bilan yig‘iladi","Obraz registrga push qilinadi","Staging’ga deploy va integratsion/smoke testlar","Production’ga tasdiq va canary bilan chiqarish"]
+  </script></div>
+
+  <h3>2. Tushuncha ↔ ta’rif</h3>
+  <div class="w-match" data-title="Juftlarni toping"><script type="application/json">
+  [["Continuous Integration","Har kommitda avtomatik yig‘ish va testlash"],["Continuous Delivery","Production’ga chiqarishga tayyor, chiqarish — tasdiq bilan"],["Continuous Deployment","Testlardan o‘tgan o‘zgarish avtomatik production’ga"],["Blue-green","Ikki muhit: trafik birdan almashtiriladi, qaytish oson"],["Canary","Avval kichik foiz foydalanuvchiga, keyin hammaga"],["needs (GitHub Actions)","Job’lar orasidagi bog‘liqlik va tartib"],["Artifact registry","Yig‘ilgan obraz va paketlarni saqlash joyi"]]
+  </script></div>
+
+  <h3>3. Semantik versiya</h3>
+  <div class="w-py" data-title="3. Versiyani oshirish (SemVer)" data-desc="Kiritiladi: joriy versiya (v1.4.2 yoki 1.4.2) va o‘zgarish turi (major, minor yoki patch). major → X+1.0.0, minor → X.Y+1.0, patch → X.Y.Z+1. Natijani doim «v» bilan chiqaring." data-stdin="v1.4.2\nminor">
+  <script type="text/plain" class="kod">
+v = input().strip().lstrip("v")
+tur = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"v1.4.2\npatch","out":"v1.4.3"},{"in":"v1.4.2\nminor","out":"v1.5.0"},{"in":"v1.4.2\nmajor","out":"v2.0.0"},{"in":"0.9.9\npatch","out":"v0.9.10","nom":"v’siz, 10 ga o‘tish"},{"in":"v2.10.3\nminor","out":"v2.11.0","nom":"ikki xonali"}]</script>
+  <script type="text/plain" class="yechim">
+v = input().strip().lstrip("v")
+tur = input().strip()
+a, b, c = map(int, v.split("."))
+if tur == "major":
+    a, b, c = a + 1, 0, 0
+elif tur == "minor":
+    b, c = b + 1, 0
+else:
+    c += 1
+print(f"v{a}.{b}.{c}")
+  </script></div>
+
+  <h3>4. Kommit xabarlaridan reliz turi</h3>
+  <div class="w-py" data-title="4. Conventional Commits" data-desc="Har qatorda kommit xabari, oxirida «tamom». Qoida: xabarda «BREAKING CHANGE» bo‘lsa yoki turi «!» bilan tugasa (feat!:) → major; feat (feat(bot): ham) → minor; fix → patch; qolganlari (docs, chore, refactor…) reliz bermaydi. Eng yuqori darajani chiqaring: major, minor, patch yoki «Reliz yo‘q»." data-stdin="feat: Payme orqali to‘lov\nfix: narx yaxlitlash\ntamom">
+  <script type="text/plain" class="kod">
+daraja = 0   # 0 - yo‘q, 1 - patch, 2 - minor, 3 - major
+  </script>
+  <script type="application/json" class="testlar">[{"in":"fix: login xatosi tuzatildi\ndocs: README yangilandi\ntamom","out":"patch"},{"in":"feat: Payme orqali to‘lov\nfix: narx yaxlitlash\ntamom","out":"minor"},{"in":"feat!: API v2 ga o‘tish\ntamom","out":"major","nom":"feat!"},{"in":"refactor: kod tozalandi\nchore: kutubxonalar yangilandi\ntamom","out":"Reliz yo‘q"},{"in":"fix: xato\nfeat(bot): /narx buyrug‘i\nfix: yana xato BREAKING CHANGE: eski token o‘chirildi\ntamom","out":"major","nom":"BREAKING CHANGE"}]</script>
+  <script type="text/plain" class="yechim">
+daraja = 0
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    tur = s.split(":")[0]
+    if "BREAKING CHANGE" in s or tur.endswith("!"):
+        daraja = max(daraja, 3)
+    elif tur.startswith("feat"):
+        daraja = max(daraja, 2)
+    elif tur.startswith("fix"):
+        daraja = max(daraja, 1)
+print(["Reliz yo‘q", "patch", "minor", "major"][daraja])
+  </script></div>
+
+  <h3>5. Canary qarori</h3>
+  <div class="w-py" data-title="5. Avtomatik canary tahlili" data-desc="Birinchi qatorda asosiy versiya: «so‘rovlar xatolar», ikkinchisida canary. Xato foizlarini 2 xona aniqlikda chiqaring: «Asosiy: X%, Canary: Y%». Canary foizi asosiydan 2 baravardan ko‘p VA farq 0.5 punktdan katta bo‘lsa — «Qaror: rollback», aks holda «Qaror: davom ettirish (trafikni oshirish)»." data-stdin="10000 20\n1000 15">
+  <script type="text/plain" class="kod">
+baza_sorov, baza_xato = map(int, input().split())
+kan_sorov, kan_xato = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10000 20\n1000 15","out":"Asosiy: 0.20%, Canary: 1.50%\nQaror: rollback"},{"in":"10000 50\n500 4","out":"Asosiy: 0.50%, Canary: 0.80%\nQaror: davom ettirish (trafikni oshirish)","nom":"biroz yuqori, me’yorda"},{"in":"20000 100\n2000 40","out":"Asosiy: 0.50%, Canary: 2.00%\nQaror: rollback"},{"in":"5000 0\n500 2","out":"Asosiy: 0.00%, Canary: 0.40%\nQaror: davom ettirish (trafikni oshirish)","nom":"kichik farq"}]</script>
+  <script type="text/plain" class="yechim">
+baza_sorov, baza_xato = map(int, input().split())
+kan_sorov, kan_xato = map(int, input().split())
+b = baza_xato / baza_sorov * 100
+k = kan_xato / kan_sorov * 100
+print(f"Asosiy: {b:.2f}%, Canary: {k:.2f}%")
+if k > b * 2 and k - b > 0.5:
+    print("Qaror: rollback")
+else:
+    print("Qaror: davom ettirish (trafikni oshirish)")
+  </script></div>
+
+  <h3>6. Test hisobotini o‘qish</h3>
+  <div class="w-py" data-title="6. pytest natijasi" data-desc="Har qatorda «test_nomi HOLAT (vaqt s)», HOLAT: PASSED, FAILED yoki SKIPPED; oxirida «tamom». Chiqaring: «P passed, F failed, S skipped in T.TTs», so‘ng har yiqilgan test uchun «FAILED nom» (tartib bo‘yicha) va oxirgi qator: yiqilgan bo‘lsa «Pipeline: to‘xtatildi (exit 1)», aks holda «Pipeline: davom etadi (exit 0)»." data-stdin="test_login PASSED (0.12s)\ntest_narx PASSED (0.30s)\ntest_tolov FAILED (1.05s)\ntest_sms SKIPPED (0.00s)\ntamom">
+  <script type="text/plain" class="kod">
+import re
+p = f = s = 0
+vaqt = 0.0
+yiqilgan = []
+  </script>
+  <script type="application/json" class="testlar">[{"in":"test_login PASSED (0.12s)\ntest_narx PASSED (0.30s)\ntest_tolov FAILED (1.05s)\ntest_sms SKIPPED (0.00s)\ntamom","out":"2 passed, 1 failed, 1 skipped in 1.47s\nFAILED test_tolov\nPipeline: to‘xtatildi (exit 1)"},{"in":"test_a PASSED (0.50s)\ntest_b PASSED (0.25s)\ntamom","out":"2 passed, 0 failed, 0 skipped in 0.75s\nPipeline: davom etadi (exit 0)"},{"in":"t1 FAILED (0.10s)\nt2 FAILED (0.20s)\nt3 PASSED (0.30s)\ntamom","out":"1 passed, 2 failed, 0 skipped in 0.60s\nFAILED t1\nFAILED t2\nPipeline: to‘xtatildi (exit 1)"}]</script>
+  <script type="text/plain" class="yechim">
+import re
+p = f = s = 0
+vaqt = 0.0
+yiqilgan = []
+while True:
+    q = input().strip()
+    if q == "tamom":
+        break
+    m = re.match(r"(\S+) (PASSED|FAILED|SKIPPED) \(([\d.]+)s\)", q)
+    nom, holat, t = m.group(1), m.group(2), float(m.group(3))
+    vaqt += t
+    if holat == "PASSED":
+        p += 1
+    elif holat == "FAILED":
+        f += 1
+        yiqilgan.append(nom)
+    else:
+        s += 1
+print(f"{p} passed, {f} failed, {s} skipped in {vaqt:.2f}s")
+for n in yiqilgan:
+    print(f"FAILED {n}")
+print("Pipeline: to‘xtatildi (exit 1)" if f else "Pipeline: davom etadi (exit 0)")
+  </script></div>
+
+  <h3>7. DORA metrikalari</h3>
+  <div class="w-py" data-title="7. Jamoa samaradorligi" data-desc="Kiritiladi: davr (hafta), deploylar soni n, keyin n qatorda «holat tiklash_daqiqasi» (ok 0 yoki fail M). Chiqaring: «Deploy chastotasi: X.X / hafta», «Change failure rate: Y%» (butun), «MTTR: Z daqiqa» (fail’lar tiklash vaqtining o‘rtachasi, butun) yoki fail bo‘lmasa «MTTR: —»." data-stdin="2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0">
+  <script type="text/plain" class="kod">
+hafta = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0","out":"Deploy chastotasi: 5.0 / hafta\nChange failure rate: 20%\nMTTR: 30 daqiqa"},{"in":"4\n2\nok 0\nok 0","out":"Deploy chastotasi: 0.5 / hafta\nChange failure rate: 0%\nMTTR: —","nom":"xatosiz"},{"in":"1\n3\nfail 120\nok 0\nfail 60","out":"Deploy chastotasi: 3.0 / hafta\nChange failure rate: 67%\nMTTR: 90 daqiqa"}]</script>
+  <script type="text/plain" class="yechim">
+hafta = int(input())
+n = int(input())
+fail = 0
+tiklash = []
+for _ in range(n):
+    holat, minut = input().split()
+    if holat == "fail":
+        fail += 1
+        tiklash.append(int(minut))
+print(f"Deploy chastotasi: {n / hafta:.1f} / hafta")
+print(f"Change failure rate: {fail / n * 100:.0f}%")
+print(f"MTTR: {sum(tiklash) / len(tiklash):.0f} daqiqa" if tiklash else "MTTR: —")
+  </script></div>
+
+  <h3>8. Pipeline kritik yo‘li</h3>
+  <div class="w-py" data-title="8. Parallel job’lar va umumiy vaqt" data-desc="Birinchi qatorda job’lar soni n, keyin n qatorda «nom davomiylik ehtiyojlar» (ehtiyojlar vergul bilan yoki «-»). Job’lar topologik tartibda berilgan. Har job barcha ehtiyojlari tugagach boshlanadi. «nom: boshlanish-tugash daqiqa» va oxirida «Jami: T daqiqa»." data-stdin="6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push">
+  <script type="text/plain" class="kod">
+n = int(input())
+tugash = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push","out":"checkout: 0-1 daqiqa\nlint: 1-3 daqiqa\ntest: 1-6 daqiqa\nbuild: 6-10 daqiqa\npush: 10-11 daqiqa\ndeploy: 11-14 daqiqa\nJami: 14 daqiqa"},{"in":"3\na 2 -\nb 3 -\nc 1 a,b","out":"a: 0-2 daqiqa\nb: 0-3 daqiqa\nc: 3-4 daqiqa\nJami: 4 daqiqa","nom":"ikki parallel"},{"in":"2\nx 4 -\ny 6 x","out":"x: 0-4 daqiqa\ny: 4-10 daqiqa\nJami: 10 daqiqa"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+tugash = {}
+for _ in range(n):
+    q = input().split()
+    nom, dav = q[0], int(q[1])
+    ehtiyoj = q[2].split(",") if len(q) > 2 and q[2] != "-" else []
+    boshl = max((tugash[e] for e in ehtiyoj), default=0)
+    tugash[nom] = boshl + dav
+    print(f"{nom}: {boshl}-{tugash[nom]} daqiqa")
+print(f"Jami: {max(tugash.values())} daqiqa")
+  </script></div>
+  <div class="callout info"><span class="ct">Xulosa: parallellik</span><p>1-testda lint (2 daq) va test (5 daq) parallel — umumiy vaqtga faqat uzunrog‘i ta’sir qiladi. Pipeline’ni tezlashtirish uchun kritik yo‘ldagi (eng uzun zanjirdagi) job’larni qisqartirish kerak: testlarni bo‘laklarga bo‘lish, bog‘liqliklar keshini ishlatish.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Deploy job’ida <code>needs</code> yo‘q</td><td>Test yiqilsa ham deploy parallel bajariladi</td><td><code>needs: [test, build]</code></td></tr>
+    <tr><td>Token, parol kodda yoki workflow faylida</td><td>Repozitoriy orqali sizib chiqadi</td><td>Secrets, OIDC, maxfiy ma’lumotlar xizmati; secret-scan bosqichi</td></tr>
+    <tr><td>Har filialdan production’ga deploy</td><td>Tajriba filiali foydalanuvchilarga chiqib ketadi</td><td><code>if: github.ref == 'refs/heads/main'</code>, environment himoyasi</td></tr>
+    <tr><td>Obrazni faqat <code>latest</code> tegi bilan push qilish</td><td>Qaysi versiya ishlayotgani noma’lum, rollback qiyin</td><td>Kommit SHA yoki SemVer tegi</td></tr>
+    <tr><td>Sekin testlarni pipeline boshiga qo‘yish</td><td>Oddiy uslub xatosi uchun 20 daqiqa kutish</td><td>Avval lint va unit, keyin integratsion</td></tr>
+    <tr><td>«Qizil» pipeline’ni e’tiborsiz qoldirib, keyingi kommitlarni qo‘shish</td><td>Xatolar ustma-ust yig‘iladi</td><td>Pipeline qizil bo‘lsa — birinchi navbatda tuzatish</td></tr>
+    <tr><td>Production’ga monitoring va rollback rejasisiz chiqish</td><td>Xato uzoq vaqt sezilmaydi, MTTR katta</td><td>Health check, xato foizi ogohlantirishi, canary/blue-green</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: SemVer hisoblagichi" data-desc="Dastur versiyani (masalan, v1.9.3) va turini (major/minor/patch) o‘qib, yangi versiyani «v» bilan chiqarishi kerak. Kodda 3 ta xato bor: biri — satrlarni qo‘shish, biri — minor’da patch nolga tushmaydi, biri — major’da minor saqlanib qoladi." data-stdin="v1.9.3\nminor">
+  <script type="text/plain" class="kod">
+v = input().strip().lstrip("v")
+tur = input().strip()
+a, b, c = v.split(".")
+if tur == "major":
+    a = int(a) + 1
+    c = 0
+elif tur == "minor":
+    b = b + 1
+else:
+    c = int(c) + 1
+print(f"v{a}.{b}.{c}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"v1.9.3\nminor","out":"v1.10.0"},{"in":"v1.9.3\nmajor","out":"v2.0.0"},{"in":"v1.9.3\npatch","out":"v1.9.4"},{"in":"3.0.9\nminor","out":"v3.1.0"}]</script>
+  <script type="text/plain" class="yechim">
+v = input().strip().lstrip("v")
+tur = input().strip()
+a, b, c = map(int, v.split("."))
+if tur == "major":
+    a, b, c = a + 1, 0, 0
+elif tur == "minor":
+    b, c = b + 1, 0
+else:
+    c = c + 1
+print(f"v{a}.{b}.{c}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: mini CI runner <span class="xp">+60 XP</span></h3>
+    <p>CI tizimi qanday ishlashini ichidan tushunish uchun uning soddalashtirilgan «ijrochisi»ni yozing. Kirish: job’lar soni n, keyin n qatorda «<code>nom davomiylik ehtiyojlar natija</code>» (ehtiyojlar vergul bilan yoki «-», natija <code>ok</code> yoki <code>fail</code>). Job’lar topologik tartibda.</p>
+    <ul class="checklist">
+      <li data-pts="1">biror ehtiyoji «success» bo‘lmagan job bajarilmaydi: «<code>nom: skipped</code>»;</li>
+      <li data-pts="1">bajarilgan job: «<code>nom: success (b-t daqiqa)</code>» yoki «<code>nom: failure (b-t daqiqa)</code>» (b — ehtiyojlarning eng kech tugashi, ehtiyojsiz — 0);</li>
+      <li data-pts="1">oxirida «<code>Vaqt: T daqiqa</code>» (bajarilgan job’larning eng kech tugashi) va «<code>Pipeline: muvaffaqiyatli</code>» (hammasi success) yoki «<code>Pipeline: muvaffaqiyatsiz</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Mini CI runner" data-stdin="5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok" data-rows="16">
+    <script type="text/plain" class="kod">
+n = int(input())
+holat = {}
+tugash = {}
+    </script>
+    <script type="application/json" class="testlar">[{"in":"5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\nlint: success (1-3 daqiqa)\ntest: failure (1-6 daqiqa)\nbuild: skipped\ndeploy: skipped\nVaqt: 6 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"test yiqildi"},{"in":"4\ncheckout 1 - ok\ntest 5 checkout ok\nbuild 4 test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\ntest: success (1-6 daqiqa)\nbuild: success (6-10 daqiqa)\ndeploy: success (10-13 daqiqa)\nVaqt: 13 daqiqa\nPipeline: muvaffaqiyatli"},{"in":"3\na 2 - ok\nb 3 - fail\nc 1 a ok","out":"a: success (0-2 daqiqa)\nb: failure (0-3 daqiqa)\nc: success (2-3 daqiqa)\nVaqt: 3 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"mustaqil tarmoq"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+holat = {}
+tugash = {}
+for _ in range(n):
+    q = input().split()
+    nom, dav, natija = q[0], int(q[1]), q[3]
+    ehtiyoj = [] if q[2] == "-" else q[2].split(",")
+    if any(holat[e] != "success" for e in ehtiyoj):
+        holat[nom] = "skipped"
+        print(f"{nom}: skipped")
+        continue
+    boshl = max((tugash[e] for e in ehtiyoj), default=0)
+    tugash[nom] = boshl + dav
+    holat[nom] = "success" if natija == "ok" else "failure"
+    print(f"{nom}: {holat[nom]} ({boshl}-{tugash[nom]} daqiqa)")
+print(f"Vaqt: {max(tugash.values(), default=0)} daqiqa")
+print("Pipeline: muvaffaqiyatli" if all(h == "success" for h in holat.values()) else "Pipeline: muvaffaqiyatsiz")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>CI — har kommitda yig‘ish va test; Delivery — chiqarishga tayyor + tasdiq; Deployment — avtomatik chiqarish.</li>
+    <li>Tartib: checkout → lint/unit → secret-scan → build → push → staging → integratsion test → tasdiq → production.</li>
+    <li>GitHub Actions: on, jobs, runs-on, steps, needs, if, environment, secrets.</li>
+    <li>Strategiyalar: recreate, rolling, blue-green (tez qaytish), canary (kichik zarar).</li>
+    <li>DORA: deploy chastotasi, lead time, change failure rate, MTTR.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Mobil bank ilovalari</b>Kuniga bir necha marta yangilanadi — har o‘zgarish avtomatik testlardan o‘tadi, avval kichik foiz foydalanuvchiga chiqariladi.</div>
+    <div><span class="e">:ik-robot:</span><b>Telegram-bot</b>main’ga push → testlar → obraz → Cloud Run yoki serverga deploy: bot 5 daqiqada yangilanadi, qo‘lda SSH kerak emas.</div>
+    <div><span class="e">:ik-talaba:</span><b>Diplom loyihasi</b>GitHub Actions’dagi yashil belgi — ish beruvchiga sizning kodingiz testlangani haqidagi eng yaxshi «sertifikat».</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Testlar yiqilsa deploy job’i boshlanmasligi uchun GitHub Actions’da nima yoziladi?","o":["needs: test","runs-on: test","if: always()","on: deploy"],"a":0,"e":"needs job’lar orasidagi bog‘liqlikni beradi: ehtiyoj muvaffaqiyatli bo‘lmasa, job o‘tkazib yuboriladi."},
+   {"q":"Continuous Delivery va Continuous Deployment farqi?","o":["Delivery’da production’ga chiqarish tasdiq bilan, Deployment’da avtomatik","Delivery’da test yo‘q","Deployment faqat staging uchun","Farqi yo‘q"],"a":0,"e":"Ikkalasida ham pipeline bir xil; farq — production oldidagi inson tasdig‘i."},
+   {"q":"Yangi versiyani avval 5% foydalanuvchiga chiqaradigan strategiya?","o":["Canary","Recreate","Blue-green","Big bang"],"a":0,"e":"Canary — «ko‘mir konidagi kanareyka»: muammo kichik guruhda erta seziladi."},
+   {"q":"Bulut tokeni pipeline’da qanday ishlatiladi?","o":["Secrets’da saqlanib, ${{ secrets.TOKEN }} bilan","Workflow faylida ochiq yozilib","README’da","Kommit xabarida"],"a":0,"e":"Secrets shifrlangan holda saqlanadi va loglarda yashiriladi."},
+   {"q":"10 ta deploy, 2 tasi muvaffaqiyatsiz. Change failure rate?","o":["20%","2%","80%","10%"],"a":0,"e":"2 / 10 = 20%."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>CI, Continuous Delivery va Continuous Deployment tushunchalarini farqlang.</summary><p>CI — har kommitda avtomatik yig‘ish va test. Continuous Delivery — har muvaffaqiyatli o‘zgarish chiqarishga tayyor, production’ga tasdiq bilan chiqadi. Continuous Deployment — tasdiqsiz, avtomatik production’ga.</p></details>
+    <details class="qa"><summary>Tipik pipeline qanday bosqichlardan iborat va nima uchun tartib muhim?</summary><p>Checkout, bog‘liqliklar, lint, unit test, xavfsizlik tekshiruvi, build, push, staging deploy, integratsion test, tasdiq, production deploy. Tez va arzon tekshiruvlar oldinda — xato eng erta va arzon bosqichda ushlanadi.</p></details>
+    <details class="qa"><summary>GitHub Actions workflow faylining asosiy kalit so‘zlari nima?</summary><p><code>on</code> (triggerlar), <code>jobs</code>, <code>runs-on</code> (runner), <code>steps</code> (<code>uses</code> — tayyor action, <code>run</code> — buyruq), <code>needs</code> (bog‘liqlik), <code>if</code> (shart), <code>env</code>, <code>environment</code>, <code>secrets</code>.</p></details>
+    <details class="qa"><summary>Maxfiy ma’lumotlar pipeline’da qanday saqlanadi?</summary><p>CI tizimining secrets bo‘limida yoki bulutning maxfiy ma’lumotlar xizmatida; workflow’da havola orqali; loglarda yashiriladi. Afzal usul — OIDC orqali qisqa muddatli ruxsat. Secret-scan kodga tushgan kalitlarni ushlaydi.</p></details>
+    <details class="qa"><summary>Rolling, blue-green va canary strategiyalari farqi nima?</summary><p>Rolling — nusxalar bosqichma-bosqich almashtiriladi. Blue-green — ikki to‘liq muhit, trafik birdan almashtiriladi, qaytish bir zumda. Canary — avval kichik foiz trafik, metrikalar yaxshi bo‘lsa asta-sekin 100%.</p></details>
+    <details class="qa"><summary>Obrazga qanday teg berish kerak va nega latest yomon?</summary><p>Kommit SHA yoki semantik versiya (1.4.3). latest har safar ustidan yoziladi, shuning uchun qaysi versiya ishlayotganini va nimaga qaytish kerakligini aniqlab bo‘lmaydi.</p></details>
+    <details class="qa"><summary>Semantik versiyalash (SemVer) qoidalari qanday?</summary><p>MAJOR.MINOR.PATCH: moslikni buzuvchi o‘zgarish — major, yangi imkoniyat (mos holda) — minor, xato tuzatish — patch. Yuqori daraja oshsa, quyi qismlar nolga tushadi.</p></details>
+    <details class="qa"><summary>DORA metrikalari nimani o‘lchaydi?</summary><p>Deploy chastotasi, o‘zgarish kiritish vaqti (lead time), o‘zgarishlar muvaffaqiyatsizligi foizi (change failure rate) va xizmatni tiklash vaqti (MTTR) — jamoaning tezligi va barqarorligi.</p></details>
+    <details class="qa"><summary>Bulutli CI/CD vositalariga misollar keltiring.</summary><p>GitHub Actions, GitLab CI/CD, Azure Pipelines, AWS CodePipeline/CodeBuild, Google Cloud Build; o‘z serverida — Jenkins.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Pipeline simulyatorida 6 ta missiya bajarilgani skrinshoti va yakuniy pipeline sxemasi.</li>
+    <li data-pts="1">Strategiyalar tajribasi jadvali: 4 strategiya × zarar ko‘rgan foydalanuvchilar foizi va MTTR; DORA ko‘rsatkichlari.</li>
+    <li data-pts="1">Tuzatilgan ci.yml to‘liq matni va har bir tuzatish izohi (barcha tekshiruvlar yashil).</li>
+    <li data-pts="1">3–8-Python topshiriqlari va boss level kodi, tekshiruv natijalari; bug hunt’dagi 3 ta xato izohi.</li>
+    <li data-pts="1">Uy vazifasi (ixtiyoriy, qo‘shimcha ball): o‘z GitHub repozitoriyingizda ishlagan workflow — yashil va ataylab qizil qilingan run skrinshotlari.</li>
+    <li data-pts="1">Xulosa: pipeline xatoni qayerda ushladi va qaysi strategiya eng kam zarar berdi (4–6 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli muhitda DevOps, CI/CD va avtomatlashtirilgan deployment texnologiyalari o‘rganish»</b> (6 soat). Variantingizdagi loyiha uchun: 1) CI/CD vositasini tanlang va asoslang; 2) pipeline sxemasi (bosqichlar, parallel job’lar, ehtiyojlar); 3) to‘liq workflow fayli (GitHub Actions, GitLab CI yoki Azure Pipelines formatida); 4) muhitlar (dev, staging, production), secrets ro‘yxati va ularni saqlash usuli; 5) deploy strategiyasi va avtomatik rollback sharti; 6) DORA metrikalari uchun maqsadli qiymatlar.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Python Flask API → Docker → Cloud Run (yoki Azure Container Apps).","Node.js Telegram-bot → serverless funksiya.","Statik sayt (HTML/CSS) → bulut obyektli saqlash + CDN.","React frontend + Django backend → Kubernetes (18-laboratoriya klasteri).","Java Spring Boot xizmati → AWS ECS yoki App Runner.","Python ML modeli (FastAPI) → konteyner, model fayli artefakt sifatida.","Mobil ilova backend’i → staging va production, canary bilan.","Universitet LMS plagini → test muhitida avtomatik integratsion test.","Mikroxizmatlar (3 ta) → monorepo, o‘zgargan xizmatgagina pipeline.","Telegram-bot + PostgreSQL migratsiyalari → migratsiya bosqichi bilan.","Hujjatlar sayti (Markdown) → har PR uchun preview muhit.","Infratuzilma kodi (Terraform) → plan → tasdiq → apply pipeline."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vosita tanlovi va pipeline sxemasi asoslangan</td><td>1</td></tr>
+    <tr><td>Workflow fayli to‘g‘ri (needs, if, environment, secrets)</td><td>1</td></tr>
+    <tr><td>Muhitlar va secrets boshqaruvi xavfsiz</td><td>1</td></tr>
+    <tr><td>Deploy strategiyasi va rollback sharti</td><td>1</td></tr>
+    <tr><td>DORA maqsadlari, rasmiylashtirish va manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Pipeline — kod</b>Har kommit bir xil yo‘ldan o‘tadi, qadamlar unutilmaydi.</div>
+    <div><b>Tez tekshiruv oldinda</b>Lint va unit test — build va deploy’dan oldin.</div>
+    <div><b>needs va if</b>Testsiz deploy yo‘q, main’dan boshqa filialdan production yo‘q.</div>
+    <div><b>Secrets</b>Kalitlar kodda emas; secret-scan — oxirgi himoya chizig‘i.</div>
+    <div><b>Ehtiyotkor chiqish</b>Canary va blue-green zarar va tiklash vaqtini kamaytiradi.</div>
+    <div><b>Aniq versiya</b>SHA yoki SemVer teglari — tez va ishonchli rollback.</div>
+    <div><b>O‘lchang</b>DORA metrikalari jamoa qanchalik tez va barqaror ishlashini ko‘rsatadi.</div>
+  </div>
+</section>

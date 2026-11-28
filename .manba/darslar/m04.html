@@ -1,0 +1,458 @@
+<!--meta
+{
+  "lead": "Avtobus, taksi, shaxsiy mashina va xizmat avtobusi — to‘rttasi ham sizni manzilga olib boradi, lekin kim egalik qiladi, kim boshqaradi va kim bilan birga ketasiz — har xil. Bulut ham shunday: ommaviy, xususiy, gibrid va jamoaviy joylashtirish modellari bor. Bu darsda ularning har birini egalik, joylashuv, kirish huquqi, xavfsizlik va xarajat nuqtai nazaridan o‘rganasiz, «cloud bursting» simulyatorida gibrid bulutni boshqarasiz va tashkilot uchun mos modelni tanlashni mashq qilasiz.",
+  "goals": [
+    "bulutli joylashtirish modeli tushunchasini va uni belgilovchi mezonlarni (egalik, joylashuv, kirish, boshqaruv) tushuntira olasiz",
+    "ommaviy (public) bulutning xususiyatlari, afzalliklari va cheklovlarini misollar bilan ayta olasiz",
+    "xususiy (private) va gibrid (hybrid) bulutlarning tuzilishi, qo‘llanilishi va farqlarini izohlay olasiz",
+    "«cloud bursting» va falokatdan tiklash (DR) kabi gibrid ssenariylarni simulyatorda tahlil qila olasiz",
+    "jamoaviy (community) bulut tushunchasini va to‘rt modelni taqqoslay olasiz",
+    "tashkilot talablariga (maxfiylik, qonunchilik, byudjet, yuklama) qarab joylashtirish modelini asoslab tanlay olasiz"
+  ],
+  "z": "Bulut kimniki va qayerda?",
+  "pyto": "Xizmat modeli (IaaS/PaaS/SaaS) «nimani olasiz?» degan savolga javob beradi, joylashtirish modeli esa «bulut kimniki va kim foydalanadi?» degan savolga. Ular birga ishlaydi: masalan, xususiy bulutdagi IaaS yoki ommaviy bulutdagi SaaS."
+}
+-->
+<style>
+  .m04-svg text{font-family:var(--f-body)}
+  #m04-bur .m04-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  #m04-bur .m04-ctl label{display:flex;justify-content:space-between;font-size:.84rem;color:var(--text-2);margin-bottom:4px}
+  #m04-bur .m04-ctl output{font:600 .84rem var(--f-mono);color:var(--accent)}
+  #m04-bur svg{width:100%;height:auto;display:block;margin-top:12px;background:var(--surface-2);border-radius:12px}
+  #m04-bur .m04-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+  #m04-bur .m04-res div{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+  #m04-bur .m04-res div.best{border:2px solid var(--ok);background:rgba(5,150,105,.08)}
+  #m04-bur .m04-res small{display:block;color:var(--muted);font-size:.75rem}
+  #m04-bur .m04-res b{font:700 1.15rem var(--f-mono)}
+  #m04-bur .m04-res em{display:block;font-style:normal;font-size:.78rem;color:var(--text-2);margin-top:3px}
+  #m04-adv .m04-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  #m04-adv .m04-q label{display:block;font-size:.86rem;color:var(--text-2);margin-bottom:4px}
+  #m04-adv .m04-q select{width:100%}
+  #m04-adv .m04-bars{margin-top:14px;display:grid;gap:8px}
+  #m04-adv .m04-bar{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-size:.88rem}
+  #m04-adv .m04-bar i{display:block;height:16px;border-radius:8px;background:var(--surface-2);overflow:hidden}
+  #m04-adv .m04-bar i b{display:block;height:100%;border-radius:8px;transition:width .4s}
+  #m04-adv .m04-bar span{font:600 .85rem var(--f-mono);text-align:right}
+  #m04-adv .m04-why{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border-left:4px solid var(--accent);font-size:.92rem}
+  @media (max-width:520px){ #m04-adv .m04-bar{grid-template-columns:96px 1fr 40px} }
+</style>
+<div class="hook"><b class="q">Bank mijozlarining ma’lumotlarini Amazon serverida saqlay oladimi?</b><p>Texnik jihatdan — ha, bir necha daqiqada. Lekin qonun nima deydi? Markaziy bank talablari-chi? Mijozlar ishonchi-chi? Boshqa tomondan, bankning mobil ilovasi har oy oxirida ish haqi tushganda yuklamaning keskin oshishiga dosh berishi kerak. Javob ko‘pincha «yoki-yoki» emas: maxfiy ma’lumotlar <b>o‘z xususiy bulutida</b>, ommaviy xizmatlar esa <b>ommaviy bulutda</b> — ya’ni <b>gibrid</b> yechim. Bugun shunday qarorlarni qanday qabul qilishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atama ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Joylashtirish modeli (deployment model)","d":"Bulut infratuzilmasi kimga tegishli, kim boshqaradi, qayerda joylashgan va undan kim foydalana olishini belgilovchi model."},
+   {"t":"Ommaviy bulut (public cloud)","d":"Provayderga tegishli, keng ommaga (istalgan tashkilot yoki shaxsga) xizmat ko‘rsatuvchi bulut. Resurslar ko‘plab mijozlar o‘rtasida bo‘lishiladi."},
+   {"t":"Xususiy bulut (private cloud)","d":"Faqat bitta tashkilot uchun ajratilgan bulut infratuzilmasi; tashkilotning o‘zida yoki uchinchi tomon ma’lumotlar markazida joylashishi mumkin."},
+   {"t":"Gibrid bulut (hybrid cloud)","d":"Ikki yoki undan ortiq alohida bulut infratuzilmasining (masalan, xususiy va ommaviy) ma’lumot va ilovalarni ko‘chirish imkonini beruvchi texnologiyalar bilan birlashmasi."},
+   {"t":"Jamoaviy bulut (community cloud)","d":"Umumiy maqsad, talab yoki qoidalarga ega bo‘lgan tashkilotlar guruhi uchun ajratilgan bulut (masalan, davlat idoralari, universitetlar, banklar)."},
+   {"t":"On-premise","d":"Infratuzilma tashkilotning o‘z binosida joylashgan va o‘zi tomonidan boshqariladi."},
+   {"t":"Cloud bursting","d":"Xususiy bulut quvvati yetmay qolganda ortiqcha yuklamani vaqtincha ommaviy bulutga «toshirish»."},
+   {"t":"Ma’lumotlar lokalizatsiyasi (data localization)","d":"Ma’lumotlarni (ayniqsa shaxsga doir ma’lumotlarni) ma’lum bir davlat hududidagi serverlarda saqlash talabi."},
+   {"t":"Falokatdan tiklash (Disaster Recovery, DR)","d":"Asosiy ma’lumotlar markazi ishdan chiqqanda xizmatni zaxira joyda tiklash rejasi va infratuzilmasi."},
+   {"t":"Multi-cloud","d":"Bir nechta ommaviy bulut provayderining xizmatlaridan bir vaqtda foydalanish. Gibriddan farqi: bu yerda asosan turli ommaviy bulutlar birlashadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Joylashtirish modellari" data-sub="4.1-mavzu">
+  <h2>Bulutli joylashtirish modellari tushunchasi</h2>
+  <p class="lead-p">Transportni eslang: <b>avtobus</b> — hamma uchun, chipta bilan (ommaviy); <b>shaxsiy mashina</b> — faqat siz uchun, lekin xarajati ham sizda (xususiy); <b>xizmat avtobusi</b> — bitta korxona yoki bir nechta hamkor tashkilot xodimlari uchun (jamoaviy); kundalik ishga shaxsiy mashinada, aeroportga esa taksida borish — <b>gibrid</b>.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli joylashtirish modeli</strong> — bulut infratuzilmasining <b>kimga tegishli</b> ekanligi, <b>kim tomonidan boshqarilishi</b>, <b>qayerda joylashganligi</b> va undan <b>kim foydalana olishi</b> bilan belgilanadigan model. NIST SP 800-145 to‘rtta joylashtirish modelini ajratadi: <b>xususiy</b>, <b>jamoaviy</b>, <b>ommaviy</b> va <b>gibrid</b>.</p></div>
+
+  <div class="table-wrap"><div class="cap">4.1-jadval. Joylashtirish modelini belgilovchi mezonlar</div>
+  <table><thead><tr><th>Mezon</th><th>Savol</th><th>Javob variantlari</th></tr></thead><tbody>
+    <tr><td><b>Egalik</b></td><td>Infratuzilma kimga tegishli?</td><td>Provayder · tashkilotning o‘zi · tashkilotlar guruhi</td></tr>
+    <tr><td><b>Boshqaruv</b></td><td>Kim ishlatadi va xizmat ko‘rsatadi?</td><td>Tashkilot IT bo‘limi · provayder · uchinchi tomon</td></tr>
+    <tr><td><b>Joylashuv</b></td><td>Uskuna qayerda turadi?</td><td>Tashkilot binosida (on-premise) · tashqi ma’lumotlar markazida (off-premise)</td></tr>
+    <tr><td><b>Foydalanuvchilar</b></td><td>Kim foydalana oladi?</td><td>Hamma · bitta tashkilot · tashkilotlar hamjamiyati</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg class="m04-svg" viewBox="0 0 720 250" role="img" aria-label="To‘rtta joylashtirish modeli">
+      <g font-size="12">
+        <rect x="10" y="10" width="170" height="230" rx="14" fill="rgba(3,105,161,.08)" stroke="#0369A1" stroke-width="2"/>
+        <text x="95" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#0369A1">Ommaviy</text>
+        <path d="M45 100a20 20 0 0 1 6-38 26 26 0 0 1 49-5 18 18 0 0 1 23 22 17 17 0 0 1-5 21z" fill="rgba(3,105,161,.2)" stroke="#0369A1"/>
+        <circle cx="40" cy="150" r="9" fill="#0369A1"/><circle cx="70" cy="160" r="9" fill="#0369A1"/><circle cx="100" cy="150" r="9" fill="#0369A1"/><circle cx="130" cy="160" r="9" fill="#0369A1"/><circle cx="155" cy="148" r="9" fill="#0369A1"/>
+        <text x="95" y="195" text-anchor="middle" fill="currentColor">hamma uchun</text><text x="95" y="213" text-anchor="middle" fill="currentColor">egasi: provayder</text>
+        <rect x="190" y="10" width="170" height="230" rx="14" fill="rgba(234,88,12,.08)" stroke="#EA580C" stroke-width="2"/>
+        <text x="275" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#EA580C">Xususiy</text>
+        <rect x="222" y="54" width="106" height="72" rx="8" fill="none" stroke="#EA580C" stroke-dasharray="5 4"/>
+        <path d="M240 108a16 16 0 0 1 5-30 21 21 0 0 1 40-4 15 15 0 0 1 18 18 13 13 0 0 1-4 16z" fill="rgba(234,88,12,.2)" stroke="#EA580C"/>
+        <circle cx="275" cy="155" r="9" fill="#EA580C"/>
+        <text x="275" y="195" text-anchor="middle" fill="currentColor">bitta tashkilot</text><text x="275" y="213" text-anchor="middle" fill="currentColor">to‘liq nazorat</text>
+        <rect x="370" y="10" width="170" height="230" rx="14" fill="rgba(124,58,237,.08)" stroke="#7C3AED" stroke-width="2"/>
+        <text x="455" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#7C3AED">Gibrid</text>
+        <path d="M392 108a16 16 0 0 1 5-30 21 21 0 0 1 40-4 15 15 0 0 1 18 18 13 13 0 0 1-4 16z" fill="rgba(234,88,12,.2)" stroke="#EA580C"/>
+        <path d="M462 108a16 16 0 0 1 5-30 21 21 0 0 1 40-4 15 15 0 0 1 18 18 13 13 0 0 1-4 16z" fill="rgba(3,105,161,.2)" stroke="#0369A1"/>
+        <path d="M447 95 H468" stroke="#7C3AED" stroke-width="3"/><path d="M462 89 l7 6 -7 6" fill="none" stroke="#7C3AED" stroke-width="2"/>
+        <text x="455" y="150" text-anchor="middle" fill="#7C3AED" font-weight="700">ma’lumot va ilova</text><text x="455" y="166" text-anchor="middle" fill="#7C3AED" font-weight="700">ko‘chishi mumkin</text>
+        <text x="455" y="195" text-anchor="middle" fill="currentColor">xususiy + ommaviy</text><text x="455" y="213" text-anchor="middle" fill="currentColor">moslashuvchan</text>
+        <rect x="550" y="10" width="160" height="230" rx="14" fill="rgba(5,150,105,.08)" stroke="#059669" stroke-width="2"/>
+        <text x="630" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#059669">Jamoaviy</text>
+        <path d="M595 108a16 16 0 0 1 5-30 21 21 0 0 1 40-4 15 15 0 0 1 18 18 13 13 0 0 1-4 16z" fill="rgba(5,150,105,.2)" stroke="#059669"/>
+        <rect x="582" y="140" width="24" height="24" rx="4" fill="#059669"/><rect x="618" y="140" width="24" height="24" rx="4" fill="#059669"/><rect x="654" y="140" width="24" height="24" rx="4" fill="#059669"/>
+        <text x="630" y="195" text-anchor="middle" fill="currentColor">umumiy maqsadli</text><text x="630" y="213" text-anchor="middle" fill="currentColor">tashkilotlar guruhi</text>
+      </g>
+    </svg>
+    <figcaption><b>4.1-rasm.</b> NIST bo‘yicha to‘rtta joylashtirish modeli</figcaption>
+  </figure>
+
+  <div class="callout warn"><span class="ct">Keng tarqalgan chalkashlik</span><p>«Xususiy bulut» degani «o‘z binomizda» degani <b>emas</b>. Xususiy bulut uchinchi tomon ma’lumotlar markazida ham joylashishi mumkin (<b>hosted private cloud</b>) — asosiysi, infratuzilma faqat bitta tashkilotga ajratilgan. Shuningdek, «bulut» bo‘lishi uchun unda self-service, elastiklik, o‘lchanadigan xizmat kabi xususiyatlar bo‘lishi kerak: oddiy serverxona hali xususiy bulut emas.</p></div>
+
+  <div class="callout info"><span class="ct">Xizmat modeli × joylashtirish modeli</span><p>Bu ikki tasnif bir-birini to‘ldiradi. Masalan: davlat idorasi <b>xususiy bulutda IaaS</b> quradi; startap <b>ommaviy bulutda PaaS</b>dan foydalanadi; universitetlar <b>jamoaviy bulutda SaaS</b> (umumiy LMS) ishlatishi mumkin.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 4.1-mavzu"><script type="application/json">
+  [{"s":"NIST to‘rtta joylashtirish modelini belgilaydi: xususiy, jamoaviy, ommaviy, gibrid.","a":true,"e":"SP 800-145 dagi to‘rt model."},
+   {"s":"Xususiy bulut har doim tashkilotning o‘z binosida joylashadi.","a":false,"e":"U uchinchi tomon ma’lumotlar markazida ham bo‘lishi mumkin (hosted private cloud)."},
+   {"s":"Joylashtirish modeli infratuzilmaning egasi, joylashuvi va foydalanuvchilari bilan belgilanadi.","a":true,"e":"Shuningdek, boshqaruvni kim amalga oshirishi ham muhim mezon."},
+   {"s":"Ommaviy bulutda faqat SaaS xizmatlari bo‘ladi.","a":false,"e":"Ommaviy bulutda IaaS, PaaS va SaaS — hammasi bor."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Public Cloud" data-sub="4.2-mavzu">
+  <h2>Public Cloud va uning xususiyatlari</h2>
+  <p class="lead-p">Ommaviy bulut — bu «hisoblash avtobusi»: provayder bitta katta infratuzilma quradi va unga istalgan odam yoki tashkilot «chipta olib» chiqadi. Siz Gmail’da pochta ochganingizda yoki talaba sifatida bepul sinov hisobida VM yaratganingizda — ommaviy bulutdan foydalanasiz.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (NIST)</span><p><strong>Ommaviy bulut</strong> — infratuzilmasi keng omma tomonidan ochiq foydalanish uchun taqdim etilgan bulut. U biznes, akademik yoki davlat tashkilotiga (yoki ularning kombinatsiyasiga) tegishli bo‘lishi va ular tomonidan boshqarilishi mumkin; u bulut provayderining hududida joylashadi.</p></div>
+
+  <div class="table-wrap"><div class="cap">4.2-jadval. Ommaviy bulutning asosiy xususiyatlari</div>
+  <table><thead><tr><th>Xususiyat</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td><b>Ko‘p ijarachilik</b></td><td>Bitta jismoniy infratuzilmani minglab mijozlar bo‘lishadi; ular dasturiy jihatdan izolyatsiyalangan</td></tr>
+    <tr><td><b>Ulkan masshtab</b></td><td>Provayder millionlab serverga ega; mijoz uchun resurs deyarli «cheksiz» ko‘rinadi</td></tr>
+    <tr><td><b>Ishlatganingcha to‘lov</b></td><td>Boshlang‘ich investitsiya yo‘q; soat, GB yoki so‘rov bo‘yicha hisob</td></tr>
+    <tr><td><b>Global regionlar</b></td><td>Dunyoning turli qit’alarida regionlar; foydalanuvchiga yaqin joyda ishga tushirish</td></tr>
+    <tr><td><b>Tayyor xizmatlar katalogi</b></td><td>Yuzlab xizmat: baza, AI, analitika, IoT, xabar navbatlari</td></tr>
+    <tr><td><b>Standartlashgan shartlar</b></td><td>Bir xil SLA va shartnoma hamma uchun; individual moslashtirish cheklangan</td></tr>
+  </tbody></table></div>
+
+  <h3>Yirik ommaviy bulut provayderlari</h3>
+  <p>Global bozorda eng yiriklari — <b>Amazon Web Services</b>, <b>Microsoft Azure</b> va <b>Google Cloud</b>. Ulardan tashqari Alibaba Cloud, Oracle Cloud, IBM Cloud kabi global provayderlar, MDH hududida keng tanilgan Yandex Cloud va boshqalar bor. O‘zbekistonda ham telekom operatorlari va mahalliy ma’lumotlar markazlari virtual server, xosting va saqlash xizmatlarini taklif etadi. Provayderlarning xizmatlarini 10-ma’ruzada batafsil taqqoslaymiz.</p>
+
+  <div class="dodont">
+    <div class="do"><h4>Afzalliklari</h4><ul>
+      <li>Kapital xarajat yo‘q, tez boshlash.</li>
+      <li>Deyarli cheksiz elastiklik va global qamrov.</li>
+      <li>Uskuna va ma’lumotlar markazi bilan bog‘liq tashvish yo‘q.</li>
+      <li>Eng yangi texnologiyalar (AI, GPU, analitika) darhol mavjud.</li>
+    </ul></div>
+    <div class="dont"><h4>Cheklovlari</h4><ul>
+      <li>Infratuzilma ustidan nazorat kam; «qo‘shnilar» bilan umumiy uskuna.</li>
+      <li>Ma’lumotlar xorijdagi regionda bo‘lsa — lokalizatsiya talablariga zid kelishi mumkin.</li>
+      <li>Doimiy katta yuklamada uzoq muddatda qimmatlashishi mumkin.</li>
+      <li>Provayderga bog‘liqlik va internet kanalining ahamiyati.</li>
+    </ul></div>
+  </div>
+
+  <div class="callout warn"><span class="ct">O‘zbekistonda: ma’lumotlar lokalizatsiyasi</span><p>O‘zbekistonning shaxsga doir ma’lumotlar to‘g‘risidagi qonunchiligi fuqarolarning shaxsiy ma’lumotlarini qayta ishlashda ularni <b>mamlakat hududidagi</b> texnik vositalarda (ma’lumotlar bazalarida) saqlashni talab qiladi. Shuning uchun bank, davlat xizmati yoki tibbiyot tizimini xorijiy regiondagi ommaviy bulutga to‘liq ko‘chirish yuridik muammolarga olib kelishi mumkin. Aniq talablarni har doim amaldagi qonun matnidan va mutaxassisdan tekshiring.</p></div>
+
+  <h3>Region tanlash: kechikish va qonun</h3>
+  <p>Ommaviy bulutda birinchi qaror — <b>region</b>. Foydalanuvchilarga yaqin region <b>kechikishni</b> (latency) kamaytiradi: Andijondagi talaba uchun Frankfurtdagi server javobi Virginiyadagi serverdan tezroq keladi. Lekin region faqat tezlik emas, ma’lumot qaysi davlat yurisdiksiyasida turishini ham belgilaydi.</p>
+  <div class="w-match" data-title="Vaziyat va to‘g‘ri yondashuvni moslashtiring"><script type="application/json">
+  [["Talabalarga mo‘ljallangan ochiq o‘quv videolari","Ommaviy bulut + CDN: tez va arzon tarqatish"],["Fuqarolarning pasport ma’lumotlari bazasi","Mamlakat hududidagi xususiy yoki mahalliy bulut"],["Bir martalik xakaton uchun 48 soatlik test muhiti","Ommaviy bulutda vaqtincha VM’lar"],["Xalqaro onlayn do‘kon katalogi","Bir nechta global regionda ommaviy bulut"],["Bankning ichki buxgalteriya tizimi","Xususiy bulut (qat’iy nazorat va audit)"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Private va Hybrid" data-sub="4.3-mavzu">
+  <h2>Private Cloud va Hybrid Cloud</h2>
+  <p class="lead-p">Shaxsiy mashina qimmat: sotib olasiz, sug‘urta, ta’mir, garaj… Lekin u doim tayyor, faqat sizniki va uni xohlagancha jihozlaysiz. Xususiy bulut ham shunday. Gibrid bulut esa — kundalik yo‘lga shaxsiy mashina, katta yuk tashishga yuk taksisi.</p>
+
+  <h3>Xususiy bulut</h3>
+  <div class="callout def"><span class="ct">Ta’rif (NIST)</span><p><strong>Xususiy bulut</strong> — infratuzilmasi bir nechta bo‘linmadan iborat bo‘lishi mumkin bo‘lgan <b>yagona tashkilot</b>ning eksklyuziv foydalanishi uchun taqdim etilgan bulut. U tashkilotning o‘ziga, uchinchi tomonga yoki ularning kombinatsiyasiga tegishli bo‘lishi va boshqarilishi, tashkilot hududida yoki undan tashqarida joylashishi mumkin.</p></div>
+  <p>Xususiy bulut oddiy serverxonadan nimasi bilan farq qiladi? Unda ham <b>self-service portal</b> (bo‘lim xodimi VM’ni o‘zi buyurtma qiladi), <b>resurslar puli</b> (serverlar virtualizatsiya orqali birlashtirilgan), <b>avtomatlashtirish</b> va <b>sarfni hisobga olish</b> (qaysi bo‘lim qancha resurs ishlatdi) bo‘ladi. Bunday bulutlar ko‘pincha <b>OpenStack</b>, <b>VMware vSphere/VCF</b>, <b>Proxmox VE</b>, <b>Microsoft Azure Stack</b> kabi platformalarda quriladi.</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">Kim uchun mos</h4><ul>
+      <li>Banklar, davlat idoralari, harbiy va tibbiy tashkilotlar — qat’iy maxfiylik va audit talablari.</li>
+      <li>Yuklamasi katta va barqaror yirik kompaniyalar.</li>
+      <li>Maxsus uskuna yoki tarmoq talablari bo‘lgan tizimlar.</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">Kamchiliklari</h4><ul>
+      <li>Katta boshlang‘ich sarmoya (uskuna, bino, litsenziyalar).</li>
+      <li>Malakali jamoa kerak: administratorlar, tarmoq va xavfsizlik muhandislari.</li>
+      <li>Elastiklik o‘z quvvatingiz bilan cheklangan — cho‘qqiga zaxira quvvat kerak.</li>
+    </ul></div>
+  </div>
+
+  <h3>Gibrid bulut</h3>
+  <div class="callout def"><span class="ct">Ta’rif (NIST)</span><p><strong>Gibrid bulut</strong> — ikki yoki undan ortiq alohida bulut infratuzilmasining (xususiy, jamoaviy yoki ommaviy) tarkibi bo‘lib, ular mustaqil obyektlar bo‘lib qoladi, lekin ma’lumotlar va ilovalarni ko‘chirish imkonini beruvchi standartlashtirilgan yoki xususiy texnologiyalar bilan birlashtirilgan (masalan, bulutlar orasida yuk taqsimlash uchun «cloud bursting»).</p></div>
+
+  <div class="table-wrap"><div class="cap">4.3-jadval. Gibrid bulutning tipik ssenariylari</div>
+  <table><thead><tr><th>Ssenariy</th><th>Mazmuni</th><th>Hayotiy misol</th></tr></thead><tbody>
+    <tr><td><b>Cloud bursting</b></td><td>Asosiy yuklama xususiy bulutda; cho‘qqidagi ortiqcha qism vaqtincha ommaviy bulutga</td><td>Bank ilovasi oy oxirida ish haqi tushgan kunlari</td></tr>
+    <tr><td><b>Ma’lumotlarni ajratish</b></td><td>Maxfiy ma’lumotlar xususiy bulutda, ommaviy front-end va statik kontent ommaviy bulutda</td><td>Davlat portalining axborot sahifalari ommaviy bulutda, fuqarolar bazasi — ichkarida</td></tr>
+    <tr><td><b>Falokatdan tiklash (DR)</b></td><td>Zaxira nusxalar va zaxira muhit ommaviy bulutda; asosiy markaz ishdan chiqsa — o‘sha yerda tiklanadi</td><td>Kompaniya har tunda zaxira nusxani ommaviy bulutning boshqa regioniga yuboradi</td></tr>
+    <tr><td><b>Ishlab chiqish va test</b></td><td>Test muhitlari ommaviy bulutda tez yaratiladi, ishchi tizim — xususiy bulutda</td><td>Dasturchilar har bir yangi versiyani ommaviy bulutda sinaydi</td></tr>
+    <tr><td><b>Bosqichma-bosqich ko‘chish</b></td><td>Tizimlar bulutga birdaniga emas, qismma-qism o‘tkaziladi</td><td>Universitet avval pochtani, keyin LMS’ni ko‘chiradi</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: cloud bursting</h3>
+  <p>Bank mobil ilovasi uchun bir oylik yuklama berilgan (kunlik kerakli serverlar soni). Oy boshida va ayniqsa oy oxirida (ish haqi kunlari) cho‘qqi bor. <b>Xususiy bulut quvvatini</b> tanlang va uch strategiyani solishtiring: (A) hammasi xususiy bulutda, cho‘qqiga moslab; (B) hammasi ommaviy bulutda; (C) gibrid: asosiy qism xususiy, ortiqchasi ommaviy bulutga «toshiriladi». Narxlar <b>shartli</b>.</p>
+  <div class="card" id="m04-bur">
+    <h4 style="margin-top:0">:ik-bulut: Gibrid bulut: xususiy quvvat + ommaviy «toshish»</h4>
+    <div class="m04-ctl">
+      <div><label>Xususiy bulut quvvati (serverlar) <output class="m04-o1">8</output></label><input type="range" class="m04-p" min="0" max="20" value="8"></div>
+      <div><label>Xususiy server: oyiga, $ <output class="m04-o2">40</output></label><input type="range" class="m04-pc" min="20" max="80" step="5" value="40"></div>
+      <div><label>Ommaviy server: soatiga, $ <output class="m04-o3">0.09</output></label><input type="range" class="m04-uc" min="0.03" max="0.2" step="0.01" value="0.09"></div>
+    </div>
+    <svg class="m04-ch" viewBox="0 0 620 210" aria-label="Kunlik yuklama grafigi"></svg>
+    <div style="font-size:.78rem;color:var(--muted);margin-top:4px"><span style="color:#0369A1">■</span> xususiy bulutda bajarilgan &nbsp; <span style="color:#EA580C">■</span> ommaviy bulutga toshgan &nbsp; <span style="color:#7C3AED">━</span> xususiy quvvat chegarasi</div>
+    <div class="m04-res">
+      <div class="m04-a"><small>A. Faqat xususiy (cho‘qqiga moslab)</small><b>—</b><em></em></div>
+      <div class="m04-b"><small>B. Faqat ommaviy</small><b>—</b><em></em></div>
+      <div class="m04-c"><small>C. Gibrid (tanlangan quvvat)</small><b>—</b><em></em></div>
+    </div>
+    <p class="m04-msg" style="margin:.7rem 0 0;font-size:.92rem;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m04-bur'); if(!w) return;
+    var D=[10,9,7,7,6,4,4,7,7,6,6,7,4,4,7,7,6,6,7,4,4,7,8,9,16,18,15,12,5,4];
+    var NS='http://www.w3.org/2000/svg', q=function(c){ return w.querySelector(c); };
+    function upd(){
+      var P=+q('.m04-p').value, pc=+q('.m04-pc').value, uc=+q('.m04-uc').value;
+      q('.m04-o1').textContent=P; q('.m04-o2').textContent=pc; q('.m04-o3').textContent=uc.toFixed(2);
+      var peak=Math.max.apply(null,D), sum=D.reduce(function(a,b){return a+b;},0), over=0, burstDays=0;
+      D.forEach(function(d){ if(d>P){ over+=d-P; burstDays++; } });
+      var A=peak*pc, B=sum*24*uc, C=P*pc+over*24*uc;
+      var util=Math.round(sum/(peak*30)*100), utilC=P?Math.round(D.reduce(function(a,d){return a+Math.min(d,P);},0)/(P*30)*100):0;
+      function set(cls,v,t){ var e=q(cls); e.querySelector('b').textContent='$'+Math.round(v); e.querySelector('em').textContent=t; }
+      set('.m04-a',A,'serverlar: '+peak+' · o‘rtacha bandlik '+util+'%');
+      set('.m04-b',B,'server-kunlar: '+sum+' · boshlang‘ich sarmoya yo‘q');
+      set('.m04-c',C,'xususiy '+P+' ta ('+utilC+'% band) + ommaviy '+over+' server-kun · '+burstDays+' kun toshish');
+      var best=Math.min(A,B,C);
+      ['.m04-a','.m04-b','.m04-c'].forEach(function(c,i){ q(c).classList.toggle('best',[A,B,C][i]===best); });
+      var m=q('.m04-msg');
+      if(C===best&&P>0&&P<peak) m.innerHTML='<b>Gibrid g‘olib:</b> doimiy «tayanch» yuklama arzon xususiy serverlarda, qisqa cho‘qqilar esa faqat kerakli kunlarda ommaviy bulutda. Maxfiy mijoz ma’lumotlari bazasi xususiy qismda qoladi, ommaviy bulutga faqat ilova serverlari (shifrlangan kanal orqali) chiqadi.';
+      else if(B===best) m.innerHTML='<b>Faqat ommaviy bulut arzonroq chiqdi.</b> Ommaviy server narxi past yoki xususiy server qimmat bo‘lsa shunday bo‘ladi. Lekin qonunchilik (ma’lumotlar lokalizatsiyasi) bank uchun bu variantni cheklashi mumkin!';
+      else if(A===best) m.innerHTML='<b>Faqat xususiy bulut arzonroq chiqdi.</b> Ommaviy bulut qimmat bo‘lsa yoki xususiy quvvat cho‘qqiga teng tanlangan bo‘lsa shunday. Ammo serverlarning katta qismi oyning ko‘p kunlarida bo‘sh turadi.';
+      else m.textContent='';
+      var svg=q('.m04-ch'); while(svg.firstChild) svg.removeChild(svg.firstChild);
+      function el(t,a,tx){ var e=document.createElementNS(NS,t); for(var k in a) e.setAttribute(k,a[k]); if(tx!==undefined) e.textContent=tx; svg.appendChild(e); return e; }
+      var W=620,H=210,pad=26,bw=(W-pad-6)/30,mx=20,sy=function(v){ return H-20-v/mx*(H-36); };
+      [0,5,10,15,20].forEach(function(v){ el('line',{x1:pad,x2:W-4,y1:sy(v),y2:sy(v),stroke:'rgba(100,116,139,.22)'}); el('text',{x:4,y:sy(v)+4,'font-size':9,fill:'#64748B'},v); });
+      D.forEach(function(d,i){
+        var x=pad+i*bw+1, inP=Math.min(d,P);
+        el('rect',{x:x,y:sy(inP),width:bw-2,height:sy(0)-sy(inP),fill:'#0369A1',opacity:.8});
+        if(d>P) el('rect',{x:x,y:sy(d),width:bw-2,height:sy(inP)-sy(d),fill:'#EA580C'});
+        if(i%5===0||i===29) el('text',{x:x+bw/2-1,y:H-6,'font-size':9,fill:'#64748B','text-anchor':'middle'},(i+1)+'-kun');
+      });
+      el('line',{x1:pad,x2:W-4,y1:sy(P),y2:sy(P),stroke:'#7C3AED','stroke-width':2.5,'stroke-dasharray':'7 4'});
+    }
+    ['.m04-p','.m04-pc','.m04-uc'].forEach(function(c){ q(c).addEventListener('input',upd); });
+    upd();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Topshiriq simulyatorga</span><p>1) Xususiy quvvatni 0 dan 20 gacha o‘zgartirib, gibrid narxi eng kichik bo‘ladigan nuqtani toping. U oylik yuklamaning qaysi qiymatiga yaqin? 2) Ommaviy server narxini 0,04 ga tushiring — eng yaxshi strategiya o‘zgaradimi? 3) Nima uchun A strategiyada o‘rtacha bandlik past?</p></div>
+
+  <h3>Xususiy bulutning uzoq muddatli iqtisodi</h3>
+  <p>Xususiy bulut boshida qimmat (uskuna sotib olinadi), keyin esa oylik xarajat kamroq bo‘lishi mumkin. Ommaviy bulutda aksincha — boshlash arzon, lekin har oy to‘laysiz. Qachon «kesishadi»? Pastdagi modelda tekshiring (raqamlar <b>shartli</b>).</p>
+  <div class="w-py" data-title="Xususiy va ommaviy bulut: qaysi oyda tenglashadi? (shartli)" data-desc="Boshlang‘ich sarmoya, oylik xarajatlar va yuklamaning yillik o‘sishini o‘zgartirib ko‘ring.">
+  <script type="text/plain" class="kod">
+sarmoya = 60000        # xususiy bulut: uskuna, o‘rnatish, litsenziyalar (bir martalik), $
+xususiy_oylik = 1500   # elektr, ijara, xodimlar ulushi, $ / oy
+ommaviy_oylik = 3200   # o‘xshash quvvat ommaviy bulutda, $ / oy
+osish = 0.10           # yuklamaning yillik o‘sishi (ommaviy bulut hisobi ham o‘sadi)
+
+xususiy = sarmoya
+ommaviy = 0
+for oy in range(1, 61):                # 5 yil
+    koef = (1 + osish) ** ((oy - 1) // 12)
+    xususiy += xususiy_oylik
+    ommaviy += ommaviy_oylik * koef
+    if ommaviy >= xususiy:
+        print(f"{oy}-oyda ommaviy bulutning jami xarajati xususiydan oshdi")
+        break
+else:
+    print("5 yil ichida ommaviy bulut arzonroq bo‘lib qoldi")
+print(f"Xususiy: ${xususiy:,.0f} | Ommaviy: ${ommaviy:,.0f}")
+print("Eslatma: uskuna odatda 4-6 yilda eskiradi va yangilanadi!")
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 4.3-mavzu"><script type="application/json">
+  [{"s":"Cloud bursting — ortiqcha yuklamani vaqtincha ommaviy bulutga o‘tkazish.","a":true,"e":"Xususiy quvvat yetmaganda «toshish»."},
+   {"s":"Gibrid bulutda xususiy va ommaviy qismlar bitta infratuzilmaga aylanib ketadi.","a":false,"e":"NIST ta’rifiga ko‘ra ular mustaqil obyektlar bo‘lib qoladi, lekin texnologiyalar bilan bog‘lanadi."},
+   {"s":"OpenStack xususiy bulut qurish uchun ishlatiladigan ochiq kodli platforma.","a":true,"e":"2010-yilda boshlangan ochiq kodli bulut platformasi."},
+   {"s":"Xususiy bulut tashkilotga cheksiz elastiklik beradi.","a":false,"e":"Elastiklik tashkilot sotib olgan uskuna hajmi bilan cheklangan."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Community va taqqoslash" data-sub="4.4-mavzu">
+  <h2>Community Cloud va joylashtirish modellarini taqqoslash</h2>
+  <p class="lead-p">Tasavvur qiling: Farg‘ona vodiysidagi bir nechta universitet har biri alohida qimmat superkompyuter va LMS sotib olish o‘rniga, birgalikda bitta ilmiy-ta’lim bulutini quradi. Qoidalar umumiy, xarajat bo‘lishiladi, begonalar esa kirmaydi. Bu — jamoaviy bulut.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (NIST)</span><p><strong>Jamoaviy bulut</strong> — umumiy vazifa, xavfsizlik talablari, siyosat yoki muvofiqlik (compliance) masalalariga ega bo‘lgan tashkilotlar <b>hamjamiyati</b>ning eksklyuziv foydalanishi uchun taqdim etilgan bulut. U hamjamiyatdagi bir yoki bir nechta tashkilotga, uchinchi tomonga yoki ularning kombinatsiyasiga tegishli bo‘lishi va tashkilotlar hududida yoki tashqarida joylashishi mumkin.</p></div>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Misollar</h4><ul>
+      <li><b>Davlat idoralari</b> uchun umumiy bulut platformasi (masalan, AQShdagi davlat tashkilotlari uchun ajratilgan regionlar — AWS GovCloud kabi).</li>
+      <li><b>Universitetlar va ilmiy markazlar</b> konsorsiumi: umumiy hisoblash klasteri, ilmiy ma’lumotlar ombori (Yevropaning ochiq fan buluti — EOSC tashabbusi).</li>
+      <li><b>Banklar</b> uchun sohaviy standartlarga mos umumiy platforma.</li>
+      <li><b>Tibbiyot muassasalari</b> uchun tibbiy ma’lumotlarni himoyalash talablariga mos bulut.</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0">Xususiyatlari</h4><ul>
+      <li>Xarajat ishtirokchilar o‘rtasida bo‘linadi — xususiydan arzon.</li>
+      <li>Xavfsizlik va muvofiqlik talablari umumiy, shuning uchun ommaviydan qat’iyroq.</li>
+      <li>Boshqaruv qiyinroq: kim nimaga javob berishi, kim qancha to‘lashi kelishilishi kerak.</li>
+      <li>Resurslar cheklangan — ommaviy bulutchalik masshtab yo‘q.</li>
+    </ul></div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">4.4-jadval. To‘rtta joylashtirish modelini taqqoslash</div>
+  <table><thead><tr><th>Mezon</th><th>Ommaviy</th><th>Xususiy</th><th>Gibrid</th><th>Jamoaviy</th></tr></thead><tbody>
+    <tr><td>Foydalanuvchilar</td><td>Hamma</td><td>Bitta tashkilot</td><td>Tashkilot (+ ommaviy resurslar)</td><td>Tashkilotlar guruhi</td></tr>
+    <tr><td>Boshlang‘ich xarajat</td><td>Juda past</td><td>Yuqori</td><td>O‘rta–yuqori</td><td>O‘rta (bo‘lishiladi)</td></tr>
+    <tr><td>Nazorat</td><td>Past</td><td>Yuqori</td><td>Tanlab yuqori</td><td>O‘rta–yuqori</td></tr>
+    <tr><td>Xavfsizlik va maxfiylik</td><td>Provayder standartlari, umumiy uskuna</td><td>Eng yuqori nazorat</td><td>Maxfiy qism ichkarida</td><td>Umumiy talablar asosida yuqori</td></tr>
+    <tr><td>Masshtablanish</td><td>Deyarli cheksiz</td><td>O‘z uskunasi bilan cheklangan</td><td>Yuqori (bursting)</td><td>Cheklangan</td></tr>
+    <tr><td>Boshqaruv murakkabligi</td><td>Past</td><td>Yuqori</td><td>Eng yuqori (integratsiya)</td><td>Yuqori (kelishuvlar)</td></tr>
+    <tr><td>Tipik iste’molchi</td><td>Startaplar, media, ta’lim kontenti</td><td>Banklar, davlat, yirik korxonalar</td><td>Banklar, chakana savdo, yirik kompaniyalar</td><td>Davlat idoralari, universitetlar, tibbiyot</td></tr>
+  </tbody></table></div>
+
+  <h3>Interaktiv maslahatchi: qaysi model sizga mos?</h3>
+  <p>Tashkilot talablarini tanlang — maslahatchi har bir modelga «moslik balli» beradi va eng yaxshisini izohlaydi. Bu qaror qabul qilishning soddalashtirilgan modeli: amalda arxitektorlar ancha ko‘p omillarni hisobga oladi.</p>
+  <div class="card" id="m04-adv">
+    <h4 style="margin-top:0">:ik-kompas: Joylashtirish modeli maslahatchisi</h4>
+    <div class="m04-q">
+      <div><label>Ma’lumotlarning maxfiyligi</label><select data-k="mx"><option value="0">Past (ochiq kontent, marketing)</option><option value="1" selected>O‘rta (ichki hujjatlar)</option><option value="2">Yuqori (shaxsiy, moliyaviy, tibbiy)</option></select></div>
+      <div><label>Qonunchilik va soha talablari</label><select data-k="qn"><option value="0">Maxsus talab yo‘q</option><option value="1">Ma’lumot mamlakat ichida saqlanishi shart</option><option value="2">Sohaviy qat’iy standartlar (bank, tibbiyot)</option></select></div>
+      <div><label>Yuklama xarakteri</label><select data-k="yk"><option value="0">Barqaror, oldindan ma’lum</option><option value="1" selected>Mavsumiy cho‘qqilar bor</option><option value="2">Oldindan noma’lum, tez o‘sadi</option></select></div>
+      <div><label>Boshlang‘ich byudjet</label><select data-k="bj"><option value="0" selected>Kichik</option><option value="1">O‘rta</option><option value="2">Katta</option></select></div>
+      <div><label>O‘z IT jamoasi</label><select data-k="it"><option value="0">Yo‘q</option><option value="1" selected>Kichik</option><option value="2">Kuchli</option></select></div>
+      <div><label>O‘xshash tashkilotlar bilan hamkorlik</label><select data-k="hm"><option value="0" selected>Yo‘q</option><option value="1">Bor (umumiy talablar, xarajatni bo‘lishish)</option></select></div>
+    </div>
+    <div class="m04-bars"></div>
+    <div class="m04-why"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m04-adv'); if(!w) return;
+    var N=['Ommaviy','Xususiy','Gibrid','Jamoaviy'], CL=['#0369A1','#EA580C','#7C3AED','#059669'];
+    var T={mx:[[3,0,1,1],[1,1,3,2],[-2,3,2,2]],qn:[[2,0,1,0],[-1,3,2,2],[-1,2,1,3]],yk:[[0,2,0,1],[2,-1,3,0],[3,-2,2,0]],bj:[[3,-3,0,2],[1,0,2,1],[0,2,2,0]],it:[[3,-3,-1,1],[1,0,1,1],[0,2,3,0]],hm:[[0,0,0,-2],[0,0,0,4]]};
+    var WHY=['<b>Ommaviy bulut</b>: boshlang‘ich sarmoyasiz, tez va elastik. Ma’lumotlar unchalik maxfiy bo‘lmasa va kuchli IT jamoa bo‘lmasa — eng oqilona tanlov. Region tanlashda qonunchilikni unutmang.','<b>Xususiy bulut</b>: maksimal nazorat va maxfiylik. Byudjet, kuchli IT jamoa va barqaror yuklama bo‘lsa — o‘zini oqlaydi. Cho‘qqilar uchun keyinchalik gibridga o‘tishni rejalashtiring.','<b>Gibrid bulut</b>: maxfiy ma’lumotlar va asosiy tizimlar xususiy qismda, cho‘qqilar, test va ommaviy xizmatlar ommaviy bulutda. Eng moslashuvchan, lekin integratsiya va boshqaruv eng murakkab.','<b>Jamoaviy bulut</b>: o‘xshash talablarga ega tashkilotlar xarajatni bo‘lishadi va umumiy xavfsizlik standartlariga amal qiladi. Muhimi — boshqaruv va mas’uliyat bo‘yicha aniq kelishuv.'];
+    var bars=w.querySelector('.m04-bars');
+    N.forEach(function(n,i){ var d=document.createElement('div'); d.className='m04-bar'; d.innerHTML='<b></b><i><b></b></i><span></span>'; d.firstChild.textContent=n; d.children[1].firstChild.style.background=CL[i]; bars.appendChild(d); });
+    function upd(){
+      var s=[0,0,0,0];
+      [].forEach.call(w.querySelectorAll('select'),function(sel){ var row=T[sel.dataset.k][+sel.value]; for(var i=0;i<4;i++) s[i]+=row[i]; });
+      var best=0; s.forEach(function(v,i){ if(v>s[best]) best=i; });
+      s.forEach(function(v,i){ var p=Math.max(5,Math.min(100,50+v*5)); var b=bars.children[i]; b.children[1].firstChild.style.width=p+'%'; b.children[2].textContent=p; b.style.fontWeight=i===best?'700':'400'; });
+      w.querySelector('.m04-why').innerHTML='Tavsiya: '+WHY[best];
+    }
+    [].forEach.call(w.querySelectorAll('select'),function(sel){ sel.addEventListener('change',upd); });
+    upd();
+  })();
+  </script>
+
+  <div class="w-match" data-title="Tashkilot va unga mos modelni moslashtiring"><script type="application/json">
+  [["Yangi tashkil etilgan mobil o‘yin startapi, foydalanuvchilar soni noma’lum","Ommaviy bulut"],["Mudofaa sohasidagi maxfiy axborot tizimi","Xususiy bulut"],["Bank: mijozlar bazasi ichkarida, oy oxiridagi cho‘qqilar uchun qo‘shimcha quvvat tashqarida","Gibrid bulut"],["Bir nechta viloyat shifoxonalari umumiy tibbiy axborot tizimini birgalikda ishlatadi","Jamoaviy bulut"],["Universitetlar konsorsiumining umumiy ilmiy hisoblash klasteri","Jamoaviy bulut"]]
+  </script></div>
+
+  <div class="callout info"><span class="ct">Gibrid va multi-cloud farqi</span><p><b>Gibrid</b> — turli <i>turdagi</i> bulutlar (masalan, xususiy + ommaviy) birlashmasi. <b>Multi-cloud</b> — bir nechta ommaviy provayderdan birga foydalanish (masalan, saqlash bir provayderda, AI xizmati boshqasida). Ko‘p yirik tashkilotlar ikkalasini birga qo‘llaydi. Multi-cloud va kelajak tendensiyalari — 15-ma’ruzada.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri tasavvur</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Xususiy bulut = o‘z serverxonamiz»</td><td>Xususiy bulut tashqi markazda ham bo‘lishi mumkin; asosiysi — bitta tashkilotga ajratilgani va bulut xususiyatlari (self-service, pul, elastiklik) mavjudligi.</td></tr>
+    <tr><td>«Ommaviy bulut xavfli, chunki ochiq»</td><td>«Ommaviy» — foydalanuvchilar doirasi haqida, ma’lumotlarning ochiqligi haqida emas. Har bir mijozning resurslari izolyatsiyalangan; xavf ko‘pincha noto‘g‘ri sozlashdan.</td></tr>
+    <tr><td>«Gibrid = xususiy + ommaviy bulutni shunchaki ikkalasini ishlatish»</td><td>Gibrid bo‘lishi uchun ular <b>integratsiyalashgan</b> bo‘lishi kerak: ma’lumot va ilovalar o‘rtada ko‘chira olinadi, yagona boshqaruv bo‘ladi.</td></tr>
+    <tr><td>«Jamoaviy bulut — ijtimoiy tarmoq»</td><td>Jamoaviy (community) bulut — umumiy talabli tashkilotlar guruhi uchun ajratilgan infratuzilma.</td></tr>
+    <tr><td>Region tanlashda faqat narxga qarash</td><td>Kechikish (foydalanuvchiga masofa), qonunchilik (lokalizatsiya) va kerakli xizmatlar mavjudligi ham muhim.</td></tr>
+    <tr><td>«Xususiy bulut har doim arzon, chunki ijara yo‘q»</td><td>Sarmoya, elektr, xodimlar, uskunani yangilash va bo‘sh turgan zaxira quvvat — hammasi xarajat.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Joylashtirish modeli — egalik, boshqaruv, joylashuv va foydalanuvchilar doirasi.</li>
+    <li><b>Ommaviy</b>: provayderniki, hamma uchun, tez va elastik; nazorat kam, lokalizatsiyaga e’tibor.</li>
+    <li><b>Xususiy</b>: bitta tashkilot uchun; maksimal nazorat, katta sarmoya; on-premise yoki hosted.</li>
+    <li><b>Gibrid</b>: integratsiyalashgan bulutlar; bursting, DR, ma’lumotlarni ajratish.</li>
+    <li><b>Jamoaviy</b>: umumiy talabli tashkilotlar guruhi; xarajat bo‘lishiladi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-avtobus:</span><b>Ommaviy</b>Shahar avtobusi: hamma uchun, chipta bilan, yo‘nalish va jadval umumiy.</div>
+    <div><span class="e">:ik-mashina:</span><b>Xususiy</b>Shaxsiy mashina: doim tayyor, faqat sizniki, lekin barcha xarajat sizda.</div>
+    <div><span class="e">:ik-strelka:</span><b>Gibrid</b>Har kuni o‘z mashinangiz, ko‘chishda esa yuk taksisi chaqirasiz.</div>
+    <div><span class="e">:ik-odamlar:</span><b>Jamoaviy</b>Bir necha korxona birgalikda yollagan xizmat avtobusi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Gmail — ommaviy bulutdagi SaaS xizmati.","a":true,"e":"Provayder infratuzilmasida, hamma uchun ochiq."},
+   {"s":"Jamoaviy bulutda xarajatlar ishtirokchi tashkilotlar o‘rtasida bo‘linadi.","a":true,"e":"Bu uning asosiy iqtisodiy afzalligi."},
+   {"s":"Falokatdan tiklash (DR) uchun zaxira muhitni ommaviy bulutda saqlash — gibrid ssenariy.","a":true,"e":"Asosiy tizim ichkarida, zaxira — ommaviy bulutda."},
+   {"s":"Multi-cloud va gibrid bulut — mutlaqo bir xil tushunchalar.","a":false,"e":"Multi-cloud — bir nechta ommaviy provayder; gibrid — turli turdagi bulutlar integratsiyasi."},
+   {"s":"Ommaviy bulutda resurslar ko‘plab mijozlar o‘rtasida bo‘lishiladi.","a":true,"e":"Multi-tenancy — ommaviy bulutning asosiy belgisi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="4-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"NIST SP 800-145 ga ko‘ra nechta joylashtirish modeli bor?","o":["4 ta","3 ta","2 ta","5 ta"],"a":0,"e":"Xususiy, jamoaviy, ommaviy, gibrid."},
+   {"q":"Joylashtirish modeli asosan qaysi savolga javob beradi?","o":["Infratuzilma kimga tegishli, qayerda va undan kim foydalanadi?","Qaysi dasturlash tili ishlatiladi?","Mijoz qaysi qatlamni boshqaradi?","Server qaysi OT’da ishlaydi?"],"a":0,"e":"«Mijoz qaysi qatlamni boshqaradi» — xizmat modeli savoli."},
+   {"q":"Faqat bitta tashkilot uchun ajratilgan, uchinchi tomon ma’lumotlar markazida joylashgan bulut — bu…","o":["xususiy bulut (hosted private)","ommaviy bulut","jamoaviy bulut","bulut emas"],"a":0,"e":"Joylashuv emas, eksklyuziv foydalanish hal qiladi."},
+   {"q":"Ommaviy bulutning asosiy afzalligi qaysi?","o":["Boshlang‘ich sarmoyasiz tez boshlash va yuqori elastiklik","Infratuzilma ustidan to‘liq nazorat","Ma’lumotlarning albatta mamlakat ichida turishi","Internet kerak emasligi"],"a":0,"e":"Ommaviy bulut — CapEx’siz va elastik."},
+   {"q":"Xususiy quvvat yetmaganda ortiqcha yuklamani ommaviy bulutga o‘tkazish qanday ataladi?","o":["Cloud bursting","Lift-and-shift","Multi-tenancy","Lokalizatsiya"],"a":0,"e":"Bursting — gibrid bulutning klassik ssenariysi."},
+   {"q":"Bir nechta shifoxona umumiy talablar asosida birgalikda ishlatadigan bulut — bu…","o":["jamoaviy bulut","ommaviy bulut","xususiy bulut","multi-cloud"],"a":0,"e":"Community cloud — umumiy maqsadli tashkilotlar guruhi uchun."},
+   {"q":"Quyidagilardan qaysi biri xususiy bulut qurish platformasi?","o":["OpenStack","Gmail","Zoom","Canva"],"a":0,"e":"OpenStack — ochiq kodli bulut platformasi."},
+   {"q":"Fuqarolarning shaxsiy ma’lumotlarini saqlashda ommaviy bulut regionini tanlashda eng muhim omil?","o":["Ma’lumotlar lokalizatsiyasi bo‘yicha qonun talablari","Logotip rangi","Konsol interfeysining chiroyliligi","Provayderning reklama byudjeti"],"a":0,"e":"Qonunchilik talabi — majburiy omil."},
+   {"q":"Gibrid bulutning eng katta kamchiligi odatda nima?","o":["Integratsiya va boshqaruvning murakkabligi","Elastiklikning yo‘qligi","Maxfiy ma’lumotlarni ichkarida saqlab bo‘lmasligi","Faqat SaaS ishlatilishi"],"a":0,"e":"Ikki xil muhitni bog‘lash, yagona xavfsizlik va monitoring — murakkab."},
+   {"q":"Multi-cloud deganda nima tushuniladi?","o":["Bir nechta ommaviy bulut provayderidan birga foydalanish","Bitta serverda bir nechta VM","Xususiy bulutning boshqa nomi","Faqat jamoaviy bulut"],"a":0,"e":"Masalan, saqlash bir provayderda, AI xizmati boshqasida."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli joylashtirish modeli nima va uni qanday mezonlar belgilaydi?</summary><p>Infratuzilmaning egasi, boshqaruvchisi, joylashuvi va foydalanuvchilar doirasi bilan belgilanadigan model; NIST bo‘yicha 4 ta: xususiy, jamoaviy, ommaviy, gibrid.</p></details>
+    <details class="qa"><summary>Xizmat modeli va joylashtirish modelining farqi nimada?</summary><p>Xizmat modeli (IaaS/PaaS/SaaS) — qaysi qatlam xizmat sifatida berilishi; joylashtirish modeli — bulut kimniki va kim foydalanishi. Ular birga qo‘llanadi (masalan, xususiy bulutdagi IaaS).</p></details>
+    <details class="qa"><summary>Ommaviy bulutning xususiyatlari, afzalliklari va cheklovlarini ayting.</summary><p>Multi-tenancy, ulkan masshtab, pay-as-you-go, global regionlar, tayyor xizmatlar. Afzalligi — tezlik, CapEx yo‘q, elastiklik; cheklovi — nazorat kam, lokalizatsiya, uzoq muddatda qimmatlashishi, lock-in.</p></details>
+    <details class="qa"><summary>Ma’lumotlar lokalizatsiyasi nima va u bulut tanloviga qanday ta’sir qiladi?</summary><p>Ma’lumotlarni (ayniqsa shaxsiy) ma’lum davlat hududidagi serverlarda saqlash talabi. U xorijiy regiondagi ommaviy bulutdan foydalanishni cheklab, mahalliy, xususiy yoki gibrid yechimlarga undaydi.</p></details>
+    <details class="qa"><summary>Xususiy bulut oddiy serverxonadan nimasi bilan farq qiladi?</summary><p>Self-service portal, virtualizatsiya orqali resurslar puli, avtomatlashtirish, elastiklik (o‘z quvvati doirasida) va sarfni hisobga olish mavjudligi bilan.</p></details>
+    <details class="qa"><summary>Xususiy bulut qurish uchun qanday platformalar ishlatiladi?</summary><p>OpenStack, VMware vSphere/VCF, Proxmox VE, Microsoft Azure Stack va boshqalar.</p></details>
+    <details class="qa"><summary>Gibrid bulutning kamida 4 ta ssenariysini ayting.</summary><p>Cloud bursting, maxfiy ma’lumotlarni ajratish, falokatdan tiklash (DR), ishlab chiqish va test, bosqichma-bosqich ko‘chish.</p></details>
+    <details class="qa"><summary>Cloud bursting simulyatoridan qanday xulosa chiqardingiz?</summary><p>Doimiy tayanch yuklamani arzonroq xususiy quvvatda, qisqa cho‘qqilarni ommaviy bulutda bajarish ko‘pincha eng tejamli; cho‘qqiga moslangan xususiy bulut esa ko‘p vaqt bo‘sh turadi.</p></details>
+    <details class="qa"><summary>Jamoaviy bulutga misollar keltiring va uning afzallik-kamchiliklarini ayting.</summary><p>Davlat idoralari, universitetlar konsorsiumi, banklar, shifoxonalar uchun umumiy bulut. Afzalligi — xarajat bo‘lishiladi, umumiy xavfsizlik talablari; kamchiligi — boshqaruv kelishuvlari murakkab, resurs cheklangan.</p></details>
+    <details class="qa"><summary>Gibrid bulut va multi-cloud farqini tushuntiring.</summary><p>Gibrid — turli turdagi bulutlarning integratsiyasi (xususiy + ommaviy); multi-cloud — bir nechta ommaviy provayderdan birga foydalanish.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Public, Private, Hybrid va Community Cloud modellarining afzallik va kamchiliklarini tahlil qilish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi tashkilotning talablarini aniqlang: ma’lumotlar maxfiyligi, qonunchilik, yuklama xarakteri, byudjet, IT jamoa.</li>
+    <li>To‘rtta joylashtirish modelining har biri shu tashkilot uchun qanday afzallik va kamchilik berishini jadvalda tahlil qiling.</li>
+    <li>Maslahatchi vidjetida tashkilot talablarini kiritib, natijani ekran rasmi bilan ilova qiling; u bilan rozimisiz yoki yo‘qmi — asoslang.</li>
+    <li>Tanlangan model uchun sodda arxitektura sxemasini chizing: qaysi tizim qayerda turadi (gibrid bo‘lsa — nima ichkarida, nima tashqarida).</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Tijorat banki: mobil ilova va mijozlar bazasi","Viloyat shifoxonasi: elektron tibbiy kartalar","Universitet: LMS, elektron kutubxona va ilmiy hisoblashlar","Onlayn do‘kon startapi: katalog va buyurtmalar","Davlat xizmatlari portali: ariza qabul qilish","Telekom operatori: abonentlar hisobi va billing","Bir nechta maktabdan iborat ta’lim tarmog‘i","Logistika kompaniyasi: yuk kuzatuvi va omborlar","Mobil o‘yin ishlab chiquvchi studiya","Sug‘urta kompaniyasi: polislar va to‘lovlar","Shahar «aqlli transport» tizimi: GPS va kameralar","Media kompaniyasi: video kontent va striming"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Tashkilot talablari aniq va to‘liq tavsiflangan</td><td>1</td></tr>
+    <tr><td>To‘rt model bo‘yicha afzallik va kamchiliklar tahlili (jadval)</td><td>2</td></tr>
+    <tr><td>Tanlov asoslangan, maslahatchi natijasi tanqidiy baholangan</td><td>1</td></tr>
+    <tr><td>Arxitektura sxemasi tanlangan modelga mos</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Joylashtirish modeli</b>Egalik, boshqaruv, joylashuv va foydalanuvchilar doirasi bilan belgilanadi; NIST — 4 model.</div>
+    <div><b>Ommaviy</b>Hamma uchun, provayderniki; tez, elastik, CapEx’siz; nazorat kam.</div>
+    <div><b>Xususiy</b>Bitta tashkilot uchun; maksimal nazorat va maxfiylik, katta sarmoya va jamoa talab qiladi.</div>
+    <div><b>Gibrid</b>Integratsiyalashgan bulutlar: bursting, DR, ma’lumotlarni ajratish; eng moslashuvchan, eng murakkab.</div>
+    <div><b>Jamoaviy</b>Umumiy talabli tashkilotlar guruhi; xarajat va standartlar umumiy.</div>
+    <div><b>Lokalizatsiya</b>Shaxsiy ma’lumotlar qayerda saqlanishi — O‘zbekistonda muhim yuridik omil.</div>
+    <div><b>Iqtisod</b>Barqaror tayanch yuklama — xususiyda, qisqa cho‘qqilar — ommaviyda: ko‘pincha eng tejamli.</div>
+    <div><b>Tanlov</b>Maxfiylik, qonun, yuklama, byudjet, IT jamoa va hamkorlik — barchasini birga baholang.</div>
+  </div>
+</section>

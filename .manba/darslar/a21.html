@@ -1,0 +1,566 @@
+<!--meta
+{
+  "lead": "Chekni rasmga olasiz — ilova summani o‘zi o‘qiydi. Ovozli xabar yuborasiz — u matnga aylanadi. Mijoz izoh qoldiradi — tizim uning kayfiyatini aniqlab, jahldor mijozni operatorga yo‘naltiradi. Bularning ortida ko‘pincha o‘zingiz model o‘qitmaydigan, balki API orqali chaqiriladigan <b>bulutli AI xizmatlari</b> turadi. Bugun AI konsoli simulyatorida matn, nutq va tasvir API’larini sinab, so‘rov-javob JSON’larini o‘qiysiz, ishonch chegarasini tanlaysiz va Python’da natijalarni qayta ishlaysiz.",
+  "goals": [
+    "AI as a Service va ML as a Service farqini va bulutdagi tayyor AI xizmatlarini (matn, nutq, tasvir, tarjima, generativ) ayta olasiz",
+    "matn tahlili (kayfiyat, til, kalit so‘zlar), Text-to-Speech va Speech-to-Text xizmatlarining so‘rov va javob tuzilmasini o‘qiy olasiz",
+    "OCR va obyekt aniqlash natijalaridagi ishonch (confidence) va chegarani (bounding box) to‘g‘ri talqin qila olasiz",
+    "ishonch chegarasi, IoU, WER va token/belgi bo‘yicha narxni Python’da hisoblay olasiz",
+    "shaxsiy ma’lumotlarni niqoblash va yuz tanish xizmatlaridan foydalanishdagi axloqiy-huquqiy cheklovlarni tushuntira olasiz",
+    "berilgan masala uchun tayyor AI API yoki o‘z modelini o‘qitish (ML platforma) tanlovini asoslay olasiz"
+  ],
+  "z": "Model — xizmat, siz — muhandis",
+  "pyto": "AI API har doim <b>ehtimollik</b> bilan javob beradi: «bu mushuk — 0.91». Ishonch chegarasini qayerga qo‘yishni, xatoni qanday ushlashni va shaxsiy ma’lumotni qanday himoyalashni esa siz hal qilasiz. Narxlar darslikda <b>shartli</b>."
+}
+-->
+<style>
+  #a21-ai .a21-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a21-ai .a21-top b{font-family:var(--f-display)}
+  #a21-ai .a21-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  #a21-ai .a21-tabs button{padding:7px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font:700 .86rem var(--f-body)}
+  #a21-ai .a21-tabs button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+  #a21-ai textarea{width:100%;min-height:90px;font:13px/1.5 var(--f-body);border-radius:10px;padding:8px 10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+  #a21-ai .a21-json{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12px/1.5 var(--f-mono);white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:8px}
+  #a21-ai .a21-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:820px){#a21-ai .a21-cols{grid-template-columns:1fr}}
+  #a21-ai label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a21-ai select,#a21-ai input[type=text],#a21-ai input[type=number]{width:100%}
+  #a21-ai .a21-scene{width:100%;max-width:520px;border-radius:12px;border:1px solid var(--line);background:#E0F2FE}
+  #a21-ai .a21-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a21-ai .a21-mis li{color:var(--text-2)}
+  #a21-ai .a21-mis li.ok{color:var(--ok);font-weight:600}
+  #a21-ai .a21-w{display:inline-block;padding:1px 5px;margin:2px;border-radius:6px;background:rgba(5,150,105,.14);font:600 .82rem var(--f-mono)}
+  #a21-ai .a21-w.low{background:rgba(220,38,38,.16);color:#B91C1C}
+  #a21-ai .a21-pane{display:none}
+  #a21-ai .a21-pane.on{display:block}
+  #a21-ai .a21-rc{font:12px/1.35 var(--f-mono);background:#fff;color:#111;border:1px dashed #94A3B8;border-radius:8px;padding:10px 12px;max-width:300px;transform:rotate(-1.2deg)}
+  .a21-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Payme’ga o‘xshash ilovada mijozlar kuniga 30 ming izoh yozadi. Ularning qaysi biri jahldor, qaysi biri maqtov — buni kim o‘qiydi?</b><p>30 ming izohni operatorlar qo‘lda o‘qib chiqsa, javob kunlar o‘tib keladi. Model o‘qitish uchun esa ma’lumotlar to‘plami, GPU va mutaxassislar kerak. Uchinchi yo‘l bor: bulut provayderining tayyor <b>matn tahlili API</b>sini chaqirish — u har izohga «salbiy, 0.93» kabi javob qaytaradi, siz esa faqat qoidani yozasiz: «salbiy bo‘lsa — operatorga». Xuddi shunday nutqni matnga aylantirish, chekdagi summani o‘qish, rasmdagi obyektlarni topish ham bir necha qator kod bilan bajariladi. 14-ma’ruzada bu xizmatlar bilan tanishdik — bugun ular bilan ishlaymiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"AI as a Service (AIaaS)","d":"Oldindan o‘qitilgan modellarni API orqali xizmat sifatida taqdim etish: matn tahlili, tarjima, nutq, tasvir, generativ AI. Siz modelni o‘qitmaysiz — so‘rov yuborib, javob olasiz."},
+   {"t":"ML as a Service (MLaaS)","d":"O‘z modelingizni bulutda o‘qitish, joylashtirish va boshqarish platformasi: Amazon SageMaker, Azure Machine Learning, Google Vertex AI. Ma’lumot va model sizniki, infratuzilma provayderniki."},
+   {"t":"Ishonch darajasi (confidence score)","d":"Model javobining ehtimolligi (0–1). Masalan, «avtobus: 0.88». Ilova ishonch chegarasini (threshold) tanlaydi: undan past natijalar tashlab yuboriladi yoki insonga yuboriladi."},
+   {"t":"OCR (Optical Character Recognition)","d":"Rasm yoki skanerdagi matnni mashina o‘qiy oladigan matnga aylantirish. Bulut xizmatlari har satr/so‘z uchun matn, joylashuv (bounding box) va ishonchni qaytaradi."},
+   {"t":"Obyekt aniqlash (object detection)","d":"Rasmdagi obyektlar sinfini va joyini to‘rtburchak (bounding box) bilan topish. Sifat o‘lchovi — IoU (haqiqiy va topilgan to‘rtburchaklar kesishmasining birlashmaga nisbati)."},
+   {"t":"STT va TTS","d":"Speech-to-Text — nutqni matnga (sifat o‘lchovi WER — so‘z xatolari foizi). Text-to-Speech — matnni sun’iy ovozga; ko‘p xizmatlar SSML belgilash tili bilan tezlik, pauza, urg‘uni boshqarishga imkon beradi."},
+   {"t":"Generativ AI va token","d":"Katta til modellari (LLM) matn, kod, rasm yaratadi. Narx odatda kirish va chiqish tokenlari soni bo‘yicha. Token — so‘z bo‘lagi; matn hajmi ortgani sari tokenlar va narx ortadi."},
+   {"t":"PII va niqoblash","d":"PII (Personally Identifiable Information) — shaxsni aniqlovchi ma’lumot: ism-familiya, telefon, karta raqami, pasport. AI xizmatiga yuborishdan oldin keraksiz PII niqoblanadi (8600 **** **** 9012)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Barcha bulutli AI xizmatlari bir xil sxemada ishlaydi: ilova ma’lumotni (matn, audio, rasm) <b>HTTPS orqali API</b>ga yuboradi, autentifikatsiya kaliti yoki token bilan; xizmat JSON javob qaytaradi; ilova javobdagi ishonch darajasiga qarab qaror qabul qiladi.</p>
+  <div class="table-wrap"><div class="cap">21.1-jadval. Bulutli AI xizmatlari (nomlar umumiy ma’lumot uchun)</div>
+  <table><thead><tr><th>Vazifa</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Matn tahlili (kayfiyat, obyektlar)</td><td>Amazon Comprehend</td><td>Azure AI Language</td><td>Cloud Natural Language API</td></tr>
+    <tr><td>Tarjima</td><td>Amazon Translate</td><td>Azure AI Translator</td><td>Cloud Translation</td></tr>
+    <tr><td>Speech-to-Text</td><td>Amazon Transcribe</td><td>Azure AI Speech</td><td>Speech-to-Text</td></tr>
+    <tr><td>Text-to-Speech</td><td>Amazon Polly</td><td>Azure AI Speech</td><td>Text-to-Speech</td></tr>
+    <tr><td>OCR, hujjatlar</td><td>Amazon Textract</td><td>Azure AI Document Intelligence</td><td>Document AI, Vision API</td></tr>
+    <tr><td>Tasvir, obyekt aniqlash</td><td>Amazon Rekognition</td><td>Azure AI Vision</td><td>Cloud Vision API</td></tr>
+    <tr><td>Generativ AI, LLM</td><td>Amazon Bedrock</td><td>Azure OpenAI / AI Foundry</td><td>Vertex AI (Gemini)</td></tr>
+    <tr><td>O‘z modelini o‘qitish (MLaaS)</td><td>Amazon SageMaker</td><td>Azure Machine Learning</td><td>Vertex AI</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">O‘zbek tili haqida</span><p>Xizmatlarning o‘zbek tilini qo‘llab-quvvatlashi har xil: tarjima va OCR’da ko‘pincha bor, nutq xizmatlari va kayfiyat tahlilida esa cheklangan bo‘lishi mumkin. Qo‘llab-quvvatlanadigan tillar ro‘yxatini har doim rasmiy hujjatdan tekshiring. O‘zbekistonda o‘zbek nutqini tanish va sintez qilish bo‘yicha mahalliy ishlanmalar ham mavjud.</p></div>
+  <figure class="fig">
+    <svg class="a21-svg" viewBox="0 0 740 200" role="img" aria-label="Ilova ma’lumotni AI API’ga yuboradi, JSON javob oladi va ishonch chegarasiga qarab qaror qiladi">
+      <defs><marker id="a21-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="60" width="150" height="70" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="85" y="88" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Ilova</text><text x="85" y="108" text-anchor="middle" font-size="10.5" fill="currentColor">matn · audio · rasm</text>
+      <path d="M160 82 L270 82" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a21-ar)"/><text x="170" y="74" font-size="10" fill="currentColor">HTTPS + kalit</text>
+      <rect x="272" y="45" width="180" height="100" rx="14" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="362" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">AI API</text><text x="362" y="96" text-anchor="middle" font-size="10.5" fill="currentColor">o‘qitilgan model</text><text x="362" y="114" text-anchor="middle" font-size="10.5" fill="currentColor">(provayderda)</text>
+      <path d="M272 112 L160 112" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a21-ar)"/><text x="170" y="128" font-size="10" fill="currentColor">JSON: label, score</text>
+      <rect x="490" y="30" width="240" height="140" rx="14" fill="rgba(5,150,105,.08)" stroke="#059669"/><text x="610" y="54" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Ilovadagi qaror</text>
+      <text x="504" y="82" font-size="11" fill="currentColor">score ≥ 0.80 → avtomatik</text><text x="504" y="104" font-size="11" fill="currentColor">0.50 – 0.80 → inson tekshiradi</text><text x="504" y="126" font-size="11" fill="currentColor">score &lt; 0.50 → rad / qayta so‘rash</text><text x="504" y="150" font-size="11" fill="currentColor">PII → oldindan niqoblash</text>
+      <path d="M452 95 L488 95" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="4 3"/>
+    </svg>
+    <figcaption>21.1-rasm. AI xizmati «aqlli», lekin qaror qoidasi — ilovada. Ishonch chegaralari biznes xavfiga qarab tanlanadi: to‘lovda qat’iyroq, tavsiyada yumshoqroq.</figcaption>
+  </figure>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"AIaaS’dan foydalanish uchun avval o‘z modelingizni o‘qitishingiz shart.","a":false,"e":"AIaaS — tayyor modellar; API’ni chaqirish kifoya. O‘z modelini o‘qitish — MLaaS (SageMaker, Azure ML, Vertex AI)."},
+   {"s":"Obyekt aniqlash xizmati har topilgan obyekt uchun sinf, joylashuv va ishonch darajasini qaytaradi.","a":true,"e":"Odatda: label, confidence (score) va bounding box koordinatalari."},
+   {"s":"Ishonch darajasi 0.95 bo‘lgan javob albatta to‘g‘ri.","a":false,"e":"Bu modelning o‘z ishonchi, kafolat emas. Muhim qarorlarda inson nazorati va sinov ma’lumotlarida tekshirish kerak."},
+   {"s":"Karta raqami va telefonni AI xizmatiga yuborishdan oldin niqoblash yaxshi amaliyot.","a":true,"e":"Keraksiz shaxsiy ma’lumot uchinchi tomon xizmatiga chiqmasligi kerak — bu ham xavfsizlik, ham qonunchilik talabi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="21-laboratoriya">
+  <h2>Bulutli AI xizmatlari yordamida matn, nutq va tasvirlarni qayta ishlash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulut provayderlarining tayyor sun’iy intellekt xizmatlari (matn tahlili, tarjima, Text-to-Speech, Speech-to-Text, OCR, obyekt aniqlash, generativ AI) bilan API orqali ishlash; so‘rov va javob tuzilmasini, ishonch darajalarini to‘g‘ri talqin qilish; natijalarni dasturda qayta ishlash, sifat (IoU, WER) va narxni baholash; shaxsiy ma’lumotlarni himoyalash ko‘nikmasini hosil qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">21.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer (karnay yoki quloqchin)</td><td>AI konsoli simulyatori; TTS uchun brauzerning o‘rnatilgan nutq sintezi</td><td>Ha</td></tr>
+    <tr><td>Python 3 + provayder SDK (<code>boto3</code>, <code>azure-ai-*</code>, <code>google-cloud-*</code>) yoki <code>curl</code></td><td>Haqiqiy API chaqiruvlari</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>Provayder konsolidagi demo sahifalar (Vision, Speech, Language studio’lari)</td><td>Kodsiz sinab ko‘rish</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Bulut hisobi va API kaliti (bepul daraja)</td><td>Haqiqiy so‘rovlar</td><td>Ixtiyoriy — kalitni kodga yozmang, muhit o‘zgaruvchisida saqlang</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Shaxsiy ma’lumotlar va axloq</span><p>AI xizmatiga yuborilgan ma’lumot uchinchi tomon serveriga chiqadi. Pasport, karta raqami, tibbiy ma’lumot, boshqa odamlarning yuzi tasvirlangan rasmlarni ruxsatsiz yubormang; keraksiz PII’ni oldindan niqoblang. Yuzni tanish (face recognition) texnologiyalari ko‘plab mamlakatlarda qat’iy cheklangan, provayderlar ham ularga kirishni cheklaydi; O‘zbekistonda shaxsga doir ma’lumotlar to‘g‘risidagi qonun talablari amal qiladi. Laboratoriyada faqat o‘zingizning yoki ochiq litsenziyali ma’lumotlardan foydalaning.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Xizmatni yoqish va kalit</div><p>Konsolda kerakli AI xizmatini (API) yoqing, faqat shu xizmatga ruxsati bor kalit yoki xizmat hisobini yarating; kalitni muhit o‘zgaruvchisiga yozing.</p></li>
+    <li><div class="st-title">Matn tahlili</div><p>Mijoz izohlarini kayfiyat tahlili API’siga yuboring; javobdagi label va score’ni o‘qing; chegarani belgilang.</p></li>
+    <li><div class="st-title">Tarjima</div><p>Izohni o‘zbek tilidan ingliz yoki rus tiliga tarjima qiling; manba tilini avtomatik aniqlashni sinang.</p></li>
+    <li><div class="st-title">Text-to-Speech</div><p>Dekanat e’lonini audio faylga aylantiring; ovoz, tezlik, SSML pauzalarini sozlang.</p></li>
+    <li><div class="st-title">Speech-to-Text</div><p>Qisqa audio yozuvni matnga aylantiring; past ishonchli so‘zlarni toping; asl matn bilan WER’ni hisoblang.</p></li>
+    <li><div class="st-title">OCR</div><p>Chek yoki hujjat rasmini yuboring; satrlar, so‘zlar va ularning koordinatalarini oling; kerakli maydonni (jami summa) ajratib oling.</p></li>
+    <li><div class="st-title">Obyekt aniqlash</div><p>Ko‘cha rasmida obyektlarni toping; ishonch chegarasini tanlab, noto‘g‘ri natijalarni olib tashlang; IoU bilan sifatni baholang.</p></li>
+    <li><div class="st-title">Narx va tozalash</div><p>Belgi, daqiqa, rasm yoki token bo‘yicha narxni hisoblang (shartli); ishdan keyin kalitlarni o‘chiring yoki cheklang.</p></li>
+  </ol>
+
+  <h3>Simulyator: AI konsoli</h3>
+  <p>To‘rtta yorliq — to‘rtta xizmat. Har birida so‘rov yuboring va JSON javobni o‘qing. Javoblar o‘quv maqsadida <b>simulyatsiya qilingan</b> (TTS esa brauzeringizning haqiqiy nutq sintezidan foydalanadi, agar mavjud bo‘lsa). Narxlar <b>shartli</b>.</p>
+  <div class="card" id="a21-ai">
+    <div class="a21-top"><b>:ik-miya: AI Studio · adu-bulut-lab</b><span style="font:600 .8rem var(--f-mono)">region: europe (simulyatsiya)</span></div>
+    <div class="a21-tabs"><button type="button" class="on" data-t="txt">Matn tahlili</button><button type="button" data-t="sp">Nutq (TTS / STT)</button><button type="button" data-t="img">Obyekt aniqlash</button><button type="button" data-t="ocr">OCR</button></div>
+
+    <div class="a21-pane on" data-p="txt">
+      <label>Matn (mijoz izohi)</label>
+      <textarea class="a21-tx">Kuryer ikki soat kech keldi, buyurtma ham buzilgan. Juda yomon xizmat!</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm primary a21-sent" type="button">Kayfiyat tahlili</button><button class="btn sm a21-ex1" type="button">Namuna: ijobiy</button><button class="btn sm a21-ex2" type="button">Namuna: rus tilida</button></div>
+      <div class="a21-json a21-tout">POST /v1/text:analyzeSentiment — javob shu yerda.</div>
+    </div>
+
+    <div class="a21-pane" data-p="sp">
+      <div class="a21-cols">
+        <div><h4 style="margin:0 0 6px">Text-to-Speech</h4>
+          <textarea class="a21-tts">Hurmatli talabalar! Bulutli texnologiyalar fanidan laboratoriya mashg‘uloti ertaga soat to‘qqizda boshlanadi.</textarea>
+          <label>Tezlik: <b class="a21-rv">1.0</b></label><input type="range" class="a21-rate" min="0.6" max="1.6" step="0.1" value="1">
+          <div class="row" style="margin-top:6px"><button class="btn sm primary a21-say" type="button">Sintez qilish va eshitish</button><button class="btn sm a21-stop" type="button">To‘xtatish</button></div>
+          <div class="a21-json a21-ssml"></div></div>
+        <div><h4 style="margin:0 0 6px">Speech-to-Text</h4>
+          <label>Audio fayl</label><select class="a21-aud"><option value="0">dekanat_elon.wav (6 s, shovqinsiz)</option><option value="1">bozor_intervyu.wav (8 s, shovqinli)</option></select>
+          <label>Inson tekshiruvi chegarasi: <b class="a21-sv">0.70</b></label><input type="range" class="a21-sthr" min="0.3" max="0.95" step="0.05" value="0.7">
+          <div class="row" style="margin-top:6px"><button class="btn sm primary a21-stt" type="button">Tanish (recognize)</button></div>
+          <div class="a21-words" style="margin-top:8px"></div>
+          <div class="a21-json a21-sout">POST /v1/speech:recognize — javob shu yerda.</div></div>
+      </div>
+    </div>
+
+    <div class="a21-pane" data-p="img">
+      <div class="a21-cols">
+        <div><svg class="a21-scene" viewBox="0 0 520 300" role="img" aria-label="Ko‘cha manzarasi: avtobus, avtomobil, odam, it, svetofor">
+          <rect x="0" y="0" width="520" height="300" fill="#E0F2FE"/><rect x="0" y="222" width="520" height="78" fill="#94A3B8"/><rect x="0" y="258" width="520" height="4" fill="#F8FAFC"/>
+          <rect x="30" y="120" width="190" height="95" rx="10" fill="#FDBA74" stroke="#C2410C"/><rect x="42" y="132" width="30" height="28" fill="#BAE6FD"/><rect x="80" y="132" width="30" height="28" fill="#BAE6FD"/><rect x="118" y="132" width="26" height="28" fill="#BAE6FD"/>
+          <rect x="150" y="135" width="40" height="40" rx="4" fill="#FEF3C7" stroke="#B45309"/><circle cx="170" cy="150" r="7" fill="#F59E0B"/><rect x="162" y="158" width="16" height="12" rx="3" fill="#F59E0B"/>
+          <circle cx="70" cy="217" r="13" fill="#1F2937"/><circle cx="185" cy="217" r="13" fill="#1F2937"/>
+          <rect x="262" y="178" width="108" height="34" rx="9" fill="#38BDF8" stroke="#0369A1"/><rect x="282" y="166" width="60" height="18" rx="6" fill="#7DD3FC" stroke="#0369A1"/><circle cx="285" cy="214" r="9" fill="#1F2937"/><circle cx="348" cy="214" r="9" fill="#1F2937"/>
+          <rect x="236" y="201" width="18" height="18" rx="3" fill="#92400E"/><path d="M240 201 Q245 193 250 201" stroke="#92400E" fill="none" stroke-width="2"/>
+          <circle cx="422" cy="118" r="11" fill="#FCD34D"/><rect x="412" y="130" width="20" height="50" rx="5" fill="#6366F1"/><rect x="413" y="180" width="7" height="42" fill="#334155"/><rect x="424" y="180" width="7" height="42" fill="#334155"/>
+          <ellipse cx="472" cy="207" rx="22" ry="11" fill="#A16207"/><circle cx="494" cy="198" r="8" fill="#A16207"/><rect x="458" y="212" width="4" height="10" fill="#A16207"/><rect x="480" y="212" width="4" height="10" fill="#A16207"/>
+          <rect x="476" y="100" width="5" height="122" fill="#475569"/><rect x="469" y="40" width="20" height="58" rx="4" fill="#1F2937"/><circle cx="479" cy="52" r="6" fill="#EF4444"/><circle cx="479" cy="69" r="6" fill="#FACC15"/><circle cx="479" cy="86" r="6" fill="#22C55E"/>
+          <g class="a21-boxes"></g>
+        </svg></div>
+        <div>
+          <label>Ishonch chegarasi (threshold): <b class="a21-tv">0.30</b></label>
+          <input type="range" class="a21-thr" min="0.05" max="0.95" step="0.01" value="0.30" style="width:100%">
+          <div class="a21-json a21-iout" style="max-height:200px"></div>
+          <p class="a21-stat" style="font-size:.9rem;margin:8px 0 0"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="a21-pane" data-p="ocr">
+      <div class="a21-cols">
+        <div><div class="a21-rc">UZUM MARKET · Andijon<br>Chek № 004512 · 28.11.2026<br>-----------------------------<br>Non 2 dona ........ 8 000 so‘m<br>Sut 1 l .......... 12 500 so‘m<br>Tuxum 10 dona .... 18 000 so‘m<br>-----------------------------<br><b>JAMI: 38 500 so‘m</b><br>To‘lov: karta 8600 **** **** 4417<br>Rahmat!</div>
+          <div class="row" style="margin-top:8px"><button class="btn sm primary a21-ocrb" type="button">OCR: matnni aniqlash</button></div></div>
+        <div><div class="a21-json a21-oout">POST /v1/images:annotate (TEXT_DETECTION) — javob shu yerda.</div>
+          <label>OCR javobidan «JAMI» summasini (faqat raqam) kiriting</label>
+          <div class="row"><input type="number" class="a21-sum" placeholder="masalan, 12345" style="max-width:180px"><button class="btn sm a21-chk" type="button">Tekshirish</button></div>
+          <p class="a21-ores" style="font-size:.9rem;margin:6px 0 0"></p></div>
+      </div>
+    </div>
+
+    <h4 style="margin:14px 0 4px">Missiyalar</h4>
+    <ul class="a21-mis"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a21-ai'); if(!w) return;
+    function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
+    var done={}, sentSeen={};
+    var MIS=[['SENT','Kayfiyat tahlili: kamida bitta ijobiy va bitta salbiy natija oling'],['TTS','E’lonni nutqqa aylantiring (SSML va narxga qarang)'],['STT','Shovqinli audioni taning va past ishonchli so‘zlarni ko‘ring'],['THR','Chegarani shunday tanlangki, 5 ta haqiqiy obyekt qolsin, 0 ta noto‘g‘ri'],['OCR','Chek rasmidan JAMI summasini to‘g‘ri ajrating']];
+    function mis(){var ul=q('.a21-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: To‘rtala AI xizmatini sinab ko‘rdingiz!'; ul.appendChild(li);} }
+    function ok(k){ done[k]=true; mis(); }
+    qa('.a21-tabs button').forEach(function(b){ b.addEventListener('click',function(){ qa('.a21-tabs button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); qa('.a21-pane').forEach(function(p){p.classList.toggle('on',p.getAttribute('data-p')===b.getAttribute('data-t'));}); }); });
+    /* ---- matn ---- */
+    var POS=['zo‘r','zor','yaxshi','rahmat','tez','a’lo','alo','yoqdi','ajoyib','mamnun','qulay','отлично','хорошо','спасибо','быстро','great','good','thanks','fast'];
+    var NEG=['yomon','sekin','kech','buzilgan','qaytaring','yoqmadi','xato','ishlamayapti','jahl','плохо','медленно','ужасно','bad','slow','broken','terrible'];
+    var STOP=['va','ham','bilan','uchun','juda','bu','u','lekin','ikki','bir','soat','и','в','не','на','the','and','is','very'];
+    function words(t){ return (t.toLowerCase().match(/[a-zа-яёўқғҳ‘’']+/g)||[]); }
+    function lang(t){ if(/[а-яё]/i.test(t)) return /[ўқғҳ]/i.test(t)?'uz-Cyrl':'ru'; var ws=words(t); var uz=ws.filter(function(x){return /[‘’']/.test(x)||/(lar|ning|dagi|ga|da|mi)$/.test(x)||['va','juda','bilan','uchun','ham'].indexOf(x)>=0;}).length, en=ws.filter(function(x){return ['the','and','is','very','was','it'].indexOf(x)>=0;}).length; return en>uz?'en':'uz'; }
+    function sent(t){ var ws=words(t), p=0, n=0; ws.forEach(function(x){ x=x.replace(/[’']/g,'’'); if(POS.indexOf(x)>=0||POS.indexOf(x.replace(/’/g,''))>=0) p++; if(NEG.indexOf(x)>=0) n++; }); var s=p-n; var lab=s>0?'POSITIVE':s<0?'NEGATIVE':(p&&n?'MIXED':'NEUTRAL'); var tot=p+n; var sc=tot?Math.min(0.99,0.6+0.13*Math.abs(s)+0.04*tot):0.55; return {label:lab,score:+sc.toFixed(2),pos:p,neg:n}; }
+    function keys(t){ var c={}; words(t).forEach(function(x){ if(x.length>=4&&STOP.indexOf(x)<0) c[x]=(c[x]||0)+1; }); return Object.keys(c).sort(function(a,b){return c[b]-c[a];}).slice(0,3); }
+    q('.a21-sent').addEventListener('click',function(){ var t=q('.a21-tx').value.trim(); if(!t){q('.a21-tout').textContent='Matn bo‘sh.';return;} var s=sent(t), lg=lang(t);
+      var r={documentSentiment:{label:s.label,score:s.score},language:lg,keyPhrases:keys(t),usage:{characters:t.length,billedUnits:Math.ceil(t.length/1000)},note:'simulyatsiya: lug‘atga asoslangan soddalashtirilgan model'};
+      q('.a21-tout').textContent='POST /v1/text:analyzeSentiment\n{"document": {"content": "'+t.slice(0,60).replace(/"/g,'\\"')+(t.length>60?'…':'')+'"}}\n\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nQaror: '+(s.label==='NEGATIVE'?'operatorga yo‘naltirish':s.label==='POSITIVE'?'avtomatik rahmat javobi':'navbatga (inson ko‘radi)');
+      sentSeen[s.label]=true; if(sentSeen.POSITIVE&&sentSeen.NEGATIVE) ok('SENT'); });
+    q('.a21-ex1').addEventListener('click',function(){ q('.a21-tx').value='Yetkazib berish juda tez bo‘ldi, mahsulot a’lo. Rahmat, yoqdi!'; });
+    q('.a21-ex2').addEventListener('click',function(){ q('.a21-tx').value='Доставка медленно, курьер опоздал. Плохо.'; });
+    /* ---- TTS ---- */
+    function ssml(){ var t=q('.a21-tts').value.trim(), r=q('.a21-rate').value; q('.a21-rv').textContent=(+r).toFixed(1);
+      var x='<speak>\n  <prosody rate="'+Math.round(r*100)+'%">\n    '+t.replace(/&/g,'&amp;').replace(/!\s*/,'!<break time="400ms"/> ')+'\n  </prosody>\n</speak>';
+      q('.a21-ssml').textContent='SSML so‘rov:\n'+x+'\n\nBelgilar: '+t.length+' · Narx (shartli, 16 $ / 1 mln belgi): '+(t.length/1e6*16).toFixed(6)+' $'; }
+    q('.a21-tts').addEventListener('input',ssml); q('.a21-rate').addEventListener('input',ssml);
+    q('.a21-say').addEventListener('click',function(){ ssml(); var t=q('.a21-tts').value.trim(); if(!t) return; var info='';
+      try{ if(window.speechSynthesis && window.SpeechSynthesisUtterance){ var u=new SpeechSynthesisUtterance(t); u.rate=+q('.a21-rate').value; var vs=speechSynthesis.getVoices(); var v=vs.filter(function(x){return /^uz/i.test(x.lang);})[0]||vs.filter(function(x){return /^(tr|ru)/i.test(x.lang);})[0]; if(v){u.voice=v; u.lang=v.lang;} speechSynthesis.cancel(); speechSynthesis.speak(u); info='\n\nBrauzer ovozi: '+(v?v.name+' ('+v.lang+')':'standart')+(v&&!/^uz/i.test(v.lang)?' — o‘zbek ovozi topilmadi, yaqin til ishlatildi. Bulut TTS xizmatlarida qo‘llab-quvvatlanadigan ovozlar ro‘yxatini tekshiring.':''); }
+        else info='\n\nBu brauzerda nutq sintezi yo‘q — real xizmat audio fayl (MP3/OGG) qaytaradi.'; }catch(e){ info='\n\nNutq sintezi ishga tushmadi: '+e.message; }
+      q('.a21-ssml').textContent+=info+'\n200 OK → audioContent: (base64 MP3, simulyatsiya)'; ok('TTS'); });
+    q('.a21-stop').addEventListener('click',function(){ try{ speechSynthesis.cancel(); }catch(e){} });
+    /* ---- STT ---- */
+    var AUD=[[['Hurmatli',.97],['talabalar',.96],['laboratoriya',.93],['mashg‘uloti',.88],['ertaga',.95],['soat',.97],['to‘qqizda',.84],['boshlanadi',.94]],[['Narxlar',.91],['bu',.72],['yil',.81],['ancha',.58],['oshdi',.86],['lekin',.66],['bozor',.79],['gavjum',.49],['bo‘lib',.62],['qoldi',.83]]];
+    function stt(){ var a=AUD[+q('.a21-aud').value], th=+q('.a21-sthr').value; q('.a21-sv').textContent=th.toFixed(2); var box=q('.a21-words'); box.innerHTML='';
+      a.forEach(function(x){ var s=document.createElement('span'); s.className='a21-w'+(x[1]<th?' low':''); s.textContent=x[0]+' '+x[1].toFixed(2); box.appendChild(s); });
+      var low=a.filter(function(x){return x[1]<th;}).length, avg=a.reduce(function(s,x){return s+x[1];},0)/a.length; return {low:low,avg:avg,a:a}; }
+    q('.a21-sthr').addEventListener('input',function(){ if(q('.a21-words').innerHTML) stt(); else q('.a21-sv').textContent=(+this.value).toFixed(2); });
+    q('.a21-stt').addEventListener('click',function(){ var r=stt(); var res={results:[{alternatives:[{transcript:r.a.map(function(x){return x[0];}).join(' '),confidence:+r.avg.toFixed(2),words:r.a.map(function(x,i){return {word:x[0],startTime:(i*0.6).toFixed(1)+'s',confidence:x[1]};})}],languageCode:'uz-UZ'}],billedDuration:(+q('.a21-aud').value?8:6)+'s'};
+      q('.a21-sout').textContent='POST /v1/speech:recognize\n200 OK\n'+JSON.stringify(res,null,2)+'\n\nPast ishonchli so‘zlar: '+r.low+' ta — ular inson tekshiruviga yuboriladi.\nNarx (shartli, 0.024 $ / daqiqa): '+((+q('.a21-aud').value?8:6)/60*0.024).toFixed(4)+' $';
+      if(+q('.a21-aud').value===1 && r.low>0) ok('STT'); });
+    /* ---- detection ---- */
+    var DET=[['avtomobil',.97,[255,160,375,224],1],['odam',.91,[404,104,440,224],1],['avtobus',.88,[24,114,226,232],1],['it',.64,[448,188,504,224],1],['svetofor',.56,[465,36,493,100],1],['odam',.42,[148,133,192,177],0],['mushuk',.31,[231,193,258,222],0],['sumka',.18,[231,193,258,222],0]];
+    function det(){ var th=+q('.a21-thr').value; q('.a21-tv').textContent=th.toFixed(2); var g=q('.a21-boxes'); var ns='http://www.w3.org/2000/svg'; while(g.firstChild) g.removeChild(g.firstChild);
+      var tp=0,fp=0,fn=0, out=[];
+      DET.forEach(function(d){ var vis=d[1]>=th; if(vis){ if(d[3]) tp++; else fp++; out.push({name:d[0],score:d[1],box:{x1:d[2][0],y1:d[2][1],x2:d[2][2],y2:d[2][3]}});
+          var r=document.createElementNS(ns,'rect'); r.setAttribute('x',d[2][0]); r.setAttribute('y',d[2][1]); r.setAttribute('width',d[2][2]-d[2][0]); r.setAttribute('height',d[2][3]-d[2][1]); r.setAttribute('fill','none'); r.setAttribute('stroke','#DB2777'); r.setAttribute('stroke-width','2.5'); g.appendChild(r);
+          var tb=document.createElementNS(ns,'rect'); tb.setAttribute('x',d[2][0]); tb.setAttribute('y',d[2][1]-15); tb.setAttribute('width',(d[0].length*7+38)); tb.setAttribute('height',15); tb.setAttribute('fill','#DB2777'); g.appendChild(tb);
+          var tx=document.createElementNS(ns,'text'); tx.setAttribute('x',d[2][0]+3); tx.setAttribute('y',d[2][1]-4); tx.setAttribute('font-size','11'); tx.setAttribute('fill','#fff'); tx.textContent=d[0]+' '+d[1].toFixed(2); g.appendChild(tx); }
+        else if(d[3]) fn++; });
+      q('.a21-iout').textContent='POST /v1/images:annotate (OBJECT_LOCALIZATION)\n200 OK — chegara '+th.toFixed(2)+' dan yuqorilar:\n'+JSON.stringify({localizedObjects:out},null,1);
+      var prec=tp+fp?tp/(tp+fp):1, rec=tp/(tp+fn);
+      q('.a21-stat').innerHTML='To‘g‘ri topilgan (TP): <b>'+tp+'</b> · Noto‘g‘ri (FP): <b>'+fp+'</b> · O‘tkazib yuborilgan (FN): <b>'+fn+'</b><br>Aniqlik (precision): <b>'+(prec*100).toFixed(0)+'%</b> · To‘liqlik (recall): <b>'+(rec*100).toFixed(0)+'%</b>';
+      if(tp===5&&fp===0) ok('THR'); }
+    q('.a21-thr').addEventListener('input',det);
+    /* ---- OCR ---- */
+    var OCR=[['UZUM MARKET · Andijon',.98],['Chek № 004512 · 28.11.2026',.95],['Non 2 dona ........ 8 000 so‘m',.93],['Sut 1 l .......... 12 5OO so‘m',.62],['Tuxum 10 dona .... 18 000 so‘m',.92],['JAMI: 38 500 so‘m',.96],['To‘lov: karta 8600 **** **** 4417',.9],['Rahmat!',.99]];
+    q('.a21-ocrb').addEventListener('click',function(){ var r={textAnnotations:OCR.map(function(x,i){return {text:x[0],confidence:x[1],boundingPoly:{y:14+i*16}};})};
+      q('.a21-oout').textContent='POST /v1/images:annotate (TEXT_DETECTION)\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nDiqqat: 4-satrda «12 5OO» — nol o‘rniga «O» harfi (ishonch 0.62). Raqamli maydonlarni doim tekshiring!'; });
+    q('.a21-chk').addEventListener('click',function(){ var v=+q('.a21-sum').value; if(v===38500){ q('.a21-ores').innerHTML='<b style="color:var(--ok)">:ik-ok: To‘g‘ri: 38 500 so‘m.</b> Tekshiruv: 8 000 + 12 500 + 18 000 = 38 500.'; ok('OCR'); } else q('.a21-ores').innerHTML='<b style="color:#DC2626">:ik-xato: Noto‘g‘ri.</b> «JAMI» satrini toping va bo‘sh joylarni olib tashlang.'; });
+    ssml(); det(); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>Obyekt aniqlashda chegarani 0.30 dan 0.95 gacha suring va har 0.1 qadamda precision va recall’ni jadvalga yozing. Past chegara — ko‘p «yolg‘on signal», yuqori chegara — haqiqiy obyektlar yo‘qoladi. To‘g‘ri chegara vazifaga bog‘liq: avtomatik tormozlashda bitta odamni ham o‘tkazib yubormaslik muhim, foto-albomni saralashda esa noto‘g‘ri teg kamroq zarar.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Kinoya","task":"<p>Kayfiyat tahlili API’siga izoh yuborildi: «Zo‘r-e, uch soat kutdim, rahmat sizlarga!».</p>","predict":{"q":"Oddiy model nima deyishi ehtimoli katta?","o":["Salbiy — kinoyani tushunadi","Ijobiy — «zo‘r», «rahmat» so‘zlari tufayli","Xato qaytaradi","Tilni aniqlay olmaydi"],"a":1},"result":"Ehtimol, ijobiy","why":"Kinoya va kontekst — avtomatik tahlilning eng qiyin joyi; so‘zlar ijobiy, ma’no esa salbiy.","more":"Shuning uchun past ishonchli yoki «aralash» natijalar inson tekshiruviga yuboriladi."},
+   {"t":"Shovqinli audio","task":"<p>Bozorda yozilgan intervyu Speech-to-Text’ga yuborildi.</p>","predict":{"q":"Natijada nima kuzatiladi?","o":["Hamma so‘z ishonchi 0.99","Ba’zi so‘zlarning ishonchi past bo‘ladi va WER oshadi","Xizmat audioni qabul qilmaydi","Matn avtomatik tarjima qilinadi"],"a":1},"result":"Ishonch pasayadi, xatolar ko‘payadi","why":"Fon shovqini va bir vaqtda gapirish tanish sifatini tushiradi.","more":"Yaxshi mikrofon, shovqinni kamaytirish va domen so‘zlari ro‘yxati (phrase hints) yordam beradi."},
+   {"t":"OCR va raqam","task":"<p>Chekdagi «12 500» OCR natijasida «12 5OO» bo‘lib chiqdi (ishonch 0.62).</p>","predict":{"q":"int() ga to‘g‘ridan-to‘g‘ri bersangiz?","o":["12500 bo‘ladi","Xato (ValueError) yoki noto‘g‘ri qiymat — tekshiruv kerak","0 bo‘ladi","OCR o‘zi tuzatadi"],"a":1},"result":"Xato yoki noto‘g‘ri natija","why":"«O» harfi raqam emas — dastur buzilishi yoki summani noto‘g‘ri olishi mumkin.","more":"Raqamli maydonlarda ishonch chegarasi, belgilarni tozalash va nazorat yig‘indisi (pozitsiyalar yig‘indisi = JAMI) ishlatiladi."},
+   {"t":"Yuzni tanish","task":"<p>Talaba universitet koridoridagi kamera yozuvidan barcha o‘tuvchilarni yuz tanish API orqali aniqlamoqchi.</p>","predict":{"q":"To‘g‘ri yondashuv?","o":["Darhol API’ga yuborish — texnik jihatdan mumkin","Bu biometrik shaxsiy ma’lumot: qonuniy asos, rozilik va himoya choralarisiz qilinmaydi","Faqat tungi yozuvlarni yuborish","Yuzlarni xiralashtirmasdan ochiq saytga joylash"],"a":1},"result":"Ruxsatsiz qilinmaydi","why":"Yuz tasviri — biometrik ma’lumot; uni qayta ishlash qonunchilik bilan qat’iy tartibga solinadi, provayderlar ham bunday xizmatlarga kirishni cheklaydi.","more":"O‘quv mashqlarida faqat o‘zingizning yoki maxsus ochiq ma’lumotlar to‘plamidan foydalaning."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida AI API javoblarini qayta ishlaysiz: ishonch chegarasi, IoU, WER, OCR natijasidan maydon ajratish va narx hisobi. Narxlar <b>shartli</b>.</p>
+
+  <h3>1. AI API bilan ishlash tartibi</h3>
+  <div class="w-order" data-title="So‘rovdan qarorgacha"><script type="application/json">
+  ["Konsolda kerakli AI xizmatini (API) yoqish","Faqat shu xizmatga ruxsatli kalit yoki xizmat hisobini yaratish","Kalitni muhit o‘zgaruvchisiga yozish (kodga emas)","Yuboriladigan ma’lumotdagi keraksiz PII’ni niqoblash","HTTPS so‘rovini (SDK yoki REST) yuborish","JSON javobdan label, score va koordinatalarni o‘qish","Ishonch chegarasi bo‘yicha qaror qabul qilish yoki insonga yuborish","Sifat (IoU, WER) va narxni muntazam kuzatish"]
+  </script></div>
+
+  <h3>2. Vazifa ↔ xizmat</h3>
+  <div class="w-match" data-title="Qaysi vazifaga qaysi AI xizmati?"><script type="application/json">
+  [["Chekdagi summa va sanani o‘qish","OCR / hujjatlarni tahlil qilish"],["Dekanat e’lonini ovozli xabarga aylantirish","Text-to-Speech"],["Call-markaz qo‘ng‘iroqlarini matnga o‘girish","Speech-to-Text"],["Do‘kon izohlaridagi norozilikni aniqlash","Matn tahlili (kayfiyat)"],["Ombordagi kamerada qutilarni sanash","Obyekt aniqlash"],["Sayt matnini rus va ingliz tiliga o‘girish","Mashina tarjimasi"],["Mijoz savollariga javob beruvchi chat-yordamchi","Generativ AI (LLM)"],["O‘z ma’lumotlaringizda maxsus model o‘qitish","MLaaS (SageMaker, Azure ML, Vertex AI)"]]
+  </script></div>
+
+  <h3>3. Ishonch chegarasi bo‘yicha filtr</h3>
+  <div class="w-py" data-title="3. Detections filtri" data-desc="Birinchi qatorda chegara (masalan, 0.5), keyin n va n qatorda «sinf ishonch». Ishonchi chegaradan kichik bo‘lmaganlarini ishonch bo‘yicha kamayish tartibida «sinf: 0.XX» ko‘rinishida chiqaring (teng bo‘lsa — kiritilgan tartib), oxirida «Topildi: k ta obyekt»." data-stdin="0.5\n6\navtomobil 0.97\nodam 0.91\navtobus 0.88\nmushuk 0.31\nit 0.64\nsvetofor 0.48">
+  <script type="text/plain" class="kod">
+chegara = float(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n6\navtomobil 0.97\nodam 0.91\navtobus 0.88\nmushuk 0.31\nit 0.64\nsvetofor 0.48","out":"avtomobil: 0.97\nodam: 0.91\navtobus: 0.88\nit: 0.64\nTopildi: 4 ta obyekt"},{"in":"0.9\n3\na 0.95\nb 0.90\nc 0.89","out":"a: 0.95\nb: 0.90\nTopildi: 2 ta obyekt","nom":"aynan chegara"},{"in":"0.99\n2\nx 0.5\ny 0.7","out":"Topildi: 0 ta obyekt"}]</script>
+  <script type="text/plain" class="yechim">
+chegara = float(input())
+n = int(input())
+qoldi = []
+for _ in range(n):
+    nom, ish = input().split()
+    if float(ish) >= chegara:
+        qoldi.append((nom, float(ish)))
+qoldi.sort(key=lambda x: -x[1])
+for nom, ish in qoldi:
+    print(f"{nom}: {ish:.2f}")
+print(f"Topildi: {len(qoldi)} ta obyekt")
+  </script></div>
+
+  <h3>4. IoU: to‘rtburchaklar mosligi</h3>
+  <div class="w-py" data-title="4. Intersection over Union" data-desc="Ikki qatorda ikki to‘rtburchak: «x1 y1 x2 y2» (chap-yuqori va o‘ng-pastki burchak). IoU = kesishma yuzasi / birlashma yuzasi. «IoU: 0.XX» va IoU ≥ 0.5 bo‘lsa «To‘g‘ri aniqlangan», aks holda «Noto‘g‘ri aniqlangan»." data-stdin="0 0 10 10\n5 5 15 15">
+  <script type="text/plain" class="kod">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14\nNoto‘g‘ri aniqlangan"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00\nTo‘g‘ri aniqlangan","nom":"bir xil"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81\nTo‘g‘ri aniqlangan"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00\nNoto‘g‘ri aniqlangan","nom":"kesishmaydi"}]</script>
+  <script type="text/plain" class="yechim">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+w = max(0, min(x2, a2) - max(x1, a1))
+h = max(0, min(y2, b2) - max(y1, b1))
+kesish = w * h
+birl = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1) - kesish
+iou = kesish / birl if birl else 0
+print(f"IoU: {iou:.2f}")
+print("To‘g‘ri aniqlangan" if iou >= 0.5 else "Noto‘g‘ri aniqlangan")
+  </script></div>
+
+  <h3>5. WER: nutqni tanish sifati</h3>
+  <div class="w-py" data-title="5. Word Error Rate" data-desc="Birinchi qator — asl matn (inson yozgan), ikkinchisi — STT natijasi. Katta-kichik harf farqlanmaydi. So‘zlar bo‘yicha Levenshtein masofasi (almashtirish, o‘chirish, qo‘shish — har biri 1) = xatolar. «Xatolar: N» va «WER: X.X%» (N / asl so‘zlar soni × 100)." data-stdin="dekanatga ertaga soat to‘qqizda keling\ndekanatga ertaga soat o‘nda keling">
+  <script type="text/plain" class="kod">
+ref = input().lower().split()
+hyp = input().lower().split()
+# d[i][j] — ref’ning dastlabki i so‘zi va hyp’ning dastlabki j so‘zi orasidagi masofa
+  </script>
+  <script type="application/json" class="testlar">[{"in":"dekanatga ertaga soat to‘qqizda keling\ndekanatga ertaga soat o‘nda keling","out":"Xatolar: 1\nWER: 20.0%"},{"in":"salom dunyo\nsalom dunyo","out":"Xatolar: 0\nWER: 0.0%"},{"in":"bulutli texnologiyalar fani juda qiziq\nbulut texnologiya fan juda qiziq ekan","out":"Xatolar: 4\nWER: 80.0%","nom":"almashtirish + qo‘shish"},{"in":"bir ikki uch\nbir uch","out":"Xatolar: 1\nWER: 33.3%","nom":"o‘chirish"}]</script>
+  <script type="text/plain" class="yechim">
+ref = input().lower().split()
+hyp = input().lower().split()
+d = [[0] * (len(hyp) + 1) for _ in range(len(ref) + 1)]
+for i in range(len(ref) + 1):
+    d[i][0] = i
+for j in range(len(hyp) + 1):
+    d[0][j] = j
+for i in range(1, len(ref) + 1):
+    for j in range(1, len(hyp) + 1):
+        xarajat = 0 if ref[i - 1] == hyp[j - 1] else 1
+        d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + xarajat)
+print(f"Xatolar: {d[-1][-1]}")
+print(f"WER: {d[-1][-1] / len(ref) * 100:.1f}%")
+  </script></div>
+
+  <h3>6. OCR natijasidan maydon ajratish</h3>
+  <div class="w-py" data-title="6. Chekdagi jami summa" data-desc="OCR satrlari kiritiladi, oxirida «tamom». «JAMI» (katta-kichik harf farqsiz) bilan boshlangan satrdagi barcha raqamlarni birlashtirib, jami summani oling. «so‘m» bilan tugaydigan va raqamli boshqa satrlar — pozitsiyalar. «Pozitsiyalar: k» va «Jami: X so‘m» yoki «Jami topilmadi»." data-stdin="UZUM MARKET\nNon 2 dona  8 000 so‘m\nSut 1 l  12 500 so‘m\nTuxum 10 dona  18 000 so‘m\nJAMI: 38 500 so‘m\nRahmat!\ntamom">
+  <script type="text/plain" class="kod">
+import re
+jami = None
+pozitsiya = 0
+  </script>
+  <script type="application/json" class="testlar">[{"in":"UZUM MARKET\nNon 2 dona  8 000 so‘m\nSut 1 l  12 500 so‘m\nTuxum 10 dona  18 000 so‘m\nJAMI: 38 500 so‘m\nRahmat!\ntamom","out":"Pozitsiyalar: 3\nJami: 38500 so‘m"},{"in":"KASSA 3\nJami 125 000\ntamom","out":"Pozitsiyalar: 0\nJami: 125000 so‘m","nom":"kichik harf"},{"in":"Choy 5 000 so‘m\ntamom","out":"Pozitsiyalar: 1\nJami topilmadi"}]</script>
+  <script type="text/plain" class="yechim">
+import re
+jami = None
+pozitsiya = 0
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    if s.upper().startswith("JAMI"):
+        raqam = re.sub(r"[^\d]", "", s)
+        jami = int(raqam) if raqam else None
+    elif re.search(r"\d[\d ]*so[‘']m$", s):
+        pozitsiya += 1
+print(f"Pozitsiyalar: {pozitsiya}")
+print(f"Jami: {jami} so‘m" if jami is not None else "Jami topilmadi")
+  </script></div>
+
+  <h3>7. TTS e’lon narxi</h3>
+  <div class="w-py" data-title="7. Ovozli e’lonlar byudjeti" data-desc="Kiritiladi: narx ($ / 1 mln belgi, shartli), oylik bepul belgilar, e’lon necha marta sintez qilinadi (masalan, har talaba uchun alohida), e’lonlar soni n va n ta e’lon matni. Belgilar = matnlar uzunligi yig‘indisi × takror. «Belgilar: X», «Pullik: Y» (bepuldan ortig‘i) va «Narx: Z.ZZ $»." data-stdin="16\n1000000\n20000\n2\nAssalomu alaykum!\nDarsingiz soat 9:00 da boshlanadi.">
+  <script type="text/plain" class="kod">
+narx = float(input())
+bepul = int(input())
+takror = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"16\n1000000\n20000\n2\nAssalomu alaykum!\nDarsingiz soat 9:00 da boshlanadi.","out":"Belgilar: 1020000\nPullik: 20000\nNarx: 0.32 $"},{"in":"4\n0\n1\n1\nSalom","out":"Belgilar: 5\nPullik: 5\nNarx: 0.00 $"},{"in":"16\n1000000\n100\n1\nqisqa matn","out":"Belgilar: 1000\nPullik: 0\nNarx: 0.00 $","nom":"bepul limit ichida"},{"in":"30\n500000\n50000\n1\nHurmatli talaba, imtihon jadvali e’lon qilindi.","out":"Belgilar: 2350000\nPullik: 1850000\nNarx: 55.50 $"}]</script>
+  <script type="text/plain" class="yechim">
+narx = float(input())
+bepul = int(input())
+takror = int(input())
+n = int(input())
+bir = 0
+for _ in range(n):
+    bir += len(input())
+jami = bir * takror
+pullik = max(0, jami - bepul)
+print(f"Belgilar: {jami}")
+print(f"Pullik: {pullik}")
+print(f"Narx: {pullik / 1_000_000 * narx:.2f} $")
+  </script></div>
+  <div class="callout info"><span class="ct">Muhandislik xulosasi</span><p>1-testda bitta umumiy e’lonni 20 000 marta sintez qilish o‘rniga <b>bir marta</b> audio faylga aylantirib, uni 20 000 talabaga yuborsangiz — belgilar 51 taga tushadi. Natijani keshlash — AI xarajatini kamaytirishning eng oddiy usuli.</p></div>
+
+  <h3>8. Generativ AI so‘rovi narxi</h3>
+  <div class="w-py" data-title="8. Tokenlar va narx" data-desc="Birinchi qatorda kirish va chiqish tokenlari narxi ($ / 1000 token, shartli). Ikkinchi qator — savol, uchinchisi — javob. Soddalashtirilgan qoida: tokenlar = ⌈belgilar / 4⌉. «Tokenlar: K + C», «Bitta so‘rov: X.XXXXX $», «10000 so‘rov: Y.YY $»." data-stdin="0.5 1.5\nUzumda qaysi telefon arzon?\nSizning byudjetingizga mos bir nechta model bor: ...">
+  <script type="text/plain" class="kod">
+import math
+kirish_narx, chiqish_narx = map(float, input().split())
+savol = input()
+javob = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5 1.5\nUzumda qaysi telefon arzon?\nSizning byudjetingizga mos bir nechta model bor: ...","out":"Tokenlar: 7 + 13\nBitta so‘rov: 0.02300 $\n10000 so‘rov: 230.00 $"},{"in":"1 2\nBulutli texnologiyalar fanidan 21-laboratoriya ishining maqsadini qisqacha tushuntirib bering.\nBu laboratoriyada bulutli AI xizmatlari yordamida matn, nutq va tasvirlarni qayta ishlashni o‘rganasiz.","out":"Tokenlar: 24 + 26\nBitta so‘rov: 0.07600 $\n10000 so‘rov: 760.00 $"},{"in":"0.15 0.6\nSalom\nSalom! Qanday yordam bera olaman?","out":"Tokenlar: 2 + 9\nBitta so‘rov: 0.00570 $\n10000 so‘rov: 57.00 $"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+kirish_narx, chiqish_narx = map(float, input().split())
+savol = input()
+javob = input()
+k = math.ceil(len(savol) / 4)
+c = math.ceil(len(javob) / 4)
+narx = k / 1000 * kirish_narx + c / 1000 * chiqish_narx
+print(f"Tokenlar: {k} + {c}")
+print(f"Bitta so‘rov: {narx:.5f} $")
+print(f"10000 so‘rov: {narx * 10000:.2f} $")
+  </script></div>
+  <div class="callout note"><span class="ct">Eslatma</span><p>«4 belgi ≈ 1 token» — faqat taxminiy o‘quv qoidasi. Haqiqiy tokenizatsiya modelga va tilga bog‘liq: o‘zbek va boshqa kam resursli tillarda bir so‘z ko‘pincha ko‘proq tokenga bo‘linadi. Aniq hisob uchun provayderning token hisoblagichidan foydalaning.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Ishonch darajasini e’tiborsiz qoldirish</td><td>Past ishonchli xato natijalar avtomatik qarorga aylanadi</td><td>Chegara + «inson tekshiruvi» oralig‘i</td></tr>
+    <tr><td>API kalitini mobil ilova yoki frontend kodiga joylash</td><td>Kalit o‘g‘irlanadi, hisobingizdan so‘rovlar yuboriladi</td><td>So‘rovlar o‘z backend’ingiz (yoki serverless funksiya) orqali</td></tr>
+    <tr><td>Shaxsiy ma’lumotni niqoblamasdan yuborish</td><td>Maxfiylik va qonunchilik buzilishi</td><td>PII’ni oldindan niqoblash, ma’lumotlarni minimallashtirish</td></tr>
+    <tr><td>Tilni qo‘llab-quvvatlashni tekshirmaslik</td><td>O‘zbekcha matnda sifat keskin pasayadi</td><td>Hujjatdagi tillar ro‘yxati, o‘z ma’lumotlaringizda sinov</td></tr>
+    <tr><td>Bir xil natijani qayta-qayta so‘rash</td><td>Keraksiz xarajat</td><td>Natijalarni keshlash (masalan, bir e’lon — bir audio)</td></tr>
+    <tr><td>OCR raqamlarini tekshirmasdan ishlatish</td><td>«O» va «0», «l» va «1» adashib, summa noto‘g‘ri</td><td>Belgilarni tozalash, nazorat yig‘indisi, past ishonchda inson</td></tr>
+    <tr><td>Yuz tanish va biometriyani ruxsatsiz qo‘llash</td><td>Huquqiy javobgarlik, obro‘ yo‘qotilishi</td><td>Qonuniy asos, rozilik, maqsadni cheklash; ko‘pincha umuman voz kechish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: IoU hisoblagichi" data-desc="Dastur ikki to‘rtburchak (x1 y1 x2 y2) uchun IoU ni hisoblab, «IoU: 0.XX» chiqarishi kerak. Kodda 3 ta xato bor: kesishma eni-bo‘yi manfiy bo‘lishi mumkinligi hisobga olinmagan, birlashmadan kesishma ayirilmagan va max/min joylari almashgan." data-stdin="0 0 10 10\n5 5 15 15">
+  <script type="text/plain" class="kod">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+w = max(x2, a2) - min(x1, a1)
+h = min(y2, b2) - max(y1, b1)
+kesish = w * h
+birl = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1)
+print(f"IoU: {kesish / birl:.2f}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00","nom":"kesishmaydi"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81"}]</script>
+  <script type="text/plain" class="yechim">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+w = max(0, min(x2, a2) - max(x1, a1))
+h = max(0, min(y2, b2) - max(y1, b1))
+kesish = w * h
+birl = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1) - kesish
+print(f"IoU: {kesish / birl:.2f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: izohlarni avtomatik saralash konveyeri <span class="xp">+60 XP</span></h3>
+    <p>Onlayn do‘kon izohlarini AI xizmatiga yuborishdan oldin va keyin qayta ishlaydigan konveyer yozing. Kirish: n va n ta izoh. Lug‘at (kichik harflarda): ijobiy — <code>zo‘r, yaxshi, rahmat, tez, a’lo, yoqdi, ajoyib</code>; salbiy — <code>yomon, sekin, kech, buzilgan, qaytaring, yoqmadi, xato</code>.</p>
+    <ul class="checklist">
+      <li data-pts="1">PII niqoblash: 16 xonali karta raqami (4 talik guruhlar bo‘sh joy bilan yoki bo‘shsiz) → «<code>**** **** **** OXIRGI4</code>»; telefon «+998 90 123 45 67» (bo‘sh joylar ixtiyoriy) → «<code>+998 ** *** ** **</code>»;</li>
+      <li data-pts="1">ball = ijobiy so‘zlar soni − salbiy so‘zlar soni (so‘zlar: lotin harflari va ‘ ’ belgilaridan iborat ketma-ketliklar, kichik harfga o‘tkazilgan): &gt; 0 → «ijobiy, avtojavob», &lt; 0 → «salbiy, operatorga», 0 → «neytral, navbatga»;</li>
+      <li data-pts="1">chiqish: «<code>i. [kayfiyat, yo‘nalish] niqoblangan_matn</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Izohlar konveyeri" data-stdin="4\nYetkazib berish tez, rahmat!\nKuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta 8600 1234 5678 9012\nMahsulot keldi.\nAjoyib, lekin qadoq yomon. Tel: +998 90 123 45 67" data-rows="18">
+    <script type="text/plain" class="kod">
+import re
+ijobiy = {"zo‘r", "yaxshi", "rahmat", "tez", "a’lo", "yoqdi", "ajoyib"}
+salbiy = {"yomon", "sekin", "kech", "buzilgan", "qaytaring", "yoqmadi", "xato"}
+n = int(input())
+    </script>
+    <script type="application/json" class="testlar">[{"in":"4\nYetkazib berish tez, rahmat!\nKuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta 8600 1234 5678 9012\nMahsulot keldi.\nAjoyib, lekin qadoq yomon. Tel: +998 90 123 45 67","out":"1. [ijobiy, avtojavob] Yetkazib berish tez, rahmat!\n2. [salbiy, operatorga] Kuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta **** **** **** 9012\n3. [neytral, navbatga] Mahsulot keldi.\n4. [neytral, navbatga] Ajoyib, lekin qadoq yomon. Tel: +998 ** *** ** **"},{"in":"2\nZo‘r ilova, yoqdi\nXato, sekin","out":"1. [ijobiy, avtojavob] Zo‘r ilova, yoqdi\n2. [salbiy, operatorga] Xato, sekin","nom":"katta harf"},{"in":"1\nKarta 8600123456789012 nima uchun bloklandi?","out":"1. [neytral, navbatga] Karta **** **** **** 9012 nima uchun bloklandi?","nom":"bo‘sh joysiz karta"}]</script>
+    <script type="text/plain" class="yechim">
+import re
+ijobiy = {"zo‘r", "yaxshi", "rahmat", "tez", "a’lo", "yoqdi", "ajoyib"}
+salbiy = {"yomon", "sekin", "kech", "buzilgan", "qaytaring", "yoqmadi", "xato"}
+n = int(input())
+for i in range(1, n + 1):
+    s = input().strip()
+    m = re.sub(r"\b(\d{4}) ?(\d{4}) ?(\d{4}) ?(\d{4})\b", lambda x: "**** **** **** " + x.group(4), s)
+    m = re.sub(r"\+998 ?\d{2} ?\d{3} ?\d{2} ?\d{2}", "+998 ** *** ** **", m)
+    sozlar = re.findall(r"[a-zA-Z‘’]+", s.lower())
+    ball = sum(1 for z in sozlar if z in ijobiy) - sum(1 for z in sozlar if z in salbiy)
+    if ball > 0:
+        kayfiyat, yol = "ijobiy", "avtojavob"
+    elif ball < 0:
+        kayfiyat, yol = "salbiy", "operatorga"
+    else:
+        kayfiyat, yol = "neytral", "navbatga"
+    print(f"{i}. [{kayfiyat}, {yol}] {m}")
+    </script></div>
+    <p style="font-size:.9rem;color:var(--muted)">4-izohga e’tibor bering: «Ajoyib, lekin qadoq yomon» — aralash fikr, ball 0. Real tizimda bunday holatlarda bulutli kayfiyat tahlili xizmatining natijasi va ishonchi qo‘shimcha ishlatiladi, past ishonchda esa izoh inson ko‘rigiga tushadi.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>AIaaS — tayyor model API orqali; MLaaS — o‘z modelingizni bulutda o‘qitish va joylashtirish.</li>
+    <li>Har javobda ishonch darajasi: chegara + inson tekshiruvi oralig‘i.</li>
+    <li>Sifat o‘lchovlari: obyekt aniqlashda IoU, precision/recall; nutqda WER.</li>
+    <li>Narx: belgi (TTS, tarjima), daqiqa (STT), rasm (Vision), token (LLM); keshlash tejaydi.</li>
+    <li>Kalit — backend’da; PII — niqoblanadi; biometriya — qonuniy asossiz ishlatilmaydi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-kamera:</span><b>Chekni skanerlash</b>Moliyaviy ilovalarda chekdagi summa va sanani avtomatik o‘qish — OCR’ning kundalik qo‘llanishi.</div>
+    <div><span class="e">:ik-mikrofon:</span><b>Ovozli xabarlar</b>Telegram’dagi ovozli xabarni matnga aylantirish — Speech-to-Text; ovozli yordamchilar — TTS.</div>
+    <div><span class="e">:ik-chat:</span><b>Call-markaz</b>Banklar va operatorlar qo‘ng‘iroqlarni matnga o‘girib, norozi mijozlarni kayfiyat tahlili bilan ajratadi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"O‘z ma’lumotlaringizda maxsus model o‘qitish uchun qaysi turdagi xizmat kerak?","o":["MLaaS (SageMaker, Azure ML, Vertex AI)","Faqat Text-to-Speech","CDN","DNS"],"a":0,"e":"AIaaS tayyor modellarni beradi; o‘z modeli — MLaaS platformalarida."},
+   {"q":"Obyekt aniqlashda chegara juda past qilinsa nima bo‘ladi?","o":["Noto‘g‘ri natijalar (FP) ko‘payadi","Hech narsa topilmaydi","IoU 1 ga teng bo‘ladi","Narx nolga tushadi"],"a":0,"e":"Past chegara ko‘p «yolg‘on signal» beradi; yuqori chegara esa haqiqiy obyektlarni o‘tkazib yuboradi."},
+   {"q":"Asl matn 5 so‘z, STT natijasida 1 so‘z almashgan. WER?","o":["20%","5%","1%","80%"],"a":0,"e":"1 / 5 = 20%."},
+   {"q":"AI API kalitini qayerda saqlash to‘g‘ri?","o":["Backend yoki serverless funksiyada, muhit o‘zgaruvchisida","Mobil ilova kodida","Brauzerdagi JavaScript’da","GitHub README’da"],"a":0,"e":"Mijoz tomonidagi kodni har kim ko‘ra oladi — kalit faqat server tomonida."},
+   {"q":"Mijoz izohini AI xizmatiga yuborishdan oldin nima qilish kerak?","o":["Karta, telefon kabi PII’ni niqoblash","Matnni teskari yozish","Izohni 10 marta yuborish","Hech narsa"],"a":0,"e":"Ma’lumotlarni minimallashtirish — maxfiylik va qonunchilik talabi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>AI as a Service va ML as a Service farqi nimada? Misollar keltiring.</summary><p>AIaaS — tayyor modellar API orqali (Comprehend, Azure AI Language, Vision API, Translate). MLaaS — o‘z modelingizni o‘qitish, joylashtirish va boshqarish platformasi (SageMaker, Azure Machine Learning, Vertex AI).</p></details>
+    <details class="qa"><summary>Bulutli AI xizmatiga so‘rov qanday yuboriladi va javob qanday tuzilgan?</summary><p>HTTPS orqali SDK yoki REST bilan, kalit/token autentifikatsiyasi bilan; ma’lumot (matn, base64 audio/rasm yoki saqlashdagi fayl manzili) yuboriladi. Javob — JSON: natija (label, text), ishonch (score/confidence), joylashuv (bounding box, vaqt belgilari).</p></details>
+    <details class="qa"><summary>Text-to-Speech va Speech-to-Text xizmatlarining vazifasi va sifat ko‘rsatkichlari?</summary><p>TTS matndan ovoz yaratadi (ovoz, tezlik, SSML bilan boshqariladi). STT nutqni matnga aylantiradi; sifati WER bilan o‘lchanadi, har so‘z uchun ishonch beriladi.</p></details>
+    <details class="qa"><summary>OCR natijasini ishlatishda qanday xatolarga e’tibor berish kerak?</summary><p>O‘xshash belgilar (O/0, l/1, S/5), qatorlarning noto‘g‘ri birlashishi, past sifatli rasm. Raqamli maydonlarni tozalash, nazorat yig‘indisi va past ishonchli joylarni inson tekshiruvi.</p></details>
+    <details class="qa"><summary>Obyekt aniqlashda ishonch chegarasi, precision va recall qanday bog‘liq?</summary><p>Chegara oshsa, noto‘g‘ri topilganlar kamayadi (precision oshadi), lekin haqiqiy obyektlar ham tushib qoladi (recall kamayadi). Chegara vazifadagi xatolar narxiga qarab tanlanadi.</p></details>
+    <details class="qa"><summary>IoU nima va u qanday hisoblanadi?</summary><p>Topilgan va haqiqiy to‘rtburchaklar kesishmasi yuzasining ularning birlashmasi yuzasiga nisbati (0–1). Odatda IoU ≥ 0.5 to‘g‘ri aniqlangan deb hisoblanadi.</p></details>
+    <details class="qa"><summary>Generativ AI xizmatlari narxi nimaga bog‘liq?</summary><p>Kirish va chiqish tokenlari soniga, modelga (katta model qimmatroq), ba’zan rasm/audio birliklariga. Qisqa prompt, javob uzunligini cheklash va keshlash xarajatni kamaytiradi.</p></details>
+    <details class="qa"><summary>Yuzni tanish xizmatlaridan foydalanishda qanday cheklovlar bor?</summary><p>Yuz — biometrik shaxsiy ma’lumot: qonuniy asos, rozilik, maqsadni cheklash, xavfsiz saqlash talab qilinadi; ko‘p mamlakatlarda va provayderlarda bunday xizmatlarga kirish cheklangan. Xatolik va kamsitish xavfi ham hisobga olinadi.</p></details>
+    <details class="qa"><summary>O‘zbek tilidagi ma’lumotlar bilan ishlashda nimalarni tekshirish kerak?</summary><p>Xizmat o‘zbek tilini (lotin/kirill) qo‘llab-quvvatlashini, sifatini o‘z ma’lumotlaringizda sinovdan o‘tkazishni, kerak bo‘lsa mahalliy ishlanmalar yoki o‘z modelini o‘qitish (MLaaS) variantini.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">AI konsolida 5 ta missiya bajarilgani skrinshoti; har xizmat uchun so‘rov va javob JSON namunasi izohi bilan.</li>
+    <li data-pts="1">Obyekt aniqlash: chegara 0.3–0.9 oralig‘ida precision va recall jadvali, tanlangan chegara asoslanishi.</li>
+    <li data-pts="1">STT: ikki audio uchun past ishonchli so‘zlar va inson tekshiruvi chegarasi tahlili.</li>
+    <li data-pts="1">3–8-Python topshiriqlari va boss level kodi, tekshiruv natijalari; bug hunt’dagi 3 ta xato izohi.</li>
+    <li data-pts="1">Uy vazifasi (ixtiyoriy, qo‘shimcha ball): haqiqiy bulut AI xizmatiga (masalan, tarjima yoki OCR) Python SDK yoki curl bilan so‘rov va javob skrinshoti (kalit yashirilgan).</li>
+    <li data-pts="1">Xulosa: qaysi vazifalarda tayyor AI API yetarli, qaysilarida inson nazorati yoki o‘z modeli kerak (4–6 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli sun’iy intellekt xizmatlari: Machine Learning, OCR, Speech va Computer Vision o‘rganish va tahlil qilish»</b> (6 soat). Variantingizdagi vazifa uchun: 1) mos AI xizmat turini va kamida ikki provayderdagi muqobillarini tanlang; 2) so‘rov va javob JSON tuzilmasini (hujjatdan) keltiring; 3) qaror qoidasi: ishonch chegaralari va inson tekshiruvi; 4) sifatni qanday o‘lchaysiz (IoU, WER, aniqlik) va sinov ma’lumotlari; 5) shaxsiy ma’lumotlar va axloqiy xavflar; 6) oylik hajm va shartli narx hisobi.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet: talabalar arizalaridagi qo‘lyozma va bosma matnni OCR bilan raqamlashtirish.","Onlayn do‘kon: mahsulot rasmlaridan toifani avtomatik aniqlash (Computer Vision).","Call-markaz: qo‘ng‘iroqlarni matnga o‘girish va norozilikni aniqlash (Speech + NLP).","Kutubxona: eski kitoblarni skanerlab, qidiriladigan matnga aylantirish.","Avtoturargoh: avtomobil raqamlarini o‘qish (OCR) va bo‘sh joylarni sanash.","Telegram-bot: ovozli savollarni matnga o‘girib, javobni ovozda qaytarish (STT + TTS).","Fermer xo‘jaligi: dron rasmlarida o‘simlik kasalliklarini aniqlash (o‘z modeli, MLaaS).","Bank: mijoz hujjatlaridan (pasport emas!) ariza maydonlarini ajratish va PII himoyasi.","Turizm sayti: sharhlarni o‘zbek, rus va ingliz tillari orasida tarjima qilish.","Maktab: o‘quvchilar insholarini grammatik tekshirish yordamchisi (generativ AI) va axloqiy cheklovlar.","Ombor: kamera orqali qutilar sonini sanash (obyekt aniqlash, IoU bilan baholash).","Shahar xizmati: murojaatlarni mavzu bo‘yicha avtomatik saralash (matn tasnifi)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Xizmat turi va provayderlar muqobillari to‘g‘ri tanlangan</td><td>1</td></tr>
+    <tr><td>So‘rov/javob tuzilmasi va qaror qoidasi (chegaralar)</td><td>1</td></tr>
+    <tr><td>Sifat o‘lchovlari va sinov rejasi</td><td>1</td></tr>
+    <tr><td>Shaxsiy ma’lumotlar, axloq va xavfsizlik tahlili</td><td>1</td></tr>
+    <tr><td>Narx hisobi, rasmiylashtirish va manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Tayyor model — API</b>Matn, nutq, tasvir, tarjima va generativ AI bir necha qator kod bilan chaqiriladi.</div>
+    <div><b>O‘z modeli — MLaaS</b>Maxsus vazifa uchun SageMaker, Azure ML yoki Vertex AI.</div>
+    <div><b>Ishonch — qarorning asosi</b>Chegara va inson tekshiruvi oralig‘i ilovada belgilanadi.</div>
+    <div><b>Sifatni o‘lchang</b>IoU, precision/recall, WER — raqamlar bilan baholang.</div>
+    <div><b>Narxni boshqaring</b>Belgi, daqiqa, rasm, token; keshlash va qisqa so‘rovlar tejaydi.</div>
+    <div><b>Maxfiylik</b>Kalit backend’da, PII niqoblangan, biometriya — faqat qonuniy asos bilan.</div>
+    <div><b>O‘zbek tili</b>Qo‘llab-quvvatlashni hujjatdan va o‘z ma’lumotlaringizda tekshiring.</div>
+  </div>
+</section>

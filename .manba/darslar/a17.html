@@ -1,0 +1,605 @@
+<!--meta
+{
+  "lead": "Uchta yirik provayder — AWS, Microsoft Azure va Google Cloud — virtual serverni deyarli bir xil qadamlar bilan yaratadi, faqat tugmalar va atamalar boshqacha nomlangan. Bugun uchta konsolning simulyatorida bitta vazifani uch marta bajarasiz: server yaratish, SSH kalit bilan ulanish, xavfsizlik qoidasi bilan faqat kerakli portlarni ochish va veb-sahifa chiqarish. Keyin xuddi shu ishni <b>aws</b>, <b>az</b> va <b>gcloud</b> buyruqlari bilan terminal trenajorida takrorlaysiz.",
+  "goals": [
+    "AWS EC2, Azure Virtual Machines va Google Compute Engine’da virtual server yaratish qadamlarini va atamalarini taqqoslay olasiz",
+    "region, zona, server turi (o‘lchami), obraz va disk parametrlarini vazifaga mos tanlay olasiz",
+    "SSH kalit juftligi bilan autentifikatsiyani va xavfsizlik guruhi (NSG, firewall) qoidalarini to‘g‘ri sozlay olasiz",
+    "cloud-init (user-data) yordamida server ishga tushishida dastur o‘rnatishni avtomatlashtira olasiz",
+    "aws ec2, az vm va gcloud compute buyruqlari bilan serverni yaratish, ko‘rish va o‘chirishni bajara olasiz",
+    "server turini yuklamaga moslashtirish (right-sizing) va xarajatni hisoblashni Python’da bajara olasiz"
+  ],
+  "z": "Bitta server — uchta konsol",
+  "pyto": "Provayderni almashtirsangiz ham, tushunchalar o‘zgarmaydi: <b>region → tur → obraz → kalit → firewall → disk</b>. Shu zanjirni yodlang — konsol tugmalari o‘zi tanish bo‘lib qoladi. Narxlar <b>shartli</b>."
+}
+-->
+<style>
+  #a17-wiz .a17-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  #a17-wiz .a17-tabs button{padding:7px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font:700 .86rem var(--f-body)}
+  #a17-wiz .a17-tabs button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+  #a17-wiz .a17-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a17-wiz .a17-top b{font-family:var(--f-display)}
+  #a17-wiz label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a17-wiz label.a17-chk{display:flex;gap:6px;align-items:center;color:var(--text);font-size:.86rem;margin:6px 0 0}
+  #a17-wiz select,#a17-wiz input[type=text],#a17-wiz input[type=number]{width:100%}
+  #a17-wiz fieldset{border:1px solid var(--line);border-radius:12px;padding:6px 12px 10px;margin:10px 0 0}
+  #a17-wiz legend{font:700 .8rem var(--f-body);color:var(--muted);padding:0 6px}
+  #a17-wiz .a17-quote{font:600 .85rem var(--f-mono);color:var(--accent);margin:10px 0}
+  #a17-wiz table{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:8px}
+  #a17-wiz th,#a17-wiz td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #a17-wiz th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+  #a17-wiz .a17-st{display:inline-block;padding:2px 8px;border-radius:99px;font:600 .72rem var(--f-mono)}
+  #a17-wiz .a17-st.run{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a17-wiz .a17-st.stop{background:rgba(180,83,9,.15);color:var(--warn)}
+  #a17-wiz .a17-st.del{background:rgba(120,120,120,.15);color:var(--muted)}
+  #a17-wiz .a17-log{margin-top:10px;max-height:170px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a17-wiz .a17-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a17-wiz .a17-mis li{color:var(--text-2)}
+  #a17-wiz .a17-mis li.ok{color:var(--ok);font-weight:600}
+  #a17-wiz .a17-page{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:none}
+  #a17-wiz .a17-page .a17-bar{background:var(--surface-2);padding:5px 10px;font:600 .76rem var(--f-mono);color:var(--muted)}
+  #a17-wiz .a17-page .a17-body{background:#fff;color:#111;padding:14px 16px;font:14px/1.5 sans-serif}
+  #a17-cli .a17-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a17-cli .a17-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a17-cli .a17-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a17-cli .a17-in input{flex:1;font-family:var(--f-mono)}
+  #a17-cli .a17-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:4px 14px}
+  #a17-cli .a17-tasks li{color:var(--text-2)}
+  #a17-cli .a17-tasks li.ok{color:var(--ok);font-weight:600}
+  #a17-cli .a17-tasks code{font-size:.76rem}
+  .a17-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">IT Park’dagi startapga ish so‘rab bordingiz. Birinchi savol: «Bizda AWS, buyurtmachida Azure, tahlilchilar Google Cloud’da. Uchalasida server ko‘tara olasizmi?»</b><p>Real hayotda ko‘p kompaniyalar bir nechta provayderdan foydalanadi: biri arzonroq GPU beradi, boshqasi mijoz talab qilgan, uchinchisida tahlil xizmatlari qulay. Yaxshi yangilik: uchala provayderda virtual server yaratish bir xil mantiqqa bo‘ysunadi. Region tanlaysiz, server o‘lchamini, operatsion tizim obrazini, kirish kalitini va firewall qoidalarini belgilaysiz. Farq faqat nomlarda: AWS’dagi <i>Security Group</i> Azure’da <i>NSG</i>, Google’da <i>firewall rule</i>. Bugun shu «tarjima lug‘ati»ni qo‘l bilan o‘zlashtiramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring. Har bir atamaning uch provayderdagi nomiga e’tibor bering.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Virtual server xizmati","d":"AWS — Amazon EC2 (instance), Azure — Virtual Machines (VM), Google Cloud — Compute Engine (VM instance). Hammasi IaaS: siz OT va undagi dasturlarni boshqarasiz."},
+   {"t":"Server turi / o‘lchami (instance type, VM size, machine type)","d":"vCPU va RAM miqdorini belgilaydi. Nom namunalari: AWS t3.micro, Azure Standard_B1s, Google e2-micro. Turi qanchalik katta bo‘lsa, soatlik narx shuncha yuqori."},
+   {"t":"Obraz (AMI, image)","d":"Serverning boshlang‘ich diski: OT va oldindan o‘rnatilgan dasturlar. AWS’da AMI, Azure va Google’da image (masalan, Ubuntu Server 24.04 LTS, Debian 12, Windows Server)."},
+   {"t":"SSH kalit juftligi","d":"Ochiq kalit serverga joylanadi, yopiq kalit faqat sizning kompyuteringizda saqlanadi. Linux serverga parolsiz va xavfsizroq kirish usuli. Yaratish: <code>ssh-keygen -t ed25519</code>."},
+   {"t":"Xavfsizlik guruhi / NSG / firewall qoidasi","d":"Serverga qaysi port va qaysi IP manzillardan ulanish mumkinligini belgilovchi qoidalar. AWS — Security Group, Azure — Network Security Group, Google — VPC firewall rules."},
+   {"t":"Ommaviy IP (public / external IP)","d":"Serverga internetdan murojaat qilish uchun manzil. Odatda server qayta ishga tushganda o‘zgarishi mumkin; doimiy manzil alohida olinadi (Elastic IP, static IP) va ko‘pincha alohida to‘lanadi."},
+   {"t":"cloud-init (user-data, custom data, startup script)","d":"Server birinchi marta yonganda avtomatik bajariladigan sozlash skripti: paketlarni o‘rnatish, foydalanuvchi yaratish, xizmatni yoqish."},
+   {"t":"Right-sizing","d":"Server turini haqiqiy yuklamaga moslash: doim 10% band bo‘lgan katta serverni kichraytirish, 90% band bo‘lganini kattalashtirish. Bulutda pul tejashning eng samarali usullaridan biri."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>10-ma’ruzada uchta yirik platformaning xizmatlari bilan tanishdik, 6-laboratoriyada esa VirtualBox’da virtual mashina yaratdik. Bulutdagi server — xuddi o‘sha virtual mashina, faqat u provayderning ma’lumotlar markazida, gipervizor ustida ishlaydi va siz unga tarmoq orqali kirasiz.</p>
+  <div class="table-wrap"><div class="cap">17.1-jadval. Uch provayderning «tarjima lug‘ati»</div>
+  <table><thead><tr><th>Tushuncha</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Virtual server</td><td>EC2 instance</td><td>Virtual Machine</td><td>Compute Engine VM instance</td></tr>
+    <tr><td>Resurslarni guruhlash</td><td>Account, teglar</td><td>Subscription → Resource Group</td><td>Project</td></tr>
+    <tr><td>Server o‘lchami</td><td>Instance type (t3.micro …)</td><td>VM size (Standard_B1s …)</td><td>Machine type (e2-micro …)</td></tr>
+    <tr><td>Obraz</td><td>AMI</td><td>Image (Marketplace)</td><td>Image / image family</td></tr>
+    <tr><td>Firewall</td><td>Security Group</td><td>Network Security Group (NSG)</td><td>VPC firewall rules (tarmoq teglari bilan)</td></tr>
+    <tr><td>Disk</td><td>EBS volume</td><td>Managed Disk</td><td>Persistent Disk</td></tr>
+    <tr><td>Doimiy ommaviy IP</td><td>Elastic IP</td><td>Static Public IP</td><td>Static external IP</td></tr>
+    <tr><td>Ishga tushish skripti</td><td>User data</td><td>Custom data (cloud-init)</td><td>Startup script / user-data metadata</td></tr>
+    <tr><td>CLI</td><td><code>aws ec2 …</code></td><td><code>az vm …</code></td><td><code>gcloud compute …</code></td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a17-svg" viewBox="0 0 740 220" role="img" aria-label="Talaba kompyuteridan SSH va brauzerdan HTTP so‘rovi firewall orqali bulutdagi serverga boradi">
+      <defs><marker id="a17-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="30" width="160" height="60" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="90" y="55" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Sizning noutbuk</text><text x="90" y="74" text-anchor="middle" font-size="10.5" fill="currentColor">yopiq kalit · 203.0.113.25</text>
+      <rect x="10" y="130" width="160" height="60" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="90" y="155" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Istalgan brauzer</text><text x="90" y="174" text-anchor="middle" font-size="10.5" fill="currentColor">internetdagi foydalanuvchi</text>
+      <path d="M170 60 L300 100" stroke="#059669" stroke-width="1.8" marker-end="url(#a17-ar)"/><text x="190" y="70" font-size="10.5" fill="currentColor">SSH :22</text>
+      <path d="M170 160 L300 120" stroke="#0EA5E9" stroke-width="1.8" marker-end="url(#a17-ar)"/><text x="190" y="165" font-size="10.5" fill="currentColor">HTTP :80</text>
+      <rect x="302" y="40" width="150" height="140" rx="12" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="377" y="64" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Firewall</text>
+      <text x="314" y="92" font-size="10.5" fill="currentColor">22 ← 203.0.113.25/32</text><text x="314" y="112" font-size="10.5" fill="currentColor">80 ← 0.0.0.0/0</text><text x="314" y="132" font-size="10.5" fill="currentColor">443 ← 0.0.0.0/0</text><text x="314" y="160" font-size="10.5" fill="currentColor">qolgani — rad etiladi</text>
+      <path d="M452 110 L520 110" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a17-ar)"/>
+      <rect x="522" y="30" width="205" height="160" rx="14" fill="rgba(5,150,105,.08)" stroke="#059669"/><text x="625" y="54" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Virtual server</text>
+      <text x="536" y="80" font-size="10.5" fill="currentColor">obraz: Ubuntu 24.04 LTS</text><text x="536" y="100" font-size="10.5" fill="currentColor">tur: 2 vCPU, 1 GB RAM</text><text x="536" y="120" font-size="10.5" fill="currentColor">~/.ssh/authorized_keys</text><text x="536" y="140" font-size="10.5" fill="currentColor">cloud-init → nginx</text><text x="536" y="160" font-size="10.5" fill="currentColor">disk: 10–30 GB SSD</text>
+    </svg>
+    <figcaption>17.1-rasm. SSH faqat sizning IP manzilingizdan, veb-sahifa esa hamma uchun ochiq. Firewall «oq ro‘yxat» tamoyilida ishlaydi: ruxsat berilmagan hamma narsa yopiq.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">Bepul daraja va talaba dasturlari</span><p>Uchala provayder ham yangi foydalanuvchilarga bepul daraja yoki sinov krediti beradi, kichik server turlari ma’lum chegaragacha bepul bo‘lishi mumkin. Shartlar (qaysi tur, qaysi region, necha oy) tez-tez o‘zgaradi — ro‘yxatdan o‘tishdan oldin rasmiy sahifani o‘qing va 1-laboratoriyadagi kabi byudjet ogohlantirishini yoqing.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Azure’dagi Network Security Group AWS’dagi Security Group bilan bir xil vazifani bajaradi.","a":true,"e":"Ikkalasi ham port va manzil bo‘yicha kiruvchi/chiquvchi trafikni filtrlovchi virtual firewall."},
+   {"s":"SSH kalit juftligida yopiq kalit serverga yuklanadi.","a":false,"e":"Aksincha: ochiq kalit serverga joylanadi, yopiq kalit faqat sizda qoladi."},
+   {"s":"Server to‘xtatilib qayta yoqilganda oddiy ommaviy IP manzil o‘zgarishi mumkin.","a":true,"e":"Doimiy manzil uchun Elastic IP / static IP alohida olinadi."},
+   {"s":"Firewall’da 22-portni 0.0.0.0/0 ga ochish — eng qulay va xavfsiz usul.","a":false,"e":"Qulay, lekin xavfli: butun internetdan parol/kalit terish urinishlari boshlanadi. Faqat o‘z IP manzilingizni /32 bilan oching."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="17-laboratoriya">
+  <h2>AWS, Microsoft Azure yoki Google Cloud platformasida virtual server yaratish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Yirik bulut platformalaridan birida (AWS, Microsoft Azure yoki Google Cloud) virtual server yaratish, unga SSH kalit orqali xavfsiz ulanish, firewall qoidalari bilan faqat kerakli portlarni ochish, cloud-init yordamida veb-server o‘rnatish va resursni to‘g‘ri o‘chirish; uchta platformadagi tushuncha va buyruqlarni taqqoslash.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">17.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer</td><td>Uch provayder konsoli simulyatori, CLI trenajori, Python topshiriqlari</td><td>Ha</td></tr>
+    <tr><td>OpenSSH mijoz (Windows 10/11, Linux, macOS’da o‘rnatilgan): <code>ssh</code>, <code>ssh-keygen</code></td><td>Kalit yaratish va serverga ulanish</td><td>Ha (uy vazifasi uchun)</td></tr>
+    <tr><td>AWS CLI, Azure CLI (<code>az</code>), Google Cloud CLI (<code>gcloud</code>) yoki provayderning brauzerdagi Cloud Shell’i</td><td>Buyruq satridan boshqarish</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Kamida bitta provayderda hisob (bepul daraja yoki talaba dasturi)</td><td>Haqiqiy server yaratish</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Uch qoida</span><p>1) Yopiq kalitni (<code>.pem</code>, <code>id_ed25519</code>) hech kimga bermang va repozitoriyga qo‘shmang. 2) 22 va 3389 portlarini butun internetga ochmang. 3) Ish tugagach serverni <b>o‘chiring</b> (Terminate / Delete) va unga bog‘liq disk hamda statik IP qolmaganini tekshiring.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">SSH kalit juftligi</div><p>Kompyuteringizda: <code>ssh-keygen -t ed25519 -C "talaba@adu"</code>. Natija: <code>~/.ssh/id_ed25519</code> (yopiq) va <code>~/.ssh/id_ed25519.pub</code> (ochiq). Provayder kalitni o‘zi yaratib, yopiq qismini yuklab berishi ham mumkin (AWS key pair).</p></li>
+    <li><div class="st-title">Konsolda virtual server bo‘limi</div><p>AWS: EC2 → Instances → <i>Launch instance</i>. Azure: Virtual machines → <i>Create</i> (avval Resource Group). Google Cloud: Compute Engine → VM instances → <i>Create instance</i>.</p></li>
+    <li><div class="st-title">Nom, region, zona</div><p>Masalan, <code>web-lab-01</code>, Frankfurt regioni. Region foydalanuvchilarga yaqin va kerakli tur mavjud bo‘lsin.</p></li>
+    <li><div class="st-title">Obraz va tur</div><p>Ubuntu Server 24.04 LTS yoki Debian 12; eng kichik tur (t3.micro / Standard_B1s / e2-micro kabi).</p></li>
+    <li><div class="st-title">Autentifikatsiya</div><p>«SSH public key» ni tanlang va <code>.pub</code> fayl mazmunini qo‘ying (yoki AWS key pair’ni tanlang). Parol bilan kirishni ishlatmang.</p></li>
+    <li><div class="st-title">Tarmoq va firewall</div><p>SSH (22) — faqat «My IP»; HTTP (80) — hamma uchun. Azure’da «Inbound port rules», Google’da «Allow HTTP traffic» belgisi (firewall qoidasi va tarmoq tegi).</p></li>
+    <li><div class="st-title">Disk va cloud-init</div><p>10–30 GB disk yetarli. «Advanced / User data / Custom data / Automation» maydoniga nginx o‘rnatuvchi cloud-init skriptini qo‘ying (pastdagi 6-topshiriq).</p></li>
+    <li><div class="st-title">Yaratish va ulanish</div><p>Server holati «Running» bo‘lgach, ommaviy IP’ni oling: <code>ssh -i ~/.ssh/id_ed25519 ubuntu@IP</code> (Azure’da odatda <code>azureuser</code>; Google’da — sizning foydalanuvchi nomingiz yoki <code>gcloud compute ssh</code>).</p></li>
+    <li><div class="st-title">Tekshiruv</div><p>Serverda: <code>uname -a</code>, <code>df -h</code>, <code>systemctl status nginx</code>. Brauzerda: <code>http://IP</code>.</p></li>
+    <li><div class="st-title">Tozalash</div><p>Serverni Terminate/Delete qiling; Azure’da butun Resource Group’ni o‘chirish eng ishonchli usul; Billing’ni tekshiring.</p></li>
+  </ol>
+
+  <h3>Simulyator: uchta konsol — bitta vazifa</h3>
+  <p>Yuqoridagi yorliqlar orqali provayderni almashtiring. Har birida server yarating, so‘ng jadvaldagi <b>SSH</b> va <b>HTTP</b> tugmalari bilan ulanishni tekshiring. Formadagi atamalar provayderga qarab o‘zgarishini kuzating. Narxlar <b>shartli</b>.</p>
+  <div class="card" id="a17-wiz">
+    <div class="a17-tabs"><button type="button" data-p="aws" class="on">AWS · EC2</button><button type="button" data-p="az">Azure · Virtual Machines</button><button type="button" data-p="gcp">Google Cloud · Compute Engine</button></div>
+    <div class="a17-top"><b class="a17-title">:ik-bulut: EC2 · Launch instance</b><span style="font:600 .8rem var(--f-mono)">sizning IP: 203.0.113.25</span></div>
+    <div class="grid c3">
+      <div><label class="a17-l-name">Nom</label><input type="text" class="a17-name" value="web-lab-01"></div>
+      <div><label>Region</label><select class="a17-reg"></select></div>
+      <div><label class="a17-l-type">Instance type</label><select class="a17-type"></select></div>
+      <div><label class="a17-l-img">AMI (obraz)</label><select class="a17-img"><option value="ubuntu">Ubuntu Server 24.04 LTS</option><option value="debian">Debian 12</option><option value="win">Windows Server 2022</option></select></div>
+      <div><label>Autentifikatsiya</label><select class="a17-auth"><option value="key">SSH ochiq kalit (id_ed25519.pub)</option><option value="pass">Foydalanuvchi va parol</option></select></div>
+      <div><label>Disk, GB</label><input type="number" class="a17-disk" min="8" max="500" value="20"></div>
+    </div>
+    <fieldset><legend class="a17-l-fw">Security Group: kiruvchi qoidalar</legend>
+      <label class="a17-chk"><input type="checkbox" class="a17-r22me" checked> SSH 22 ← faqat mening IP (203.0.113.25/32)</label>
+      <label class="a17-chk"><input type="checkbox" class="a17-r22all"> SSH 22 ← hamma (0.0.0.0/0)</label>
+      <label class="a17-chk"><input type="checkbox" class="a17-r80"> HTTP 80 ← hamma (0.0.0.0/0)</label>
+      <label class="a17-chk"><input type="checkbox" class="a17-r443"> HTTPS 443 ← hamma (0.0.0.0/0)</label>
+      <label class="a17-chk"><input type="checkbox" class="a17-r3389"> RDP 3389 ← hamma (0.0.0.0/0)</label>
+    </fieldset>
+    <label class="a17-chk"><input type="checkbox" class="a17-ci"> <span class="a17-l-ci">User data</span>: cloud-init — nginx o‘rnatish va index.html yozish</label>
+    <p class="a17-quote"></p>
+    <div class="row"><button class="btn sm primary a17-launch" type="button">Yaratish</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Provayder</th><th>Nomi</th><th>Tur / region</th><th>Holat</th><th>Ommaviy IP</th><th>Amallar</th></tr></thead><tbody class="a17-tb"><tr><td colspan="6" style="color:var(--muted)">Hali server yo‘q</td></tr></tbody></table></div>
+    <div class="a17-page"><div class="a17-bar">http://…</div><div class="a17-body"></div></div>
+    <h4 style="margin:14px 0 4px">Missiyalar</h4>
+    <ul class="a17-mis"></ul>
+    <div class="a17-log">Konsol tayyor. Provayderni tanlang va server yarating.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a17-wiz'); if(!w) return;
+    function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
+    var PR={
+      aws:{nm:'AWS',title:'EC2 · Launch instance',type:'Instance type',img:'AMI (obraz)',fw:'Security Group: kiruvchi qoidalar',ci:'User data',name:'Name tag',
+        reg:[['eu-central-1','Frankfurt'],['eu-north-1','Stokgolm'],['us-east-1','Shimoliy Virjiniya']],
+        types:[['t3.nano','2 vCPU, 0.5 GB',0.006],['t3.micro','2 vCPU, 1 GB',0.012],['t3.small','2 vCPU, 2 GB',0.024],['m5.large','2 vCPU, 8 GB',0.11]],
+        user:{ubuntu:'ubuntu',debian:'admin',win:'Administrator'},del:'Terminate'},
+      az:{nm:'Azure',title:'Virtual machines · Create',type:'VM size',img:'Image',fw:'Network Security Group (NSG): inbound port rules',ci:'Custom data',name:'Virtual machine name',
+        reg:[['germanywestcentral','Germany West Central'],['swedencentral','Sweden Central'],['eastus','East US']],
+        types:[['Standard_B1ls','1 vCPU, 0.5 GB',0.006],['Standard_B1s','1 vCPU, 1 GB',0.012],['Standard_B2s','2 vCPU, 4 GB',0.048],['Standard_D2s_v5','2 vCPU, 8 GB',0.11]],
+        user:{ubuntu:'azureuser',debian:'azureuser',win:'azureuser'},del:'Delete'},
+      gcp:{nm:'Google Cloud',title:'Compute Engine · Create an instance',type:'Machine type',img:'Boot disk image',fw:'VPC firewall rules (tarmoq teglari)',ci:'Startup script / user-data',name:'Instance name',
+        reg:[['europe-west3','Frankfurt'],['europe-north1','Finlandiya'],['us-central1','Ayova']],
+        types:[['e2-micro','2 vCPU (ulushli), 1 GB',0.01],['e2-small','2 vCPU (ulushli), 2 GB',0.02],['e2-medium','2 vCPU (ulushli), 4 GB',0.04],['n2-standard-2','2 vCPU, 8 GB',0.11]],
+        user:{ubuntu:'talaba',debian:'talaba',win:'talaba'},del:'Delete'}};
+    var cur='aws', vms=[], n=0, done={}, made={};
+    var MIS=[['AWS','AWS’da Linux server yarating'],['AZ','Azure’da Linux server yarating'],['GCP','Google Cloud’da Linux server yarating'],['SSH','SSH kalit bilan, 22-port faqat sizning IP’ga ochiq serverga ulaning'],['WEB','cloud-init bilan o‘rnatilgan veb-sahifani brauzerda oching'],['CLEAN','Kamida 3 ta server yaratgach, hammasini o‘chiring']];
+    function log(t){var l=q('.a17-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
+    function mis(){var ul=q('.a17-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Uchala konsolni egalladingiz! Jadval va jurnalni skrinshot qiling.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function fill(){ var p=PR[cur]; q('.a17-title').textContent=':ik-bulut: '+p.title; q('.a17-l-type').textContent=p.type; q('.a17-l-img').textContent=p.img; q('.a17-l-fw').textContent=p.fw; q('.a17-l-ci').textContent=p.ci; q('.a17-l-name').textContent=p.name;
+      q('.a17-reg').innerHTML=p.reg.map(function(r){return '<option value="'+r[0]+'">'+r[0]+' · '+r[1]+'</option>';}).join('');
+      q('.a17-type').innerHTML=p.types.map(function(t,i){return '<option value="'+i+'"'+(i===1?' selected':'')+'>'+t[0]+' · '+t[1]+'</option>';}).join(''); quote(); }
+    function quote(){ var p=PR[cur], t=p.types[+q('.a17-type').value], win=q('.a17-img').value==='win'; var d=Math.max(8,+q('.a17-disk').value||8);
+      var h=t[2]+(win?0.01:0)+d*0.00012; q('.a17-quote').textContent=p.nm+' · '+t[0]+': '+h.toFixed(4)+' $/soat ≈ '+(h*730).toFixed(2)+' $/oy (shartli, disk '+d+' GB bilan'+(win?', Windows litsenziyasi bilan':'')+')'; }
+    function st(s){return s==='run'?'<span class="a17-st run">running</span>':s==='stop'?'<span class="a17-st stop">stopped</span>':s==='del'?'<span class="a17-st del">deleted</span>':'<span class="a17-st stop">'+s+'</span>';}
+    function table(){ var tb=q('.a17-tb'); tb.innerHTML=''; if(!vms.length){tb.innerHTML='<tr><td colspan="6" style="color:var(--muted)">Hali server yo‘q</td></tr>';return;}
+      vms.forEach(function(v,i){ var tr=document.createElement('tr'); var b='';
+        if(v.st==='run') b='<button class="btn sm" data-a="ssh" data-i="'+i+'" type="button">SSH</button> <button class="btn sm" data-a="http" data-i="'+i+'" type="button">HTTP</button> <button class="btn sm" data-a="stop" data-i="'+i+'" type="button">Stop</button> ';
+        else if(v.st==='stop') b='<button class="btn sm" data-a="start" data-i="'+i+'" type="button">Start</button> ';
+        if(v.st==='run'||v.st==='stop') b+='<button class="btn sm" data-a="del" data-i="'+i+'" type="button">'+PR[v.p].del+'</button>';
+        tr.innerHTML='<td>'+PR[v.p].nm+'</td><td>'+v.name+'</td><td>'+v.type+'<br><small>'+v.reg+'</small></td><td>'+st(v.st)+'</td><td style="font-family:var(--f-mono)">'+(v.st==='run'?v.ip:'—')+'</td><td>'+b+'</td>'; tb.appendChild(tr); }); }
+    qa('.a17-tabs button').forEach(function(b){ b.addEventListener('click',function(){ qa('.a17-tabs button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); cur=b.getAttribute('data-p'); fill(); }); });
+    ['.a17-type','.a17-img','.a17-disk'].forEach(function(s){ q(s).addEventListener('change',quote); q(s).addEventListener('input',quote); });
+    q('.a17-launch').addEventListener('click',function(){
+      var p=PR[cur], nm=q('.a17-name').value.trim();
+      if(!/^[a-z][a-z0-9-]{1,40}$/.test(nm)){log('Nom: kichik lotin harfi bilan boshlansin; faqat a–z, 0–9 va chiziqcha (Google Cloud va Azure talabiga mos).');return;}
+      var v={p:cur,name:nm,reg:q('.a17-reg').value,type:p.types[+q('.a17-type').value][0],img:q('.a17-img').value,auth:q('.a17-auth').value,r22me:q('.a17-r22me').checked,r22all:q('.a17-r22all').checked,r80:q('.a17-r80').checked,r443:q('.a17-r443').checked,r3389:q('.a17-r3389').checked,ci:q('.a17-ci').checked,st:'pending'};
+      n++; v.ip='198.51.100.'+(10+n);
+      if(v.img==='win' && v.auth==='key') log('Eslatma: Windows serverga odatda RDP (3389) va parol bilan kiriladi; SSH kaliti Linux uchun.');
+      if(v.r22all) log('XAVF: 22-port butun internetga ochiq. Bir necha daqiqada avtomatik skanerlar parol/kalit terishni boshlaydi.');
+      if(v.r3389) log('XAVF: RDP 3389 hammaga ochiq — Windows serverlarga eng ko‘p hujum qilinadigan portlardan biri.');
+      if(v.auth==='pass') log('Ogohlantirish: parol bilan kirish kalitdan zaifroq. Azure parolga murakkablik talabini qo‘yadi, AWS Linux obrazlari odatda faqat kalitni qabul qiladi.');
+      vms.push(v); table(); log(p.nm+': '+nm+' yaratilmoqda ('+v.type+', '+v.reg+', '+(v.img==='ubuntu'?'Ubuntu 24.04':v.img==='debian'?'Debian 12':'Windows Server 2022')+')...');
+      setTimeout(function(){ if(v.st!=='pending') return; v.st='run'; table(); log(nm+' ishga tushdi. Ommaviy IP: '+v.ip+(v.ci?' · cloud-init: nginx o‘rnatildi':'')); if(v.img!=='win') ok(v.p==='aws'?'AWS':v.p==='az'?'AZ':'GCP'); made[v.p]=true; },900);
+    });
+    q('.a17-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var v=vms[+b.getAttribute('data-i')], a=b.getAttribute('data-a'), user=PR[v.p].user[v.img];
+      if(a==='ssh'){ log('$ ssh -i ~/.ssh/id_ed25519 '+user+'@'+v.ip);
+        if(v.img==='win'){log('Windows serverga RDP (mstsc) orqali ulaning — SSH xizmati standart obrazda yoqilmagan bo‘lishi mumkin.');return;}
+        if(!v.r22me && !v.r22all){log('ssh: connect to host '+v.ip+' port 22: Connection timed out\n(firewall 22-portni yopib turibdi — qoidalar ro‘yxatida SSH yo‘q)');return;}
+        if(v.auth==='pass'){log('Ulanildi (parol bilan). Ishlaydi, lekin kalit bilan qayta yarating — missiya kalitli kirishni talab qiladi.');return;}
+        log('Welcome to '+(v.img==='ubuntu'?'Ubuntu 24.04 LTS':'Debian GNU/Linux 12')+' (simulyatsiya)\n'+user+'@'+v.name+':~$ uname -r && df -h /\n6.x.x-cloud-amd64\n/dev/root   '+(Math.round(+q('.a17-disk').value)||20)+'G  1.9G  ...  /');
+        if(v.r22all) log('Ulandingiz, lekin 22-port hammaga ochiq — missiya uchun faqat «mening IP» qoidasi qolsin.'); else ok('SSH'); }
+      if(a==='http'){ log('$ curl -I http://'+v.ip);
+        if(!v.r80){log('curl: (28) Connection timed out — firewall 80-portga ruxsat bermagan.'); q('.a17-page').style.display='none'; return;}
+        if(!v.ci||v.img==='win'){log('curl: (7) Failed to connect: Connection refused — port ochiq, lekin serverda veb-server ishlamayapti (cloud-init yo‘q).'); q('.a17-page').style.display='none'; return;}
+        log('HTTP/1.1 200 OK\nServer: nginx'); var pg=q('.a17-page'); pg.style.display='block'; pg.querySelector('.a17-bar').textContent='http://'+v.ip+'/';
+        pg.querySelector('.a17-body').innerHTML='<b>Salom, ADU!</b><br>Bu sahifa '+PR[v.p].nm+' dagi <code>'+v.name+'</code> serveridan, cloud-init o‘rnatgan nginx orqali kelmoqda.'; ok('WEB'); }
+      if(a==='stop'){ v.st='stop'; log(v.name+' to‘xtatildi: hisoblash uchun to‘lov to‘xtadi, disk uchun davom etadi. Qayta yoqilganda ommaviy IP o‘zgarishi mumkin.'); }
+      if(a==='start'){ v.st='run'; n++; v.ip='198.51.100.'+(10+n); log(v.name+' qayta yondi. Yangi ommaviy IP: '+v.ip+' (doimiy IP kerak bo‘lsa — Elastic/static IP).'); }
+      if(a==='del'){ v.st='del'; log(v.name+' o‘chirildi ('+PR[v.p].del+'). Disk ham o‘chirilganini tekshiring.'); if(vms.length>=3 && vms.every(function(x){return x.st==='del';})) ok('CLEAN'); }
+      table(); });
+    fill(); table(); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>Uchta «muvaffaqiyatsiz» holatni ataylab yarating va jurnalni hisobotga ko‘chiring: 1) SSH qoidasiz server — <i>timed out</i>; 2) 80-port ochiq, lekin cloud-init yo‘q — <i>connection refused</i>; 3) Stop/Start’dan keyin IP o‘zgardi. Timeout — «firewall yopiq», refused — «eshik ochiq, lekin ichkarida hech kim yo‘q». Bu farqni bilish real nosozliklarni tez topishga yordam beradi.</p></div>
+
+  <h3>Terminal trenajori: aws ec2, az vm, gcloud compute</h3>
+  <p>Endi o‘sha amallarni buyruq satridan bajaramiz. Trenajor flaglarni tekshiradi va xato bo‘lsa sababini aytadi. <code>help</code> — namunalar, <code>clear</code> — tozalash. Buyruqni bitta qatorda yozing.</p>
+  <div class="card" id="a17-cli">
+    <ul class="a17-tasks"></ul>
+    <div class="a17-scr" aria-live="polite"></div>
+    <div class="a17-in"><span>talaba@lab:~$</span><input type="text" class="a17-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a17-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a17-cli'); if(!w) return;
+    var scr=w.querySelector('.a17-scr'), inp=w.querySelector('.a17-cmd'), hist=[], hi=0;
+    var T=[['key','<code>ssh-keygen -t ed25519</code> — kalit juftligi'],['awsrun','<code>aws ec2 run-instances</code> — --image-id, --instance-type, --key-name'],['awsdesc','<code>aws ec2 describe-instances</code> — holat va IP'],['azgrp','<code>az group create --name … --location …</code>'],['azvm','<code>az vm create</code> — guruh, nom, image, size, --generate-ssh-keys'],['azport','<code>az vm open-port … --port 80</code>'],['gcvm','<code>gcloud compute instances create … --zone --machine-type --image-family --image-project</code>'],['gcfw','<code>gcloud compute firewall-rules create … --allow=tcp:80</code>'],['ssh','<code>ssh -i KALIT foydalanuvchi@IP</code> — yaratilgan serverga'],['clean','Uchala provayderdagi serverlarni o‘chiring (terminate / delete)']];
+    var done={}, key=false, aws=[], azg={}, azv={}, gcv={}, ips={}, cnt=0;
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a17-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Uchta CLI’ni ham egalladingiz!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    function fl(tk){ var f={_:[]}; for(var i=0;i<tk.length;i++){ var t=tk[i]; if(t.indexOf('--')===0){ var e=t.indexOf('='); if(e>0){f[t.slice(2,e)]=t.slice(e+1);} else if(i+1<tk.length && tk[i+1].indexOf('-')!==0){f[t.slice(2)]=tk[i+1]; i++;} else f[t.slice(2)]=true; } else if(t.length===2&&t[0]==='-'&&/[a-z]/i.test(t[1])){ if(i+1<tk.length){f[t]=tk[i+1]; i++;} else f[t]=true; } else f._.push(t); } return f; }
+    function ip(){ cnt++; return '198.51.100.'+(40+cnt); }
+    function cleanCheck(){ var a=aws.length&&aws.every(function(x){return x.st==='terminated';}), z=Object.keys(azv).length&&Object.keys(azv).every(function(k){return azv[k].del;}), g=Object.keys(gcv).length&&Object.keys(gcv).every(function(k){return gcv[k].del;}); if(a&&z&&g) ok('clean'); else out('(trenajor) Tozalash holati: AWS '+(a?'✓':'✗')+' · Azure '+(z?'✓':'✗')+' · Google '+(g?'✓':'✗'));}
+    function run(c){ var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return;
+      var tk=s.match(/"[^"]*"|\S+/g).map(function(x){return x.replace(/^"|"$/g,'');});
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('Namunalar:\n ssh-keygen -t ed25519 -C "talaba@adu"\n aws ec2 run-instances --image-id ami-0abc1234def567890 --instance-type t3.micro --key-name lab-key --count 1\n aws ec2 describe-instances\n aws ec2 terminate-instances --instance-ids i-...\n az group create --name rg-lab --location germanywestcentral\n az vm create --resource-group rg-lab --name vm-lab --image Ubuntu2404 --size Standard_B1s --admin-username azureuser --generate-ssh-keys\n az vm open-port --resource-group rg-lab --name vm-lab --port 80\n az vm delete --resource-group rg-lab --name vm-lab --yes   (yoki az group delete --name rg-lab --yes)\n gcloud compute instances create vm-lab --zone=europe-west3-a --machine-type=e2-micro --image-family=debian-12 --image-project=debian-cloud\n gcloud compute firewall-rules create allow-http --allow=tcp:80\n gcloud compute instances list | gcloud compute instances delete vm-lab --zone=europe-west3-a\n ssh -i ~/.ssh/id_ed25519 ubuntu@IP');return;}
+      if(tk[0]==='ssh-keygen'){ var f0=fl(tk.slice(1)); if(f0['-t']!=='ed25519'&&f0['-t']!=='rsa'){out('(trenajor) Kalit turini ko‘rsating: -t ed25519 (tavsiya) yoki -t rsa');return;} key=true; out('Generating public/private '+f0['-t']+' key pair.\nYour identification has been saved in /home/talaba/.ssh/id_'+f0['-t']+'\nYour public key has been saved in /home/talaba/.ssh/id_'+f0['-t']+'.pub\nThe key fingerprint is: SHA256:Xr3k...(trenajor)'); ok('key'); return; }
+      if(tk[0]==='aws'&&tk[1]==='ec2'){ var f=fl(tk.slice(3)), sub=tk[2];
+        if(sub==='run-instances'){ var e=[]; if(!/^ami-[0-9a-f]{8,17}$/.test(f['image-id']||'')) e.push('--image-id ami-… (AMI identifikatori, masalan ami-0abc1234def567890)'); if(!/^(t3|t3a|t2|t4g|m5|c5)\.(nano|micro|small|medium|large)$/.test(f['instance-type']||'')) e.push('--instance-type (masalan, t3.micro)'); if(!f['key-name']) e.push('--key-name (kalit juftligi nomi; aks holda SSH bilan kira olmaysiz)');
+          if(e.length){out('aws: error: quyidagilar yetishmaydi yoki noto‘g‘ri:\n  '+e.join('\n  '));return;}
+          var id='i-0'+(Math.random().toString(16).slice(2,12)+'0000000000').slice(0,16); var x={id:id,type:f['instance-type'],st:'running',ip:ip()}; aws.push(x); ips[x.ip]='ubuntu';
+          out('{\n    "Instances": [\n        {\n            "InstanceId": "'+id+'",\n            "InstanceType": "'+x.type+'",\n            "KeyName": "'+f['key-name']+'",\n            "State": { "Code": 0, "Name": "pending" }\n        }\n    ]\n}'); ok('awsrun'); return; }
+        if(sub==='describe-instances'){ if(!aws.length){out('{\n    "Reservations": []\n}');return;} out(JSON.stringify({Reservations:[{Instances:aws.map(function(x){return {InstanceId:x.id,InstanceType:x.type,State:{Name:x.st},PublicIpAddress:x.st==='running'?x.ip:undefined};})}]},null,4)); ok('awsdesc'); return; }
+        if(sub==='terminate-instances'){ var ids=f['instance-ids']; var x2=aws.filter(function(a){return a.id===ids;})[0]; if(!x2){out('An error occurred (InvalidInstanceID.NotFound): The instance ID \''+(ids||'')+'\' does not exist\n(trenajor: ID’ni describe-instances natijasidan nusxalang)');return;} x2.st='terminated'; delete ips[x2.ip]; out('{\n    "TerminatingInstances": [ { "InstanceId": "'+x2.id+'", "CurrentState": { "Name": "shutting-down" } } ]\n}'); cleanCheck(); return; }
+        if(sub==='stop-instances'){ out('(trenajor) Stop — to‘lovni to‘liq to‘xtatmaydi (disk qoladi). Tozalash uchun terminate-instances.'); return; }
+        out('(trenajor) aws ec2 '+sub+' bu trenajorda yo‘q. help'); return; }
+      if(tk[0]==='az'){ var f2=fl(tk.slice(2)), rg=f2['resource-group']||f2['-g'], nm=f2['name']||f2['-n'];
+        if(tk[1]==='login'){out('(trenajor) Brauzer ochildi... You have logged in.');return;}
+        if(tk[1]==='group'&&tk[2]==='create'){ var loc=f2['location']||f2['-l']; if(!nm||!loc){out('az group create: --name va --location majburiy');return;} azg[nm]=loc; out('{\n  "id": "/subscriptions/0000.../resourceGroups/'+nm+'",\n  "location": "'+loc+'",\n  "name": "'+nm+'",\n  "properties": { "provisioningState": "Succeeded" }\n}'); ok('azgrp'); return; }
+        if(tk[1]==='group'&&tk[2]==='delete'){ if(!azg[nm]){out('(ResourceGroupNotFound) Resource group \''+nm+'\' could not be found.');return;} if(!f2['yes']&&!f2['-y']) out('(trenajor) Tasdiqsiz rejim uchun --yes qo‘shiladi; bu yerda bajarildi deb hisoblaymiz.'); Object.keys(azv).forEach(function(k){ if(azv[k].rg===nm){azv[k].del=true; delete ips[azv[k].ip];} }); delete azg[nm]; out('(guruh va undagi barcha resurslar o‘chirildi)'); cleanCheck(); return; }
+        if(tk[1]==='vm'&&tk[2]==='create'){ var e2=[]; if(!rg) e2.push('--resource-group'); else if(!azg[rg]) e2.push('Resource group \''+rg+'\' topilmadi — avval az group create'); if(!nm) e2.push('--name'); if(!/^(Ubuntu2404|Ubuntu2204|Debian11|Debian12|Win2022Datacenter|Canonical:.+)$/.test(f2['image']||'')) e2.push('--image (masalan, Ubuntu2404 yoki Debian12)'); if(f2['size']&&!/^Standard_[A-Z][\w]+$/.test(f2['size'])) e2.push('--size (masalan, Standard_B1s)');
+          if(!f2['generate-ssh-keys']&&!f2['ssh-key-values']&&!f2['admin-password']) e2.push('--generate-ssh-keys yoki --ssh-key-values (kalit bilan kirish uchun)');
+          if(e2.length){out('ERROR: '+e2.join('; '));return;}
+          var x3={rg:rg,ip:ip(),user:f2['admin-username']||'azureuser'}; azv[nm]=x3; ips[x3.ip]=x3.user;
+          out('{\n  "powerState": "VM running",\n  "publicIpAddress": "'+x3.ip+'",\n  "resourceGroup": "'+rg+'",\n  "location": "'+azg[rg]+'"\n}'+(f2['size']?'':'\n(trenajor) --size berilmadi — standart o‘lcham tanlandi; laboratoriyada Standard_B1s kabi kichigini aniq ko‘rsating.')); ok('azvm'); return; }
+        if(tk[1]==='vm'&&tk[2]==='open-port'){ if(!azv[nm]||azv[nm].rg!==rg){out('ERROR: VM topilmadi (--resource-group va --name ni tekshiring).');return;} if(!f2['port']){out('ERROR: --port majburiy');return;} out('NSG qoidasi qo‘shildi: port '+f2['port']+' ← Any'+(f2['port']==='22'?'\n(trenajor) 22-portni hammaga ochmang; --source-address-prefixes bilan cheklash afzal.':'')); if(f2['port']==='80') ok('azport'); return; }
+        if(tk[1]==='vm'&&tk[2]==='list'){ var ks=Object.keys(azv).filter(function(k){return !azv[k].del;}); out(ks.length?'Name     ResourceGroup    Location\n'+ks.map(function(k){return k+'   '+azv[k].rg+'   '+azg[azv[k].rg];}).join('\n'):'[]'); return; }
+        if(tk[1]==='vm'&&tk[2]==='delete'){ if(!azv[nm]||azv[nm].rg!==rg||azv[nm].del){out('ERROR: VM topilmadi.');return;} azv[nm].del=true; delete ips[azv[nm].ip]; out('(VM o‘chirildi. Diqqat: disk, NIC va IP alohida resurs bo‘lib qolishi mumkin — az group delete eng toza usul.)'); cleanCheck(); return; }
+        out('(trenajor) Bu az buyrug‘i trenajorda yo‘q. help'); return; }
+      if(tk[0]==='gcloud'&&tk[1]==='compute'){ var f3=fl(tk.slice(4)), nm3=f3._[0];
+        if(tk[2]==='instances'&&tk[3]==='create'){ var e3=[]; if(!nm3) e3.push('instance nomi'); if(!/^[a-z]+-[a-z]+\d-[a-z]$/.test(f3['zone']||'')) e3.push('--zone (masalan, europe-west3-a — region emas, zona!)'); if(!/^(e2-(micro|small|medium)|n2-standard-2|n1-standard-1)$/.test(f3['machine-type']||'')) e3.push('--machine-type (masalan, e2-micro)');
+          var fam=f3['image-family']||'', prj=f3['image-project']||''; if(!((fam==='debian-12'&&prj==='debian-cloud')||(/^ubuntu-2(2|4)04-lts(-amd64)?$/.test(fam)&&prj==='ubuntu-os-cloud'))) e3.push('--image-family va --image-project juftligi (debian-12 + debian-cloud yoki ubuntu-2404-lts-amd64 + ubuntu-os-cloud)');
+          if(e3.length){out('ERROR: (gcloud.compute.instances.create) '+e3.join('; '));return;}
+          var x4={zone:f3['zone'],ip:ip()}; gcv[nm3]=x4; ips[x4.ip]='talaba';
+          out('Created [https://www.googleapis.com/compute/v1/projects/adu-bulut-lab/zones/'+x4.zone+'/instances/'+nm3+'].\nNAME     ZONE            MACHINE_TYPE  INTERNAL_IP  EXTERNAL_IP    STATUS\n'+nm3+'   '+x4.zone+'  '+f3['machine-type']+'      10.156.0.2   '+x4.ip+'  RUNNING'); ok('gcvm'); return; }
+        if(tk[2]==='firewall-rules'&&tk[3]==='create'){ if(!nm3||!f3['allow']){out('ERROR: qoida nomi va --allow=tcp:PORT majburiy');return;} out('Creating firewall...done.\nNAME        NETWORK  DIRECTION  PRIORITY  ALLOW   DENY\n'+nm3+'  default  INGRESS    1000      '+f3['allow']+'\n'+(f3['source-ranges']?'':'(trenajor) --source-ranges berilmasa, manba 0.0.0.0/0 bo‘ladi: HTTP uchun normal, SSH uchun emas.')); if(f3['allow']==='tcp:80') ok('gcfw'); return; }
+        if(tk[2]==='instances'&&tk[3]==='list'){ var ks2=Object.keys(gcv).filter(function(k){return !gcv[k].del;}); out(ks2.length?'NAME  ZONE  EXTERNAL_IP  STATUS\n'+ks2.map(function(k){return k+'  '+gcv[k].zone+'  '+gcv[k].ip+'  RUNNING';}).join('\n'):'Listed 0 items.'); return; }
+        if(tk[2]==='instances'&&tk[3]==='delete'){ if(!gcv[nm3]||gcv[nm3].del){out('ERROR: instance topilmadi');return;} if(f3['zone']!==gcv[nm3].zone){out('ERROR: --zone='+gcv[nm3].zone+' ni ko‘rsating');return;} gcv[nm3].del=true; delete ips[gcv[nm3].ip]; out('Deleted [.../zones/'+f3['zone']+'/instances/'+nm3+'].'); cleanCheck(); return; }
+        out('(trenajor) Bu gcloud buyrug‘i trenajorda yo‘q. help'); return; }
+      if(tk[0]==='ssh'){ var f5=fl(tk.slice(1)), tgt=f5._[0]||''; var m=tgt.match(/^([\w.-]+)@([\d.]+)$/);
+        if(!m){out('usage: ssh -i KALIT foydalanuvchi@IP');return;}
+        if(!ips[m[2]]){out('ssh: connect to host '+m[2]+' port 22: Connection timed out\n(trenajor: bu IP’da ishlayotgan server yo‘q — yaratilgan serverlar IP’sini tekshiring)');return;}
+        if(!f5['-i']&&!key){out(m[1]+'@'+m[2]+': Permission denied (publickey).\n(trenajor: avval ssh-keygen yoki -i bilan kalit faylini ko‘rsating)');return;}
+        if(m[1]!==ips[m[2]]&&ips[m[2]]!=='talaba'){out(m[1]+'@'+m[2]+': Permission denied (publickey).\n(trenajor: bu serverdagi foydalanuvchi — '+ips[m[2]]+')');return;}
+        out('Welcome to Linux (simulyatsiya)\n'+m[1]+'@vm:~$ (chiqish: exit)'); ok('ssh'); return; }
+      out('bash: '+tk[0]+': command not found  (trenajor: help)'); }
+    function go(){ var v=inp.value; if(v.trim()){hist.push(v); hi=hist.length;} run(v); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1); inp.value=hist[hi]; e.preventDefault();} else if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1); inp.value=hist[hi]||''; e.preventDefault();} });
+    w.querySelector('.a17-run').addEventListener('click',go);
+    out('Uchta CLI trenajori (aws, az, gcloud). Avval: help'); tasks();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Timeout yoki refused","task":"<p>Firewall’da 80-port ochiq, lekin serverga hech qanday veb-server o‘rnatilmagan. Brauzerda <code>http://IP</code> ochildi.</p>","predict":{"q":"Qanday xato chiqadi?","o":["Connection timed out","Connection refused","404 Not Found","200 OK"],"a":1},"result":"Connection refused","why":"Paket serverga yetdi (firewall ruxsat berdi), lekin 80-portda tinglayotgan dastur yo‘q — OT darhol rad javobini qaytaradi.","more":"Timeout esa odatda firewall paketni jim tashlab yuborganini bildiradi."},
+   {"t":"Stop → Start","task":"<p>Elastic/static IP biriktirilmagan server to‘xtatildi va ertasi kuni qayta yoqildi. Telegram-bot webhook’i eski IP’ga yo‘naltirilgan.</p>","predict":{"q":"Bot ishlaydimi?","o":["Ha, IP o‘zgarmaydi","Yo‘q — ommaviy IP o‘zgargan bo‘lishi mumkin","Ha, DNS avtomatik yangilanadi","Faqat HTTPS orqali"],"a":1},"result":"Ehtimol ishlamaydi","why":"Oddiy ommaviy IP server to‘xtaganda bo‘shatiladi va qayta yoqilganda yangisi beriladi.","more":"Doimiy manzil — Elastic IP / static IP yoki domen + DNS."},
+   {"t":"Noto‘g‘ri foydalanuvchi","task":"<p>Ubuntu AMI’dan yaratilgan EC2 serverga <code>ssh -i lab-key.pem root@IP</code> buyrug‘i berildi.</p>","predict":{"q":"Natija?","o":["Root sifatida kiradi","Kirish rad etiladi yoki «ubuntu foydalanuvchisi bilan kiring» degan xabar chiqadi","Server qayta yuklanadi","Kalit o‘chib ketadi"],"a":1},"result":"Root bilan kirib bo‘lmaydi","why":"Bulut obrazlarida to‘g‘ridan-to‘g‘ri root kirishi o‘chirilgan; Ubuntu AMI’da standart foydalanuvchi — ubuntu, keyin sudo ishlatiladi.","more":"Azure’da foydalanuvchi nomini yaratishda o‘zingiz berasiz (ko‘pincha azureuser)."},
+   {"t":"Kalit fayl ruxsatlari","task":"<p>Linux yoki macOS’da yuklab olingan <code>lab-key.pem</code> fayli hamma o‘qiy oladigan (644) ruxsatlar bilan turibdi.</p>","predict":{"q":"ssh nima qiladi?","o":["Muammosiz ulanadi","«UNPROTECTED PRIVATE KEY FILE» deb kalitni ishlatishdan bosh tortadi","Kalitni avtomatik o‘chiradi","Parol so‘raydi va kiradi"],"a":1},"result":"Kalit rad etiladi","why":"OpenSSH yopiq kalit boshqalarga ochiq bo‘lsa, uni xavfli deb ishlatmaydi.","more":"Yechim: <code>chmod 400 lab-key.pem</code> (Windows’da fayl ruxsatlarini faqat o‘zingizga qoldiring)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring. Narxlar <b>shartli</b> va provayderlarning haqiqiy tariflarini aks ettirmaydi.</p>
+
+  <h3>1. Server yaratish ketma-ketligi</h3>
+  <div class="w-order" data-title="Har qanday provayderda Linux server yaratish tartibi"><script type="application/json">
+  ["Kompyuterda SSH kalit juftligini yaratish (ssh-keygen -t ed25519)","Konsolda virtual server bo‘limini ochish va regionni tanlash","Obraz (Ubuntu/Debian) va eng kichik mos server turini tanlash","Autentifikatsiya uchun ochiq kalitni qo‘shish","Firewall: SSH faqat o‘z IP’dan, HTTP hamma uchun","Disk hajmi va cloud-init (user-data) skriptini kiritish","Serverni yaratish va ommaviy IP orqali ssh bilan ulanish","Ish tugagach serverni o‘chirish va Billing’ni tekshirish"]
+  </script></div>
+
+  <h3>2. Provayderlar «tarjima lug‘ati»</h3>
+  <div class="w-match" data-title="AWS atamasini Azure yoki Google Cloud muqobiliga bog‘lang"><script type="application/json">
+  [["AWS Security Group","Azure Network Security Group (NSG)"],["AWS AMI","Google Cloud image family / image"],["AWS EBS volume","Google Cloud Persistent Disk"],["AWS Elastic IP","Azure Static Public IP"],["AWS user data","Azure custom data (cloud-init)"],["AWS t3.micro","Azure Standard_B1s, Google e2-micro (kichik turlar)"],["aws ec2 run-instances","gcloud compute instances create"]]
+  </script></div>
+
+  <h3>3. Eng arzon variant</h3>
+  <div class="w-py" data-title="3. Provayderlarni narx bo‘yicha taqqoslash" data-desc="Birinchi qatorda oydagi ishlash soatlari, keyingi 3 qatorda «nom soatlik_narx». Har biri uchun «nom: X.XX $» va oxirida «Eng arzon: nom» (teng bo‘lsa — birinchisi). Narxlar shartli." data-stdin="720\nProvayder-A 0.012\nProvayder-B 0.011\nProvayder-C 0.010">
+  <script type="text/plain" class="kod">
+soat = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"720\nProvayder-A 0.012\nProvayder-B 0.011\nProvayder-C 0.010","out":"Provayder-A: 8.64 $\nProvayder-B: 7.92 $\nProvayder-C: 7.20 $\nEng arzon: Provayder-C"},{"in":"100\nA 1.2\nB 0.9\nC 1.1","out":"A: 120.00 $\nB: 90.00 $\nC: 110.00 $\nEng arzon: B","nom":"GPU serverlar"},{"in":"8\nX 0.05\nY 0.05\nZ 0.06","out":"X: 0.40 $\nY: 0.40 $\nZ: 0.48 $\nEng arzon: X","nom":"teng narx"}]</script>
+  <script type="text/plain" class="yechim">
+soat = int(input())
+eng_nom, eng_summa = "", None
+for _ in range(3):
+    nom, narx = input().split()
+    summa = float(narx) * soat
+    print(f"{nom}: {summa:.2f} $")
+    if eng_summa is None or summa < eng_summa:
+        eng_nom, eng_summa = nom, summa
+print(f"Eng arzon: {eng_nom}")
+  </script></div>
+
+  <h3>4. Firewall qoidalari auditi</h3>
+  <div class="w-py" data-title="4. Xavfli qoidalarni topish" data-desc="Birinchi qatorda qoidalar soni n, keyin n qatorda «port cidr». Agar CIDR 0.0.0.0/0 bo‘lib, port 22, 3389, 3306 yoki 5432 bo‘lsa — «port cidr: XAVF», aks holda «port cidr: OK». Oxirida «Natija: xavfsiz» yoki «Natija: k ta xavfli qoida»." data-stdin="3\n22 203.0.113.25/32\n80 0.0.0.0/0\n443 0.0.0.0/0">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n22 203.0.113.25/32\n80 0.0.0.0/0\n443 0.0.0.0/0","out":"22 203.0.113.25/32: OK\n80 0.0.0.0/0: OK\n443 0.0.0.0/0: OK\nNatija: xavfsiz"},{"in":"4\n22 0.0.0.0/0\n3389 0.0.0.0/0\n80 0.0.0.0/0\n5432 10.0.0.0/16","out":"22 0.0.0.0/0: XAVF\n3389 0.0.0.0/0: XAVF\n80 0.0.0.0/0: OK\n5432 10.0.0.0/16: OK\nNatija: 2 ta xavfli qoida"},{"in":"1\n3306 0.0.0.0/0","out":"3306 0.0.0.0/0: XAVF\nNatija: 1 ta xavfli qoida"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+xavf = 0
+for _ in range(n):
+    port, cidr = input().split()
+    if cidr == "0.0.0.0/0" and port in ("22", "3389", "3306", "5432"):
+        print(f"{port} {cidr}: XAVF")
+        xavf += 1
+    else:
+        print(f"{port} {cidr}: OK")
+print("Natija: xavfsiz" if xavf == 0 else f"Natija: {xavf} ta xavfli qoida")
+  </script></div>
+
+  <h3>5. IP manzil ruxsat etilgan tarmoqdami?</h3>
+  <div class="w-py" data-title="5. CIDR tekshiruvchi" data-desc="Birinchi qatorda firewall ruxsat bergan CIDR (masalan, 203.0.113.0/24), keyin n va n ta IP manzil. Har biri uchun «IP: ruxsat» yoki «IP: rad (timeout)». ipaddress modulidan foydalaning: ip_network va ip_address." data-stdin="203.0.113.0/24\n3\n203.0.113.25\n198.51.100.7\n203.0.113.255">
+  <script type="text/plain" class="kod">
+import ipaddress
+tarmoq = ipaddress.ip_network(input().strip(), strict=False)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"203.0.113.0/24\n3\n203.0.113.25\n198.51.100.7\n203.0.113.255","out":"203.0.113.25: ruxsat\n198.51.100.7: rad (timeout)\n203.0.113.255: ruxsat"},{"in":"203.0.113.25/32\n2\n203.0.113.25\n203.0.113.26","out":"203.0.113.25: ruxsat\n203.0.113.26: rad (timeout)","nom":"/32 — bitta manzil"},{"in":"10.0.0.0/16\n3\n10.0.5.4\n10.1.0.1\n192.168.1.10","out":"10.0.5.4: ruxsat\n10.1.0.1: rad (timeout)\n192.168.1.10: rad (timeout)"}]</script>
+  <script type="text/plain" class="yechim">
+import ipaddress
+tarmoq = ipaddress.ip_network(input().strip(), strict=False)
+n = int(input())
+for _ in range(n):
+    ip = input().strip()
+    if ipaddress.ip_address(ip) in tarmoq:
+        print(f"{ip}: ruxsat")
+    else:
+        print(f"{ip}: rad (timeout)")
+  </script></div>
+
+  <h3>6. cloud-init generatori</h3>
+  <div class="w-py" data-title="6. user-data skriptini yasash" data-desc="Bir qatorda o‘rnatiladigan paketlar (bo‘sh joy bilan). Namunadagi cloud-config YAML’ni chiqaring: «#cloud-config», «package_update: true», «packages:» va har paket «  - nom» (2 bo‘sh joy). Agar paketlar orasida nginx bo‘lsa, oxiriga «runcmd:» va «  - systemctl enable --now nginx» qo‘shing." data-stdin="nginx git">
+  <script type="text/plain" class="kod">
+paketlar = input().split()
+print("#cloud-config")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"nginx git","out":"#cloud-config\npackage_update: true\npackages:\n  - nginx\n  - git\nruncmd:\n  - systemctl enable --now nginx"},{"in":"htop","out":"#cloud-config\npackage_update: true\npackages:\n  - htop","nom":"nginx’siz"},{"in":"python3-pip nginx curl","out":"#cloud-config\npackage_update: true\npackages:\n  - python3-pip\n  - nginx\n  - curl\nruncmd:\n  - systemctl enable --now nginx"}]</script>
+  <script type="text/plain" class="yechim">
+paketlar = input().split()
+print("#cloud-config")
+print("package_update: true")
+print("packages:")
+for p in paketlar:
+    print(f"  - {p}")
+if "nginx" in paketlar:
+    print("runcmd:")
+    print("  - systemctl enable --now nginx")
+  </script></div>
+  <div class="callout info"><span class="ct">Haqiqiy serverda</span><p>Chiqqan matnni AWS’da <i>Advanced details → User data</i>, Azure’da <i>Advanced → Custom data</i>, Google Cloud’da metadata’dagi <code>user-data</code> (cloud-init qo‘llab-quvvatlaydigan obrazlarda) yoki <i>startup-script</i> maydoniga qo‘yasiz. Server birinchi yonishida nginx o‘rnatiladi — SSH bilan kirmasdan ham.</p></div>
+
+  <h3>7. To‘g‘ri o‘lchamni tanlash</h3>
+  <div class="w-py" data-title="7. Eng arzon mos server turi" data-desc="Kiritiladi: kerakli vCPU, kerakli RAM (GB), turlar soni n, keyin n qatorda «nom vcpu ram narx». vCPU va RAM talabdan kam bo‘lmagan turlar ichidan eng arzonini «Tavsiya: nom (narx $/soat)» ko‘rinishida chiqaring (teng narxda — birinchisi). Mos tur bo‘lmasa — «Mos tur yo‘q»." data-stdin="2\n4\n4\nmicro 2 1 0.01\nsmall 2 2 0.02\nmedium 2 4 0.04\nlarge 2 8 0.08">
+  <script type="text/plain" class="kod">
+cpu = int(input())
+ram = float(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\n4\n4\nmicro 2 1 0.01\nsmall 2 2 0.02\nmedium 2 4 0.04\nlarge 2 8 0.08","out":"Tavsiya: medium (0.04 $/soat)"},{"in":"1\n0.5\n3\nnano 2 0.5 0.005\nmicro 2 1 0.01\nsmall 2 2 0.02","out":"Tavsiya: nano (0.005 $/soat)"},{"in":"8\n32\n2\nmedium 2 4 0.04\nlarge 4 16 0.17","out":"Mos tur yo‘q"},{"in":"4\n16\n3\nA 4 16 0.20\nB 8 16 0.15\nC 4 32 0.25","out":"Tavsiya: B (0.15 $/soat)","nom":"kattaroq, lekin arzonroq"}]</script>
+  <script type="text/plain" class="yechim">
+cpu = int(input())
+ram = float(input())
+n = int(input())
+tanlov = None
+for _ in range(n):
+    nom, v, r, narx = input().split()
+    v, r, narx = int(v), float(r), float(narx)
+    if v >= cpu and r >= ram:
+        if tanlov is None or narx < tanlov[1]:
+            tanlov = (nom, narx)
+if tanlov:
+    print(f"Tavsiya: {tanlov[0]} ({tanlov[1]} $/soat)")
+else:
+    print("Mos tur yo‘q")
+  </script></div>
+
+  <h3>8. Ish jadvali bo‘yicha yoqish</h3>
+  <div class="w-py" data-title="8. Jadval tejovi" data-desc="Test serveri faqat ish vaqtida kerak. Kiritiladi: soatlik narx, oyda necha kun ishlatiladi, kuniga necha soat. «Doim yoqilgan: X.XX $» (30 kun × 24 soat), «Jadval bo‘yicha: Y.YY $» va «Tejaladi: Z%» (butun foiz) chiqaring." data-stdin="0.04\n22\n8">
+  <script type="text/plain" class="kod">
+narx = float(input())
+kun = int(input())
+soat = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.04\n22\n8","out":"Doim yoqilgan: 28.80 $\nJadval bo‘yicha: 7.04 $\nTejaladi: 76%"},{"in":"0.0104\n30\n24","out":"Doim yoqilgan: 7.49 $\nJadval bo‘yicha: 7.49 $\nTejaladi: 0%","nom":"doim kerak"},{"in":"1.2\n5\n3","out":"Doim yoqilgan: 864.00 $\nJadval bo‘yicha: 18.00 $\nTejaladi: 98%","nom":"GPU sinov"}]</script>
+  <script type="text/plain" class="yechim">
+narx = float(input())
+kun = int(input())
+soat = int(input())
+doim = narx * 24 * 30
+jadval = narx * soat * kun
+print(f"Doim yoqilgan: {doim:.2f} $")
+print(f"Jadval bo‘yicha: {jadval:.2f} $")
+print(f"Tejaladi: {(doim - jadval) / doim * 100:.0f}%")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Belgisi</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Firewall’da 22-port ochilmagan</td><td><code>Connection timed out</code></td><td>SSH qoidasini faqat o‘z IP’ingiz uchun qo‘shish</td></tr>
+    <tr><td>Port ochiq, lekin xizmat ishlamayapti</td><td><code>Connection refused</code></td><td><code>systemctl status nginx</code>, cloud-init jurnali: <code>/var/log/cloud-init-output.log</code></td></tr>
+    <tr><td>Noto‘g‘ri foydalanuvchi nomi (root, admin, ubuntu aralashtirildi)</td><td><code>Permission denied (publickey)</code></td><td>Obraz hujjatida standart foydalanuvchini tekshirish</td></tr>
+    <tr><td>Yopiq kalitga hamma uchun ruxsat</td><td><code>UNPROTECTED PRIVATE KEY FILE</code></td><td><code>chmod 400 kalit.pem</code></td></tr>
+    <tr><td>Region va zona aralashtirilgan (gcloud’da <code>--zone=europe-west3</code>)</td><td>«Invalid value for field zone»</td><td>Zona = region + harf: <code>europe-west3-a</code></td></tr>
+    <tr><td>Serverni o‘chirib, diskni yoki statik IP’ni qoldirish</td><td>Billing’da «server yo‘q, lekin to‘lov bor»</td><td>Azure’da resource group’ni o‘chirish; AWS’da EBS va Elastic IP’ni tekshirish</td></tr>
+    <tr><td>Laboratoriya uchun katta tur tanlash</td><td>Bepul limit tez tugaydi</td><td>Eng kichik tur, kerak bo‘lsa keyin o‘lchamni oshirish (resize)</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: SSH buyrug‘i yig‘uvchi" data-desc="Dastur provayder (aws, azure, gcp), obraz (ubuntu yoki debian) va IP’ni o‘qib, «ssh -i ~/.ssh/id_ed25519 FOYDALANUVCHI@IP» buyrug‘ini chiqaradi. Foydalanuvchi: aws+ubuntu → ubuntu, aws+debian → admin, azure → azureuser, gcp → talaba. Kodda 3 ta xato bor." data-stdin="aws\nubuntu\n198.51.100.11">
+  <script type="text/plain" class="kod">
+prov = input().strip()
+obraz = input().strip()
+ip = input()
+if prov == "aws":
+    user = "ubuntu" if obraz == "debian" else "admin"
+elif prov == "azure":
+    user = "azureuser"
+print(f"ssh -i ~/.ssh/id_ed25519 {user}:{ip}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"aws\nubuntu\n198.51.100.11","out":"ssh -i ~/.ssh/id_ed25519 ubuntu@198.51.100.11"},{"in":"aws\ndebian\n198.51.100.12","out":"ssh -i ~/.ssh/id_ed25519 admin@198.51.100.12"},{"in":"azure\nubuntu\n198.51.100.13","out":"ssh -i ~/.ssh/id_ed25519 azureuser@198.51.100.13"},{"in":"gcp\ndebian\n198.51.100.14","out":"ssh -i ~/.ssh/id_ed25519 talaba@198.51.100.14"}]</script>
+  <script type="text/plain" class="yechim">
+prov = input().strip()
+obraz = input().strip()
+ip = input().strip()
+if prov == "aws":
+    user = "admin" if obraz == "debian" else "ubuntu"
+elif prov == "azure":
+    user = "azureuser"
+else:
+    user = "talaba"
+print(f"ssh -i ~/.ssh/id_ed25519 {user}@{ip}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: right-sizing hisoboti <span class="xp">+60 XP</span></h3>
+    <p>Startapda bir nechta server ishlaydi. Monitoring har biri uchun kunlik CPU yuklamasi (%) namunalarini berdi. Moliyachi qaysi serverlarni kichraytirish yoki kattalashtirish kerakligini so‘rayapti. Birinchi qatorda serverlar soni, keyin har qatorda «<code>nom soatlik_narx yuk1 yuk2 …</code>».</p>
+    <ul class="checklist">
+      <li data-pts="1">har server uchun: «<code>nom: o‘rtacha X.X%, eng yuqori Y% -> tavsiya</code>»;</li>
+      <li data-pts="1">tavsiya: o‘rtacha &lt; 20 va eng yuqori &lt; 50 → «kichraytirish»; o‘rtacha &gt; 80 yoki eng yuqori ≥ 95 → «kattalashtirish»; aks holda «mos»;</li>
+      <li data-pts="1">kichraytirilgan har server narxi ikki baravar kamayadi deb, oxirida «<code>Oylik tejov: Z.ZZ $</code>» (narx/2 × 730 yig‘indisi).</li>
+    </ul>
+    <div class="w-py" data-title="Right-sizing" data-stdin="3\nweb-1 0.17 12 15 9 18 11\ndb-1 0.34 85 90 88 79 92\nbot-1 0.02 40 55 35 60 45" data-rows="16">
+    <script type="text/plain" class="kod">
+n = int(input())
+tejov = 0.0
+    </script>
+    <script type="application/json" class="testlar">[{"in":"3\nweb-1 0.17 12 15 9 18 11\ndb-1 0.34 85 90 88 79 92\nbot-1 0.02 40 55 35 60 45","out":"web-1: o‘rtacha 13.0%, eng yuqori 18% -> kichraytirish\ndb-1: o‘rtacha 86.8%, eng yuqori 92% -> kattalashtirish\nbot-1: o‘rtacha 47.0%, eng yuqori 60% -> mos\nOylik tejov: 62.05 $"},{"in":"2\na 0.1 5 6 7\nb 0.2 10 96 12","out":"a: o‘rtacha 6.0%, eng yuqori 7% -> kichraytirish\nb: o‘rtacha 39.3%, eng yuqori 96% -> kattalashtirish\nOylik tejov: 36.50 $","nom":"qisqa cho‘qqi"},{"in":"1\ntest 0.04 30 20 25","out":"test: o‘rtacha 25.0%, eng yuqori 30% -> mos\nOylik tejov: 0.00 $"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+tejov = 0.0
+for _ in range(n):
+    q = input().split()
+    nom, narx = q[0], float(q[1])
+    yuk = [int(x) for x in q[2:]]
+    orta = sum(yuk) / len(yuk)
+    eng = max(yuk)
+    if orta < 20 and eng < 50:
+        tavsiya = "kichraytirish"
+        tejov += narx / 2 * 730
+    elif orta > 80 or eng >= 95:
+        tavsiya = "kattalashtirish"
+    else:
+        tavsiya = "mos"
+    print(f"{nom}: o‘rtacha {orta:.1f}%, eng yuqori {eng}% -> {tavsiya}")
+print(f"Oylik tejov: {tejov:.2f} $")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Zanjir: region → tur → obraz → kalit → firewall → disk → cloud-init → yaratish → ssh.</li>
+    <li>Security Group = NSG = VPC firewall rules; AMI = image; EBS = Managed Disk = Persistent Disk.</li>
+    <li>SSH: ochiq kalit serverda, yopiq kalit sizda (chmod 400); 22-port faqat /32.</li>
+    <li>Timeout — firewall yopiq; refused — port ochiq, xizmat yo‘q; publickey — kalit yoki foydalanuvchi xato.</li>
+    <li>Stop ≠ Delete; oddiy ommaviy IP o‘zgarishi mumkin; tozalashda disk va IP’ni ham tekshiring.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-robot:</span><b>Telegram-bot hostingi</b>Kichik Linux server + webhook uchun doimiy IP yoki domen — bot egalarining eng ko‘p uchraydigan sxemasi.</div>
+    <div><span class="e">:ik-bino:</span><b>IT Park startaplari</b>Buyurtmachi qaysi bulutni talab qilsa, o‘shanda ishlay olish — frilans va autsorsingda raqobat ustunligi.</div>
+    <div><span class="e">:ik-talaba:</span><b>Diplom loyihasi</b>Bepul darajadagi kichik serverda loyihangizni ommaga ko‘rsatish mumkin — faqat byudjet ogohlantirishini unutmang.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Google Cloud’da AWS Security Group’ning muqobili nima?","o":["VPC firewall rules","Persistent Disk","Image family","Cloud Shell"],"a":0,"e":"Google’da firewall qoidalari VPC darajasida va tarmoq teglari orqali serverlarga qo‘llanadi."},
+   {"q":"Brauzerda <code>http://IP</code> ochilganda «Connection timed out». Eng ehtimolli sabab?","o":["Firewall 80-portga ruxsat bermagan","nginx o‘rnatilmagan","SSH kalit xato","Disk to‘lgan"],"a":0,"e":"Paket jim tashlab yuborilgan — odatda firewall yopiq. Xizmat yo‘q bo‘lsa «refused» chiqardi."},
+   {"q":"Qaysi buyruq Azure’da kalit bilan Linux VM yaratadi?","o":["az vm create --resource-group rg-lab --name vm-lab --image Ubuntu2404 --size Standard_B1s --generate-ssh-keys","az vm start --name vm-lab","az group delete --name rg-lab","az login --vm"],"a":0,"e":"--generate-ssh-keys kalit juftligini yaratib (yoki mavjudini olib) VM’ga ochiq kalitni joylaydi."},
+   {"q":"<code>gcloud compute instances create</code> da <code>--zone=europe-west3</code> yozildi. Nima noto‘g‘ri?","o":["Bu region nomi; zona europe-west3-a kabi harf bilan tugaydi","Zona kerak emas","europe-west3 mavjud emas","Faqat --region ishlatiladi"],"a":0,"e":"Zona — region ichidagi alohida joy: europe-west3-a, -b, -c."},
+   {"q":"Server doim o‘rtacha 8% CPU ishlatadi, eng yuqori 20%. To‘g‘ri qaror?","o":["Kichikroq turga o‘tkazish (right-sizing)","Kattaroq turga o‘tkazish","Ikkinchi server qo‘shish","Hech narsa qilmaslik — bu ideal"],"a":0,"e":"Resurs ortiqcha — kichikroq tur xuddi shu yuklamani arzonroq ko‘taradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>AWS, Azure va Google Cloud’da virtual server xizmatlari qanday nomlanadi?</summary><p>AWS — Amazon EC2, Azure — Virtual Machines, Google Cloud — Compute Engine. Uchalasi ham IaaS modelidagi xizmat.</p></details>
+    <details class="qa"><summary>Virtual server yaratishda qaysi asosiy parametrlar tanlanadi?</summary><p>Nom, region/zona, server turi (vCPU, RAM), obraz (OT), autentifikatsiya (SSH kalit yoki parol), tarmoq va firewall qoidalari, disk turi va hajmi, ommaviy IP, ixtiyoriy user-data skripti.</p></details>
+    <details class="qa"><summary>SSH kalit juftligi qanday ishlaydi va nima uchun paroldan yaxshiroq?</summary><p>Server ochiq kalit bilan tekshiriladigan «chaqiriq» yuboradi, unga faqat yopiq kalit egasi to‘g‘ri javob bera oladi. Kalitni terib topib bo‘lmaydi, tarmoqda uzatilmaydi; parol esa taxmin qilinishi yoki o‘g‘irlanishi mumkin.</p></details>
+    <details class="qa"><summary>Security Group / NSG / firewall qoidalari nimani belgilaydi? Xavfsiz konfiguratsiyaga misol keltiring.</summary><p>Qaysi protokol, port va manbadan trafik ruxsat etilishini. Misol: 22 ← 203.0.113.25/32, 80 va 443 ← 0.0.0.0/0, qolgan hammasi yopiq.</p></details>
+    <details class="qa"><summary>«Connection timed out», «Connection refused» va «Permission denied (publickey)» xatolari nimani bildiradi?</summary><p>Timeout — paket yetib bormadi (odatda firewall). Refused — server yetib keldi, lekin portda xizmat yo‘q. Permission denied (publickey) — kalit yoki foydalanuvchi nomi noto‘g‘ri.</p></details>
+    <details class="qa"><summary>cloud-init (user-data) nima uchun kerak?</summary><p>Server birinchi yonishida paketlar o‘rnatish, fayllar yozish, xizmatlarni yoqishni avtomatlashtiradi; bir xil serverlarni qo‘lda sozlamasdan tez-tez yaratish imkonini beradi.</p></details>
+    <details class="qa"><summary>Server Stop qilinganda va Delete qilinganda to‘lov qanday o‘zgaradi?</summary><p>Stop — hisoblash to‘lovi to‘xtaydi, disk (va statik IP) uchun davom etadi; ommaviy IP o‘zgarishi mumkin. Delete/Terminate — server o‘chadi; diskni ham o‘chirish sozlamasini tekshirish kerak.</p></details>
+    <details class="qa"><summary>Uchta CLI’da server yaratish buyruqlarini yozing.</summary><p><code>aws ec2 run-instances --image-id … --instance-type t3.micro --key-name …</code>; <code>az vm create -g … -n … --image Ubuntu2404 --size Standard_B1s --generate-ssh-keys</code>; <code>gcloud compute instances create … --zone=europe-west3-a --machine-type=e2-micro --image-family=debian-12 --image-project=debian-cloud</code>.</p></details>
+    <details class="qa"><summary>Right-sizing nima va qanday ma’lumotga tayanadi?</summary><p>Server turini haqiqiy yuklamaga moslashtirish. Monitoring ma’lumotlari (CPU, RAM, tarmoq, disk) uzoqroq davrda — o‘rtacha va eng yuqori qiymatlar asosida qaror qilinadi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Simulyatorda 6 ta missiya bajarilgani skrinshoti; uch provayder uchun tanlangan region, tur va oylik narx (shartli) jadvali.</li>
+    <li data-pts="1">Uchta xato holati (timeout, refused, IP o‘zgarishi) jurnali va ularning izohi.</li>
+    <li data-pts="1">CLI trenajorida 10 ta topshiriq bajarilgani skrinshoti; aws, az, gcloud buyruqlari yonma-yon jadvalda.</li>
+    <li data-pts="1">3–8-Python topshiriqlari kodi va tekshiruv natijasi; bug hunt’dagi 3 ta xato izohi.</li>
+    <li data-pts="1">Boss level natijasi va right-sizing bo‘yicha xulosangiz.</li>
+    <li data-pts="1">Uy vazifasi (ixtiyoriy, qo‘shimcha ball): haqiqiy provayderda server yaratilib, <code>http://IP</code> sahifasi ochilgani va server o‘chirilgani skrinshotlari (IP va hisob ma’lumotlari yashirilgan holda).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«AWS, Microsoft Azure va Google Cloud platformalarining xizmatlarini qiyosiy tahlil qilish»</b> (6 soat). Variantingizdagi xizmat turi bo‘yicha uchta platformani taqqoslang: 1) har bir platformadagi xizmat nomi va asosiy imkoniyatlari; 2) atamalar «tarjima lug‘ati»; 3) yaratish qadamlari va CLI buyrug‘i namunasi; 4) bepul daraja / sinov shartlari (rasmiy saytdan, sana ko‘rsatilgan holda); 5) O‘zbekistondagi foydalanuvchi uchun qaysi biri qulayroq va nega (region, to‘lov, til, hujjatlar).</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Virtual serverlar: EC2, Azure Virtual Machines, Compute Engine.","Obyektli saqlash: Amazon S3, Azure Blob Storage, Cloud Storage.","Boshqariladigan SQL: Amazon RDS, Azure SQL Database, Cloud SQL.","NoSQL: DynamoDB, Azure Cosmos DB, Firestore.","Konteyner orkestratsiyasi: Amazon EKS, AKS, GKE.","Serverless funksiyalar: AWS Lambda, Azure Functions, Cloud Run functions.","Identifikatsiya va kirish: AWS IAM, Microsoft Entra ID + Azure RBAC, Google Cloud IAM.","Monitoring: Amazon CloudWatch, Azure Monitor, Cloud Monitoring.","Tarmoq: Amazon VPC, Azure Virtual Network, Google VPC.","CDN: Amazon CloudFront, Azure Front Door, Cloud CDN.","Sun’iy intellekt platformalari: Amazon Bedrock/SageMaker, Azure AI Foundry, Vertex AI.","CI/CD vositalari: AWS CodePipeline, Azure Pipelines, Cloud Build."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Uch platformadagi xizmatlar to‘g‘ri nomlangan va tavsiflangan</td><td>1</td></tr>
+    <tr><td>Taqqoslash jadvali (kamida 8 mezon)</td><td>1</td></tr>
+    <tr><td>Yaratish qadamlari va CLI namunalari</td><td>1</td></tr>
+    <tr><td>Bepul daraja shartlari rasmiy manbadan, sana bilan</td><td>1</td></tr>
+    <tr><td>Asoslangan tavsiya va xulosa, manbalar ro‘yxati</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bitta mantiq</b>Uchala provayderda: region → tur → obraz → kalit → firewall → disk.</div>
+    <div><b>Lug‘at yetarli</b>Security Group = NSG = firewall rules; AMI = image; EBS = Managed/Persistent Disk.</div>
+    <div><b>Kalit bilan kirish</b>Ochiq kalit serverda, yopiq kalit sizda; parol emas.</div>
+    <div><b>Oq ro‘yxat</b>22 — faqat sizning IP’ga, 80/443 — hammaga, qolgani yopiq.</div>
+    <div><b>Xatolar «gapiradi»</b>Timeout, refused, publickey — har biri aniq sababni ko‘rsatadi.</div>
+    <div><b>Avtomatlashtirish</b>cloud-init va CLI — bir xil serverni bir buyruq bilan qayta yaratish.</div>
+    <div><b>Pulni sanang</b>To‘g‘ri o‘lcham, ish jadvali va o‘z vaqtida o‘chirish — eng katta tejov.</div>
+  </div>
+</section>

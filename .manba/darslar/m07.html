@@ -1,0 +1,654 @@
+<!--meta
+{
+  "lead": "my.gov.uz’ga kirganingizda so‘rovingiz bitta serverga emas, avval yuklama balanslagichga, keyin xususiy tarmoq ichidagi o‘nlab serverlardan biriga, u yerdan esa Internetdan butunlay yashirilgan ma’lumotlar bazasiga boradi. Bularning hammasi kabel tortmasdan, bulut konsolida bir necha bosishda quriladi. Bu darsda bulutli tarmoq arxitekturasini, <b>VPC</b> va <b>subnet</b>larni, marshrutlash, <b>load balancing</b> va <b>CDN</b>ni o‘rganasiz — va o‘z virtual tarmog‘ingizni simulyatorda loyihalaysiz.",
+  "goals": [
+    "bulutli tarmoq arxitekturasini (region, zona, virtual tarmoq, edge joylashuvlar) va uning an’anaviy tarmoqdan farqini tushuntira olasiz",
+    "VPC/VNet uchun CIDR blok tanlab, uni public va private subnetlarga to‘g‘ri bo‘la olasiz",
+    "marshrut jadvali, Internet Gateway va NAT Gateway vazifalarini farqlay olasiz",
+    "Security Group va Network ACL yordamida trafikni filtrlash tamoyillarini qo‘llay olasiz",
+    "load balancing algoritmlarini (Round Robin, Least Connections, Weighted, IP Hash) va health check’ni simulyatorda sinab, taqqoslay olasiz",
+    "CDN ishlash tamoyilini (edge, kesh, TTL, hit ratio) va bulutga ma’lumot uzatish usullarini baholay olasiz"
+  ],
+  "z": "Kabelsiz tarmoq quramiz",
+  "pyto": "Bugun siz tarmoq muhandisisiz, lekin qo‘lingizda kabel ham, switch ham yo‘q — faqat konsol. VPC quruvchida xato qilishdan qo‘rqmang: ustma-ust tushgan subnet aynan nimani buzishini ko‘rish ham dars."
+}
+-->
+<div class="hook"><b class="q">Nega bank ma’lumotlar bazasiga Internetdan «ping» yuborib bo‘lmaydi, mobil ilova esa u bilan bemalol ishlaydi?</b><p>Chunki zamonaviy tizimlar qatlamlarga bo‘lingan tarmoqda yashaydi: Internetga faqat «old eshik» — yuklama balanslagich ochiq, ilova serverlari ichkarida, baza esa eng ichki, Internet umuman ko‘rmaydigan xonada. Bulutda bu «bino»ning devorlari, eshiklari va yo‘laklari dasturiy ta’minot bilan chiziladi. Bugun shu chizmani o‘qish va chizishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"VPC / VNet (virtual xususiy tarmoq)","d":"Bulut ichida faqat sizga ajratilgan, mantiqiy izolyatsiyalangan tarmoq. AWS va Google Cloud’da <b>VPC</b> (Virtual Private Cloud), Azure’da <b>VNet</b> (Virtual Network) deyiladi."},
+   {"t":"CIDR blok","d":"IP manzillar diapazonining qisqa yozuvi: <code>10.0.0.0/16</code> — birinchi 16 bit tarmoqni bildiradi, 2<sup>16</sup> = 65 536 ta manzil."},
+   {"t":"Subnet (quyi tarmoq)","d":"VPC manzillar diapazonining bir qismi. Odatda bitta mavjudlik zonasida joylashadi va <b>public</b> yoki <b>private</b> bo‘ladi."},
+   {"t":"Marshrut jadvali (route table)","d":"Paket qayerga yuborilishini belgilovchi qoidalar: «manzil diapazoni › keyingi qadam (target)». Har bir subnet bitta jadvalga bog‘lanadi."},
+   {"t":"Internet Gateway (IGW)","d":"VPC’ni Internetga ulovchi shlyuz. Marshrut jadvalida <code>0.0.0.0/0 › igw</code> yozuvi bor subnet — public subnet."},
+   {"t":"NAT Gateway","d":"Private subnetdagi serverlarga Internetga <b>chiqish</b> (masalan, yangilanish yuklash) imkonini beradi, lekin Internetdan ularga <b>kirish</b>ni yopiq qoldiradi."},
+   {"t":"Security Group","d":"VM (tarmoq interfeysi) darajasidagi virtual firewall. Faqat ruxsat qoidalari yoziladi; <b>holatli</b> (stateful) — javob trafigi avtomatik o‘tkaziladi."},
+   {"t":"Load Balancer (yuklama balanslagich)","d":"Kiruvchi so‘rovlarni bir nechta server o‘rtasida taqsimlaydi va ishlamay qolgan serverni health check orqali chetlatadi."},
+   {"t":"CDN (Content Delivery Network)","d":"Kontent nusxalarini foydalanuvchilarga yaqin «edge» serverlarda keshlab, tezroq yetkazuvchi taqsimlangan tarmoq."},
+   {"t":"Latency (kechikish)","d":"So‘rov yuborilgandan javob kelguncha ketgan vaqt, millisekundlarda (ms). Masofa, routerlar soni va server yuklamasiga bog‘liq."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tarmoq arxitekturasi" data-sub="7.1-mavzu">
+  <h2>Bulutli tarmoq tushunchasi va arxitekturasi</h2>
+  <p class="lead-p">An’anaviy ma’lumotlar markazida yangi tarmoq qurish uchun switch, router, firewall sotib olinadi va kabellar tortiladi — bu haftalab vaqt oladi. Bulutda esa provayderning ulkan fizik tarmog‘i ustida har bir mijoz o‘zining <b>virtual</b> tarmog‘ini daqiqalar ichida, dastur orqali quradi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli tarmoq</strong> (cloud networking) — bulut provayderining fizik tarmoq infratuzilmasi ustida dasturiy vositalar bilan yaratiladigan va boshqariladigan virtual tarmoq resurslari majmui: virtual tarmoqlar, quyi tarmoqlar, marshrutizatorlar, shlyuzlar, firewall’lar, yuklama balanslagichlar, DNS va CDN. U talab bo‘yicha yaratiladi, API orqali sozlanadi va ishlatilganicha to‘lanadi.</p></div>
+
+  <h3>Ikki qatlam: underlay va overlay</h3>
+  <p>Bulutli tarmoq ikki qavatli «sendvich»ga o‘xshaydi. Pastda — provayderning haqiqiy kabellari, switchlari va routerlari (<b>underlay</b>, fizik qatlam). Uning ustida — har bir mijoz uchun alohida virtual tarmoqlar (<b>overlay</b>). Siz va qo‘shni mijoz bir xil fizik serverda ishlashingiz mumkin, lekin tarmoqlaringiz bir-birini umuman ko‘rmaydi. Bu imkoniyatni <b>dasturiy boshqariladigan tarmoq</b> (SDN — Software-Defined Networking) beradi: tarmoq qoidalari apparatda emas, markaziy dasturiy boshqaruvchida saqlanadi.</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">An’anaviy tarmoq</h4><ul style="margin:0"><li>Apparat sotib olinadi, o‘rnatiladi</li><li>O‘zgarish — kabel va qurilma sozlash</li><li>Quvvat oldindan, «zaxira bilan» rejalanadi</li><li>Har qurilma alohida boshqariladi</li></ul></div>
+    <div class="card"><h4 style="margin-top:0">Bulutli tarmoq</h4><ul style="margin:0"><li>Resurs API yoki konsol orqali yaratiladi</li><li>O‘zgarish — bir necha soniya, kod bilan (IaC)</li><li>Talab bo‘yicha kengayadi</li><li>Markazlashgan, dasturiy boshqaruv (SDN)</li></ul></div>
+  </div>
+
+  <h3>Geografiya: region, zona va edge</h3>
+  <div class="table-wrap"><div class="cap">7.1-jadval. Bulut infratuzilmasining geografik darajalari</div>
+  <table><thead><tr><th>Daraja</th><th>Nima</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Region</b></td><td>Geografik hudud (shahar yoki mamlakat), bir nechta zonadan iborat</td><td>Frankfurt, Stokgolm, Mumbay</td></tr>
+    <tr><td><b>Mavjudlik zonasi</b> (AZ)</td><td>Region ichidagi mustaqil elektr, sovutish va tarmoqqa ega ma’lumotlar markazi (yoki guruhi), boshqa zonalar bilan tezkor kanal orqali bog‘langan</td><td>eu-central-1a, 1b, 1c</td></tr>
+    <tr><td><b>Edge joylashuv</b> (PoP)</td><td>Foydalanuvchilarga yaqin kichik nuqtalar: CDN keshi, DNS</td><td>Ko‘plab yirik shaharlar</td></tr>
+    <tr><td><b>Provayder magistrali</b> (backbone)</td><td>Regionlarni bog‘lovchi provayderning xususiy global tarmog‘i</td><td>Okean osti va quruqlik optik kabellari</td></tr>
+  </tbody></table></div>
+
+  <h3>Tipik bulutli tarmoq arxitekturasi</h3>
+  <p>Quyidagi sxema deyarli har qanday veb-ilovaning (onlayn do‘kon, LMS, to‘lov xizmati) «klassik» uch qatlamli arxitekturasini ko‘rsatadi. Uni yodlab oling — keyingi mavzularda har bir elementini batafsil ko‘ramiz.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 690 330" role="img" aria-label="VPC ichidagi uch qatlamli arxitektura">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+        <rect x="20" y="8" width="110" height="40" rx="10" fill="#E0F2FE" stroke="#0284C7"/><text x="75" y="33" text-anchor="middle" fill="#0C4A6E" font-weight="700">Foydalanuvchi</text>
+        <line x1="130" y1="28" x2="220" y2="28" stroke="#EA580C" stroke-width="2"/>
+        <rect x="220" y="8" width="110" height="40" rx="10" fill="#FFF7ED" stroke="#EA580C"/><text x="275" y="33" text-anchor="middle" fill="#7C2D12" font-weight="700">CDN / DNS</text>
+        <line x1="330" y1="28" x2="345" y2="28" stroke="#EA580C" stroke-width="2"/><line x1="345" y1="28" x2="345" y2="70" stroke="#EA580C" stroke-width="2"/>
+        <rect x="10" y="62" width="670" height="262" rx="16" fill="none" stroke="#0369A1" stroke-width="2" stroke-dasharray="7 5"/>
+        <text x="24" y="82" fill="#0369A1" font-weight="700">VPC 10.0.0.0/16</text>
+        <rect x="300" y="70" width="90" height="28" rx="8" fill="#0369A1"/><text x="345" y="89" text-anchor="middle" fill="#fff" font-weight="700">IGW</text>
+        <rect x="24" y="108" width="315" height="206" rx="12" fill="#F8FAFC" stroke="#94A3B8"/><text x="36" y="126" fill="#334155" font-weight="700">Zona A</text>
+        <rect x="351" y="108" width="315" height="206" rx="12" fill="#F8FAFC" stroke="#94A3B8"/><text x="363" y="126" fill="#334155" font-weight="700">Zona B</text>
+        <rect x="36" y="134" width="291" height="46" rx="10" fill="#DCFCE7" stroke="#059669"/><text x="48" y="152" fill="#064E3B" font-weight="700">Public subnet 10.0.1.0/24</text><text x="48" y="170" fill="#064E3B">Load Balancer · NAT Gateway</text>
+        <rect x="363" y="134" width="291" height="46" rx="10" fill="#DCFCE7" stroke="#059669"/><text x="375" y="152" fill="#064E3B" font-weight="700">Public subnet 10.0.2.0/24</text><text x="375" y="170" fill="#064E3B">Load Balancer · NAT Gateway</text>
+        <rect x="36" y="192" width="291" height="46" rx="10" fill="#E0F2FE" stroke="#0284C7"/><text x="48" y="210" fill="#0C4A6E" font-weight="700">Private subnet 10.0.11.0/24</text><text x="48" y="228" fill="#0C4A6E">Ilova serverlari (VM, konteyner)</text>
+        <rect x="363" y="192" width="291" height="46" rx="10" fill="#E0F2FE" stroke="#0284C7"/><text x="375" y="210" fill="#0C4A6E" font-weight="700">Private subnet 10.0.12.0/24</text><text x="375" y="228" fill="#0C4A6E">Ilova serverlari (VM, konteyner)</text>
+        <rect x="36" y="250" width="291" height="50" rx="10" fill="#EDE9FE" stroke="#7C3AED"/><text x="48" y="270" fill="#4C1D95" font-weight="700">Private (DB) subnet 10.0.21.0/24</text><text x="48" y="288" fill="#4C1D95">Asosiy baza (primary)</text>
+        <rect x="363" y="250" width="291" height="50" rx="10" fill="#EDE9FE" stroke="#7C3AED"/><text x="375" y="270" fill="#4C1D95" font-weight="700">Private (DB) subnet 10.0.22.0/24</text><text x="375" y="288" fill="#4C1D95">Zaxira baza (replika)</text>
+        <line x1="345" y1="98" x2="345" y2="134" stroke="#0369A1" stroke-width="2"/>
+      </g>
+    </svg>
+    <figcaption><b>7.1-rasm.</b> Uch qatlamli arxitektura: Internet faqat public subnetdagi balanslagichni ko‘radi; ilova va baza private subnetlarda, ikki zonada takrorlangan</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">7.2-jadval. Asosiy tarmoq xizmatlari va ularning provayderlardagi nomlari</div>
+  <table><thead><tr><th>Vazifa</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Virtual tarmoq</td><td>Amazon VPC</td><td>Virtual Network (VNet)</td><td>VPC</td></tr>
+    <tr><td>Firewall qoidalari</td><td>Security Groups, Network ACL</td><td>Network Security Groups (NSG)</td><td>VPC firewall rules</td></tr>
+    <tr><td>Yuklama balanslagich</td><td>Elastic Load Balancing (ALB, NLB)</td><td>Azure Load Balancer, Application Gateway</td><td>Cloud Load Balancing</td></tr>
+    <tr><td>DNS</td><td>Route 53</td><td>Azure DNS</td><td>Cloud DNS</td></tr>
+    <tr><td>CDN</td><td>Amazon CloudFront</td><td>Azure Front Door / Azure CDN</td><td>Cloud CDN</td></tr>
+    <tr><td>Ofis bilan xususiy kanal</td><td>Direct Connect, Site-to-Site VPN</td><td>ExpressRoute, VPN Gateway</td><td>Cloud Interconnect, Cloud VPN</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Google Cloud’da VPC <b>global</b> resurs: bitta VPC ichidagi subnetlar turli regionlarda bo‘lishi mumkin. AWS’da esa VPC bitta regionga, subnet esa bitta zonaga tegishli. Azure’da VNet bitta regionda bo‘ladi. Shuning uchun provayder hujjatini o‘qimasdan «hamma joyda bir xil» deb o‘ylamang.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 7.1-mavzu"><script type="application/json">
+  [{"s":"Bulutda ikki mijozning VM’lari bitta fizik serverda bo‘lsa, ular bir-birining tarmog‘ini ko‘radi.","a":false,"e":"Overlay virtual tarmoqlar mantiqiy izolyatsiyalangan: SDN har mijozning trafigini alohida saqlaydi."},
+   {"s":"Mavjudlik zonasi — region ichidagi mustaqil ma’lumotlar markazi.","a":true,"e":"Zonalar alohida elektr, sovutish va tarmoqqa ega, lekin bir-biriga tezkor kanal bilan ulangan."},
+   {"s":"Uch qatlamli arxitekturada ma’lumotlar bazasi odatda public subnetga joylashtiriladi.","a":false,"e":"Baza Internetdan ko‘rinmasligi kerak — u private subnetda turadi."},
+   {"s":"SDN’da tarmoq qoidalari markazlashgan dasturiy boshqaruvchida saqlanadi.","a":true,"e":"Shuning uchun bulutda tarmoqni API orqali soniyalarda o‘zgartirish mumkin."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="VPC va Subnet" data-sub="7.2-mavzu">
+  <h2>Virtual Network, VPC va Subnet tushunchalari</h2>
+  <p class="lead-p">VPC’ni yangi qurilayotgan turar-joy majmuasi deb tasavvur qiling: <b>CIDR blok</b> — butun yer maydoni, <b>subnet</b>lar — undagi binolar, <b>marshrut jadvali</b> — yo‘l belgilari, <b>Internet Gateway</b> — majmuaning asosiy darvozasi. Darvozaga yo‘li bor binolar «public», yo‘li yo‘qlari «private».</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>VPC</strong> (Virtual Private Cloud) — bulut provayderi infratuzilmasida mijoz uchun ajratilgan, boshqa mijozlardan mantiqan izolyatsiyalangan virtual tarmoq; uning IP manzillar diapazoni, quyi tarmoqlari, marshrutlari va kirish qoidalarini mijozning o‘zi belgilaydi. <strong>Subnet</strong> — VPC diapazonining bir qismi bo‘lgan, odatda bitta mavjudlik zonasida joylashgan quyi tarmoq.</p></div>
+
+  <h3>CIDR: manzillarni qisqa yozish</h3>
+  <p>IPv4 manzil 32 bitdan iborat. <code>/n</code> — boshidagi nechta bit <b>tarmoqni</b> bildirishi. Qolgan <code>32 − n</code> bit — shu tarmoqdagi qurilmalar uchun. Demak, manzillar soni <b>2<sup>32−n</sup></b>.</p>
+  <div class="table-wrap"><div class="cap">7.3-jadval. Ko‘p ishlatiladigan CIDR o‘lchamlari</div>
+  <table><thead><tr><th>CIDR</th><th>Manzillar</th><th>AWS’da foydalanish mumkin (−5)</th><th>Odatiy vazifa</th></tr></thead><tbody>
+    <tr><td><code>/16</code></td><td>65 536</td><td>65 531</td><td>Butun VPC (AWS’da VPC uchun eng katta blok)</td></tr>
+    <tr><td><code>/20</code></td><td>4 096</td><td>4 091</td><td>Katta subnet (konteyner klasterlari)</td></tr>
+    <tr><td><code>/24</code></td><td>256</td><td>251</td><td>Tipik subnet</td></tr>
+    <tr><td><code>/26</code></td><td>64</td><td>59</td><td>Kichik subnet</td></tr>
+    <tr><td><code>/28</code></td><td>16</td><td>11</td><td>Eng kichik ruxsat etilgan subnet (AWS)</td></tr>
+  </tbody></table></div>
+  <p>VPC uchun <b>xususiy</b> (private, RFC 1918) diapazonlardan foydalaniladi — ular Internetda marshrutlanmaydi: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>. Uy routeringizdagi <code>192.168.1.x</code> manzillar ham shu oiladan.</p>
+  <div class="callout warn"><span class="ct">Diqqat: 5 ta band manzil</span><p>AWS har bir subnetda <b>5 ta manzilni</b> o‘zi band qiladi: tarmoq manzili (.0), VPC routeri (.1), DNS (.2), kelajak uchun zaxira (.3) va oxirgi (broadcast) manzil. Azure ham 5 ta, Google Cloud 4 ta manzilni band qiladi. Shuning uchun <code>/24</code> subnetga 256 emas, <b>251</b> ta server sig‘adi.</p></div>
+
+  <div class="w-py" data-title="CIDR’ni Python bilan tahlil qilish" data-desc="ipaddress moduli tarmoqlarni hisoblaydi. VPC’ni /24 subnetlarga bo‘lib ko‘ring, keyin new_prefix ni 20 yoki 26 ga o‘zgartiring.">
+  <script type="text/plain" class="kod">
+import ipaddress
+
+vpc = ipaddress.ip_network("10.0.0.0/16")
+print("VPC:", vpc, "| manzillar:", vpc.num_addresses)
+print("Xususiymi (private)?", vpc.is_private)
+
+subnetlar = list(vpc.subnets(new_prefix=24))
+print("Nechta /24 subnet sig‘adi:", len(subnetlar))
+for s in subnetlar[:4]:
+    print(f"  {s}  birinchi: {s[0]}  oxirgi: {s[-1]}  AWS’da foydalanish mumkin: {s.num_addresses - 5}")
+
+a = ipaddress.ip_network("10.0.1.0/24")
+b = ipaddress.ip_network("10.0.1.128/25")
+print("10.0.1.0/24 va 10.0.1.128/25 ustma-ust tushadimi?", a.overlaps(b))
+  </script></div>
+
+  <div class="w-py" data-title="Topshiriq: subnet sig‘imi" data-desc="CIDR yozuvi kiritiladi (masalan, 10.0.1.0/24). Ikki qator chiqaring: «Manzillar: N» va «Foydalanish mumkin: M», bunda M = N − 5 (AWS qoidasi). input() ni taklifsiz ishlating." data-stdin="10.0.1.0/24">
+  <script type="text/plain" class="kod">
+import ipaddress
+cidr = input()
+# davom ettiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10.0.1.0/24","out":"Manzillar: 256\nFoydalanish mumkin: 251","nom":"/24"},{"in":"10.0.0.0/16","out":"Manzillar: 65536\nFoydalanish mumkin: 65531","nom":"/16"},{"in":"172.16.5.16/28","out":"Manzillar: 16\nFoydalanish mumkin: 11","nom":"/28"}]</script>
+  <script type="text/plain" class="yechim">
+import ipaddress
+cidr = input()
+tarmoq = ipaddress.ip_network(cidr)
+n = tarmoq.num_addresses
+print("Manzillar:", n)
+print("Foydalanish mumkin:", n - 5)
+  </script></div>
+
+  <h3>Public va private subnet: farq qayerda?</h3>
+  <p>Subnetning «public» yoki «private» bo‘lishi uning nomida emas, <b>marshrut jadvalida</b>. Agar subnet bog‘langan jadvalda <code>0.0.0.0/0 › igw-…</code> (barcha noma’lum manzillar Internet Gateway’ga) yozuvi bo‘lsa — u public. Private subnetning jadvalida bu yozuv yo‘q yoki u NAT Gateway’ga yo‘naltirilgan.</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Public subnet</h4><p style="margin:0">Yuklama balanslagich, NAT Gateway, «bastion» (kirish) serveri. VM’ga ommaviy IP berilsa, Internetdan unga murojaat qilish mumkin (firewall ruxsat bersa).</p></div>
+    <div class="card"><h4 style="margin-top:0">Private subnet</h4><p style="margin:0">Ilova serverlari, ma’lumotlar bazalari, ichki xizmatlar. Internetdan kirib bo‘lmaydi; chiqish faqat NAT orqali (yangilanishlar, tashqi API).</p></div>
+  </div>
+
+  <h3>VPC quruvchi: o‘z tarmog‘ingizni loyihalang</h3>
+  <p>Endi «konsol»ga o‘tamiz. VPC yarating, keyin uni subnetlarga bo‘ling. Simulyator real provayderlar kabi tekshiradi: subnet VPC ichida bo‘lishi, boshqa subnet bilan ustma-ust tushmasligi, prefiks <code>/16</code>–<code>/28</code> oralig‘ida bo‘lishi va CIDR to‘g‘ri tarmoq manzili bilan boshlanishi kerak.</p>
+  <div class="card" id="m07-vpc">
+    <style>
+      #m07-vpc input[type=text],#m07-vpc select{padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .9rem var(--f-mono)}
+      #m07-vpc .m07-msg{margin:8px 0;padding:8px 12px;border-radius:10px;font-size:.92rem;background:var(--surface-2);min-height:20px}
+      #m07-vpc .m07-msg.ok{border-left:4px solid var(--ok)} #m07-vpc .m07-msg.no{border-left:4px solid var(--bad)} #m07-vpc .m07-msg.wr{border-left:4px solid var(--warn)}
+      #m07-vpc table{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}
+      #m07-vpc td,#m07-vpc th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+      #m07-vpc svg{width:100%;height:auto;display:block;margin-top:8px}
+      #m07-vpc .m07-rt{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-top:8px}
+      #m07-vpc .m07-rt pre{margin:0;padding:10px 12px;border-radius:10px;background:#0F172A;color:#CFFFE3;font:13px/1.5 var(--f-mono);white-space:pre-wrap}
+      #m07-vpc .m07-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;margin-top:10px;font-size:.9rem}
+      #m07-vpc .m07-ms div{padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--line-2)}
+      #m07-vpc .m07-ms div.ok{border:1px solid var(--ok);background:rgba(5,150,105,.08)}
+    </style>
+    <h4 style="margin-top:0">:ik-tarmoq: VPC quruvchi (simulyator)</h4>
+    <div class="row">
+      <span>VPC CIDR:</span><input type="text" class="m07-vcidr" value="10.0.0.0/16" aria-label="VPC CIDR" style="width:170px">
+      <button class="btn sm primary m07-mk" type="button">VPC yaratish</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" class="m07-sname" value="public-a" aria-label="Subnet nomi" style="width:130px">
+      <input type="text" class="m07-scidr" value="10.0.1.0/24" aria-label="Subnet CIDR" style="width:150px">
+      <select class="m07-saz" aria-label="Zona"><option value="a">zona a</option><option value="b">zona b</option><option value="c">zona c</option></select>
+      <select class="m07-styp" aria-label="Turi"><option value="pub">public</option><option value="prv">private</option></select>
+      <button class="btn sm primary m07-add" type="button">Subnet qo‘shish</button>
+    </div>
+    <div class="m07-msg">Avval VPC yarating (masalan, <code>10.0.0.0/16</code>).</div>
+    <div class="table-wrap"><table><thead><tr><th>Nomi</th><th>CIDR</th><th>Zona</th><th>Turi</th><th>Diapazon</th><th>Foydalanish mumkin</th><th></th></tr></thead><tbody class="m07-tb"></tbody></table></div>
+    <svg class="m07-svg" viewBox="0 0 690 220" aria-label="VPC sxemasi"></svg>
+    <div class="m07-rt"></div>
+    <div class="m07-ms">
+      <div data-m="1">1. Xususiy diapazonda VPC yarating</div>
+      <div data-m="2">2. Kamida bitta public va bitta private subnet</div>
+      <div data-m="3">3. Subnetlarni kamida 2 ta zonaga tarqating</div>
+      <div data-m="4">4. Ustma-ust tushish xatosini ko‘ring (overlap)</div>
+      <div data-m="5">5. Eng kichik /28 subnet yarating</div>
+      <div data-m="6">6. Jami 4+ subnet: 2 zonada public + private</div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-vpc'); if(!w) return;
+    var V=null, S=[], M={};
+    function $(c){ return w.querySelector(c); }
+    function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+    function msg(t,k){ var m=$('.m07-msg'); m.innerHTML=t; m.className='m07-msg '+(k||''); }
+    function mission(n){ if(M[n]) return; M[n]=1; var d=w.querySelector('.m07-ms div[data-m="'+n+'"]'); if(d) d.classList.add('ok'); }
+    function ip2i(s){ var p=s.split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var x=+p[i]; if(x>255) return null; n=n*256+x; } return n; }
+    function i2ip(n){ return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.'); }
+    function parse(c){
+      var m=/^\s*([\d.]+)\/(\d{1,2})\s*$/.exec(c); if(!m) return {e:'CIDR ko‘rinishi noto‘g‘ri. Namuna: <code>10.0.1.0/24</code>.'};
+      var ip=ip2i(m[1]), p=+m[2]; if(ip===null) return {e:'IP manzil noto‘g‘ri: har bir oktet 0–255 oralig‘ida bo‘lishi kerak.'};
+      if(p>32) return {e:'Prefiks 0–32 oralig‘ida bo‘ladi.'};
+      var size=Math.pow(2,32-p), net=Math.floor(ip/size)*size;
+      if(net!==ip) return {e:'<code>'+esc(c.trim())+'</code> — bu tarmoq manzili emas (host bitlari nol emas). To‘g‘risi: <code>'+i2ip(net)+'/'+p+'</code>.'};
+      return {net:net,p:p,size:size};
+    }
+    function isPriv(n,p){ function inr(a,b){ var A=parse(a); return n>=A.net&&n+Math.pow(2,32-p)<=A.net+A.size; } return inr('10.0.0.0/8')||inr('172.16.0.0/12')||inr('192.168.0.0/16'); }
+    $('.m07-mk').addEventListener('click',function(){
+      var r=parse($('.m07-vcidr').value); if(r.e){ msg(r.e,'no'); return; }
+      if(r.p<16||r.p>28){ msg('VPC prefiksi /16 dan /28 gacha bo‘lishi kerak (AWS cheklovi). Siz /'+r.p+' kiritdingiz.','no'); return; }
+      V=r; S=[];
+      if(isPriv(r.net,r.p)){ mission(1); msg('VPC <code>'+i2ip(r.net)+'/'+r.p+'</code> yaratildi: '+r.size.toLocaleString('ru-RU')+' ta manzil. Endi subnetlar qo‘shing.','ok'); }
+      else msg('VPC yaratildi, lekin bu diapazon <b>xususiy emas</b> (RFC 1918 tashqarisida). Bu Internetdagi haqiqiy manzillar bilan to‘qnashishi mumkin — 10.x, 172.16–31.x yoki 192.168.x tanlang.','wr');
+      render();
+    });
+    $('.m07-add').addEventListener('click',function(){
+      if(!V){ msg('Avval VPC yarating.','no'); return; }
+      var nm=$('.m07-sname').value.trim()||('subnet-'+(S.length+1)), r=parse($('.m07-scidr').value);
+      if(r.e){ msg(r.e,'no'); return; }
+      if(r.p<16||r.p>28){ msg('Subnet prefiksi /16 dan /28 gacha bo‘lishi kerak. /'+r.p+' ruxsat etilmaydi.','no'); return; }
+      if(r.net<V.net||r.net+r.size>V.net+V.size){ msg('Subnet VPC diapazoni (<code>'+i2ip(V.net)+'/'+V.p+'</code>) ichida emas. Subnet — VPC’ning bir bo‘lagi bo‘lishi shart.','no'); return; }
+      for(var i=0;i<S.length;i++){ var s=S[i]; if(r.net<s.net+s.size&&s.net<r.net+r.size){ mission(4); msg('<b>Overlap!</b> <code>'+i2ip(r.net)+'/'+r.p+'</code> mavjud <b>'+esc(s.name)+'</b> (<code>'+i2ip(s.net)+'/'+s.p+'</code>) bilan ustma-ust tushadi. Bitta IP ikki subnetda bo‘lsa, router paketni qayerga yuborishni bilmaydi.','no'); return; } }
+      if(S.some(function(s){return s.name===nm;})){ msg('Bu nomli subnet bor — boshqa nom bering.','wr'); return; }
+      var t=$('.m07-styp').value, az=$('.m07-saz').value;
+      S.push({name:nm,net:r.net,p:r.p,size:r.size,az:az,t:t}); S.sort(function(a,b){return a.net-b.net;});
+      if(r.p===28) mission(5);
+      msg('Subnet <b>'+esc(nm)+'</b> qo‘shildi: '+(r.size-5)+' ta manzil foydalanish uchun ('+r.size+' − 5 band).','ok');
+      var o=$('.m07-scidr').value.split('.'); if(o.length===4){ var nx=(+o[2]+1)%256; $('.m07-scidr').value=o[0]+'.'+o[1]+'.'+nx+'.0/24'; }
+      render();
+    });
+    function render(){
+      var tb=$('.m07-tb'); tb.innerHTML='';
+      S.forEach(function(s,i){ var tr=document.createElement('tr');
+        tr.innerHTML='<td>'+esc(s.name)+'</td><td><code>'+i2ip(s.net)+'/'+s.p+'</code></td><td>'+s.az+'</td><td>'+(s.t==='pub'?'<b style="color:var(--ok)">public</b>':'<b style="color:var(--info)">private</b>')+'</td><td><code>'+i2ip(s.net)+'</code> – <code>'+i2ip(s.net+s.size-1)+'</code></td><td>'+(s.size-5)+'</td><td></td>';
+        var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='O‘chirish'; b.addEventListener('click',function(){ S.splice(i,1); render(); }); tr.lastChild.appendChild(b); tb.appendChild(tr); });
+      if(!S.length) tb.innerHTML='<tr><td colspan="7" style="color:var(--muted)">'+(V?'Subnetlar hali yo‘q.':'VPC yaratilmagan.')+'</td></tr>';
+      var svg=$('.m07-svg'), h='';
+      if(V){
+        h+='<rect x="4" y="4" width="682" height="212" rx="14" fill="none" stroke="#0369A1" stroke-width="2" stroke-dasharray="7 5"/><text x="16" y="24" style="fill:#0369A1;font:700 13px var(--f-mono)">VPC '+i2ip(V.net)+'/'+V.p+'</text>';
+        var hasPub=S.some(function(s){return s.t==='pub';});
+        h+='<rect x="560" y="10" width="110" height="26" rx="8" fill="'+(hasPub?'#0369A1':'#94A3B8')+'"/><text x="615" y="28" text-anchor="middle" style="fill:#fff;font:700 12px var(--f-body)">IGW'+(hasPub?'':' (ishlatilmaydi)')+'</text>';
+        ['a','b','c'].forEach(function(z,k){ var x=14+k*226; h+='<rect x="'+x+'" y="44" width="216" height="166" rx="10" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="'+(x+10)+'" y="62" style="fill:var(--text-2);font:700 12px var(--f-body)">zona '+z+'</text>';
+          var y=70; S.filter(function(s){return s.az===z;}).slice(0,4).forEach(function(s){ var pub=s.t==='pub';
+            h+='<rect x="'+(x+8)+'" y="'+y+'" width="200" height="30" rx="7" fill="'+(pub?'#DCFCE7':'#E0F2FE')+'" stroke="'+(pub?'#059669':'#0284C7')+'"/><text x="'+(x+16)+'" y="'+(y+19)+'" style="fill:'+(pub?'#064E3B':'#0C4A6E')+';font:600 11px var(--f-mono)">'+esc(s.name).slice(0,12)+' '+i2ip(s.net)+'/'+s.p+'</text>'; y+=35; });
+          if(S.filter(function(s){return s.az===z;}).length>4) h+='<text x="'+(x+10)+'" y="'+(y+12)+'" style="fill:var(--muted);font:11px var(--f-body)">… yana bor</text>'; });
+      } else h='<text x="345" y="110" text-anchor="middle" style="fill:var(--muted);font:14px var(--f-body)">VPC yaratilgach, sxema shu yerda chiziladi</text>';
+      svg.innerHTML=h;
+      var rt=$('.m07-rt'), vc=V?i2ip(V.net)+'/'+V.p:'—', hp=S.some(function(s){return s.t==='pub';});
+      rt.innerHTML=V?('<pre>Public marshrut jadvali (rtb-public)\nManzil            Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         igw-1</pre><pre>Private marshrut jadvali (rtb-private)\nManzil            Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         '+(hp?'nat-1 (public subnetda)':'— (NAT uchun public subnet yo‘q)')+'</pre>'):'';
+      var pub=S.filter(function(s){return s.t==='pub';}), prv=S.filter(function(s){return s.t==='prv';});
+      if(pub.length&&prv.length) mission(2);
+      var azs={}; S.forEach(function(s){azs[s.az]=1;}); if(Object.keys(azs).length>=2) mission(3);
+      var pa={}, va={}; pub.forEach(function(s){pa[s.az]=1;}); prv.forEach(function(s){va[s.az]=1;});
+      if(S.length>=4&&Object.keys(pa).length>=2&&Object.keys(va).length>=2) mission(6);
+    }
+    render();
+  })();
+  </script>
+  <p class="cap" style="color:var(--muted);font-size:.88rem">Simulyator AWS qoidalariga yaqin (5 ta band manzil, /16–/28 prefiks). Boshqa provayderlarda chegaralar biroz farq qilishi mumkin. Real VPC’ni 11-laboratoriya ishida sozlaysiz.</p>
+
+  <div class="w-quiz" data-title="CIDR bo‘yicha savollar"><script type="application/json">
+  [{"q":"<code>10.0.0.0/16</code> VPC ichiga nechta <code>/24</code> subnet sig‘adi?","o":["256","16","65 536","24"],"a":0,"e":"2<sup>24−16</sup> = 2<sup>8</sup> = 256 ta."},
+   {"q":"Qaysi subnet <code>10.0.0.0/16</code> VPC ichida <b>emas</b>?","o":["<code>10.1.0.0/24</code>","<code>10.0.200.0/24</code>","<code>10.0.0.0/28</code>","<code>10.0.255.0/24</code>"],"a":0,"e":"10.1.x.x ikkinchi okteti boshqa — VPC 10.0.0.0–10.0.255.255 oralig‘ida."},
+   {"q":"<code>10.0.1.0/24</code> va <code>10.0.1.64/26</code> qanday munosabatda?","o":["Ustma-ust tushadi — ikkinchisi birinchisining ichida","Mustaqil, muammo yo‘q","Ikkinchisi noto‘g‘ri yozilgan","Ikkalasi bir xil tarmoq"],"a":0,"e":"10.0.1.64–10.0.1.127 to‘liq 10.0.1.0–10.0.1.255 ichida yotadi."},
+   {"q":"Subnetni «public» qiladigan narsa nima?","o":["Marshrut jadvalida 0.0.0.0/0 › Internet Gateway yozuvi","Nomida «public» so‘zi borligi","Katta CIDR (/16)","Ikki zonada joylashgani"],"a":0,"e":"Public/private — marshrutlash xususiyati."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Routing va Load Balancing" data-sub="7.3-mavzu">
+  <h2>Routing, Load Balancing va trafikni boshqarish</h2>
+  <p class="lead-p">Tarmoq qurildi — endi undagi «harakat qoidalari» kerak: paket qaysi yo‘ldan boradi (marshrutlash), kim kira oladi (firewall) va minglab so‘rov serverlarga qanday taqsimlanadi (load balancing). Click yoki Payme’da aksiya kuni to‘lovlar soni bir necha barobar oshganda aynan shu uchlik tizimni «yiqilish»dan saqlab qoladi.</p>
+
+  <h3>Marshrutlash: eng aniq mos yozuv yutadi</h3>
+  <p>Har bir subnet marshrut jadvaliga bog‘langan. Paket kelganda router uning manzilini jadvaldagi barcha yozuvlar bilan solishtiradi va <b>eng uzun prefiksli</b> (eng aniq) mos yozuvni tanlaydi — bu <b>longest prefix match</b> qoidasi.</p>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>rtb-app — ilova subnetining marshrut jadvali</span></div><pre>Manzil (destination)   Target                 Izoh
+10.0.0.0/16            local                  VPC ichidagi trafik
+172.31.0.0/16          pcx-0a1b (peering)     qo‘shni VPC (analitika bo‘limi)
+192.168.0.0/16         vgw-77 (VPN)           universitet ofisi tarmog‘i
+0.0.0.0/0              nat-0c9d               qolgan hammasi Internetga (NAT orqali)</pre></div>
+  <div class="w-quiz" data-title="Paket qayerga ketadi?"><script type="application/json">
+  [{"q":"Yuqoridagi jadval bo‘yicha <code>192.168.5.10</code> manzilga paket qayerga yuboriladi?","o":["vgw-77 (VPN, ofisga)","nat-0c9d (Internetga)","local","pcx-0a1b"],"a":0,"e":"192.168.0.0/16 (16 bit) 0.0.0.0/0 (0 bit) dan aniqroq — VPN yutadi."},
+   {"q":"<code>10.0.3.4</code> manziliga paket-chi?","o":["local (VPC ichida)","nat-0c9d","vgw-77","Paket tashlanadi"],"a":0,"e":"10.0.0.0/16 mos keladi — VPC ichidagi trafik."},
+   {"q":"<code>8.8.8.8</code> (Internetdagi DNS server) manziliga?","o":["nat-0c9d","local","vgw-77","pcx-0a1b"],"a":0,"e":"Faqat 0.0.0.0/0 mos keladi — standart marshrut, NAT orqali Internetga."}]
+  </script></div>
+
+  <h3>Firewall: Security Group va Network ACL</h3>
+  <p>Bulutda trafikni ikki darajada filtrlash mumkin. AWS atamalari bilan:</p>
+  <div class="table-wrap"><div class="cap">7.4-jadval. Security Group va Network ACL taqqoslash</div>
+  <table><thead><tr><th>Xususiyat</th><th>Security Group</th><th>Network ACL</th></tr></thead><tbody>
+    <tr><td>Daraja</td><td>VM / tarmoq interfeysi</td><td>Butun subnet</td></tr>
+    <tr><td>Holat</td><td><b>Stateful</b>: kirishga ruxsat berilsa, javob o‘zi chiqadi</td><td><b>Stateless</b>: kirish va chiqish alohida ruxsat etilishi kerak</td></tr>
+    <tr><td>Qoidalar</td><td>Faqat «ruxsat» (allow)</td><td>«Ruxsat» va «taqiq» (allow / deny)</td></tr>
+    <tr><td>Baholash</td><td>Barcha qoidalar birga ko‘riladi</td><td>Raqam tartibida, birinchi mos qoida qo‘llanadi</td></tr>
+    <tr><td>Tipik ishlatilishi</td><td>Asosiy himoya: «baza faqat ilova serverlaridan»</td><td>Qo‘shimcha qatlam: ma’lum IP’larni bloklash</td></tr>
+  </tbody></table></div>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>Security Group qoidalari (kiruvchi trafik)</span></div><pre>sg-web (yuklama balanslagich ortidagi veb-serverlar)
+  TCP 443   manba: sg-lb            &lt;- faqat balanslagichdan HTTPS
+  TCP 22    manba: 192.168.10.0/24  &lt;- SSH faqat universitet ofisidan (VPN)
+
+sg-db (PostgreSQL)
+  TCP 5432  manba: sg-web           &lt;- baza faqat veb-serverlardan
+  (boshqa hech narsa yo‘q = hammasi yopiq)</pre></div>
+  <div class="callout tip"><span class="ct">Yaxshi amaliyot</span><p>Qoidalarda manba sifatida IP emas, <b>boshqa Security Group</b>ni ko‘rsating (<code>manba: sg-web</code>). Serverlar soni avtomatik masshtablashda o‘zgarsa ham qoida to‘g‘ri ishlayveradi. Hech qachon baza portini <code>0.0.0.0/0</code> ga ochmang.</p></div>
+
+  <h3>Load Balancing: so‘rovlarni taqsimlash</h3>
+  <p>Bitta server sekundiga ma’lum miqdordagi so‘rovga bardosh beradi. Ko‘proq bo‘lsa — sekinlashadi yoki «yiqiladi». <b>Yuklama balanslagich</b> (load balancer) bitta manzil (masalan, <code>my.gov.uz</code> ortidagi IP) orqali kelgan so‘rovlarni bir nechta serverga taqsimlaydi va qaysidir server ishlamay qolsa, uni ro‘yxatdan chiqaradi.</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">L4 balanslagich (transport)</h4><p style="margin:0">TCP/UDP darajasida ishlaydi: faqat IP va portni ko‘radi. Juda tez, millionlab ulanish. Masalan, AWS Network Load Balancer, Azure Load Balancer. O‘yin serverlari, IoT, ma’lumotlar bazasi proksi uchun.</p></div>
+    <div class="card"><h4 style="margin-top:0">L7 balanslagich (ilova)</h4><p style="margin:0">HTTP(S) darajasida: URL, sarlavha, cookie’ni ko‘radi. <code>/api/*</code> ni bir guruhga, <code>/rasmlar/*</code> ni boshqasiga yuborish mumkin, TLS shu yerda tugatiladi. Masalan, AWS Application Load Balancer, Azure Application Gateway.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">7.5-jadval. Taqsimlash algoritmlari</div>
+  <table><thead><tr><th>Algoritm</th><th>Qanday ishlaydi</th><th>Qachon yaxshi</th></tr></thead><tbody>
+    <tr><td><b>Round Robin</b></td><td>Navbat bilan: 1, 2, 3, 1, 2, 3…</td><td>Serverlar bir xil, so‘rovlar o‘xshash</td></tr>
+    <tr><td><b>Weighted Round Robin</b></td><td>Kuchli serverga ko‘proq navbat (vaznga qarab)</td><td>Serverlar quvvati har xil</td></tr>
+    <tr><td><b>Least Connections</b></td><td>Hozir eng kam faol ulanishi bor serverga</td><td>So‘rovlar davomiyligi har xil (yuklash, video)</td></tr>
+    <tr><td><b>IP Hash</b></td><td>Mijoz IP’sidan xesh: bir mijoz doim bir serverga</td><td>Sessiya serverda saqlansa (sticky session)</td></tr>
+  </tbody></table></div>
+  <p><b>Health check</b> (sog‘liq tekshiruvi): balanslagich har bir necha soniyada serverlarga <code>GET /health</code> yuboradi. Ketma-ket bir necha marta javob kelmasa, server «nosog‘lom» deb belgilanadi va unga trafik yuborilmaydi. Server tiklangach, u avtomatik qaytariladi.</p>
+
+  <div class="card" id="m07-lb">
+    <style>
+      #m07-lb select{padding:7px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .9rem var(--f-body)}
+      #m07-lb .m07-sv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+      @media (max-width:640px){#m07-lb .m07-sv{grid-template-columns:repeat(2,1fr)}}
+      #m07-lb .m07-s{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-2)}
+      #m07-lb .m07-s.dead{opacity:.55;border-color:var(--bad)}
+      #m07-lb .m07-s b{font:700 .9rem var(--f-mono)}
+      #m07-lb .m07-bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+      #m07-lb .m07-bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+      #m07-lb .m07-s small{display:block;color:var(--muted);font-size:.8rem}
+      #m07-lb .m07-s label{font-size:.8rem;display:flex;gap:4px;align-items:center;margin-top:4px;cursor:pointer}
+      #m07-lb .m07-log{font:12.5px/1.5 var(--f-mono);background:#0F172A;color:#CFFFE3;border-radius:10px;padding:8px 12px;min-height:110px;white-space:pre-wrap}
+      #m07-lb .m07-sum{margin:8px 0;font-size:.93rem}
+    </style>
+    <h4 style="margin-top:0">:ik-tarozi: Load Balancer simulyatori</h4>
+    <div class="row">
+      <label>Algoritm: <select class="m07-alg"><option value="rr">Round Robin</option><option value="wrr">Weighted Round Robin</option><option value="lc">Least Connections</option><option value="ih">IP Hash</option></select></label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="m07-hc" checked> Health check yoqilgan</label>
+    </div>
+    <div class="m07-sv"></div>
+    <div class="row">
+      <button class="btn sm primary m07-one" type="button">1 ta so‘rov</button>
+      <button class="btn sm primary m07-many" type="button">30 ta so‘rov (pik)</button>
+      <button class="btn sm m07-rs" type="button">Qayta boshlash</button>
+    </div>
+    <p class="m07-sum"></p>
+    <div class="m07-log"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-lb'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    var SV, rr=0, wl=0, err=0, tot=0, log=[], timer=null;
+    var IPS=['84.54.70.11','213.230.64.5','195.158.2.40','37.110.210.9','82.215.97.3','90.156.161.7','185.139.137.2','94.158.52.20'];
+    function reset(){ SV=[{n:'web-1',w:3,a:true,c:0,t:0},{n:'web-2',w:3,a:true,c:0,t:0},{n:'web-3',w:2,a:true,c:0,t:0},{n:'web-4',w:1,a:true,c:0,t:0}]; rr=0; wl=0; err=0; tot=0; log=[]; draw(); }
+    function hash(s){ var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))%1000003; } return h; }
+    function pick(ip){
+      var hc=$('.m07-hc').checked, C=SV.filter(function(s){ return hc?s.a:true; }); if(!C.length) return null;
+      var a=$('.m07-alg').value;
+      if(a==='rr'){ var s=C[rr%C.length]; rr++; return s; }
+      if(a==='wrr'){ var L=[]; C.forEach(function(s){ for(var k=0;k<s.w;k++) L.push(s); }); var x=L[wl%L.length]; wl++; return x; }
+      if(a==='lc'){ var m=C[0]; C.forEach(function(s){ if(s.c<m.c) m=s; }); return m; }
+      return C[hash(ip)%C.length];
+    }
+    function send(){
+      var ip=IPS[Math.floor(Math.random()*IPS.length)], s=pick(ip); tot++;
+      if(!s){ err++; log.unshift(ip+'  ›  503: sog‘lom server yo‘q'); return; }
+      if(!s.a){ err++; log.unshift(ip+'  ›  '+s.n+'  XATO: server javob bermadi (timeout)'); return; }
+      var d=Math.random()<0.25?12+Math.floor(Math.random()*10):2+Math.floor(Math.random()*3);
+      s.c++; s.t++; s.q=(s.q||[]); s.q.push(d);
+      log.unshift(ip+'  ›  '+s.n+(d>10?'  (uzoq so‘rov: fayl yuklash)':''));
+    }
+    function tick(){ SV.forEach(function(s){ if(!s.q) return; s.q=s.q.map(function(x){return x-1;}).filter(function(x){return x>0;}); s.c=s.q.length; }); draw(); }
+    function draw(){
+      var box=$('.m07-sv'); box.innerHTML='';
+      SV.forEach(function(s,i){ var d=document.createElement('div'); d.className='m07-s'+(s.a?'':' dead');
+        d.innerHTML='<b>'+s.n+'</b> <small>vazn: '+s.w+' · faol ulanish: '+s.c+'</small><div class="m07-bar"><i style="width:'+Math.min(100,s.c*8)+'%"></i></div><small>jami qabul qildi: '+s.t+'</small><label><input type="checkbox" '+(s.a?'checked':'')+'> ishlayapti</label>';
+        d.querySelector('input').addEventListener('change',function(){ s.a=this.checked; if(!s.a){ s.q=[]; s.c=0; } log.unshift('*** '+s.n+(s.a?' qayta ishga tushdi':' ishdan chiqdi (simulyatsiya)')); draw(); });
+        box.appendChild(d); });
+      $('.m07-sum').innerHTML='Jami so‘rov: <b>'+tot+'</b> · xatolar: <b style="color:'+(err?'var(--bad)':'var(--ok)')+'">'+err+'</b>'+(tot?' ('+Math.round(err/tot*100)+'%)':'')+(!$('.m07-hc').checked&&SV.some(function(s){return !s.a;})?' — health check o‘chiq: balanslagich o‘lik serverga ham yuboryapti!':'');
+      $('.m07-log').textContent=log.slice(0,8).join('\n')||'So‘rov yuboring. Serverni «ishlayapti» belgisidan chiqarib, nosozlikni simulyatsiya qiling.';
+    }
+    $('.m07-one').addEventListener('click',function(){ send(); draw(); });
+    $('.m07-many').addEventListener('click',function(){ var k=0; var iv=setInterval(function(){ send(); draw(); if(++k>=30) clearInterval(iv); },70); });
+    $('.m07-rs').addEventListener('click',reset);
+    $('.m07-alg').addEventListener('change',function(){ log.unshift('--- algoritm: '+this.options[this.selectedIndex].text); draw(); });
+    $('.m07-hc').addEventListener('change',draw);
+    reset(); timer=setInterval(tick,450);
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Simulyatorda sinab ko‘ring</span><p>(1) Round Robin’da 30 ta so‘rov yuboring — «jami» deyarli teng, lekin uzoq so‘rovlar tufayli «faol ulanish» notekis. (2) Least Connections’ga o‘ting — faol ulanishlar tekislanadi. (3) web-2 ni «o‘chiring» va health check’ni ham o‘chiring — xatolar paydo bo‘ladi. Health check’ni yoqing — xatolar to‘xtaydi. (4) IP Hash’da bir xil IP doim bir serverga borishini log’dan kuzating.</p></div>
+
+  <h3>Trafikni boshqarishning boshqa vositalari</h3>
+  <ul>
+    <li><b>DNS asosida marshrutlash:</b> foydalanuvchini eng yaqin yoki eng tez regionga yuborish (geo/latency routing), asosiy region ishdan chiqsa zaxiraga o‘tkazish (failover), yangi versiyaga trafikning 10% ini berish (weighted).</li>
+    <li><b>Avtomatik masshtablash</b> (auto scaling): yuklama oshsa balanslagich ortiga yangi serverlar qo‘shiladi, kamaysa olib tashlanadi.</li>
+    <li><b>WAF</b> (Web Application Firewall): SQL-injection, botlar va shubhali so‘rovlarni L7 darajasida to‘sish.</li>
+    <li><b>DDoS himoyasi va rate limiting:</b> bitta manbadan kelayotgan juda ko‘p so‘rovni cheklash.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="CDN va uzatish" data-sub="7.4-mavzu">
+  <h2>CDN va bulutli tarmoqlarda ma’lumotlarni uzatish</h2>
+  <p class="lead-p">YouTube videosi Andijonda ham tez ochiladi, garchi «asl» serverlar boshqa mamlakatlarda bo‘lsa ham. Sir oddiy: mashhur kontentning nusxalari sizga yaqin serverlarda — <b>CDN</b> tugunlarida turadi. Yorug‘lik tezligini «aldab» bo‘lmaydi, lekin masofani qisqartirish mumkin.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>CDN</strong> (Content Delivery Network, kontent yetkazib berish tarmog‘i) — geografik jihatdan taqsimlangan serverlar (edge, PoP) tarmog‘i bo‘lib, u asosiy serverdagi (<b>origin</b>) kontent nusxalarini keshlab, foydalanuvchiga eng yaqin nuqtadan yetkazadi. Natijada kechikish kamayadi, origin serverga yuklama tushadi va hujumlarga chidamlilik oshadi.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 690 200" role="img" aria-label="CDN: cache hit va miss">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+        <rect x="10" y="30" width="120" height="44" rx="10" fill="#E0F2FE" stroke="#0284C7"/><text x="70" y="50" text-anchor="middle" fill="#0C4A6E" font-weight="700">1-foydalanuvchi</text><text x="70" y="66" text-anchor="middle" fill="#0C4A6E">Andijon</text>
+        <rect x="10" y="126" width="120" height="44" rx="10" fill="#E0F2FE" stroke="#0284C7"/><text x="70" y="146" text-anchor="middle" fill="#0C4A6E" font-weight="700">2-foydalanuvchi</text><text x="70" y="162" text-anchor="middle" fill="#0C4A6E">Namangan</text>
+        <rect x="260" y="70" width="150" height="60" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><text x="335" y="95" text-anchor="middle" fill="#7C2D12" font-weight="700">Edge (kesh)</text><text x="335" y="113" text-anchor="middle" fill="#7C2D12">yaqin shahar, ~10 ms</text>
+        <rect x="540" y="70" width="140" height="60" rx="12" fill="#F1F5F9" stroke="#475569" stroke-width="2"/><text x="610" y="95" text-anchor="middle" fill="#1E293B" font-weight="700">Origin</text><text x="610" y="113" text-anchor="middle" fill="#1E293B">uzoq region, ~70 ms</text>
+        <line x1="130" y1="52" x2="260" y2="92" stroke="#DC2626" stroke-width="2"/><text x="190" y="58" fill="#B91C1C" font-weight="700">MISS</text>
+        <line x1="410" y1="90" x2="540" y2="90" stroke="#DC2626" stroke-width="2" stroke-dasharray="5 4"/><text x="475" y="82" text-anchor="middle" fill="#B91C1C">originga borish</text>
+        <line x1="130" y1="148" x2="260" y2="110" stroke="#059669" stroke-width="3"/><text x="190" y="152" fill="#047857" font-weight="700">HIT</text>
+        <text x="475" y="150" text-anchor="middle" fill="#64748B">1-so‘rov keshga yoziladi (TTL davomida),</text><text x="475" y="166" text-anchor="middle" fill="#64748B">2-so‘rov keshdan darhol beriladi</text>
+      </g>
+    </svg>
+    <figcaption><b>7.2-rasm.</b> Birinchi so‘rov — cache miss (origin’dan olinadi va keshlanadi), keyingilari — cache hit (edge’dan tez)</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">7.6-jadval. CDN atamalari</div>
+  <table><thead><tr><th>Atama</th><th>Ma’nosi</th></tr></thead><tbody>
+    <tr><td><b>Origin</b></td><td>Kontentning asl manbai: bucket, veb-server, balanslagich</td></tr>
+    <tr><td><b>Edge / PoP</b></td><td>Foydalanuvchiga yaqin keshlovchi server (Point of Presence)</td></tr>
+    <tr><td><b>Cache hit / miss</b></td><td>Kontent keshda topildi / topilmadi va origin’dan olindi</td></tr>
+    <tr><td><b>Hit ratio</b></td><td>Hit’lar ulushi; statik saytlarda 90%+ bo‘lishi mumkin</td></tr>
+    <tr><td><b>TTL</b> (Time To Live)</td><td>Nusxa keshda qancha turishi; <code>Cache-Control: max-age=3600</code> sarlavhasi bilan beriladi</td></tr>
+    <tr><td><b>Invalidation</b></td><td>Muddatidan oldin keshni tozalash (yangi versiya chiqqanda)</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Nimani keshlash mumkin emas?</span><p>Shaxsiy ma’lumotlar (balans, chat, profil sahifasi) umumiy keshga tushmasligi kerak — aks holda bir foydalanuvchining sahifasi boshqasiga ko‘rinib qolishi mumkin. Ular uchun <code>Cache-Control: private, no-store</code> ishlatiladi. Rasmlar, CSS, JS, video bo‘laklari — CDN’ning asosiy «yemishi».</p></div>
+
+  <div class="card" id="m07-cdn">
+    <style>
+      #m07-cdn select{padding:7px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .9rem var(--f-body)}
+      #m07-cdn .m07-grid{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0;min-height:22px}
+      #m07-cdn .m07-grid i{width:12px;height:12px;border-radius:3px;display:block}
+      #m07-cdn .m07-o{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+      @media (max-width:640px){#m07-cdn .m07-o{grid-template-columns:repeat(2,1fr)}}
+      #m07-cdn .m07-o div{background:var(--surface-2);border-radius:12px;padding:8px 10px}
+      #m07-cdn .m07-o b{display:block;font:700 1.15rem var(--f-mono);color:var(--accent)}
+      #m07-cdn .m07-o small{color:var(--muted)}
+    </style>
+    <h4 style="margin-top:0">:ik-globus: CDN simulyatori: onlayn do‘kon rasmlari</h4>
+    <div class="row">
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="m07-on" checked> CDN yoqilgan</label>
+      <label>TTL: <select class="m07-ttl"><option value="5">5 soniya</option><option value="60">1 daqiqa</option><option value="3600" selected>1 soat</option><option value="86400">1 kun</option></select></label>
+      <button class="btn sm primary m07-go" type="button">50 ta so‘rov</button>
+      <button class="btn sm m07-inv" type="button">Keshni tozalash (invalidation)</button>
+      <button class="btn sm m07-clr" type="button">Statistikani nolga</button>
+    </div>
+    <div class="m07-grid"></div>
+    <div class="m07-o">
+      <div><small>Hit ratio</small><b class="m07-h">—</b></div>
+      <div><small>O‘rtacha kechikish</small><b class="m07-l">—</b></div>
+      <div><small>Origin’ga so‘rovlar</small><b class="m07-or">—</b></div>
+      <div><small>Jami so‘rovlar</small><b class="m07-t">—</b></div>
+    </div>
+    <p class="m07-note" style="font-size:.92rem;margin:8px 0 0"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m07-cdn'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    var N=30, W=[], sw=0, cache={}, t=0, st, EDGE=10, ORIG=70, SRV=25;
+    for(var i=0;i<N;i++){ W.push(1/(i+1)); sw+=1/(i+1); }
+    function z(){ st={n:0,h:0,o:0,lat:0,marks:[]}; }
+    function pickObj(){ var r=Math.random()*sw; for(var i=0;i<N;i++){ r-=W[i]; if(r<=0) return i; } return N-1; }
+    function one(){
+      t+=-Math.log(1-Math.random())*20; var o=pickObj(), on=$('.m07-on').checked, ttl=+$('.m07-ttl').value, lat, hit=false;
+      if(on){ if(cache[o]&&cache[o]>t){ lat=EDGE+Math.random()*4; hit=true; } else { lat=EDGE+ORIG+SRV+Math.random()*15; cache[o]=t+ttl; st.o++; } }
+      else { lat=ORIG+SRV+Math.random()*15; st.o++; }
+      st.n++; if(hit) st.h++; st.lat+=lat; st.marks.push(hit?1:(on?0:2)); if(st.marks.length>150) st.marks.shift();
+    }
+    function draw(){
+      var g=$('.m07-grid'); g.innerHTML=''; st.marks.forEach(function(m){ var i=document.createElement('i'); i.style.background=m===1?'#059669':(m===0?'#EA580C':'#94A3B8'); g.appendChild(i); });
+      $('.m07-h').textContent=st.n?Math.round(st.h/st.n*100)+'%':'—'; $('.m07-l').textContent=st.n?Math.round(st.lat/st.n)+' ms':'—';
+      $('.m07-or').textContent=st.n?st.o:'—'; $('.m07-t').textContent=st.n||'—';
+      var on=$('.m07-on').checked;
+      $('.m07-note').innerHTML=!st.n?'Yashil — keshdan (hit), to‘q sariq — kesh bo‘sh yoki muddati o‘tgan (miss), kulrang — CDN’siz to‘g‘ridan-to‘g‘ri origin. Kechikishlar shartli.':(on?'TTL’ni 5 soniyaga tushirib ko‘ring — hit ratio keskin kamayadi. «Keshni tozalash»dan keyin bir necha so‘rov yana miss bo‘ladi.':'CDN o‘chiq: har bir so‘rov uzoqdagi origin’ga boradi — kechikish ham, origin yuklamasi ham maksimal.');
+    }
+    $('.m07-go').addEventListener('click',function(){ for(var k=0;k<50;k++) one(); draw(); });
+    $('.m07-inv').addEventListener('click',function(){ cache={}; st.marks.push(3); draw(); $('.m07-note').textContent='Kesh tozalandi: keyingi so‘rovlar origin’dan yangi nusxani oladi.'; });
+    $('.m07-clr').addEventListener('click',function(){ z(); draw(); });
+    $('.m07-on').addEventListener('change',function(){ z(); draw(); });
+    z(); draw();
+  })();
+  </script>
+
+  <div class="w-py" data-title="Topshiriq: CDN bilan o‘rtacha kechikish" data-desc="Uch qiymat kiritiladi: hit ratio (foizda), edge kechikishi (ms), miss holatidagi kechikish (ms). O‘rtacha = h × edge + (1 − h) × miss, bunda h = hit ratio / 100. «O‘rtacha kechikish: X ms» ko‘rinishida, bir xona aniqlikda chiqaring." data-stdin="90\n10\n100">
+  <script type="text/plain" class="kod">
+hit = float(input())
+edge = float(input())
+miss = float(input())
+# hisoblang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"90\n10\n100","out":"O‘rtacha kechikish: 19.0 ms","nom":"90% hit"},{"in":"0\n10\n100","out":"O‘rtacha kechikish: 100.0 ms","nom":"kesh ishlamaydi"},{"in":"75\n12\n120","out":"O‘rtacha kechikish: 39.0 ms","nom":"75% hit"}]</script>
+  <script type="text/plain" class="yechim">
+hit = float(input())
+edge = float(input())
+miss = float(input())
+h = hit / 100
+ortacha = h * edge + (1 - h) * miss
+print(f"O‘rtacha kechikish: {ortacha:.1f} ms")
+  </script></div>
+
+  <h3>Bulutga va bulutdan ma’lumot uzatish</h3>
+  <div class="table-wrap"><div class="cap">7.7-jadval. Ma’lumot uzatish usullari</div>
+  <table><thead><tr><th>Usul</th><th>Qanday</th><th>Qachon</th></tr></thead><tbody>
+    <tr><td>Ommaviy Internet + TLS</td><td>HTTPS orqali API, konsol, sinxronlash</td><td>Oddiy ilovalar, foydalanuvchilar</td></tr>
+    <tr><td>Site-to-Site VPN</td><td>Ofis routeri va bulut o‘rtasida shifrlangan IPsec tunnel</td><td>Ofis tarmog‘ini VPC bilan xavfsiz bog‘lash</td></tr>
+    <tr><td>Ajratilgan kanal</td><td>Provayder bilan to‘g‘ridan-to‘g‘ri xususiy ulanish (Direct Connect, ExpressRoute, Interconnect)</td><td>Barqaror yuqori tezlik, bank va yirik korxonalar</td></tr>
+    <tr><td>Peering</td><td>Ikki VPC’ni xususiy manzillar orqali bog‘lash</td><td>Bo‘limlar yoki loyihalar o‘rtasida</td></tr>
+    <tr><td>Jismoniy qurilma</td><td>Provayder yuborgan himoyalangan disk-qurilmaga yozib, qaytarib jo‘natish</td><td>Yuzlab terabayt va undan ko‘p ma’lumotni ko‘chirish</td></tr>
+  </tbody></table></div>
+  <p>Nega jismoniy qurilma? Hisoblab ko‘ring: tarmoq qanchalik tez bo‘lmasin, juda katta hajmni yuborish kunlab vaqt oladi.</p>
+  <div class="w-py" data-title="Ma’lumotni tarmoq orqali ko‘chirish vaqti" data-desc="Hajm (TB) va kanal tezligini (Mbit/s) o‘zgartirib ko‘ring. 1 TB = 10^12 bayt, 1 bayt = 8 bit. Kanal 80% samaradorlik bilan ishlaydi deb olingan.">
+  <script type="text/plain" class="kod">
+hajm_tb = 10        # ko‘chiriladigan hajm, TB
+tezlik_mbit = 100   # kanal tezligi, Mbit/s
+samara = 0.8        # amaldagi samaradorlik
+
+bitlar = hajm_tb * 10**12 * 8
+soniya = bitlar / (tezlik_mbit * 10**6 * samara)
+print(f"{hajm_tb} TB / {tezlik_mbit} Mbit/s: {soniya / 3600:.1f} soat = {soniya / 86400:.1f} kun")
+for t in (1000, 10000):
+    s = bitlar / (t * 10**6 * samara)
+    print(f"  {t} Mbit/s bo‘lsa: {s / 3600:.1f} soat")
+  </script></div>
+  <div class="callout info"><span class="ct">Chiqish trafigi narxi</span><p>Ko‘p provayderlarda bulutga ma’lumot <b>kiritish</b> (ingress) bepul, <b>chiqarish</b> (egress) esa GB bo‘yicha to‘lanadi; regionlar va zonalar o‘rtasidagi trafik ham ko‘pincha pullik. Arxitekturani loyihalashda «ma’lumot qayerdan qayerga oqadi?» degan savol xarajatni belgilaydi. CDN bu yerda ham yordam beradi: origin’dan chiqish kamayadi.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>VPC uchun juda kichik CIDR (masalan, /26) tanlash</td><td>Tez orada manzil tugaydi, kengaytirish qiyin</td><td>O‘sishni hisobga olib /16–/20 tanlash</td></tr>
+    <tr><td>Ofis tarmog‘i bilan bir xil diapazon (192.168.1.0/24) tanlash</td><td>VPN orqali ulanganda marshrutlar to‘qnashadi</td><td>Diapazonlarni oldindan rejalash (IP-manzillar rejasi)</td></tr>
+    <tr><td>Ma’lumotlar bazasini public subnetga qo‘yish</td><td>Internetdan skanerlanadi va hujumga uchraydi</td><td>Baza — private subnetda, kirish faqat ilova SG’sidan</td></tr>
+    <tr><td>SSH (22) yoki RDP (3389) portini 0.0.0.0/0 ga ochish</td><td>Botlar daqiqalar ichida parol tanlashni boshlaydi</td><td>Faqat ofis IP / VPN, bastion yoki provayderning sessiya menejeri</td></tr>
+    <tr><td>Hamma narsani bitta zonaga joylash</td><td>Zona ishdan chiqsa — butun xizmat to‘xtaydi</td><td>Kamida 2 zona + balanslagich</td></tr>
+    <tr><td>Health check yo‘q yoki noto‘g‘ri yo‘l (/health 404)</td><td>O‘lik serverga trafik ketadi yoki sog‘lom server chiqarib tashlanadi</td><td>Yengil, to‘g‘ri /health endpoint</td></tr>
+    <tr><td>Shaxsiy sahifalarni CDN’da umumiy keshlash</td><td>Boshqa foydalanuvchi ma’lumoti ko‘rinib qoladi</td><td><code>Cache-Control: private, no-store</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Bulutli tarmoq — fizik tarmoq (underlay) ustidagi dasturiy virtual tarmoqlar (overlay, SDN).</li>
+    <li>VPC — sizning izolyatsiyalangan tarmog‘ingiz; subnet — uning zonadagi bo‘lagi; CIDR /n: 2<sup>32−n</sup> manzil, AWS’da −5.</li>
+    <li>Public subnet = marshrut jadvalida 0.0.0.0/0 › IGW. Private chiqish — NAT orqali.</li>
+    <li>Security Group — stateful, faqat allow; NACL — stateless, allow + deny, subnet darajasida.</li>
+    <li>Balanslagich: L4/L7; Round Robin, Weighted, Least Connections, IP Hash; health check o‘lik serverni chetlatadi.</li>
+    <li>CDN: edge keshi, hit/miss, TTL, invalidation; kechikish va origin yuklamasini kamaytiradi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Aksiya kuni</b>Onlayn do‘kon balanslagich ortiga qo‘shimcha serverlar qo‘shadi, rasmlar esa CDN’dan beriladi — sayt «yiqilmaydi».</div>
+    <div><span class="e">:ik-bino:</span><b>Bank</b>Mobil ilova API’si public subnetdagi balanslagich orqali, hisoblar bazasi esa Internet ko‘rmaydigan private subnetda.</div>
+    <div><span class="e">:ik-video:</span><b>Video darslar</b>Universitet video platformasi videolarni CDN orqali bersa, imtihon oldidan minglab talaba bir vaqtda ko‘rsa ham server bardosh beradi.</div>
+  </div>
+  <div class="w-match" data-title="Element va vazifasi"><script type="application/json">
+  [["Internet Gateway","VPC’ni Internetga ulaydi"],["NAT Gateway","Private subnetdan faqat chiqishga ruxsat"],["Security Group","VM darajasidagi stateful firewall"],["Network ACL","Subnet darajasidagi stateless filtr"],["Load Balancer","So‘rovlarni serverlarga taqsimlaydi"],["CDN edge","Kontentni foydalanuvchiga yaqin joyda keshlaydi"]]
+  </script></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"<code>/28</code> subnetda AWS’da 11 ta manzildan foydalanish mumkin.","a":true,"e":"16 − 5 = 11."},
+   {"s":"Security Group’da kiruvchi 443 portga ruxsat berilsa, javob trafigi uchun alohida chiquvchi qoida yozish shart.","a":false,"e":"Security Group stateful — javob trafigi avtomatik o‘tkaziladi. Bu shart NACL uchun."},
+   {"s":"Least Connections algoritmi so‘rovni eng kam faol ulanishli serverga yuboradi.","a":true,"e":"Shuning uchun u davomiyligi har xil so‘rovlarda Round Robin’dan yaxshiroq."},
+   {"s":"TTL qanchalik kichik bo‘lsa, CDN hit ratio’si shunchalik yuqori bo‘ladi.","a":false,"e":"Aksincha: nusxa tez eskiradi va ko‘proq so‘rov origin’ga boradi."},
+   {"s":"Longest prefix match qoidasiga ko‘ra /24 yozuv /16 yozuvdan ustun.","a":true,"e":"Eng aniq (uzun prefiksli) mos yozuv tanlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="7-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"VPC nima?","o":["Bulutda mijoz uchun ajratilgan, mantiqan izolyatsiyalangan virtual tarmoq","Provayderning fizik ma’lumotlar markazi","CDN tugunlari to‘plami","Virtual mashina turi"],"a":0,"e":"Azure’da u VNet deyiladi."},
+   {"q":"<code>10.0.0.0/20</code> blokida nechta IP manzil bor?","o":["4 096","1 024","65 536","256"],"a":0,"e":"2<sup>32−20</sup> = 2<sup>12</sup> = 4 096."},
+   {"q":"Private subnetdagi server OS yangilanishlarini yuklab olishi uchun nima kerak?","o":["NAT Gateway","Internet Gateway’ga to‘g‘ridan-to‘g‘ri marshrut va ommaviy IP","CDN","Network ACL’ni o‘chirish"],"a":0,"e":"NAT faqat chiqishga imkon beradi, kirishni yopiq qoldiradi."},
+   {"q":"Qaysi diapazon RFC 1918 xususiy diapazonlariga kiradi?","o":["172.16.0.0/12","8.8.8.0/24","100.0.0.0/8","203.0.113.0/24"],"a":0,"e":"Xususiylar: 10/8, 172.16/12, 192.168/16."},
+   {"q":"Security Group’ning asosiy xususiyati?","o":["Stateful va faqat ruxsat qoidalari","Stateless va faqat taqiq qoidalari","Butun regionga qo‘llanadi","Faqat UDP’ni filtrlaydi"],"a":0,"e":"NACL esa stateless va allow/deny."},
+   {"q":"URL yo‘liga qarab (<code>/api</code>, <code>/rasmlar</code>) trafikni turli server guruhlariga yuboradigan balanslagich?","o":["L7 (Application) balanslagich","L4 (Network) balanslagich","NAT Gateway","Internet Gateway"],"a":0,"e":"URL — HTTP (7-qatlam) ma’lumoti."},
+   {"q":"Foydalanuvchi har doim bitta serverga tushishi kerak (sessiya serverda). Qaysi algoritm?","o":["IP Hash","Round Robin","Least Connections","Tasodifiy"],"a":0,"e":"Mijoz IP’sidan xesh — doimiy server."},
+   {"q":"Health check nima uchun kerak?","o":["Ishlamay qolgan serverni aniqlab, unga trafik yubormaslik","Trafikni shifrlash","IP manzil berish","Keshni tozalash"],"a":0,"e":"Nosog‘lom server avtomatik chetlatiladi."},
+   {"q":"CDN’da «cache miss» nimani anglatadi?","o":["Kontent edge’da yo‘q yoki eskirgan — origin’dan olinadi","Kontent keshdan berildi","Foydalanuvchi bloklandi","TTL cheksiz"],"a":0,"e":"Miss’dan keyin nusxa TTL davomida keshda saqlanadi."},
+   {"q":"Ofis tarmog‘ini VPC bilan shifrlangan holda Internet orqali bog‘lashning tipik usuli?","o":["Site-to-Site VPN (IPsec)","CDN","Public IP berish","DNS failover"],"a":0,"e":"Kattaroq ehtiyojda ajratilgan kanal (Direct Connect, ExpressRoute) ishlatiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli tarmoq an’anaviy tarmoqdan nimasi bilan farq qiladi?</summary><p>Resurslar dasturiy (API, konsol) yaratiladi, fizik qatlam ustida virtual overlay tarmoqlar quriladi (SDN), talab bo‘yicha kengayadi va ishlatilganicha to‘lanadi.</p></details>
+    <details class="qa"><summary>Region, mavjudlik zonasi va edge joylashuvni farqlang.</summary><p>Region — geografik hudud; zona — region ichidagi mustaqil ma’lumotlar markazi; edge — foydalanuvchiga yaqin kesh/DNS nuqtasi.</p></details>
+    <details class="qa"><summary>VPC va subnet nima? Subnet nima uchun zonaga bog‘lanadi?</summary><p>VPC — izolyatsiyalangan virtual tarmoq; subnet — uning manzillar bo‘lagi. Zonaga bog‘lash orqali resurslar turli zonalarga tarqatilib, ishonchlilik oshiriladi.</p></details>
+    <details class="qa"><summary><code>10.0.4.0/22</code> blokida nechta manzil bor va AWS’da nechtasidan foydalanish mumkin?</summary><p>2<sup>10</sup> = 1 024 ta, foydalanish mumkin 1 019 ta (5 tasi band).</p></details>
+    <details class="qa"><summary>Public va private subnet qanday farqlanadi?</summary><p>Marshrut jadvali bilan: public’da 0.0.0.0/0 Internet Gateway’ga yo‘naltirilgan; private’da yo‘q yoki NAT Gateway’ga.</p></details>
+    <details class="qa"><summary>Longest prefix match qoidasini misol bilan tushuntiring.</summary><p>Paket manziliga bir nechta yozuv mos kelsa, eng uzun prefiksli tanlanadi: 192.168.5.10 uchun 192.168.0.0/16 (VPN) 0.0.0.0/0 dan ustun.</p></details>
+    <details class="qa"><summary>Security Group va Network ACL farqlari nimada?</summary><p>SG — interfeys darajasida, stateful, faqat allow; NACL — subnet darajasida, stateless, allow va deny, tartib raqami bo‘yicha.</p></details>
+    <details class="qa"><summary>Load balancing algoritmlarini taqqoslang.</summary><p>Round Robin — navbat bilan; Weighted — vaznga qarab; Least Connections — eng kam faol ulanishga; IP Hash — mijoz doim bir serverga.</p></details>
+    <details class="qa"><summary>CDN qanday ishlaydi va qanday foyda beradi?</summary><p>Kontent nusxasini foydalanuvchiga yaqin edge’da keshlaydi: kechikish kamayadi, origin yuklamasi va chiqish trafigi kamayadi, DDoS’ga chidamlilik oshadi.</p></details>
+    <details class="qa"><summary>Juda katta hajmdagi ma’lumotni bulutga ko‘chirishning qanday usullari bor?</summary><p>Internet/VPN orqali, ajratilgan kanal orqali yoki provayder yuboradigan jismoniy saqlash qurilmasi orqali (yuzlab TB uchun tarmoq juda sekin bo‘lishi mumkin).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli tarmoq infratuzilmasi: VPC, subnet, routing va load balancing qilish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Individual variantingiz uchun IP-manzillar rejasini tuzing: VPC CIDR, kamida 2 zonada public, private (ilova) va private (baza) subnetlar; har biri uchun foydalanish mumkin bo‘lgan manzillar soni.</li>
+    <li>Marshrut jadvallarini (public va private) va Security Group qoidalarini (balanslagich, ilova, baza) jadval ko‘rinishida yozing.</li>
+    <li>Arxitektura sxemasini chizing (draw.io yoki qog‘ozda): Internet, CDN, balanslagich, subnetlar, NAT, baza. Balanslagich algoritmini va health check yo‘lini asoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Onlayn do‘kon: 2 zona, 6 ta veb-server, PostgreSQL bazasi va replikasi; mahsulot rasmlari CDN orqali.","Universitet LMS: 3 zona, imtihon kunlari yuklama 5 barobar; video darslar CDN orqali.","Telegram bot backend’i: webhook qabul qiluvchi 2 ta server, Redis va baza; faqat chiqish uchun Internet.","Mobil bank API: L7 balanslagich, WAF, ilova serverlari, baza faqat private; ofis bilan VPN.","Taksi buyurtma xizmati: haydovchilar ilovasi uchun L4, mijozlar uchun L7 balanslagich.","Onlayn o‘yin serveri: UDP trafik, o‘yinchilar sessiyasi bir serverga bog‘langan bo‘lishi kerak.","Yangiliklar portali: statik sahifalar 95% keshlanadi, admin panel faqat redaksiya IP’sidan.","Tibbiyot markazi: bemorlar portali va ichki tizim, shaxsga doir ma’lumotlar mahalliy saqlanadi.","IT Park startapi: mikroxizmatlar (auth, katalog, to‘lov), har biri alohida subnet guruhida.","Davlat xizmatlari portali: geografik DNS, ikki region (asosiy va zaxira), failover.","Video striming platforma: origin bucket, CDN, transkodlash serverlari private subnetda.","Kafedra laboratoriya klasteri: 40 ta VM, talabalar VPN orqali ulanadi, Internetga faqat NAT."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>IP-manzillar rejasi to‘g‘ri: subnetlar VPC ichida, ustma-ust tushmaydi, sig‘im hisoblangan</td><td>1</td></tr>
+    <tr><td>Marshrut jadvallari to‘g‘ri (IGW, NAT, local)</td><td>1</td></tr>
+    <tr><td>Security Group qoidalari eng kam huquq tamoyiliga mos</td><td>1</td></tr>
+    <tr><td>Balanslagich turi, algoritmi va health check asoslangan</td><td>1</td></tr>
+    <tr><td>Arxitektura sxemasi aniq, CDN/VPN kerakligi tahlil qilingan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bulutli tarmoq</b>Fizik underlay ustidagi dasturiy overlay; SDN, API, talab bo‘yicha.</div>
+    <div><b>Geografiya</b>Region › zonalar › edge; ishonchlilik uchun kamida 2 zona.</div>
+    <div><b>VPC va subnet</b>Xususiy CIDR, zonadagi subnetlar; /n da 2<sup>32−n</sup> manzil, AWS’da −5.</div>
+    <div><b>Public / private</b>Marshrut jadvali hal qiladi: IGW yoki NAT.</div>
+    <div><b>Marshrutlash</b>Longest prefix match: eng aniq yozuv yutadi.</div>
+    <div><b>Firewall</b>Security Group (stateful, allow) va NACL (stateless, allow/deny).</div>
+    <div><b>Load Balancing</b>L4/L7, algoritmlar, health check, auto scaling bilan birga.</div>
+    <div><b>CDN</b>Edge kesh, TTL, hit ratio; kechikish va xarajatni kamaytiradi.</div>
+  </div>
+</section>

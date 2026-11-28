@@ -1,0 +1,479 @@
+<!--meta
+{
+  "lead": "Arxitektor chizmasiz uy qurmaydi — bulut muhandisi ham sxemasiz tizim qurmaydi. Bugun 2-ma’ruzadagi front-end, back-end, ma’lumotlar markazi va resurslarni boshqarish tushunchalarini <b>qo‘l bilan modellashtirasiz</b>: arxitektura konstruktorida uchta real buyurtmachi uchun tizim yig‘asiz, mavjudlik (availability) va oylik xarajatni hisoblaysiz, navbat nazariyasi yordamida «nechta server kerak?» degan savolga javob topasiz.",
+  "goals": [
+    "bulutli tizim arxitekturasini qatlamlarga (front-end, tarmoq, back-end, ma’lumotlar, boshqaruv) ajratib chiza olasiz",
+    "foydalanuvchi so‘rovining DNS’dan ma’lumotlar bazasigacha bo‘lgan yo‘lini tushuntira olasiz",
+    "ketma-ket va parallel ulangan komponentlar uchun umumiy mavjudlikni hisoblay olasiz",
+    "navbat modeli (M/M/1) bo‘yicha yuklama, band bo‘lish darajasi va javob vaqtini baholay olasiz",
+    "cho‘qqi yuklama asosida kerakli serverlar sonini (N+1 zaxira bilan) aniqlay olasiz",
+    "buyurtmachi talablariga (mavjudlik, byudjet) mos arxitekturani konstruktorda yig‘ib, asoslay olasiz"
+  ],
+  "z": "Avval chizma, keyin server",
+  "pyto": "Arxitektura — bu «qancha ko‘p server bo‘lsa, shuncha yaxshi» degani emas. Har bir komponent pul turadi va o‘zi ham ishdan chiqishi mumkin. Bugungi savol doim bitta: <b>talabga yetarlimi va ortiqcha emasmi?</b>"
+}
+-->
+<style>
+  #a03-arch .a03-sc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+  #a03-arch .a03-sc select{max-width:420px;width:100%}
+  #a03-arch .a03-req{font-size:.88rem;color:var(--text-2);margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+  #a03-arch .a03-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:6px;margin-bottom:12px}
+  #a03-arch .a03-pal div{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.84rem}
+  #a03-arch .a03-pal span.n{flex:1}
+  #a03-arch .a03-pal b{font:700 .9rem var(--f-mono);min-width:18px;text-align:center}
+  #a03-arch .a03-pal button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font-weight:700}
+  #a03-arch .a03-lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media (max-width:760px){#a03-arch .a03-lanes{grid-template-columns:1fr 1fr}}
+  #a03-arch .a03-lane{min-height:120px;padding:8px;border-radius:12px;border:1px dashed var(--line);background:rgba(var(--accent-rgb),.05)}
+  #a03-arch .a03-lane h5{margin:0 0 6px;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  #a03-arch .a03-chip{display:block;margin:4px 0;padding:5px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--accent);font-size:.8rem}
+  #a03-arch .a03-chip.or{border-color:#EA580C}
+  #a03-arch .a03-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+  #a03-arch .a03-kpi div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a03-arch .a03-kpi small{display:block;color:var(--muted);font-size:.72rem}
+  #a03-arch .a03-kpi b{font:700 1.05rem var(--f-mono)}
+  #a03-arch .a03-res{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.9rem}
+  #a03-arch .a03-res li.ok{color:var(--ok)}
+  #a03-arch .a03-res li.no{color:var(--bad)}
+  #a03-q .a03-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  #a03-q .a03-g div{padding:10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);text-align:center}
+  #a03-q .a03-g small{display:block;color:var(--muted);font-size:.74rem}
+  #a03-q .a03-g b{font:700 1.15rem var(--f-mono)}
+  #a03-q input[type=range]{width:100%;accent-color:#0EA5E9}
+  #a03-q .a03-bar{height:14px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:8px}
+  #a03-q .a03-bar i{display:block;height:100%;width:0;background:#0EA5E9;transition:width .2s}
+  .a03-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Nega sessiya kunlari universitet portali «qotib» qoladi, Uzum esa 11.11 aksiyasida ham ishlab turadi?</b><p>Gap serverlarning «kuchida» emas, <b>arxitekturada</b>. Bitta kuchli server — bitta zaif nuqta: u to‘xtasa, hammasi to‘xtaydi. Yaxshi loyihalangan tizimda esa yuklama bir nechta serverga taqsimlanadi, rasmlar yaqin CDN tugunidan beriladi, ma’lumotlar bazasining nusxasi tayyor turadi. Bunday tizimni qurishdan oldin uni <b>qog‘ozda (yoki modelda) chizish va hisoblash</b> kerak. Bugun aynan shu muhandislik ishini bajaramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Arxitektura diagrammasi","d":"Tizim komponentlari va ular o‘rtasidagi ma’lumot oqimini ko‘rsatuvchi sxema. Odatda qatlamlarga ajratiladi: mijoz, tarmoq, ilova, ma’lumotlar, boshqaruv."},
+   {"t":"Uch qatlamli arxitektura (3-tier)","d":"Taqdimot (front-end), mantiq (ilova serveri) va ma’lumotlar (baza) qatlamlari alohida ajratilgan klassik model."},
+   {"t":"Mavjudlik (availability)","d":"Tizim ishlab turgan vaqt ulushi, foizda: 99,9% — oyiga ~43 daqiqa to‘xtash. Ketma-ket komponentlarda ko‘paytiriladi, parallelda oshadi."},
+   {"t":"Yagona nosozlik nuqtasi (SPOF)","d":"Single Point of Failure — ishdan chiqsa, butun tizimni to‘xtatadigan, zaxirasi yo‘q komponent."},
+   {"t":"Yuklama balanslagich (load balancer)","d":"Kiruvchi so‘rovlarni bir nechta server o‘rtasida taqsimlovchi va ishlamayotgan serverni chetlab o‘tuvchi komponent. Batafsil — 7-ma’ruza va 12-laboratoriyada."},
+   {"t":"Kesh (cache)","d":"Tez-tez so‘raladigan ma’lumotni tezkor xotirada (masalan, Redis) saqlab, bazaga murojaatni kamaytiruvchi qatlam."},
+   {"t":"RPS va o‘tkazuvchanlik","d":"Requests Per Second — soniyadagi so‘rovlar soni. Server bir soniyada qayta ishlay oladigan maksimal so‘rovlar — uning o‘tkazuvchanligi (μ)."},
+   {"t":"PUE (Power Usage Effectiveness)","d":"Ma’lumotlar markazi samaradorligi: jami iste’mol qilingan quvvat ÷ IT uskunalari quvvati. 1,0 ga qanchalik yaqin bo‘lsa, shuncha samarali."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>2-ma’ruzada bulutli arxitektura <b>front-end</b> (foydalanuvchi tomoni: brauzer, mobil ilova, interfeys), <b>back-end</b> (provayder tomoni: serverlar, saqlash, ilova mantiqi, xavfsizlik, boshqaruv) va ularni bog‘lovchi <b>tarmoq</b>dan iboratligini ko‘rdik. Laboratoriyada shu qatlamlarni aniq komponentlar bilan to‘ldiramiz.</p>
+  <figure class="fig">
+    <svg class="a03-svg" viewBox="0 0 760 250" role="img" aria-label="Uch qatlamli bulutli veb-ilova arxitekturasi">
+      <defs><marker id="a03-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="8" y="20" width="120" height="210" rx="12" fill="rgba(14,165,233,.06)" stroke="#94A3B8" stroke-dasharray="4 4"/><text x="68" y="40" text-anchor="middle" font-size="11" fill="currentColor">FRONT-END</text>
+      <rect x="20" y="70" width="96" height="40" rx="9" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="68" y="95" text-anchor="middle" font-size="12" fill="currentColor">Brauzer</text>
+      <rect x="20" y="140" width="96" height="40" rx="9" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="68" y="165" text-anchor="middle" font-size="12" fill="currentColor">Mobil ilova</text>
+      <rect x="140" y="20" width="150" height="210" rx="12" fill="rgba(234,88,12,.05)" stroke="#94A3B8" stroke-dasharray="4 4"/><text x="215" y="40" text-anchor="middle" font-size="11" fill="currentColor">TARMOQ</text>
+      <rect x="160" y="55" width="110" height="34" rx="9" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="215" y="77" text-anchor="middle" font-size="12" fill="currentColor">DNS</text>
+      <rect x="160" y="105" width="110" height="34" rx="9" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="215" y="127" text-anchor="middle" font-size="12" fill="currentColor">CDN</text>
+      <rect x="160" y="155" width="110" height="34" rx="9" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="215" y="177" text-anchor="middle" font-size="12" fill="currentColor">Load balancer</text>
+      <rect x="302" y="20" width="200" height="210" rx="12" fill="rgba(14,165,233,.05)" stroke="#94A3B8" stroke-dasharray="4 4"/><text x="402" y="40" text-anchor="middle" font-size="11" fill="currentColor">BACK-END: HISOBLASH</text>
+      <rect x="318" y="60" width="78" height="34" rx="9" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="357" y="82" text-anchor="middle" font-size="11.5" fill="currentColor">Web 1</text>
+      <rect x="408" y="60" width="78" height="34" rx="9" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="447" y="82" text-anchor="middle" font-size="11.5" fill="currentColor">Web 2</text>
+      <rect x="318" y="130" width="168" height="34" rx="9" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="402" y="152" text-anchor="middle" font-size="11.5" fill="currentColor">Ilova serveri (API)</text>
+      <rect x="318" y="184" width="168" height="30" rx="9" fill="rgba(148,163,184,.14)" stroke="#94A3B8"/><text x="402" y="204" text-anchor="middle" font-size="11" fill="currentColor">Navbat (queue)</text>
+      <rect x="514" y="20" width="238" height="210" rx="12" fill="rgba(234,88,12,.05)" stroke="#94A3B8" stroke-dasharray="4 4"/><text x="633" y="40" text-anchor="middle" font-size="11" fill="currentColor">MA’LUMOTLAR VA BOSHQARUV</text>
+      <rect x="530" y="58" width="100" height="34" rx="9" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="580" y="80" text-anchor="middle" font-size="11.5" fill="currentColor">Kesh</text>
+      <rect x="640" y="58" width="100" height="34" rx="9" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="690" y="80" text-anchor="middle" font-size="11.5" fill="currentColor">Obyekt saqlash</text>
+      <rect x="530" y="112" width="100" height="40" rx="9" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="580" y="136" text-anchor="middle" font-size="11.5" fill="currentColor">BD (asosiy)</text>
+      <rect x="640" y="112" width="100" height="40" rx="9" fill="rgba(234,88,12,.12)" stroke="#EA580C" stroke-dasharray="4 3"/><text x="690" y="136" text-anchor="middle" font-size="11.5" fill="currentColor">BD (replika)</text>
+      <rect x="530" y="176" width="210" height="34" rx="9" fill="rgba(148,163,184,.14)" stroke="#94A3B8"/><text x="635" y="198" text-anchor="middle" font-size="11.5" fill="currentColor">Monitoring · IAM · loglar</text>
+      <path d="M116 90 L160 72 M116 160 L160 172 M270 172 L318 80 M270 172 L408 80 M357 94 L380 130 M447 94 L425 130 M486 147 L530 132 M486 147 L530 75 M630 132 L640 132" stroke="#94A3B8" stroke-width="1.5" fill="none" marker-end="url(#a03-ar)"/>
+    </svg>
+    <figcaption>3.1-rasm. Tipik bulutli veb-ilova: so‘rov DNS orqali manzilni topadi, statik fayllar CDN’dan, dinamik so‘rovlar load balancer → web → API → kesh/BD yo‘lidan o‘tadi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">3.1-jadval. Modellashtirishda ishlatiladigan asosiy formulalar</div>
+  <table><thead><tr><th>Kattalik</th><th>Formula</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>Ketma-ket komponentlar mavjudligi</td><td>A = A<sub>1</sub> × A<sub>2</sub> × … × A<sub>n</sub></td><td>99,9% × 99,9% = 99,8%</td></tr>
+    <tr><td>Parallel (zaxiralangan) komponentlar</td><td>A = 1 − (1 − a)<sup>n</sup></td><td>ikkita 99% server → 99,99%</td></tr>
+    <tr><td>Serverning band bo‘lish darajasi (M/M/1)</td><td>ρ = λ / μ</td><td>λ = 80, μ = 100 → ρ = 0,8</td></tr>
+    <tr><td>O‘rtacha javob vaqti (M/M/1)</td><td>W = 1 / (μ − λ)</td><td>1 / (100 − 80) = 0,05 s = 50 ms</td></tr>
+    <tr><td>Kerakli serverlar soni</td><td>N = ⌈cho‘qqi RPS / (μ × maqsadli band.)⌉ + 1</td><td>⌈900 / (100 × 0,7)⌉ + 1 = 14</td></tr>
+    <tr><td>Ma’lumotlar markazi samaradorligi</td><td>PUE = jami quvvat / IT quvvat</td><td>1500 kVt / 1000 kVt = 1,5</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">M/M/1 nima?</span><p>So‘rovlar tasodifiy (Puasson oqimi, o‘rtacha λ ta/s) keladi, bitta server ularni tasodifiy vaqtda (o‘rtacha μ ta/s) qayta ishlaydi. Bu soddalashtirilgan model, lekin u muhim haqiqatni ko‘rsatadi: <b>yuklama 100% ga yaqinlashganda javob vaqti chiziqli emas, keskin o‘sadi.</b> Shuning uchun muhandislar serverlarni 60–75% dan ortiq yuklamaslikka harakat qiladi.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Uchta ketma-ket ulangan 99,9% li komponentdan iborat tizimning mavjudligi 99,9% dan yuqori bo‘ladi.","a":false,"e":"Ketma-ket ulanganda ko‘paytiriladi: 0,999³ ≈ 0,997 — ya’ni 99,7%, past bo‘ladi."},
+   {"s":"Ikkita parallel server bittasidan ko‘ra yuqori mavjudlik beradi.","a":true,"e":"Ikkalasi bir vaqtda ishdan chiqish ehtimoli kichik: 1 − (1 − a)²."},
+   {"s":"Server 95% band bo‘lsa, javob vaqti 50% band bo‘lgandagidan atigi ikki barobar ko‘p bo‘ladi.","a":false,"e":"M/M/1 bo‘yicha W = 1/(μ − λ): 50% da 1/(0,5μ), 95% da 1/(0,05μ) — o‘n barobar ko‘p."},
+   {"s":"Monitoring — back-end boshqaruv qatlamining bir qismi.","a":true,"e":"Monitoring, loglar, IAM — boshqaruv va xavfsizlik komponentlari."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="3-laboratoriya">
+  <h2>Bulutli hisoblash arxitekturasini o‘rganish va modellashtirish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulutli tizim arxitekturasining asosiy komponentlari va qatlamlarini amalda aniqlash; buyurtmachi talablari asosida arxitektura modelini qurish; mavjudlik, xarajat va unumdorlik ko‘rsatkichlarini hisoblab, yechimni asoslash.</p></div>
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><table><thead><tr><th>Vosita</th><th>Vazifasi</th></tr></thead><tbody>
+    <tr><td>Darslikdagi arxitektura konstruktori va navbat simulyatori</td><td>Modelni yig‘ish va hisoblash</td></tr>
+    <tr><td>draw.io (diagrams.net) — bepul, brauzerda ishlaydi</td><td>Yakuniy diagrammani chizish; AWS, Azure, GCP ikonkalar to‘plamlari bor</td></tr>
+    <tr><td>Provayderlarning arxitektura markazlari (AWS Architecture Center, Azure Architecture Center, Google Cloud Architecture Center)</td><td>Namunaviy (reference) arxitekturalarni o‘rganish</td></tr>
+    <tr><td>Python (darslikda brauzerda ishlaydi)</td><td>Hisob-kitoblar</td></tr>
+  </tbody></table></div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Talablarni yozib oling</div><p>Buyurtmachi kim, foydalanuvchilar soni, cho‘qqi yuklama (RPS), kerakli mavjudlik (masalan, 99,9%), oylik byudjet, ma’lumot turi (matn, rasm, video).</p></li>
+    <li><div class="st-title">Qatlamlarga ajrating</div><p>Front-end (kim va qanday kiradi), tarmoq (DNS, CDN, balanslagich), hisoblash (web, API, navbat), ma’lumotlar (BD, kesh, obyekt saqlash), boshqaruv (monitoring, IAM, loglar).</p></li>
+    <li><div class="st-title">So‘rov yo‘lini chizing</div><p>Bitta foydalanuvchi amalini (masalan, «baholarni ko‘rish») tanlab, so‘rov qaysi komponentlardan qaysi tartibda o‘tishini strelkalar bilan ko‘rsating.</p></li>
+    <li><div class="st-title">Yagona nosozlik nuqtalarini toping</div><p>Har bir komponent uchun so‘rang: «Shu to‘xtasa nima bo‘ladi?». Zaxirasi yo‘qlarini belgilang.</p></li>
+    <li><div class="st-title">Hisoblang</div><p>Umumiy mavjudlik, kerakli serverlar soni, oylik xarajat (shartli narxlar).</p></li>
+    <li><div class="st-title">Konstruktorda sinang</div><p>Quyidagi konstruktorda uchala ssenariy uchun talablarga javob beradigan va byudjetdan oshmaydigan arxitekturani yig‘ing.</p></li>
+    <li><div class="st-title">Diagrammani rasmiylashtiring</div><p>draw.io’da yakuniy diagrammani chizing: qatlamlar ramkalarda, strelkalarda protokol (HTTPS, SQL) yozilgan bo‘lsin.</p></li>
+  </ol>
+
+  <h3>Simulyator: arxitektura konstruktori</h3>
+  <p>Ssenariyni tanlang, komponentlarni «+» va «−» bilan qo‘shing. Konstruktor mavjudlikni (komponentlar ketma-ket, bir xil komponentlar parallel deb), oylik xarajatni va talablarga mosligini hisoblaydi. Barcha narxlar va mavjudlik qiymatlari <b>shartli</b>.</p>
+  <div class="card" id="a03-arch">
+    <div class="a03-sc"><b>Ssenariy:</b><select class="a03-s"><option value="0">1. Talabalar to‘garagi blogi</option><option value="1">2. Universitet portali (sessiya davri)</option><option value="2">3. Onlayn do‘kon — ko‘p rasmli katalog</option></select></div>
+    <p class="a03-req"></p>
+    <div class="a03-pal"></div>
+    <div class="a03-lanes"><div class="a03-lane" data-l="f"><h5>Front-end</h5></div><div class="a03-lane" data-l="t"><h5>Tarmoq</h5></div><div class="a03-lane" data-l="b"><h5>Back-end: hisoblash</h5></div><div class="a03-lane" data-l="d"><h5>Ma’lumotlar va boshqaruv</h5></div></div>
+    <div class="a03-kpi"><div><small>Mavjudlik (model)</small><b class="a03-av">—</b></div><div><small>Oyiga to‘xtash (taxm.)</small><b class="a03-dt">—</b></div><div><small>Oylik xarajat (shartli)</small><b class="a03-co">0 $</b></div><div><small>Yagona nosozlik nuqtalari</small><b class="a03-sp">—</b></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary a03-chk" type="button">Talablarga tekshirish</button><button class="btn sm a03-clr" type="button">Tozalash</button></div>
+    <div class="a03-res">Komponent qo‘shing va «Talablarga tekshirish»ni bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a03-arch'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var C=[['dns','DNS','t',0.9999,1,1],['cdn','CDN','t',0.9999,10,0],['lb','Load balancer','t',0.9999,18,0],['web','Web server','b',0.995,15,0],['app','Ilova serveri (API)','b',0.995,20,0],['que','Navbat (queue)','b',0.9999,2,0],['kesh','Kesh (Redis)','d',0.999,15,0],['db','Ma’lumotlar bazasi (asosiy/replika)','d',0.999,50,0],['obj','Obyektli saqlash','d',0.9999,3,0],['mon','Monitoring va loglar','d',1,5,0]];
+    var N={}; C.forEach(function(c){N[c[0]]=c[5];});
+    var SC=[
+      {t:'Fizika-matematika to‘garagi blogi: kuniga ~300 tashrif, maqolalar va bir nechta rasm. Kerak: mavjudlik ≥ 99%, byudjet ≤ 80 $/oy.',min:0.99,bud:80,need:[['web',1],['db',1]],extra:[]},
+      {t:'Universitet portali (baholar, dars jadvali): sessiya davrida cho‘qqi yuklama. Kerak: mavjudlik ≥ 99,9%, yagona nosozlik nuqtasi yo‘q (web ≥ 2, BD ≥ 2, load balancer), monitoring, byudjet ≤ 250 $/oy.',min:0.999,bud:250,need:[['lb',1],['web',2],['db',2],['mon',1]],extra:[]},
+      {t:'Onlayn do‘kon: minglab mahsulot rasmlari, aksiya kunlari yuklama 10 barobar oshadi. Kerak: mavjudlik ≥ 99,9%, rasmlar CDN va obyektli saqlashda, kesh, load balancer, web ≥ 2, BD ≥ 2, monitoring, byudjet ≤ 400 $/oy.',min:0.999,bud:400,need:[['cdn',1],['obj',1],['kesh',1],['lb',1],['web',2],['db',2],['mon',1]],extra:[]}];
+    function sc(){return SC[+q('.a03-s').value];}
+    function calc(){ var a=1,co=0,sp=[]; C.forEach(function(c){ var n=N[c[0]]; if(!n) return; co+=n*c[4]; if(c[3]<1) a*=1-Math.pow(1-c[3],n); if(n===1 && ['lb','web','app','db','kesh'].indexOf(c[0])>=0) sp.push(c[1].split(' (')[0]); }); return {a:a,co:co,sp:sp}; }
+    function draw(){ var pal=q('.a03-pal'); pal.innerHTML=''; C.forEach(function(c){ var d=document.createElement('div'); d.innerHTML='<span class="n">'+c[1]+'</span><button type="button" data-m="'+c[0]+'" aria-label="kamaytirish">−</button><b>'+N[c[0]]+'</b><button type="button" data-p="'+c[0]+'" aria-label="qo‘shish">+</button>'; pal.appendChild(d); });
+      ['f','t','b','d'].forEach(function(l){ var ln=w.querySelector('.a03-lane[data-l="'+l+'"]'); var h=ln.querySelector('h5').outerHTML; ln.innerHTML=h; if(l==='f'){ ln.insertAdjacentHTML('beforeend','<span class="a03-chip">Brauzer</span><span class="a03-chip">Mobil ilova / Telegram-bot</span>'); }
+        C.forEach(function(c){ if(c[2]===l && N[c[0]]) ln.insertAdjacentHTML('beforeend','<span class="a03-chip'+(l==='d'?' or':'')+'">'+c[1]+(N[c[0]]>1?' ×'+N[c[0]]:'')+'</span>'); }); });
+      var r=calc(); var has=C.some(function(c){return N[c[0]]&&c[3]<1&&c[0]!=='dns';});
+      q('.a03-av').textContent=has?(r.a*100).toFixed(3)+'%':'—'; q('.a03-dt').textContent=has?((1-r.a)*43200).toFixed(1)+' daq':'—'; q('.a03-co').textContent=r.co+' $'; q('.a03-sp').textContent=r.sp.length?r.sp.join(', '):'yo‘q';
+      q('.a03-req').textContent=sc().t; }
+    w.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var p=b.getAttribute('data-p'), m=b.getAttribute('data-m'); if(p){N[p]=Math.min(9,N[p]+1); draw();} if(m){N[m]=Math.max(0,N[m]-1); draw();} });
+    q('.a03-s').addEventListener('change',function(){ draw(); q('.a03-res').textContent='Ssenariy almashtirildi. Arxitekturani yig‘ib, tekshiring.'; });
+    q('.a03-clr').addEventListener('click',function(){ C.forEach(function(c){N[c[0]]=c[0]==='dns'?1:0;}); draw(); });
+    q('.a03-chk').addEventListener('click',function(){ var s=sc(), r=calc(), L=[], all=true;
+      function row(ok,t){ L.push('<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✗ ')+t+'</li>'); if(!ok) all=false; }
+      var names={}; C.forEach(function(c){names[c[0]]=c[1];});
+      s.need.forEach(function(n){ row(N[n[0]]>=n[1], names[n[0]]+': kamida '+n[1]+' ta (sizda '+N[n[0]]+')'); });
+      row(N.dns>=1,'DNS mavjud (foydalanuvchi manzilni topishi uchun)');
+      row(N.web>1?N.lb>=1:true,'Bir nechta web server bo‘lsa — oldida load balancer');
+      row(r.a>=s.min,'Mavjudlik '+(r.a*100).toFixed(3)+'% ≥ '+(s.min*100).toFixed(1)+'%');
+      row(r.co<=s.bud,'Xarajat '+r.co+' $ ≤ '+s.bud+' $');
+      var over=[]; if(+q('.a03-s').value===0 && (N.lb||N.web>2||N.db>1)) over.push('blog uchun zaxiralash ortiqcha bo‘lishi mumkin — byudjetni tejang');
+      q('.a03-res').innerHTML='<ul style="margin:0;padding-left:18px">'+L.join('')+'</ul>'+(all?'<p style="margin:8px 0 0"><b>:ik-ok: Arxitektura talablarga mos!</b> Endi uni draw.io’da chizib, hisobotga qo‘shing.</p>':'<p style="margin:8px 0 0">Qizil bandlarni tuzating.</p>')+(over.length?'<p style="margin:6px 0 0;color:var(--muted)">Maslahat: '+over.join('; ')+'.</p>':''); });
+    draw();
+  })();
+  </script>
+
+  <h3>Simulyator: yuklama va javob vaqti</h3>
+  <p>Bitta server soniyasiga o‘rtacha μ = 100 ta so‘rovni qayta ishlaydi. Slayder bilan kiruvchi oqimni (λ) oshiring va javob vaqti qanday o‘zgarishini kuzating. Keyin serverlar sonini oshirib, yuklamani ular o‘rtasida teng bo‘ling.</p>
+  <div class="card" id="a03-q">
+    <div class="row"><span>λ (so‘rov/s) =</span> <b class="a03-l" style="font:700 1.3rem var(--f-mono);color:var(--accent)">60</b> <span style="margin-left:14px">serverlar:</span> <select class="a03-n" style="max-width:90px"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <input type="range" min="0" max="390" value="60" class="a03-r" aria-label="lambda">
+    <div class="a03-bar"><i></i></div>
+    <div class="a03-g"><div><small>Har bir serverga λ</small><b class="a03-ls">—</b></div><div><small>Band bo‘lish ρ</small><b class="a03-rho">—</b></div><div><small>O‘rtacha javob vaqti W</small><b class="a03-w">—</b></div><div><small>Holat</small><b class="a03-h">—</b></div></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a03-q'); if(!w) return;
+    var r=w.querySelector('.a03-r'), n=w.querySelector('.a03-n'), mu=100;
+    function upd(){ var L=+r.value, k=+n.value, li=L/k, rho=li/mu; w.querySelector('.a03-l').textContent=L; w.querySelector('.a03-ls').textContent=li.toFixed(1);
+      var bar=w.querySelector('.a03-bar i'); bar.style.width=Math.min(100,rho*100)+'%'; bar.style.background=rho<0.7?'#0EA5E9':rho<0.9?'#EA580C':'#DC2626';
+      w.querySelector('.a03-rho').textContent=(rho*100).toFixed(0)+'%';
+      if(rho>=1){ w.querySelector('.a03-w').textContent='∞'; w.querySelector('.a03-h').textContent='navbat cheksiz o‘sadi'; return; }
+      var W=1000/(mu-li); w.querySelector('.a03-w').textContent=W.toFixed(1)+' ms'; w.querySelector('.a03-h').textContent=rho<0.7?'me’yorda':rho<0.9?'xavfli zona':'kritik'; }
+    r.addEventListener('input',upd); n.addEventListener('change',upd); upd();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Tajriba</span><p>1 ta serverda λ ni 50 dan 90 ga oshiring: javob vaqti 20 ms dan 100 ms ga — 5 barobar o‘sadi, garchi yuklama faqat 1,8 barobar oshgan bo‘lsa ham. Keyin λ = 90 da serverlarni 2 taga oshiring — javob vaqti qanday o‘zgaradi? Bu natijani hisobotga yozing.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Ketma-ket zanjir","task":"<p>So‘rov 4 ta komponentdan o‘tadi, har birining mavjudligi 99,9%.</p>","predict":{"q":"Umumiy mavjudlik taxminan qancha?","o":["99,9%","99,6%","99,99%","96%"],"a":1},"result":"≈ 99,6%","why":"0,999⁴ ≈ 0,996. Har bir qo‘shimcha ketma-ket komponent umumiy mavjudlikni pasaytiradi.","more":"Shuning uchun keraksiz «oraliq» komponentlar qo‘shilmaydi."},
+   {"t":"Zaxiralash","task":"<p>Mavjudligi 99% bo‘lgan web server o‘rniga ikkita shunday server parallel qo‘yildi (oldida ideal load balancer).</p>","predict":{"q":"Web qatlamining mavjudligi?","o":["99%","99,5%","99,99%","198%"],"a":2},"result":"99,99%","why":"1 − 0,01² = 0,9999. Ikkalasi bir vaqtda to‘xtash ehtimoli 0,01 × 0,01.","more":"Real hayotda serverlar umumiy sabab (bitta zona, bitta xato kod) bilan birga to‘xtashi mumkin — shuning uchun turli zonalarga joylashtiriladi."},
+   {"t":"Javob vaqti","task":"<p>μ = 100 so‘rov/s. Yuklama λ = 80 dan λ = 95 ga oshdi (M/M/1).</p>","predict":{"q":"O‘rtacha javob vaqti qanday o‘zgaradi?","o":["50 ms dan 200 ms ga","50 ms dan 60 ms ga","O‘zgarmaydi","Kamayadi"],"a":0},"result":"50 ms → 200 ms","why":"W = 1/(100 − 80) = 0,05 s; W = 1/(100 − 95) = 0,2 s.","more":"Yuklama atigi 19% oshdi, javob vaqti esa 4 barobar."},
+   {"t":"Kesh ta’siri","task":"<p>So‘rovlarning 80% iga javob keshdan (2 ms), qolganiga bazadan (40 ms) beriladi.</p>","predict":{"q":"O‘rtacha ma’lumot olish vaqti?","o":["9,6 ms","21 ms","40 ms","2 ms"],"a":0},"result":"9,6 ms","why":"0,8 × 2 + 0,2 × 40 = 1,6 + 8 = 9,6 ms.","more":"Kesh bazaga tushadigan yuklamani ham 5 barobar kamaytiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: ikkitasi tushunchalar bo‘yicha, oltitasi — modellashtirish hisob-kitoblari (Python, avtomatik tekshiruv). Natijani aynan namunadagidek chiqaring.</p>
+
+  <h3>1. Komponent ↔ vazifasi</h3>
+  <div class="w-match" data-title="Arxitektura komponentlari"><script type="application/json">
+  [["DNS","Domen nomini IP manzilga aylantiradi"],["CDN","Statik fayllarni foydalanuvchiga yaqin tugundan beradi"],["Load balancer","So‘rovlarni bir nechta server o‘rtasida taqsimlaydi"],["Ilova serveri (API)","Biznes-mantiqni bajaradi: baholarni hisoblash, buyurtmani rasmiylashtirish"],["Kesh (Redis)","Tez-tez so‘raladigan ma’lumotni tezkor xotirada saqlaydi"],["Obyektli saqlash","Rasm, video, PDF kabi fayllarni bucket’larda saqlaydi"],["Navbat (queue)","Og‘ir ishlarni (xat yuborish, hisobot) keyinroq bajarish uchun navbatga qo‘yadi"],["Monitoring","Yuklama, xatolar va javob vaqtini kuzatib, ogohlantiradi"]]
+  </script></div>
+
+  <h3>2. So‘rov yo‘li</h3>
+  <div class="w-order" data-title="Talaba HEMIS’ga o‘xshash portalda baholarini ochdi: so‘rov yo‘li"><script type="application/json">
+  ["Talaba brauzerda portal manzilini yozadi","DNS domen nomini load balancer IP manziliga aylantiradi","Load balancer so‘rovni bo‘sh turgan web serverlardan biriga yo‘naltiradi","Web server so‘rovni ilova serveriga (API) uzatadi","API avval keshdan, bo‘lmasa ma’lumotlar bazasidan baholarni oladi","Javob (HTML/JSON) teskari yo‘l bilan brauzerga qaytadi va sahifa chiziladi"]
+  </script></div>
+
+  <h3>3. Ketma-ket zanjir</h3>
+  <div class="w-py" data-title="3. Ketma-ket mavjudlik" data-desc="Birinchi qatorda komponentlar soni n, keyingi n qatorda har birining mavjudligi foizda (masalan, 99.95). Umumiy mavjudlikni 3 xona aniqlikda chiqaring: «Umumiy mavjudlik: 99.840%»." data-stdin="3\n99.99\n99.95\n99.9">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\n99.99\n99.95\n99.9","out":"Umumiy mavjudlik: 99.840%"},{"in":"2\n99.9\n99.9","out":"Umumiy mavjudlik: 99.800%"},{"in":"4\n99.5\n99.99\n99.95\n99.9","out":"Umumiy mavjudlik: 99.341%"},{"in":"1\n100","out":"Umumiy mavjudlik: 100.000%"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+a = 1
+for i in range(n):
+    a *= float(input()) / 100
+print(f"Umumiy mavjudlik: {a * 100:.3f}%")
+  </script></div>
+
+  <h3>4. Parallel zaxira</h3>
+  <div class="w-py" data-title="4. Parallel mavjudlik" data-desc="Bitta serverning mavjudligi a (%) va parallel serverlar soni n kiritiladi. Hech bo‘lmaganda bittasi ishlash ehtimolini 4 xona aniqlikda chiqaring: «Mavjudlik: 99.9900%»." data-stdin="99\n2">
+  <script type="text/plain" class="kod">
+a = float(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"99\n2","out":"Mavjudlik: 99.9900%"},{"in":"99.5\n2","out":"Mavjudlik: 99.9975%"},{"in":"95\n1","out":"Mavjudlik: 95.0000%"},{"in":"90\n4","out":"Mavjudlik: 99.9900%"}]</script>
+  <script type="text/plain" class="yechim">
+a = float(input())
+n = int(input())
+p = 1 - (1 - a / 100) ** n
+print(f"Mavjudlik: {p * 100:.4f}%")
+  </script></div>
+
+  <h3>5. Navbat modeli M/M/1</h3>
+  <div class="w-py" data-title="5. Band bo‘lish va javob vaqti" data-desc="λ (kiruvchi so‘rov/s) va μ (server o‘tkazuvchanligi, so‘rov/s) kiritiladi. λ ≥ μ bo‘lsa «Tizim barqaror emas». Aks holda «ρ = 0.80, W = 50.0 ms» ko‘rinishida chiqaring (ρ — 2 xona, W = 1000/(μ−λ) ms — 1 xona)." data-stdin="80\n100">
+  <script type="text/plain" class="kod">
+lam = float(input())
+mu = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"80\n100","out":"ρ = 0.80, W = 50.0 ms"},{"in":"50\n100","out":"ρ = 0.50, W = 20.0 ms"},{"in":"99\n100","out":"ρ = 0.99, W = 1000.0 ms","nom":"deyarli to‘la"},{"in":"120\n100","out":"Tizim barqaror emas"},{"in":"100\n100","out":"Tizim barqaror emas","nom":"λ = μ"},{"in":"30\n45","out":"ρ = 0.67, W = 66.7 ms"}]</script>
+  <script type="text/plain" class="yechim">
+lam = float(input())
+mu = float(input())
+if lam >= mu:
+    print("Tizim barqaror emas")
+else:
+    print(f"ρ = {lam / mu:.2f}, W = {1000 / (mu - lam):.1f} ms")
+  </script></div>
+
+  <h3>6. Nechta server kerak?</h3>
+  <div class="w-py" data-title="6. Serverlar soni (N+1)" data-desc="Cho‘qqi yuklama (RPS), bitta server o‘tkazuvchanligi μ (RPS) va maqsadli band bo‘lish darajasi (%, masalan 70) kiritiladi. Ishchi serverlar soni n = ⌈cho‘qqi / (μ × daraja/100)⌉, plyus 1 ta zaxira. «Kerak: 14 ta server (13 + 1 zaxira)» ko‘rinishida chiqaring." data-stdin="900\n100\n70">
+  <script type="text/plain" class="kod">
+import math
+peak = float(input())
+mu = float(input())
+daraja = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"900\n100\n70","out":"Kerak: 14 ta server (13 + 1 zaxira)"},{"in":"100\n100\n70","out":"Kerak: 3 ta server (2 + 1 zaxira)"},{"in":"70\n100\n70","out":"Kerak: 2 ta server (1 + 1 zaxira)","nom":"aynan 1 server"},{"in":"5000\n250\n60","out":"Kerak: 35 ta server (34 + 1 zaxira)"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+peak = float(input())
+mu = float(input())
+daraja = float(input())
+n = math.ceil(peak / (mu * daraja / 100))
+print(f"Kerak: {n + 1} ta server ({n} + 1 zaxira)")
+  </script></div>
+
+  <h3>7. Ma’lumotlar markazi samaradorligi</h3>
+  <div class="w-py" data-title="7. PUE kalkulyatori" data-desc="Ma’lumotlar markazining jami iste’mol quvvati va IT uskunalari quvvati (kVt) kiritiladi. Birinchi qatorda «PUE: X.XX», ikkinchisida baho: PUE ≤ 1.2 — «A’lo», ≤ 1.5 — «Yaxshi», aks holda «Yaxshilash kerak»." data-stdin="1500\n1000">
+  <script type="text/plain" class="kod">
+jami = float(input())
+it = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1500\n1000","out":"PUE: 1.50\nYaxshi","nom":"chegarada"},{"in":"1100\n1000","out":"PUE: 1.10\nA’lo"},{"in":"2000\n1000","out":"PUE: 2.00\nYaxshilash kerak"},{"in":"1200\n1000","out":"PUE: 1.20\nA’lo","nom":"chegarada"}]</script>
+  <script type="text/plain" class="yechim">
+jami = float(input())
+it = float(input())
+pue = jami / it
+print(f"PUE: {pue:.2f}")
+if pue <= 1.2:
+    print("A’lo")
+elif pue <= 1.5:
+    print("Yaxshi")
+else:
+    print("Yaxshilash kerak")
+  </script></div>
+
+  <h3>8. Kesh foydasi</h3>
+  <div class="w-py" data-title="8. Kesh bilan o‘rtacha vaqt" data-desc="Keshga tushish ulushi (hit ratio, %), keshdan javob vaqti (ms) va bazadan javob vaqti (ms) kiritiladi. O‘rtacha vaqtni 1 xona aniqlikda chiqaring: «O‘rtacha vaqt: 9.6 ms»." data-stdin="80\n2\n40">
+  <script type="text/plain" class="kod">
+hit = float(input())
+t_kesh = float(input())
+t_bd = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"80\n2\n40","out":"O‘rtacha vaqt: 9.6 ms"},{"in":"0\n2\n40","out":"O‘rtacha vaqt: 40.0 ms","nom":"kesh yo‘q"},{"in":"95\n1\n30","out":"O‘rtacha vaqt: 2.5 ms"},{"in":"50\n5\n25","out":"O‘rtacha vaqt: 15.0 ms"}]</script>
+  <script type="text/plain" class="yechim">
+hit = float(input())
+t_kesh = float(input())
+t_bd = float(input())
+o = hit / 100 * t_kesh + (1 - hit / 100) * t_bd
+print(f"O‘rtacha vaqt: {o:.1f} ms")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bitta kuchli server — «hammasi shu yerda»</td><td>Yagona nosozlik nuqtasi; yangilash paytida ham sayt to‘xtaydi</td><td>Kamida 2 ta server + load balancer, turli zonalarda</td></tr>
+    <tr><td>Bir nechta web server, lekin bitta BD va kesh</td><td>Zaxira faqat bir qatlamda; BD to‘xtasa — hammasi to‘xtaydi</td><td>Har bir muhim qatlamda zaxira (replika)</td></tr>
+    <tr><td>Serverlarni 95–100% yuklash «tejamkor» deb hisoblash</td><td>Javob vaqti keskin o‘sadi, navbat to‘lib ketadi</td><td>Maqsadli band bo‘lish 60–75%, cho‘qqi uchun avtomasshtablash</td></tr>
+    <tr><td>Rasmlarni ma’lumotlar bazasida saqlash</td><td>Baza shishib ketadi, sekinlashadi, qimmatlashadi</td><td>Fayllar — obyektli saqlashda, bazada faqat havola (URL)</td></tr>
+    <tr><td>Diagrammada strelka va protokollarni ko‘rsatmaslik</td><td>Kim kimga murojaat qilishi noaniq, xavfsizlik qoidalarini yozib bo‘lmaydi</td><td>Har bir strelkada yo‘nalish va protokol (HTTPS, SQL, AMQP)</td></tr>
+    <tr><td>Monitoringni «keyinroq qo‘shamiz» deb qoldirish</td><td>Muammoni foydalanuvchilar shikoyatidan bilasiz</td><td>Monitoring va ogohlantirishlar birinchi kundan</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: parallel mavjudlik" data-desc="Dastur bitta serverning mavjudligini (%) va serverlar sonini o‘qib, parallel tizim mavjudligini «Mavjudlik: X.XXXX%» ko‘rinishida chiqarishi kerak. 3 ta xato bor." data-stdin="99\n2">
+  <script type="text/plain" class="kod">
+a = float(input())
+n = input()
+p = (1 - a) ** n
+print(f"Mavjudlik: {p * 100:.4f}%")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"99\n2","out":"Mavjudlik: 99.9900%"},{"in":"90\n3","out":"Mavjudlik: 99.9000%"},{"in":"80\n1","out":"Mavjudlik: 80.0000%"}]</script>
+  <script type="text/plain" class="yechim">
+a = float(input())
+n = int(input())
+p = 1 - (1 - a / 100) ** n
+print(f"Mavjudlik: {p * 100:.4f}%")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: arxitektura auditori <span class="xp">+70 XP</span></h3>
+    <p>IT Park’dagi startap o‘z arxitekturasini matn ko‘rinishida yubordi: har qatorda «<code>komponent soni</code>», oxirida <code>tamom</code>. Komponentlar va ularning shartli mavjudligi: <code>dns</code> 99,99%, <code>lb</code> 99,99%, <code>web</code> 99,5%, <code>app</code> 99,5%, <code>db</code> 99,9%, <code>kesh</code> 99,9%, <code>storage</code> 99,99%.</p>
+    <ul class="checklist">
+      <li data-pts="1">Umumiy mavjudlikni hisoblang: har bir komponent turi parallel (1 − (1 − a)<sup>n</sup>), turlar o‘zaro ketma-ket. «<code>Mavjudlik: X.XXX%</code>».</li>
+      <li data-pts="1">Tavsiyalarni shu tartibda chiqaring: web yo‘q — «<code>Tavsiya: web server qo‘shing</code>»; web = 1 — «<code>Tavsiya: kamida 2 ta web server</code>»; web &gt; 1 va lb yo‘q — «<code>Tavsiya: load balancer qo‘shing</code>»; db yo‘q — «<code>Tavsiya: ma’lumotlar bazasi qo‘shing</code>»; db = 1 — «<code>Tavsiya: ma’lumotlar bazasi replikasi</code>».</li>
+      <li data-pts="1">Birorta ham tavsiya bo‘lmasa — «<code>Arxitektura talablarga mos</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Arxitektura auditori" data-stdin="dns 1\nweb 1\ndb 1\ntamom" data-rows="18">
+    <script type="text/plain" class="kod">
+A = {"dns": 0.9999, "lb": 0.9999, "web": 0.995, "app": 0.995,
+     "db": 0.999, "kesh": 0.999, "storage": 0.9999}
+# «tamom» kelguncha o‘qing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"dns 1\nweb 1\ndb 1\ntamom","out":"Mavjudlik: 99.391%\nTavsiya: kamida 2 ta web server\nTavsiya: ma’lumotlar bazasi replikasi"},{"in":"dns 1\nlb 1\nweb 3\napp 2\ndb 2\ntamom","out":"Mavjudlik: 99.977%\nArxitektura talablarga mos"},{"in":"dns 1\nweb 2\ndb 2\nstorage 1\ntamom","out":"Mavjudlik: 99.977%\nTavsiya: load balancer qo‘shing"},{"in":"lb 1\napp 2\ntamom","out":"Mavjudlik: 99.988%\nTavsiya: web server qo‘shing\nTavsiya: ma’lumotlar bazasi qo‘shing"}]</script>
+    <script type="text/plain" class="yechim">
+A = {"dns": 0.9999, "lb": 0.9999, "web": 0.995, "app": 0.995,
+     "db": 0.999, "kesh": 0.999, "storage": 0.9999}
+soni = {}
+p = 1
+while True:
+    satr = input().strip()
+    if satr == "tamom":
+        break
+    k, n = satr.split()
+    n = int(n)
+    soni[k] = n
+    p *= 1 - (1 - A[k]) ** n
+print(f"Mavjudlik: {p * 100:.3f}%")
+t = []
+web = soni.get("web", 0)
+if web == 0:
+    t.append("Tavsiya: web server qo‘shing")
+elif web == 1:
+    t.append("Tavsiya: kamida 2 ta web server")
+if web > 1 and "lb" not in soni:
+    t.append("Tavsiya: load balancer qo‘shing")
+db = soni.get("db", 0)
+if db == 0:
+    t.append("Tavsiya: ma’lumotlar bazasi qo‘shing")
+elif db == 1:
+    t.append("Tavsiya: ma’lumotlar bazasi replikasi")
+if t:
+    print("\n".join(t))
+else:
+    print("Arxitektura talablarga mos")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Qatlamlar: front-end → tarmoq (DNS, CDN, LB) → hisoblash (web, API, navbat) → ma’lumotlar (BD, kesh, obyekt saqlash) → boshqaruv (monitoring, IAM).</li>
+    <li>Ketma-ket: A = A₁ × A₂ × …; parallel: A = 1 − (1 − a)ⁿ.</li>
+    <li>M/M/1: ρ = λ/μ, W = 1/(μ − λ); ρ → 1 da W keskin o‘sadi.</li>
+    <li>Serverlar soni: ⌈cho‘qqi / (μ × maqsadli daraja)⌉ + zaxira.</li>
+    <li>Har bir muhim qatlamda — zaxira; yagona nosozlik nuqtasini qoldirmang.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-avtobus:</span><b>Metro va avtobus</b>Bitta yo‘nalish yopilsa, ikkinchisidan borasiz — parallel yo‘llar mavjudlikni oshiradi.</div>
+    <div><span class="e">:ik-savat:</span><b>Do‘kon kassasi</b>Bitta kassa 95% band bo‘lsa navbat cho‘ziladi; ikkinchi kassa ochilsa navbat deyarli yo‘qoladi — bu M/M/1 ning hayotdagi ko‘rinishi.</div>
+    <div><span class="e">:ik-bino:</span><b>Ma’lumotlar markazi</b>Elektr, sovutish, tarmoq — hammasi ikki karra: bittasi to‘xtasa, ikkinchisi ishlaydi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Qaysi komponent front-end qatlamiga tegishli?","o":["Mobil ilova interfeysi","Ma’lumotlar bazasi","Load balancer","Navbat (queue)"],"a":0,"e":"Front-end — foydalanuvchi ko‘radigan va ishlatadigan qism."},
+   {"q":"Ikkita 99,9% li komponent ketma-ket ulangan. Umumiy mavjudlik?","o":["≈ 99,8%","99,9%","99,9999%","≈ 99,95%"],"a":0,"e":"0,999 × 0,999 ≈ 0,998."},
+   {"q":"μ = 200 so‘rov/s, λ = 150 so‘rov/s (M/M/1). O‘rtacha javob vaqti?","o":["20 ms","5 ms","150 ms","1,33 ms"],"a":0,"e":"W = 1/(200 − 150) = 0,02 s = 20 ms."},
+   {"q":"Arxitekturadagi yagona nosozlik nuqtasi (SPOF) qaysi?","o":["Zaxirasi yo‘q yagona ma’lumotlar bazasi","Uchta web serverdan biri","Ikkita load balancerdan biri","Monitoring grafigi"],"a":0,"e":"Yagona BD to‘xtasa, butun tizim to‘xtaydi."},
+   {"q":"Ma’lumotlar markazida PUE = 1,3. Bu nimani bildiradi?","o":["IT uskunalarga sarflangan har 1 kVt ga yana 0,3 kVt sovutish va boshqa ehtiyojlarga ketadi","Serverlar 30% yuklangan","Mavjudlik 99,3%","Markaz 1,3 MVt iste’mol qiladi"],"a":0,"e":"PUE = jami / IT. 1,3 — qo‘shimcha xarajat 30%."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli arxitekturaning asosiy qatlamlarini sanab, har biriga misol keltiring.</summary><p>Front-end (brauzer, mobil ilova), tarmoq (DNS, CDN, load balancer), hisoblash (web server, API, navbat), ma’lumotlar (BD, kesh, obyektli saqlash), boshqaruv va xavfsizlik (monitoring, loglar, IAM).</p></details>
+    <details class="qa"><summary>Uch qatlamli arxitektura nima va uning afzalligi?</summary><p>Taqdimot, mantiq va ma’lumotlar qatlamlari alohida. Har birini mustaqil masshtablash, yangilash va himoyalash mumkin.</p></details>
+    <details class="qa"><summary>Ketma-ket va parallel ulangan komponentlarning mavjudligi qanday hisoblanadi?</summary><p>Ketma-ket — ko‘paytma: A₁ × A₂ × …. Parallel — 1 − (1 − a)ⁿ, ya’ni barchasi bir vaqtda to‘xtamaslik ehtimoli.</p></details>
+    <details class="qa"><summary>Yagona nosozlik nuqtasi nima va u qanday bartaraf etiladi?</summary><p>Zaxirasi yo‘q, to‘xtasa butun tizimni to‘xtatadigan komponent. Zaxiralash (bir nechta nusxa), turli zonalarga joylashtirish va avtomatik almashtirish bilan.</p></details>
+    <details class="qa"><summary>M/M/1 modelida ρ va W qanday topiladi va ular nimani ko‘rsatadi?</summary><p>ρ = λ/μ — server band bo‘lish ulushi; W = 1/(μ − λ) — so‘rovning tizimda o‘rtacha bo‘lish vaqti. ρ birga yaqinlashganda W keskin o‘sadi.</p></details>
+    <details class="qa"><summary>Nega serverlar 100% emas, 60–75% atrofida yuklanishi tavsiya etiladi?</summary><p>Yuqori band bo‘lishda navbat va javob vaqti chiziqli bo‘lmagan holda o‘sadi; to‘satdan kelgan cho‘qqini ko‘tarish uchun zaxira quvvat kerak.</p></details>
+    <details class="qa"><summary>Kesh tizim unumdorligiga qanday ta’sir qiladi?</summary><p>O‘rtacha javob vaqti h × t<sub>kesh</sub> + (1 − h) × t<sub>BD</sub> ga kamayadi va bazaga tushadigan so‘rovlar soni (1 − h) barobargacha qisqaradi.</p></details>
+    <details class="qa"><summary>PUE nima va u qaysi qiymatlarda yaxshi hisoblanadi?</summary><p>Ma’lumotlar markazi jami quvvatining IT uskunalar quvvatiga nisbati. 1,0 — ideal; zamonaviy yirik markazlar 1,1–1,3 atrofiga intiladi.</p></details>
+    <details class="qa"><summary>Arxitektura diagrammasida nimalar albatta ko‘rsatilishi kerak?</summary><p>Qatlamlar va chegaralar, komponentlar, ma’lumot oqimi yo‘nalishi va protokollar, zaxiralangan qismlar, tashqi tizimlar, xavfsizlik chegaralari (masalan, ommaviy va yopiq tarmoq).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <ul class="checklist">
+    <li data-pts="1">Titul, ishning maqsadi, tanlangan buyurtmachi va uning talablari (foydalanuvchilar, cho‘qqi RPS, mavjudlik, byudjet).</li>
+    <li data-pts="1">Konstruktorda uchala ssenariy uchun «talablarga mos» natijasi skrinshotlari.</li>
+    <li data-pts="1">draw.io’da chizilgan yakuniy diagramma: qatlamlar, strelkalar, protokollar.</li>
+    <li data-pts="1">So‘rov yo‘lining matnli tavsifi (kamida 6 qadam).</li>
+    <li data-pts="1">Hisob-kitoblar: umumiy mavjudlik, serverlar soni (N+1), oylik xarajat — formulalar bilan.</li>
+    <li data-pts="1">Navbat simulyatori tajribasi: 1 va 2 server uchun λ = 50, 80, 90 da W qiymatlari jadvali.</li>
+    <li data-pts="1">Yagona nosozlik nuqtalari ro‘yxati va ularni bartaraf etish takliflari.</li>
+    <li data-pts="1">3–8-topshiriqlar kodi va Tekshirish natijalari.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli hisoblash arxitekturasi va uning asosiy komponentlarini tahlil qilish»</b> (6 soat). Variantingizdagi tizim uchun: 1) talablarni yozing (foydalanuvchilar, cho‘qqi yuklama, mavjudlik, byudjet); 2) qatlamli arxitektura diagrammasini chizing; 3) har bir komponent vazifasini tushuntiring; 4) mavjudlik va serverlar sonini hisoblang; 5) yagona nosozlik nuqtalarini va ularni bartaraf etish yo‘llarini ko‘rsating.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitetning masofaviy ta’lim platformasi (video darslar va testlar), 8 000 talaba.","Shahar jamoat transporti ilovasi: avtobuslarning real vaqtdagi joylashuvi.","Telegram-bot orqali ishlaydigan oziq-ovqat yetkazib berish xizmati.","Davlat xizmatlari portali uchun ariza qabul qilish moduli (my.gov.uz’ga o‘xshash yuklama).","Onlayn kinoteatr: video oqim va obunalar.","To‘lov tizimi (Payme/Click’ga o‘xshash) uchun kommunal to‘lovlar moduli.","Viloyat shifoxonalari uchun elektron tibbiy karta tizimi.","Onlayn olimpiada platformasi: bir vaqtda 20 000 ishtirokchi test topshiradi.","Futbol klubi ilovasi: chiptalar sotuvi va o‘yin statistikasi.","Aqlli uy tizimi: 50 000 qurilmadan datchik ma’lumotlarini yig‘ish.","Yangiliklar sayti: kuniga bir necha million o‘qish, saylov kunlari cho‘qqi.","Onlayn bron qilish tizimi: Toshkent–Samarqand tezyurar poyezdi chiptalari."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Talablar aniq va o‘lchanadigan qilib yozilgan</td><td>1</td></tr>
+    <tr><td>Diagramma qatlamli, strelka va protokollar bilan</td><td>1</td></tr>
+    <tr><td>Komponentlar vazifasi to‘g‘ri tushuntirilgan</td><td>1</td></tr>
+    <tr><td>Mavjudlik va serverlar soni hisob-kitobi to‘g‘ri</td><td>1</td></tr>
+    <tr><td>SPOF tahlili va takliflar, rasmiylashtirish</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Qatlamlar</b>Front-end, tarmoq, hisoblash, ma’lumotlar, boshqaruv — har biri alohida loyihalanadi.</div>
+    <div><b>So‘rov yo‘li</b>DNS → LB → web → API → kesh/BD → javob: har bir bo‘g‘in vaqt va xavf qo‘shadi.</div>
+    <div><b>Ketma-ket pasaytiradi</b>Mavjudliklar ko‘paytiriladi — zanjir uzaygan sari kamayadi.</div>
+    <div><b>Parallel oshiradi</b>1 − (1 − a)ⁿ: ikkita oddiy server bitta «mukammal»dan ishonchliroq.</div>
+    <div><b>Yuklama chegarasi</b>ρ → 1 da javob vaqti portlaydi; maqsad 60–75%.</div>
+    <div><b>Kesh va CDN</b>Tezlikni oshiradi va orqa qatlamlar yuklamasini kamaytiradi.</div>
+    <div><b>Model — arzon</b>Xatoni chizmada topish serverda topishdan ancha arzon.</div>
+  </div>
+</section>

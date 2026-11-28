@@ -1,0 +1,544 @@
+<!--meta
+{
+  "lead": "Payme’da «To‘lash» tugmasini bosdingiz — bir soniyadan kam vaqtda telefoningiz, internet, yuk taqsimlagich, o‘nlab serverlar va ma’lumotlar bazasi birgalikda ishlab, chek qaytardi. Bu darsda bulutning «ichki qurilishi»ni ochamiz: arxitektura qatlamlari, front-end va back-end, ma’lumotlar markazlari, serverlar va tarmoq, hamda resurslar qanday boshqarilib, taqsimlanishini o‘rganasiz. Avtomasshtablash simulyatorida esa HEMIS’ni imtihon kuni «yiqilishdan» qutqarasiz.",
+  "goals": [
+    "bulutli hisoblash arxitekturasini qatlamlar va ishtirokchilar (NIST: iste’molchi, provayder, broker, auditor, tashuvchi) bo‘yicha tushuntira olasiz",
+    "front-end va back-end komponentlarini farqlab, foydalanuvchi so‘rovining yo‘lini bosqichma-bosqich tasvirlay olasiz",
+    "ma’lumotlar markazining tarkibiy qismlari, Tier darajalari, PUE, region va mavjudlik zonalari tushunchalarini izohlay olasiz",
+    "server turlari va ma’lumotlar markazidagi tarmoq infratuzilmasini (ToR, spine-leaf) tavsiflay olasiz",
+    "resurslarni rejalashtirish, joylashtirish, avtomasshtablash va yuk taqsimlash mexanizmlarini simulyatorda sinab, natijani tahlil qila olasiz"
+  ],
+  "z": "Bulutning ichki xaritasi",
+  "pyto": "Bu darsda ko‘p yangi atama bor, lekin hammasi bitta oddiy savolga javob beradi: «Men tugmani bosganimda ortda nima sodir bo‘ladi?» So‘rov sayohati simulyatorini oxirigacha bosib chiqing — qolgan hammasi joyiga tushadi."
+}
+-->
+<style>
+  .m02-svg text{font-family:var(--f-body)}
+  #m02-yol .m02-lane{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:6px 0 12px}
+  #m02-yol .m02-node{padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:var(--surface);text-align:center;font-size:.82rem;cursor:pointer;transition:.25s;position:relative}
+  #m02-yol .m02-node small{display:block;color:var(--muted);font-size:.7rem;margin-top:2px}
+  #m02-yol .m02-node.fe{border-top:4px solid #EA580C}
+  #m02-yol .m02-node.net{border-top:4px solid #7C3AED}
+  #m02-yol .m02-node.be{border-top:4px solid #0369A1}
+  #m02-yol .m02-node.on{background:rgba(var(--accent-rgb),.12);border-color:var(--accent);transform:translateY(-3px);box-shadow:0 6px 16px rgba(3,105,161,.18)}
+  #m02-yol .m02-node.done{opacity:.75}
+  #m02-yol .m02-box{padding:12px 14px;border-radius:12px;background:var(--surface-2);border-left:4px solid var(--accent);min-height:110px}
+  #m02-yol .m02-box p{margin:.35rem 0 0}
+  #m02-yol .m02-tag{display:inline-block;font:600 .74rem var(--f-mono);padding:2px 8px;border-radius:8px;color:#fff;margin-left:6px}
+  #m02-yol .m02-ms{font:600 .85rem var(--f-mono);color:var(--muted);margin-left:auto}
+  #m02-as .m02-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  #m02-as .m02-ctl label{display:flex;justify-content:space-between;font-size:.84rem;color:var(--text-2);margin-bottom:4px}
+  #m02-as .m02-ctl output{font:600 .84rem var(--f-mono);color:var(--accent)}
+  #m02-as svg{width:100%;height:auto;display:block;margin-top:12px;background:var(--surface-2);border-radius:12px}
+  #m02-as .m02-srv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  #m02-as .m02-srv div{width:54px;padding:6px 4px 4px;border-radius:8px;border:1px solid var(--line);background:var(--surface);text-align:center;font:600 .68rem var(--f-mono)}
+  #m02-as .m02-srv i{display:block;height:34px;border-radius:4px;background:var(--surface-2);position:relative;overflow:hidden;margin-bottom:3px}
+  #m02-as .m02-srv i b{position:absolute;left:0;right:0;bottom:0;background:#059669}
+  #m02-as .m02-srv div.hot i b{background:#DC2626}
+  #m02-as .m02-srv div.warm{border-style:dashed}
+  #m02-as .m02-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+  #m02-as .m02-st div{padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+  #m02-as .m02-st small{display:block;color:var(--muted);font-size:.72rem}
+  #m02-as .m02-st b{font:700 1.02rem var(--f-mono)}
+</style>
+<div class="hook"><b class="q">Bitta tugma ortida nechta kompyuter ishlaydi?</b><p>Semestr yakuni. Kechqurun soat 20:00 da HEMIS’da baholar e’lon qilindi va bir daqiqada o‘n minglab talaba tizimga kirdi. Kimdir telefondan, kimdir noutbukdan. Sahifa ochildimi yoki «503 Service Unavailable» chiqdimi — bu tizim <b>arxitekturasi</b>ga bog‘liq: so‘rovlarni kim qabul qiladi, kim taqsimlaydi, ma’lumot qayerda saqlanadi va yuklama oshganda yangi serverlarni kim qo‘shadi. Bugun bulutni xuddi bino chizmasidek qatlamma-qatlam o‘qishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atama ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Arxitektura (architecture)","d":"Tizim qanday qismlardan iborat ekanini, ular qanday bog‘lanishini va qanday tamoyillar asosida ishlashini tavsiflovchi «chizma»."},
+   {"t":"Front-end","d":"Foydalanuvchiga ko‘rinadigan qism: qurilma, brauzer yoki mobil ilova, interfeys va mijoz tomonidagi dastur."},
+   {"t":"Back-end","d":"Foydalanuvchiga ko‘rinmaydigan qism: ilova serverlari, ma’lumotlar bazalari, saqlash tizimlari, boshqaruv va xavfsizlik xizmatlari."},
+   {"t":"Ma’lumotlar markazi (data center)","d":"Serverlar, saqlash va tarmoq uskunalari, uzluksiz elektr ta’minoti, sovutish va qo‘riqlash tizimlari joylashgan bino."},
+   {"t":"Region va mavjudlik zonasi (AZ)","d":"Region — geografik hudud (masalan, Frankfurt). Mavjudlik zonasi — region ichidagi alohida elektr, sovutish va tarmoqqa ega bir yoki bir nechta mustaqil ma’lumotlar markazi."},
+   {"t":"Stoyka (rack) va U","d":"Serverlar o‘rnatiladigan standart shkaf. 1U = 44,45 mm balandlik; keng tarqalgan stoyka — 42U."},
+   {"t":"PUE (Power Usage Effectiveness)","d":"Ma’lumotlar markazining energiya samaradorligi: jami sarflangan energiya / IT uskunalari energiyasi. Ideal — 1,0."},
+   {"t":"Yuk taqsimlagich (load balancer)","d":"Kiruvchi so‘rovlarni bir nechta server orasida taqsimlab, birortasi ortiqcha yuklanmasligini va ishdan chiqqan server chetlab o‘tilishini ta’minlovchi qurilma yoki xizmat."},
+   {"t":"Avtomasshtablash (autoscaling)","d":"Yuklama ko‘rsatkichlariga (CPU, so‘rovlar soni) qarab serverlar sonini avtomatik oshirish va kamaytirish mexanizmi."},
+   {"t":"Orkestratsiya (orchestration)","d":"Ko‘plab resurslarni (VM, konteyner, tarmoq) yaratish, joylashtirish, kuzatish va tiklashni avtomatik muvofiqlashtirish."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Arxitektura tushunchasi" data-sub="2.1-mavzu">
+  <h2>Bulutli hisoblash arxitekturasi tushunchasi</h2>
+  <p class="lead-p">Ko‘p qavatli uyni eslang: yerto‘lada qozonxona va elektr shiti, birinchi qavatda do‘konlar, yuqorida kvartiralar, lift va zinapoya esa hammasini bog‘laydi. Har bir qavat o‘z vazifasini bajaradi va yuqoridagilar pastdagilarga tayanadi. Bulut arxitekturasi ham aynan shunday — <b>qatlamlardan</b> quriladi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli hisoblash arxitekturasi</strong> — bulut xizmatlarini taqdim etish uchun zarur bo‘lgan apparat va dasturiy komponentlar (front-end platforma, back-end platforma, tarmoq, boshqaruv va xavfsizlik vositalari), ularning o‘zaro bog‘lanishi va ishlash tamoyillarining yaxlit tavsifi.</p></div>
+
+  <h3>Qatlamli ko‘rinish</h3>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 300" role="img" aria-label="Bulut arxitekturasi qatlamlari">
+      <rect x="20" y="14" width="560" height="44" rx="10" fill="rgba(234,88,12,.12)" stroke="#EA580C"/>
+      <text x="300" y="41" text-anchor="middle" font-size="14" font-weight="700" fill="#EA580C">Ilovalar qatlami — SaaS: pochta, HEMIS, CRM, ofis dasturlari</text>
+      <rect x="20" y="68" width="560" height="44" rx="10" fill="rgba(124,58,237,.10)" stroke="#7C3AED"/>
+      <text x="300" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#7C3AED">Platforma qatlami — PaaS: runtime, ma’lumotlar bazasi, navbatlar</text>
+      <rect x="20" y="122" width="560" height="44" rx="10" fill="rgba(3,105,161,.10)" stroke="#0369A1"/>
+      <text x="300" y="149" text-anchor="middle" font-size="14" font-weight="700" fill="#0369A1">Infratuzilma qatlami — IaaS: VM, disklar, virtual tarmoqlar</text>
+      <rect x="20" y="176" width="560" height="44" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/>
+      <text x="300" y="203" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">Virtualizatsiya qatlami — gipervizor, konteyner dvigateli</text>
+      <rect x="20" y="230" width="560" height="54" rx="10" fill="rgba(100,116,139,.12)" stroke="#64748B"/>
+      <text x="300" y="253" text-anchor="middle" font-size="14" font-weight="700" fill="#64748B">Fizik qatlam — serverlar, disklar, kommutatorlar</text>
+      <text x="300" y="273" text-anchor="middle" font-size="12" fill="#64748B">ma’lumotlar markazi: elektr, sovutish, qo‘riqlash</text>
+      <rect x="596" y="14" width="56" height="270" rx="10" fill="rgba(3,105,161,.06)" stroke="#0369A1" stroke-dasharray="5 4"/>
+      <text x="624" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#0369A1" transform="rotate(-90 624 150)">Boshqaruv va monitoring</text>
+      <rect x="660" y="14" width="50" height="270" rx="10" fill="rgba(220,38,38,.06)" stroke="#DC2626" stroke-dasharray="5 4"/>
+      <text x="685" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#DC2626" transform="rotate(-90 685 150)">Xavfsizlik</text>
+    </svg>
+    <figcaption><b>2.1-rasm.</b> Bulut arxitekturasining qatlamlari. Boshqaruv va xavfsizlik barcha qatlamlarni «kesib o‘tadi»</figcaption>
+  </figure>
+  <p>Har bir qatlam pastdagisining murakkabligini <b>yashiradi</b> (abstraksiya). Ilova dasturchisi qaysi server qaysi stoykada turganini bilmaydi, virtual mashina esa qaysi disk modeli o‘rnatilganini sezmaydi. Xizmat modellari (IaaS, PaaS, SaaS) aynan shu qatlamlarning qaysi biridan boshlab mijozga berilishiga qarab farqlanadi — bu 3-ma’ruzaning mavzusi.</p>
+
+  <h3>Arxitektura ishtirokchilari (NIST mos yozuvlar arxitekturasi)</h3>
+  <p>NIST bulutning mos yozuvlar arxitekturasida (SP 500-292) beshta asosiy <b>ishtirokchi</b> (actor) ajratiladi. Ular texnik qism emas, balki rollar — kim nima uchun javob beradi.</p>
+  <div class="table-wrap"><div class="cap">2.1-jadval. NIST bo‘yicha bulut arxitekturasi ishtirokchilari</div>
+  <table><thead><tr><th>Ishtirokchi</th><th>Vazifasi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Bulut iste’molchisi</b> (cloud consumer)</td><td>Xizmatdan foydalanadigan shaxs yoki tashkilot</td><td>Universitet, IT Park startapi, talaba</td></tr>
+    <tr><td><b>Bulut provayderi</b> (cloud provider)</td><td>Xizmatni yaratadi, boshqaradi va taqdim etadi</td><td>AWS, Azure, Google Cloud, mahalliy provayder</td></tr>
+    <tr><td><b>Bulut brokeri</b> (cloud broker)</td><td>Iste’molchi va provayderlar o‘rtasida vositachilik: tanlash, birlashtirish, boshqarish</td><td>Bir nechta bulutni bitta panelda boshqaruvchi integrator kompaniya</td></tr>
+    <tr><td><b>Bulut auditori</b> (cloud auditor)</td><td>Xizmatlarni xavfsizlik, maxfiylik va samaradorlik talablariga muvofiqligini mustaqil baholaydi</td><td>Xavfsizlik standartlari bo‘yicha sertifikatlovchi tashkilot</td></tr>
+    <tr><td><b>Bulut tashuvchisi</b> (cloud carrier)</td><td>Iste’molchi va provayder o‘rtasida aloqa (tarmoq) ta’minlaydi</td><td>Internet provayderi, telekom operatori</td></tr>
+  </tbody></table></div>
+
+  <div class="callout tip"><span class="ct">Arxitekturaning asosiy tamoyillari</span><p>Yaxshi bulut arxitekturasi: <b>qatlamlilik</b> (vazifalar ajratilgan), <b>yumshoq bog‘lanish</b> (loose coupling — bir qism o‘zgarsa, boshqasi buzilmaydi), <b>gorizontal masshtablash</b>, <b>nosozlikka chidamlilik</b> (har bir muhim qismning zaxirasi bor, «yagona nosozlik nuqtasi» — single point of failure yo‘q) va <b>avtomatlashtirish</b> (hamma narsa API va skriptlar orqali).</p></div>
+
+  <div class="w-match" data-title="Ishtirokchi va vaziyatni moslashtiring"><script type="application/json">
+  [["Bulut iste’molchisi","Universitet o‘z LMS tizimini bulutdagi serverlarda ishga tushirdi"],["Bulut provayderi","Kompaniya ma’lumotlar markazidagi serverlarni virtual mashina sifatida ijaraga beradi"],["Bulut brokeri","Integrator mijozga ikki provayderning xizmatlarini bitta shartnoma va bitta panel orqali beradi"],["Bulut auditori","Mustaqil tashkilot provayderning xavfsizlik nazoratlarini tekshirib, xulosa berdi"],["Bulut tashuvchisi","Telekom operatori universitet va ma’lumotlar markazi o‘rtasida optik kanal ajratdi"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Front-end va Back-end" data-sub="2.2-mavzu">
+  <h2>Front-end va Back-end komponentlari</h2>
+  <p class="lead-p">Restoranni tasavvur qiling. Zal, menyu va ofitsiant — siz ko‘radigan qism (<b>front-end</b>). Oshxona, omborxona, oshpazlar va kassa tizimi — ko‘rinmaydigan, lekin asosiy ish bajariladigan qism (<b>back-end</b>). Ularni ofitsiant va buyurtma qog‘ozi (<b>tarmoq</b> va <b>protokollar</b>) bog‘laydi.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:#EA580C">Front-end (mijoz tomoni)</h4><ul>
+      <li><b>Mijoz qurilmalari:</b> kompyuter, smartfon, planshet, «yupqa mijoz» (thin client), IoT qurilma.</li>
+      <li><b>Mijoz dasturi:</b> veb-brauzer, mobil ilova (Payme, Telegram), desktop dastur (OneDrive sinxronizatori).</li>
+      <li><b>Foydalanuvchi interfeysi:</b> sahifalar, tugmalar, formalar (HTML, CSS, JavaScript; mobil — Kotlin, Swift, Flutter).</li>
+      <li><b>Mahalliy kesh:</b> tezlik uchun saqlangan rasmlar, sozlamalar, oflayn ma’lumot.</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:#0369A1">Back-end (provayder tomoni)</h4><ul>
+      <li><b>Ilova (application):</b> biznes-mantiq: to‘lovni tekshirish, bahoni hisoblash, buyurtma yaratish.</li>
+      <li><b>Xizmatlar (service):</b> autentifikatsiya, xabarnomalar, qidiruv, to‘lov shlyuzi.</li>
+      <li><b>Runtime bulut:</b> ilovalar ishlaydigan muhit — VM, konteyner, serverless funksiya.</li>
+      <li><b>Saqlash (storage):</b> ma’lumotlar bazalari, obyektli, blokli va fayl saqlash.</li>
+      <li><b>Infratuzilma:</b> serverlar, disklar, tarmoq uskunalari.</li>
+      <li><b>Boshqaruv (management)</b> va <b>xavfsizlik (security)</b>: monitoring, resurs taqsimlash, kirish nazorati, shifrlash.</li>
+    </ul></div>
+  </div>
+
+  <div class="callout info"><span class="ct">«Front-end» so‘zining ikki ma’nosi</span><p>Veb-dasturlashda «front-end dasturchi» — brauzerdagi interfeysni yozuvchi mutaxassis. Bulut arxitekturasida esa front-end kengroq: <b>foydalanuvchi tomonidagi butun qism</b> — qurilma, dastur va interfeys. Ikkala ma’noda ham g‘oya bir: «mijozga yaqin, ko‘rinadigan qism».</p></div>
+
+  <h3>Simulyator: «To‘lash» tugmasidan chekkacha</h3>
+  <p>Aziz Payme orqali universitet kontrakt to‘lovining bir qismini to‘layapti. Pastdagi sxemada so‘rovni qadam-baqadam yurgizing: har bir tugunda <b>qaysi komponent</b> ishlayotgani, u <b>front-end, tarmoq yoki back-end</b>ga tegishliligi va taxminan qancha vaqt olishi ko‘rsatiladi. Har bir tugunni bosib, to‘g‘ridan-to‘g‘ri o‘qishingiz ham mumkin. Vaqtlar — <b>shartli</b>, tartibini ko‘rsatish uchun.</p>
+
+  <div class="card" id="m02-yol">
+    <h4 style="margin-top:0">:ik-karta: So‘rov sayohati: Payme → bulut → chek</h4>
+    <div class="m02-lane"></div>
+    <div class="m02-box"><b class="m02-t"></b><span class="m02-tag"></span><p class="m02-d"></p></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm m02-prev" type="button">◀ Orqaga</button>
+      <button class="btn sm primary m02-next" type="button">Keyingi qadam ▶</button>
+      <span class="m02-ms"></span>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-yol'); if(!w) return;
+    var C={fe:['Front-end','#EA580C'],net:['Tarmoq','#7C3AED'],be:['Back-end','#0369A1']};
+    var S=[
+      {n:'Mobil ilova',s:'UI',k:'fe',ms:5,d:'Aziz summani kiritib, «To‘lash»ni bosdi. Ilova kiritilgan ma’lumotni tekshiradi (bo‘sh emasmi, summa to‘g‘rimi), so‘rovni JSON ko‘rinishida tayyorlaydi va HTTPS orqali yuboradi. Bu — <b>mijoz dasturi va interfeys</b>.'},
+      {n:'DNS',s:'nom → IP',k:'net',ms:20,d:'Ilova serverning domen nomini IP manzilga aylantiradi. Ko‘pincha javob keshda bo‘ladi va bu qadam juda tez o‘tadi.'},
+      {n:'Internet / operator',s:'tashuvchi',k:'net',ms:30,d:'So‘rov mobil operator va magistral kanallar orqali ma’lumotlar markaziga yetib boradi. NIST atamasida bu — <b>bulut tashuvchisi</b> (cloud carrier). Ma’lumot TLS bilan shifrlangan.'},
+      {n:'Yuk taqsimlagich',s:'load balancer',k:'be',ms:2,d:'Ma’lumotlar markazining «kirish eshigi». So‘rovni hozir eng kam band va sog‘lom ilova serveriga yo‘naltiradi. Bir server ishdan chiqsa, unga so‘rov yubormaydi — foydalanuvchi buni sezmaydi.'},
+      {n:'API shlyuz',s:'API gateway',k:'be',ms:3,d:'So‘rovni kim yuborganini tekshiradi (token, autentifikatsiya), cheklovlarni qo‘llaydi (bir soniyada nechta so‘rov mumkin) va kerakli ichki xizmatga uzatadi.'},
+      {n:'Ilova serveri',s:'biznes-mantiq',k:'be',ms:15,d:'Asosiy ish: kartada mablag‘ yetarliligini, limitlarni, firibgarlik belgilarini tekshiradi; tranzaksiyani yaratadi. Bunday serverlar o‘nlab bo‘lib, <b>avtomasshtablash</b> ularning sonini yuklamaga moslaydi.'},
+      {n:'Ma’lumotlar bazasi',s:'saqlash',k:'be',ms:10,d:'Tranzaksiya yozuvi ma’lumotlar bazasiga yoziladi. Ishonchlilik uchun yozuv bir vaqtda boshqa zonadagi nusxaga ham ko‘chiriladi (replikatsiya).'},
+      {n:'Xabar navbati',s:'queue',k:'be',ms:2,d:'«Chek yuborish», «SMS jo‘natish», «hisobotga qo‘shish» kabi shoshilinch bo‘lmagan ishlar navbatga qo‘yiladi va alohida xizmatlar ularni keyinroq bajaradi. Shu tufayli Aziz javobni kutib qolmaydi.'},
+      {n:'Monitoring',s:'boshqaruv',k:'be',ms:0,d:'Har bir qadam vaqt va xatolar bilan jurnalga (log) yoziladi, metrikalar yig‘iladi. Javob vaqti oshsa yoki xatolar ko‘paysa, navbatchi muhandisga ogohlantirish keladi. Bu — <b>boshqaruv qatlami</b>.'},
+      {n:'Javob va chek',s:'UI',k:'fe',ms:60,d:'Javob xuddi shu yo‘l bilan qaytadi va ilova «To‘lov muvaffaqiyatli» oynasini chizadi. Jami bir soniyadan ancha kam. Foydalanuvchi faqat front-end’ni ko‘rdi, lekin ishning katta qismi back-end’da bajarildi.'}
+    ];
+    var lane=w.querySelector('.m02-lane'), i=0, tot=0;
+    S.forEach(function(s,k){ var d=document.createElement('div'); d.className='m02-node '+s.k; d.innerHTML='<b></b><small></small>'; d.firstChild.textContent=(k+1)+'. '+s.n; d.lastChild.textContent=s.s; d.onclick=function(){ go(k); }; lane.appendChild(d); });
+    function go(k){
+      i=Math.max(0,Math.min(S.length-1,k)); var s=S[i]; tot=0; for(var j=0;j<=i;j++) tot+=S[j].ms;
+      w.querySelector('.m02-t').textContent=s.n; var tg=w.querySelector('.m02-tag'); tg.textContent=C[s.k][0]; tg.style.background=C[s.k][1];
+      w.querySelector('.m02-d').innerHTML=s.d; w.querySelector('.m02-ms').textContent='qadam '+(i+1)+'/'+S.length+' · ≈ '+tot+' ms (shartli)';
+      [].forEach.call(lane.children,function(n,j){ n.classList.toggle('on',j===i); n.classList.toggle('done',j<i); });
+    }
+    w.querySelector('.m02-next').onclick=function(){ go(i+1); }; w.querySelector('.m02-prev').onclick=function(){ go(i-1); };
+    go(0);
+  })();
+  </script>
+
+  <p>Simulyatordan uchta muhim xulosa: (1) foydalanuvchi faqat <b>front-end</b>’ni ko‘radi, lekin ishning katta qismi <b>back-end</b>’da bajariladi; (2) back-end bitta server emas, balki bir-biri bilan tarmoq orqali «gaplashadigan» ko‘plab <b>xizmatlar</b>; (3) <b>boshqaruv va monitoring</b> har bir qadamni kuzatib turadi.</p>
+
+  <div class="w-quiz" data-title="Komponent qaysi tomonga tegishli?"><script type="application/json">
+  [{"q":"Telegram mobil ilovasidagi chat oynasi qaysi qismga tegishli?","o":["Front-end","Back-end","Tarmoq","Gipervizor"],"a":0,"e":"Foydalanuvchiga ko‘rinadigan interfeys va mijoz dasturi — front-end."},
+   {"q":"HEMIS’dagi baholar saqlanadigan ma’lumotlar bazasi qayerda?","o":["Back-end","Front-end","Mijoz keshi","Brauzer"],"a":0,"e":"Saqlash tizimlari — back-end komponenti."},
+   {"q":"Kiruvchi so‘rovlarni bir nechta server orasida taqsimlovchi komponent qanday ataladi?","o":["Yuk taqsimlagich (load balancer)","Brauzer","DNS kesh","Mijoz qurilmasi"],"a":0,"e":"Load balancer — back-end’ning kirish nuqtasi."},
+   {"q":"Shoshilinch bo‘lmagan ishlarni (SMS, chek) keyinga qoldirib, foydalanuvchini kuttirmaslik uchun nima ishlatiladi?","o":["Xabar navbati (queue)","Kattaroq ekran","Ikkinchi brauzer","DNS"],"a":0,"e":"Navbat ishlarni asinxron bajarishga imkon beradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Serverlar va ma’lumotlar markazi" data-sub="2.3-mavzu">
+  <h2>Serverlar, ma’lumotlar markazi va tarmoq infratuzilmasi</h2>
+  <p class="lead-p">«Bulut» havoda emas — u beton binolarda, minglab shkaflarda shovqin solib ishlayotgan serverlarda. Yirik ma’lumotlar markazi kichik zavodga o‘xshaydi: uning o‘z elektr podstansiyasi, dizel-generatorlari, sovutish minoralari va 24/7 qo‘riqlash xizmati bor.</p>
+
+  <h3>Serverlar</h3>
+  <p><b>Server</b> — boshqa kompyuterlarga (mijozlarga) xizmat ko‘rsatish uchun mo‘ljallangan, uzluksiz ishlashga moslangan kompyuter. Uydagi kompyuterdan farqi: ko‘p yadroli protsessorlar (ba’zan ikkita protsessor), katta hajmdagi xatoni tuzatuvchi (ECC) operativ xotira, ikki va undan ortiq elektr bloki, tezkor tarmoq kartalari va masofadan boshqarish moduli.</p>
+  <div class="table-wrap"><div class="cap">2.2-jadval. Server konstruksiyalari</div>
+  <table><thead><tr><th>Turi</th><th>Tavsif</th><th>Qayerda</th></tr></thead><tbody>
+    <tr><td><b>Stoyka serveri</b> (rack server)</td><td>Standart 19 dyuymli shkafga o‘rnatiladi, balandligi U birligida (1U, 2U…). Eng keng tarqalgan tur</td><td>Deyarli barcha ma’lumotlar markazlari</td></tr>
+    <tr><td><b>Blade-server</b></td><td>Yupqa «pichoq» platalar umumiy shassiga o‘rnatiladi; elektr, sovutish va tarmoqni bo‘lishadi — zichlik yuqori</td><td>Zich hisoblash talab qilinadigan joylar</td></tr>
+    <tr><td><b>Minora server</b> (tower)</td><td>Oddiy tizim blokiga o‘xshaydi, shkaf talab qilmaydi</td><td>Kichik ofislar, maktablar</td></tr>
+    <tr><td><b>GPU-server</b></td><td>Bir nechta grafik tezlatkich bilan jihozlangan</td><td>Sun’iy intellekt modellarini o‘qitish, rendering</td></tr>
+    <tr><td><b>Saqlash serveri</b> (storage node)</td><td>Ko‘p sonli disklar (HDD/SSD) bilan to‘ldirilgan</td><td>Obyektli va fayl saqlash tizimlari</td></tr>
+  </tbody></table></div>
+
+  <h3>Ma’lumotlar markazining tarkibi</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>IT uskunalar</h4><p>Serverlar, saqlash tizimlari, kommutatorlar va marshrutizatorlar standart 42U stoykalarda qatorlab joylashadi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Elektr ta’minoti</h4><p>Ikki mustaqil kirish liniyasi, UPS (uzluksiz quvvat manbai) batareyalari va avariya holati uchun dizel-generatorlar.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Sovutish</h4><p>«Issiq va sovuq yo‘lak» tartibi, konditsionerlar, suyuqlik bilan sovutish. Elektrning katta qismi aynan sovutishga ketadi.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Tarmoq ulanishi</h4><p>Bir nechta operatordan kiruvchi optik kanallar — bittasi uzilsa ham aloqa saqlanadi.</p></div>
+    <div class="feature"><div class="ic">5</div><h4>Xavfsizlik</h4><p>Kirish nazorati, videokuzatuv, biometrik eshiklar, yong‘inni gaz bilan o‘chirish tizimi.</p></div>
+    <div class="feature"><div class="ic">6</div><h4>Monitoring</h4><p>Harorat, namlik, quvvat, har bir server holati 24/7 kuzatiladi; navbatchi muhandislar tayyor turadi.</p></div>
+  </div>
+
+  <h3>Ishonchlilik darajalari (Tier) va energiya samaradorligi (PUE)</h3>
+  <p>Uptime Institute ma’lumotlar markazlarini zaxiralash darajasiga qarab to‘rtta <b>Tier</b> (daraja) ga ajratadi. Quyidagi foizlar adabiyotlarda odatda keltiriladigan taxminiy ko‘rsatkichlar:</p>
+  <div class="table-wrap"><div class="cap">2.3-jadval. Ma’lumotlar markazi Tier darajalari</div>
+  <table><thead><tr><th>Daraja</th><th>Asosiy talab</th><th>Mavjudlik</th><th>Yiliga to‘xtash</th></tr></thead><tbody>
+    <tr><td>Tier I</td><td>Asosiy infratuzilma, zaxirasiz</td><td>≈ 99,671%</td><td>≈ 28,8 soat</td></tr>
+    <tr><td>Tier II</td><td>Ayrim komponentlar (UPS, generator) zaxiralangan</td><td>≈ 99,741%</td><td>≈ 22 soat</td></tr>
+    <tr><td>Tier III</td><td>Ta’mirlash paytida ham ishlaydi (concurrently maintainable): bir nechta quvvat va sovutish yo‘li</td><td>≈ 99,982%</td><td>≈ 1,6 soat</td></tr>
+    <tr><td>Tier IV</td><td>Nosozlikka chidamli (fault tolerant): har bir tizim to‘liq ikkilangan</td><td>≈ 99,995%</td><td>≈ 26 daqiqa</td></tr>
+  </tbody></table></div>
+  <p><b>PUE</b> (Power Usage Effectiveness) = <i>ma’lumotlar markazi jami iste’mol qilgan energiya</i> / <i>IT uskunalari iste’mol qilgan energiya</i>. Agar serverlar 1 MVt, sovutish, yoritish va boshqalar yana 0,5 MVt olsa, PUE = 1,5. Ideal qiymat 1,0 (hamma energiya hisoblashga ketadi). Zamonaviy yirik markazlar 1,1–1,2 atrofidagi ko‘rsatkichga intiladi, eskiroq markazlarda u 1,5–2 va undan yuqori bo‘lishi mumkin. PUE «yashil bulut» (15-ma’ruza) mavzusining asosiy ko‘rsatkichi.</p>
+
+  <div class="w-py" data-title="PUE va yillik elektr hisobi (shartli)" data-desc="IT yuklamasi, PUE va 1 kVt·soat narxini o‘zgartirib, sovutish samaradorligi pulga qanday ta’sir qilishini ko‘ring.">
+  <script type="text/plain" class="kod">
+it_quvvat_kvt = 400        # serverlar va tarmoq uskunalari, kVt (shartli)
+narx_kvt_soat = 0.08       # 1 kVt·soat narxi, shartli $
+soat_yilda = 24 * 365
+
+for pue in [2.0, 1.6, 1.3, 1.15]:
+    jami_kvt = it_quvvat_kvt * pue
+    yillik = jami_kvt * soat_yilda * narx_kvt_soat
+    isrof = (jami_kvt - it_quvvat_kvt) * soat_yilda * narx_kvt_soat
+    print(f"PUE {pue:4}: jami {jami_kvt:6.0f} kVt | yiliga ${yillik:9,.0f} | IT bo‘lmagan qism ${isrof:9,.0f}")
+  </script></div>
+
+  <h3>Region va mavjudlik zonalari</h3>
+  <p>Yirik provayderlar infratuzilmasini geografik <b>regionlarga</b> bo‘ladi. Har bir region ichida bir necha <b>mavjudlik zonasi</b> (Availability Zone, AZ) bo‘ladi: bir-biridan bir necha o‘n kilometr uzoqlikdagi, alohida elektr, sovutish va tarmoqqa ega ma’lumotlar markazlari. Ular o‘zaro juda tez (past kechikishli) kanallar bilan bog‘langan. Ilovani <b>ikki yoki uch zonaga</b> joylashtirsangiz, bitta binoda yong‘in yoki elektr uzilishi bo‘lsa ham xizmat ishlashda davom etadi.</p>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 210" role="img" aria-label="Region va mavjudlik zonalari">
+      <rect x="10" y="10" width="700" height="190" rx="18" fill="rgba(3,105,161,.05)" stroke="#0369A1" stroke-width="2"/>
+      <text x="30" y="36" font-size="14" font-weight="700" fill="#0369A1">Region: «eu-central» (masalan, Frankfurt)</text>
+      <g font-size="12">
+        <rect x="40" y="54" width="190" height="120" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="135" y="74" text-anchor="middle" font-weight="700" fill="#059669">Zona A</text>
+        <rect x="60" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="95" y="126" text-anchor="middle" fill="#059669">ilova</text>
+        <rect x="140" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="175" y="118" text-anchor="middle" fill="#059669">baza</text><text x="175" y="134" text-anchor="middle" fill="#059669">(asosiy)</text>
+        <rect x="265" y="54" width="190" height="120" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="360" y="74" text-anchor="middle" font-weight="700" fill="#059669">Zona B</text>
+        <rect x="285" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="320" y="126" text-anchor="middle" fill="#059669">ilova</text>
+        <rect x="365" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="400" y="118" text-anchor="middle" fill="#059669">baza</text><text x="400" y="134" text-anchor="middle" fill="#059669">(nusxa)</text>
+        <rect x="490" y="54" width="190" height="120" rx="12" fill="rgba(220,38,38,.07)" stroke="#DC2626" stroke-dasharray="6 4"/><text x="585" y="74" text-anchor="middle" font-weight="700" fill="#DC2626">Zona C — elektr uzildi</text>
+        <rect x="510" y="86" width="70" height="70" rx="6" fill="none" stroke="#DC2626" stroke-dasharray="4 3"/><text x="545" y="126" text-anchor="middle" fill="#DC2626">ilova</text>
+        <text x="630" y="118" text-anchor="middle" fill="#DC2626">trafik A va B</text><text x="630" y="134" text-anchor="middle" fill="#DC2626">ga o‘tkazildi</text>
+      </g>
+      <path d="M230 114 H265 M455 114 H490" stroke="#0369A1" stroke-width="3" stroke-dasharray="6 4"/>
+      <text x="360" y="194" text-anchor="middle" font-size="12" fill="#6C7F99">zonalar orasida past kechikishli tezkor optik kanallar · replikatsiya</text>
+    </svg>
+    <figcaption><b>2.2-rasm.</b> Region ichida uchta mavjudlik zonasi: bittasi ishdan chiqsa, qolganlari xizmatni davom ettiradi</figcaption>
+  </figure>
+
+  <h3>Ma’lumotlar markazi ichidagi tarmoq</h3>
+  <p>Har bir stoyka tepasida odatda <b>ToR</b> (Top-of-Rack) kommutatori turadi — stoykadagi serverlar unga ulanadi. Zamonaviy markazlarda ToR kommutatorlar (ularni <b>leaf</b> — «barg» deyishadi) yuqori darajadagi <b>spine</b> («umurtqa») kommutatorlarning har biriga ulanadi. Natijada istalgan ikki server orasidagi yo‘l bir xil qisqa bo‘ladi (leaf → spine → leaf) va bitta kommutator ishdan chiqsa, trafik boshqa yo‘ldan ketadi. Bu <b>spine-leaf</b> topologiyasi deyiladi. Markazdan tashqariga esa chegara marshrutizatorlari (edge router) va bir nechta operator kanali orqali chiqiladi.</p>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 190" role="img" aria-label="Spine-leaf topologiyasi">
+      <g stroke="#94A3B8" stroke-width="1.4">
+        <line x1="250" y1="40" x2="90" y2="110"/><line x1="250" y1="40" x2="270" y2="110"/><line x1="250" y1="40" x2="450" y2="110"/><line x1="250" y1="40" x2="630" y2="110"/>
+        <line x1="470" y1="40" x2="90" y2="110"/><line x1="470" y1="40" x2="270" y2="110"/><line x1="470" y1="40" x2="450" y2="110"/><line x1="470" y1="40" x2="630" y2="110"/>
+      </g>
+      <g font-size="12" text-anchor="middle">
+        <rect x="200" y="20" width="100" height="32" rx="8" fill="#7C3AED"/><text x="250" y="41" fill="#fff" font-weight="700">Spine 1</text>
+        <rect x="420" y="20" width="100" height="32" rx="8" fill="#7C3AED"/><text x="470" y="41" fill="#fff" font-weight="700">Spine 2</text>
+        <rect x="45" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="90" y="123" fill="#fff">Leaf (ToR) 1</text>
+        <rect x="225" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="270" y="123" fill="#fff">Leaf (ToR) 2</text>
+        <rect x="405" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="450" y="123" fill="#fff">Leaf (ToR) 3</text>
+        <rect x="585" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="630" y="123" fill="#fff">Leaf (ToR) 4</text>
+        <text x="90" y="160" fill="#64748B">stoyka 1: serverlar</text><text x="270" y="160" fill="#64748B">stoyka 2: serverlar</text><text x="450" y="160" fill="#64748B">stoyka 3: saqlash</text><text x="630" y="160" fill="#64748B">stoyka 4: GPU</text>
+      </g>
+    </svg>
+    <figcaption><b>2.3-rasm.</b> Spine-leaf topologiyasi: har bir leaf har bir spine’ga ulangan</figcaption>
+  </figure>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 2.3-mavzu"><script type="application/json">
+  [{"s":"PUE = 1,0 bo‘lsa, ma’lumotlar markazi energiyasining hammasi IT uskunalariga sarflanadi.","a":true,"e":"Bu nazariy ideal; amalda sovutish va boshqa tizimlar ham energiya oladi."},
+   {"s":"Mavjudlik zonalari bitta binoning turli qavatlari.","a":false,"e":"Zonalar — alohida elektr, sovutish va tarmoqqa ega, bir-biridan uzoqroqdagi mustaqil markazlar."},
+   {"s":"Tier IV markazda har bir muhim tizim ikkilangan va bitta nosozlik xizmatni to‘xtatmaydi.","a":true,"e":"Tier IV — fault tolerant daraja."},
+   {"s":"Spine-leaf topologiyasida har bir server spine kommutatorga to‘g‘ridan-to‘g‘ri ulanadi.","a":false,"e":"Serverlar leaf (ToR) kommutatorga, leaf’lar esa har bir spine’ga ulanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Resurslarni boshqarish" data-sub="2.4-mavzu">
+  <h2>Bulutli resurslarni boshqarish va taqsimlash</h2>
+  <p class="lead-p">Provayderning ma’lumotlar markazida yuz minglab server bor, mijozlar esa har soniyada yangi virtual mashinalar so‘raydi, o‘chiradi, kattalashtiradi. Bu «tartibsizlik»ni odamlar qo‘lda boshqara olmaydi — buni <b>boshqaruv tizimi</b> (cloud management platform) va uning avtomatik mexanizmlari bajaradi.</p>
+
+  <div class="table-wrap"><div class="cap">2.4-jadval. Resurslarni boshqarishning asosiy vazifalari</div>
+  <table><thead><tr><th>Vazifa</th><th>Mazmuni</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Resurslar katalogi va hisobi</b></td><td>Qaysi serverda qancha bo‘sh CPU, RAM, disk borligini bilish</td><td>«Stoyka 12, server 7: 18 vCPU bo‘sh»</td></tr>
+    <tr><td><b>Rejalashtirish va joylashtirish</b> (scheduling, placement)</td><td>Yangi VM yoki konteynerni qaysi jismoniy serverga qo‘yishni tanlash</td><td>Bo‘sh joy yetarli va boshqa zonadagi serverni tanlash</td></tr>
+    <tr><td><b>Avtomasshtablash</b> (autoscaling)</td><td>Metrikalarga qarab nusxalar sonini o‘zgartirish</td><td>CPU 70% dan oshsa — yana 2 ta server</td></tr>
+    <tr><td><b>Yuk taqsimlash</b> (load balancing)</td><td>So‘rovlarni sog‘lom nusxalar orasida taqsimlash</td><td>Round-robin, eng kam ulanish (least connections)</td></tr>
+    <tr><td><b>Kvotalar va limitlar</b></td><td>Bir mijoz butun resursni egallab olmasligi uchun cheklovlar</td><td>Talabalar loyihasida ko‘pi bilan 5 ta VM</td></tr>
+    <tr><td><b>Monitoring va hisob-kitob</b></td><td>Sarfni o‘lchash, ogohlantirish, hisob chiqarish</td><td>«Bu oy byudjetning 80% ishlatildi» xabari</td></tr>
+    <tr><td><b>Orkestratsiya va o‘z-o‘zini tiklash</b></td><td>Ishdan chiqqan nusxani avtomatik qayta yaratish</td><td>Server javob bermayapti → yangisi ishga tushdi</td></tr>
+  </tbody></table></div>
+
+  <h3>Joylashtirish: «Tetris» o‘yini</h3>
+  <p>Yangi virtual mashinani qaysi serverga qo‘yish — aslida <b>qutilarga joylash masalasi</b> (bin packing). Maqsad — serverlardan samarali foydalanish (bo‘sh joy kam qolsin) va bitta serverga hamma narsani yig‘ib qo‘ymaslik. Eng sodda algoritmlardan biri — <b>First Fit</b> (birinchi mos kelgan): navbatdagi VM sig‘adigan birinchi serverga qo‘yiladi. Pastdagi kod buni ko‘rsatadi; VM’larni kattadan kichikka saralab joylashtirsangiz (<b>First Fit Decreasing</b>), odatda kamroq server kerak bo‘ladi.</p>
+  <div class="w-py" data-title="First Fit: VM’larni serverlarga joylash" data-desc="Har bir server 16 vCPU. VM so‘rovlari vCPU sonida. Saralash qatorini yoqib-o‘chirib, nechta server kerak bo‘lishini solishtiring.">
+  <script type="text/plain" class="kod">
+SIGIM = 16                                   # bitta jismoniy serverdagi vCPU
+sorovlar = [4, 8, 2, 6, 10, 2, 4, 8, 3, 5, 1, 7]
+
+def first_fit(vmlar):
+    serverlar = []                           # har biri: [band_vcpu, [vm, ...]]
+    for vm in vmlar:
+        for s in serverlar:
+            if s[0] + vm <= SIGIM:
+                s[0] += vm; s[1].append(vm)
+                break
+        else:                                # hech biriga sig‘madi -> yangi server
+            serverlar.append([vm, [vm]])
+    return serverlar
+
+for nom, tartib in [("Kelish tartibida", sorovlar),
+                    ("Kattadan kichikka", sorted(sorovlar, reverse=True))]:
+    natija = first_fit(tartib)
+    print(nom, "->", len(natija), "ta server")
+    for i, (band, vmlar) in enumerate(natija, 1):
+        print(f"  server-{i}: {vmlar}  band {band}/{SIGIM} ({band * 100 // SIGIM}%)")
+  </script></div>
+
+  <h3>Simulyator: avtomasshtablash va yuk taqsimlagich</h3>
+  <p>Endi siz — HEMIS tizimining bulut muhandisisiz. Kun davomida (24 soat) so‘rovlar oqimi o‘zgaradi. Har bir server soniyasiga <b>100 ta so‘rov</b>ni ko‘tara oladi; yangi qo‘shilgan server birinchi soatda «qiziydi» va faqat yarim quvvatda ishlaydi. Avtomasshtablash har soat oxirida kerakli serverlar sonini hisoblaydi: <code>kerak = ⌈so‘rovlar / (100 × maqsadli yuklama)⌉</code>. Ssenariy, minimal/maksimal serverlar, maqsadli yuklama va yuk taqsimlash algoritmini o‘zgartirib, <b>yo‘qotilgan so‘rovlar</b> va <b>narx</b> o‘rtasidagi muvozanatni toping.</p>
+
+  <div class="card" id="m02-as">
+    <h4 style="margin-top:0">:ik-osish: Avtomasshtablash simulyatori</h4>
+    <div class="m02-ctl">
+      <div><label>Ssenariy</label><select class="m02-pr"><option value="oddiy">Oddiy o‘quv kuni</option><option value="imtihon">Baholar e’lon qilindi (10:00)</option><option value="aksiya">Uzum aksiyasi (00:00 va kechqurun)</option></select></div>
+      <div><label>Min. serverlar <output class="m02-o1">2</output></label><input type="range" class="m02-mn" min="1" max="12" value="2"></div>
+      <div><label>Maks. serverlar <output class="m02-o2">10</output></label><input type="range" class="m02-mx" min="2" max="20" value="10"></div>
+      <div><label>Maqsadli yuklama (CPU) <output class="m02-o3">70%</output></label><input type="range" class="m02-tg" min="40" max="95" step="5" value="70"></div>
+      <div><label>Yuk taqsimlash algoritmi</label><span class="seg m02-lb"><button type="button" data-v="rr" class="on">Round-robin</button><button type="button" data-v="lc">Least connections</button></span></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn sm primary m02-run" type="button">▶ Kunni boshlash</button>
+      <button class="btn sm m02-step" type="button">+1 soat</button>
+      <button class="btn sm m02-rst" type="button">Qaytadan</button>
+      <span class="m02-clk" style="font:600 .85rem var(--f-mono);color:var(--muted);margin-left:auto">Soat 00:00</span>
+    </div>
+    <svg class="m02-ch" viewBox="0 0 620 200" aria-label="So‘rovlar va quvvat grafigi"></svg>
+    <div style="font-size:.78rem;color:var(--muted);margin-top:4px"><span style="color:#0369A1">■</span> xizmat ko‘rsatilgan so‘rovlar &nbsp; <span style="color:#DC2626">■</span> yo‘qotilgan so‘rovlar (503 xato) &nbsp; <span style="color:#EA580C">━</span> serverlar quvvati</div>
+    <div class="m02-srv"></div>
+    <div class="m02-st">
+      <div><small>Yo‘qotilgan so‘rovlar</small><b class="m02-s1">0%</b></div>
+      <div><small>Server-soatlar</small><b class="m02-s2">0</b></div>
+      <div><small>Narx (0,05 $/soat, shartli)</small><b class="m02-s3">$0.00</b></div>
+      <div><small>Eng ko‘p serverlar</small><b class="m02-s4">0</b></div>
+    </div>
+    <p class="m02-msg" style="margin:.7rem 0 0;font-size:.92rem;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-as'); if(!w) return;
+    var NS='http://www.w3.org/2000/svg';
+    var P={
+      oddiy:function(h){ return Math.round(90+130*Math.max(0,Math.sin((h-7)/15*Math.PI))+(h>=19&&h<=22?70:0)); },
+      imtihon:function(h){ var s={10:950,11:640,12:380}; return s[h]||(h>=8&&h<=18?150:70); },
+      aksiya:function(h){ if(h===0) return 1150; if(h===1) return 760; if(h>=19&&h<=22) return 640; return h>=9&&h<=18?260:140; }
+    };
+    var q=function(c){ return w.querySelector(c); };
+    var st, timer=null, lb='rr';
+    function cfg(){ return {pr:q('.m02-pr').value,mn:+q('.m02-mn').value,mx:Math.max(+q('.m02-mx').value,+q('.m02-mn').value),tg:+q('.m02-tg').value/100}; }
+    function reset(){
+      if(timer){ clearInterval(timer); timer=null; q('.m02-run').textContent='▶ Kunni boshlash'; }
+      var c=cfg(); st={t:0,srv:[],H:[],drop:0,tot:0,sh:0,peak:0};
+      for(var i=0;i<c.mn;i++) st.srv.push({warm:0});
+      q('.m02-o1').textContent=c.mn; q('.m02-o2').textContent=c.mx; q('.m02-o3').textContent=Math.round(c.tg*100)+'%';
+      draw(null);
+    }
+    function step(){
+      if(st.t>=24) return false;
+      var c=cfg(), R=P[c.pr](st.t), n=st.srv.length;
+      var caps=st.srv.map(function(s){ return s.warm>0?50:100; }), sum=caps.reduce(function(a,b){return a+b;},0);
+      var dropped=0, loads=[];
+      st.srv.forEach(function(s,i){ var share= lb==='rr' ? R/n : R*caps[i]/sum; var served=Math.min(share,caps[i]); dropped+=share-served; loads.push(Math.min(1.5,share/caps[i])); });
+      st.drop+=dropped; st.tot+=R; st.sh+=n; st.peak=Math.max(st.peak,n);
+      st.H.push({R:R,d:dropped,cap:sum});
+      var last={loads:loads,warm:st.srv.map(function(s){return s.warm>0;}),R:R,d:dropped};
+      st.srv.forEach(function(s){ if(s.warm>0) s.warm--; });
+      var need=Math.max(c.mn,Math.min(c.mx,Math.ceil(R/(100*c.tg))));
+      if(need>n){ for(var k=n;k<need;k++) st.srv.push({warm:1}); }
+      else if(need<n){ st.srv.pop(); }
+      st.t++; draw(last); return true;
+    }
+    function draw(last){
+      var svg=q('.m02-ch'); while(svg.firstChild) svg.removeChild(svg.firstChild);
+      var W=620,H=200,pad=26,bw=(W-pad-6)/24, mxv=1300, sy=function(v){ return H-18-(v/mxv)*(H-34); };
+      function el(t,a){ var e=document.createElementNS(NS,t); for(var k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; }
+      [0,400,800,1200].forEach(function(v){ el('line',{x1:pad,x2:W-4,y1:sy(v),y2:sy(v),stroke:'rgba(100,116,139,.25)'}); var t=el('text',{x:2,y:sy(v)+4,'font-size':9,fill:'#64748B'}); t.textContent=v; });
+      for(var h=0;h<24;h+=3){ var t=el('text',{x:pad+h*bw+bw/2,y:H-4,'font-size':9,fill:'#64748B','text-anchor':'middle'}); t.textContent=(h<10?'0':'')+h; }
+      var path='';
+      st.H.forEach(function(r,i){
+        var x=pad+i*bw+1, ok=r.R-r.d;
+        el('rect',{x:x,y:sy(ok),width:bw-2,height:sy(0)-sy(ok),fill:'#0369A1',opacity:.75});
+        if(r.d>0.5) el('rect',{x:x,y:sy(r.R),width:bw-2,height:sy(ok)-sy(r.R),fill:'#DC2626'});
+        path+=(i?'L':'M')+(pad+i*bw)+' '+sy(r.cap)+' H'+(pad+(i+1)*bw)+' ';
+      });
+      if(path) el('path',{d:path,fill:'none',stroke:'#EA580C','stroke-width':2.5});
+      var box=q('.m02-srv'); box.innerHTML='';
+      st.srv.forEach(function(s,i){
+        var L=last&&last.loads[i]!==undefined?last.loads[i]:0, wm=last?last.warm[i]:false;
+        var d=document.createElement('div'); if(L>1) d.className='hot'; if(s.warm>0) d.className+=' warm';
+        d.innerHTML='<i><b style="height:'+Math.min(100,L*100)+'%"></b></i>'+(s.warm>0?'yangi':Math.round(L*100)+'%');
+        d.title='server-'+(i+1); box.appendChild(d);
+      });
+      q('.m02-clk').textContent='Soat '+(st.t<10?'0':'')+st.t+':00'+(last?' · so‘rovlar: '+last.R+'/s':'');
+      var pct=st.tot?st.drop/st.tot*100:0;
+      q('.m02-s1').textContent=pct.toFixed(1)+'%'; q('.m02-s1').style.color=pct>2?'#DC2626':'';
+      q('.m02-s2').textContent=st.sh; q('.m02-s3').textContent='$'+(st.sh*0.05).toFixed(2); q('.m02-s4').textContent=st.peak;
+      var m=q('.m02-msg');
+      if(st.t>=24){ m.innerHTML= pct>5 ? '<b>Kun yakunlandi.</b> Juda ko‘p so‘rov yo‘qoldi. Maksimal serverlar sonini oshiring, maqsadli yuklamani pasaytiring yoki minimal zaxirani ko‘paytiring — cho‘qqi boshlanishida yangi serverlar ulgurmayapti.' : (pct>1 ? '<b>Kun yakunlandi.</b> Yaxshi, lekin cho‘qqining birinchi soatida yo‘qotishlar bor. Real tizimlarda bunga oldindan rejalashtirilgan masshtablash (scheduled scaling) yordam beradi.' : '<b>Ajoyib!</b> Deyarli barcha so‘rovlarga xizmat ko‘rsatildi. Endi narxni kamaytirishga harakat qiling: maqsadli yuklamani biroz oshiring yoki minimal serverlarni kamaytiring.'); }
+      else if(last&&last.d>0.5){ m.textContent='Diqqat: bu soatda '+Math.round(last.d)+' so‘rov/s yo‘qoldi — avtomasshtablash yangi serverlarni qo‘shmoqda, ular keyingi soatdan ishlaydi.'; }
+      else m.textContent='';
+    }
+    q('.m02-run').onclick=function(){
+      if(timer){ clearInterval(timer); timer=null; this.textContent='▶ Davom etish'; return; }
+      if(st.t>=24) reset();
+      var b=this; b.textContent='|| Pauza';
+      timer=setInterval(function(){ if(!step()){ clearInterval(timer); timer=null; b.textContent='▶ Kunni boshlash'; } },420);
+    };
+    q('.m02-step').onclick=function(){ step(); };
+    q('.m02-rst').onclick=reset;
+    ['.m02-pr','.m02-mn','.m02-mx','.m02-tg'].forEach(function(c){ q(c).addEventListener('input',reset); q(c).addEventListener('change',reset); });
+    [].forEach.call(w.querySelectorAll('.m02-lb button'),function(b){ b.onclick=function(){ lb=b.dataset.v; [].forEach.call(w.querySelectorAll('.m02-lb button'),function(x){ x.classList.toggle('on',x===b); }); reset(); }; });
+    reset();
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">Simulyatordan xulosalar</span><p>1) <b>Kechikish</b>: avtomasshtablash yuklamani <i>o‘lchagandan keyin</i> ishlaydi, yangi server esa «qizish» uchun vaqt talab qiladi — keskin cho‘qqining birinchi soati eng xavfli. 2) <b>Round-robin</b> yangi, hali to‘liq tayyor bo‘lmagan serverga ham teng ulush beradi va uni ortiqcha yuklaydi; <b>least connections</b> (yoki og‘irlikli taqsimlash) bandligiga qarab kamroq beradi. 3) Maqsadli yuklama past bo‘lsa — ishonchli, lekin qimmat; yuqori bo‘lsa — arzon, lekin xavfli. Muhandislik — shu muvozanatni topish.</p></div>
+
+  <div class="w-order" data-title="Avtomasshtablash siklini tartiblang" data-desc="Avtomasshtablash bir sikl davomida qanday qadamlarni bajaradi?"><script type="application/json">
+  ["Monitoring metrikalarni yig‘adi (CPU, so‘rovlar soni)","Metrikalar qoida yoki maqsadli qiymat bilan solishtiriladi","Kerakli nusxalar soni hisoblanadi (min/maks chegaralarida)","Yangi VM yoki konteynerlar ishga tushiriladi (yoki ortiqchalari o‘chiriladi)","Yangi nusxalar sog‘ligi tekshirilib, yuk taqsimlagichga qo‘shiladi","Qayta masshtablashdan oldin kutish vaqti (cooldown) o‘tadi"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri tasavvur yoki xato</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Front-end — bu faqat dizayn»</td><td>Bulut arxitekturasida front-end — qurilma, mijoz dasturi va interfeysdan iborat butun mijoz tomoni.</td></tr>
+    <tr><td>«Back-end — bitta katta server»</td><td>Back-end — o‘zaro tarmoq orqali bog‘langan ko‘plab xizmatlar: ilova, baza, navbat, saqlash, monitoring, xavfsizlik.</td></tr>
+    <tr><td>Barcha nusxalarni bitta mavjudlik zonasiga joylash</td><td>Bitta binodagi nosozlik butun xizmatni to‘xtatadi. Muhim tizimlarni kamida ikki zonaga taqsimlang.</td></tr>
+    <tr><td>«Yuk taqsimlagich serverlar sonini oshiradi»</td><td>Yuk taqsimlagich mavjud serverlar orasida taqsimlaydi; serverlar sonini <b>avtomasshtablash</b> o‘zgartiradi. Ular birga ishlaydi.</td></tr>
+    <tr><td>Maksimal serverlar sonini cheklamaslik</td><td>Xato kod yoki hujum (DDoS) sabab yuzlab server ishga tushib, katta hisob kelishi mumkin. Har doim chegara va byudjet ogohlantirishi qo‘ying.</td></tr>
+    <tr><td>«PUE qancha katta bo‘lsa, shuncha yaxshi»</td><td>Aksincha: PUE 1,0 ga qancha yaqin bo‘lsa, energiya shuncha samarali ishlatiladi.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Arxitektura qatlamlari: fizik → virtualizatsiya → IaaS → PaaS → SaaS; boshqaruv va xavfsizlik — hammasini kesib o‘tadi.</li>
+    <li>NIST ishtirokchilari: iste’molchi, provayder, broker, auditor, tashuvchi.</li>
+    <li>Front-end: qurilma + mijoz dasturi + interfeys. Back-end: ilova, xizmatlar, runtime, saqlash, infratuzilma, boshqaruv, xavfsizlik.</li>
+    <li>Ma’lumotlar markazi: stoykalar, elektr (UPS, generator), sovutish, tarmoq, qo‘riqlash; Tier I–IV; PUE = jami / IT energiya.</li>
+    <li>Region → mavjudlik zonalari; ichki tarmoq: ToR, spine-leaf.</li>
+    <li>Resurs boshqaruvi: joylashtirish (bin packing), avtomasshtablash, yuk taqsimlash, kvota, monitoring.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-talaba:</span><b>HEMIS</b>Baholar e’lon qilingan kechada so‘rovlar keskin oshadi — avtomasshtablash va yuk taqsimlagich aynan shunday kunlar uchun.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Aksiya yarim tunda boshlansa, serverlarni oldindan, jadval bo‘yicha ko‘paytirish (scheduled scaling) foydali.</div>
+    <div><span class="e">:ik-chat:</span><b>Telegram bot</b>Kichik bot ham front-end (Telegram ilovasi) va back-end (siz yozgan server + baza) qismlaridan iborat.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"NIST arxitekturasida bulut brokeri iste’molchi va provayderlar o‘rtasida vositachilik qiladi.","a":true,"e":"Broker xizmatlarni tanlash, birlashtirish va boshqarishda yordam beradi."},
+   {"s":"Xabar navbati foydalanuvchini javob kutishga majbur qiladi.","a":false,"e":"Aksincha, navbat shoshilinch bo‘lmagan ishlarni keyinga qoldirib, javobni tezlashtiradi."},
+   {"s":"1U balandlik 44,45 mm ga teng.","a":true,"e":"1U = 1,75 dyuym = 44,45 mm."},
+   {"s":"First Fit algoritmida VM sig‘adigan birinchi serverga joylashtiriladi.","a":true,"e":"Sig‘masa — yangi server ochiladi."},
+   {"s":"Round-robin har doim serverlarning bandligiga qarab taqsimlaydi.","a":false,"e":"Round-robin navbat bilan teng taqsimlaydi; bandlikka qarab taqsimlash — least connections."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="2-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Bulut arxitekturasining qaysi qatlami bitta jismoniy serverda bir nechta virtual mashina ishlashini ta’minlaydi?","o":["Virtualizatsiya qatlami","Ilovalar qatlami","Front-end","Mijoz keshi"],"a":0,"e":"Gipervizor va konteyner dvigateli — virtualizatsiya qatlami."},
+   {"q":"NIST mos yozuvlar arxitekturasida iste’molchi va provayder o‘rtasidagi aloqani ta’minlovchi ishtirokchi?","o":["Bulut tashuvchisi (carrier)","Bulut auditori","Bulut brokeri","Bulut iste’molchisi"],"a":0,"e":"Carrier — tarmoq va telekom ulanishlarini ta’minlaydi."},
+   {"q":"Quyidagilardan qaysi biri front-end komponenti?","o":["Mobil ilova interfeysi","Ma’lumotlar bazasi","Yuk taqsimlagich","Gipervizor"],"a":0,"e":"Mijoz tomonidagi dastur va interfeys — front-end."},
+   {"q":"Foydalanuvchi so‘rovini ma’lumotlar markazida birinchi bo‘lib qabul qilib, sog‘lom serverga yo‘naltiruvchi komponent?","o":["Yuk taqsimlagich","Xabar navbati","Monitoring","Zaxira nusxa"],"a":0,"e":"Load balancer — back-end’ning kirish nuqtasi."},
+   {"q":"PUE = 1,5 nimani anglatadi?","o":["IT uskunalari 1 birlik olganda, markaz jami 1,5 birlik energiya sarflaydi","Markaz 1,5 MVt quvvatga ega","IT uskunalari 50% vaqt ishlaydi","Serverlarning 1,5% ishdan chiqqan"],"a":0,"e":"PUE = jami energiya / IT energiyasi."},
+   {"q":"Mavjudlik zonasi (Availability Zone) nima?","o":["Region ichidagi mustaqil elektr, sovutish va tarmoqqa ega ma’lumotlar markazi (yoki markazlar guruhi)","Bitta serverdagi virtual disk","Foydalanuvchi joylashgan shahar","Brauzer keshi"],"a":0,"e":"Zonalar bir-biridan mustaqil, lekin tezkor kanallar bilan bog‘langan."},
+   {"q":"Har bir leaf kommutatori har bir spine kommutatoriga ulangan topologiya qanday ataladi?","o":["Spine-leaf","Yulduz","Halqa","Shina"],"a":0,"e":"Spine-leaf — zamonaviy ma’lumotlar markazlari uchun keng tarqalgan."},
+   {"q":"Tier III ma’lumotlar markazining asosiy xususiyati?","o":["Ta’mirlash ishlari paytida ham xizmat to‘xtamaydi","Hech qanday zaxirasi yo‘q","Faqat bitta elektr liniyasi bor","Sovutish tizimi yo‘q"],"a":0,"e":"Tier III — concurrently maintainable."},
+   {"q":"So‘rovlar 900/s, bitta server 100/s ko‘taradi, maqsadli yuklama 75%. Avtomasshtablash nechta server talab qiladi?","o":["12","9","10","7"],"a":0,"e":"900 / (100 × 0,75) = 12."},
+   {"q":"Yangi VM’ni qaysi jismoniy serverga joylashtirishni tanlash vazifasi qanday ataladi?","o":["Rejalashtirish va joylashtirish (scheduling, placement)","Yuk taqsimlash","Shifrlash","Replikatsiya"],"a":0,"e":"Scheduler bo‘sh resurs, zona va qoidalarni hisobga olib server tanlaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli hisoblash arxitekturasi deganda nima tushuniladi?</summary><p>Bulut xizmatlarini taqdim etuvchi front-end, back-end, tarmoq, boshqaruv va xavfsizlik komponentlari, ularning bog‘lanishi va ishlash tamoyillarining yaxlit tavsifi.</p></details>
+    <details class="qa"><summary>Bulut arxitekturasining qatlamlarini pastdan yuqoriga sanang.</summary><p>Fizik (uskuna, ma’lumotlar markazi) → virtualizatsiya → infratuzilma (IaaS) → platforma (PaaS) → ilovalar (SaaS); boshqaruv va xavfsizlik barcha qatlamlarni qamraydi.</p></details>
+    <details class="qa"><summary>NIST bo‘yicha bulut arxitekturasining 5 ta ishtirokchisini ayting.</summary><p>Bulut iste’molchisi, provayderi, brokeri, auditori va tashuvchisi.</p></details>
+    <details class="qa"><summary>Front-end va back-end komponentlariga misollar keltiring.</summary><p>Front-end: smartfon, brauzer, Payme ilovasi, interfeys. Back-end: ilova serverlari, API shlyuz, ma’lumotlar bazasi, obyektli saqlash, xabar navbati, monitoring, kirish nazorati.</p></details>
+    <details class="qa"><summary>Ma’lumotlar markazi qanday asosiy tizimlardan iborat?</summary><p>IT uskunalar (serverlar, saqlash, tarmoq), elektr ta’minoti (ikki liniya, UPS, generator), sovutish, tarmoq ulanishlari, jismoniy xavfsizlik va monitoring.</p></details>
+    <details class="qa"><summary>PUE ko‘rsatkichi qanday hisoblanadi va nimani bildiradi?</summary><p>PUE = jami energiya iste’moli / IT uskunalari energiyasi. 1,0 ga yaqinligi energiya samaradorligining yuqoriligini bildiradi.</p></details>
+    <details class="qa"><summary>Region va mavjudlik zonasining farqi nimada? Nega ilovani bir nechta zonaga joylash kerak?</summary><p>Region — geografik hudud, zona — region ichidagi mustaqil markaz. Bir nechta zonaga joylash bitta binodagi nosozlikda xizmatni saqlab qoladi.</p></details>
+    <details class="qa"><summary>Spine-leaf topologiyasining afzalligi nimada?</summary><p>Istalgan ikki server orasidagi yo‘l bir xil qisqa (leaf–spine–leaf), bir nechta parallel yo‘l bor — yuqori o‘tkazuvchanlik va nosozlikka chidamlilik.</p></details>
+    <details class="qa"><summary>Avtomasshtablash va yuk taqsimlagich qanday birga ishlaydi?</summary><p>Avtomasshtablash metrikalarga qarab serverlar sonini o‘zgartiradi, yuk taqsimlagich esa so‘rovlarni mavjud sog‘lom serverlar orasida taqsimlaydi va yangi serverlarni ro‘yxatga qo‘shadi.</p></details>
+    <details class="qa"><summary>First Fit algoritmi qanday ishlaydi va uni qanday yaxshilash mumkin?</summary><p>Har bir VM sig‘adigan birinchi serverga joylanadi, sig‘masa yangi server ochiladi. VM’larni kattadan kichikka saralab joylash (First Fit Decreasing) odatda kamroq server talab qiladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli hisoblash arxitekturasi va uning asosiy komponentlarini tahlil qilish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi tizim uchun arxitektura sxemasini chizing (draw.io, Figma yoki qog‘ozda): front-end, tarmoq, back-end komponentlari va ular orasidagi so‘rov yo‘li.</li>
+    <li>Har bir komponentni jadvalda tavsiflang: vazifasi, qaysi qatlamga tegishli (IaaS/PaaS/SaaS), ishdan chiqsa nima bo‘ladi.</li>
+    <li>«Yagona nosozlik nuqtalari»ni toping va ularni qanday zaxiralash mumkinligini taklif qiling (zona, nusxa, yuk taqsimlagich).</li>
+    <li>Avtomasshtablash simulyatorida tizimingizga mos ssenariyni tanlab, sozlamalarni asoslang (min/maks, maqsadli yuklama) va natijani ekran rasmi bilan ilova qiling.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet LMS tizimi (Moodle yoki HEMIS kabi): dars jadvali, baholar, fayllar","Onlayn to‘lov ilovasi (Payme yoki Click kabi): to‘lov va o‘tkazmalar","Onlayn do‘kon (Uzum Market kabi): katalog, savatcha, buyurtma","Taksi buyurtma xizmati: xarita, haydovchi tanlash, to‘lov","Video striming platformasi: yuklash, kodlash, tomosha","Telegram bot: universitet dars jadvali va e’lonlar","Elektron navbat tizimi (shifoxona yoki davlat xizmatlari markazi)","Onlayn test va imtihon platformasi","Ovqat yetkazib berish xizmati: restoranlar, buyurtma, kuryer kuzatuvi","Aqlli uy tizimi: sensorlar, mobil ilova, bulutdagi boshqaruv","Fotosuratlarni saqlash va ulashish xizmati","Elektron kutubxona: qidiruv, PDF o‘qish, foydalanuvchi kabineti"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Arxitektura sxemasi to‘liq va tushunarli: front-end, tarmoq, back-end, boshqaruv</td><td>2</td></tr>
+    <tr><td>Komponentlar jadvali: vazifa, qatlam, nosozlik oqibati</td><td>1</td></tr>
+    <tr><td>Yagona nosozlik nuqtalari aniqlangan va zaxiralash yechimi taklif qilingan</td><td>1</td></tr>
+    <tr><td>Simulyator sozlamalari raqamlar bilan asoslangan, xulosa yozilgan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Arxitektura</b>Bulut qatlamlardan quriladi: fizik, virtualizatsiya, IaaS, PaaS, SaaS + boshqaruv va xavfsizlik.</div>
+    <div><b>Ishtirokchilar</b>NIST: iste’molchi, provayder, broker, auditor, tashuvchi.</div>
+    <div><b>Front-end</b>Qurilma, mijoz dasturi, interfeys — foydalanuvchi ko‘radigan qism.</div>
+    <div><b>Back-end</b>Ilova, xizmatlar, runtime, saqlash, infratuzilma, boshqaruv va xavfsizlik.</div>
+    <div><b>Ma’lumotlar markazi</b>Stoykalar, elektr zaxirasi, sovutish, tarmoq, qo‘riqlash; Tier I–IV; PUE.</div>
+    <div><b>Region va zonalar</b>Ilovani bir nechta mustaqil zonaga joylash — nosozlikka chidamlilik asosi.</div>
+    <div><b>Joylashtirish</b>VM’larni serverlarga joylash — bin packing masalasi (First Fit, FFD).</div>
+    <div><b>Avtomasshtablash + LB</b>Biri serverlar sonini o‘zgartiradi, ikkinchisi yukni taqsimlaydi; muvozanat — ishonchlilik va narx o‘rtasida.</div>
+  </div>
+</section>

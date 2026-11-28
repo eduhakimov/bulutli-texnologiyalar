@@ -1,0 +1,530 @@
+<!--meta
+{
+  "lead": "Telegram’dagi suratlaringiz telefoningizda emas, HEMIS’dagi baholaringiz universitet podvalida emas, Uzum’dagi savatchangiz esa bitta kompyuterda emas — ularning hammasi «bulutda». Bu darsda bulut aslida nima ekanini, u qanday paydo bo‘lganini, NIST bo‘yicha beshta asosiy xususiyatini, afzallik va kamchiliklarini hamda qayerlarda ishlatilishini o‘rganasiz. Ilk bor bulut konsolida virtual server «ishga tushirib», uning hisob-kitobini kuzatasiz.",
+  "goals": [
+    "bulutli hisoblash (cloud computing) tushunchasini NIST ta’rifi asosida o‘z so‘zlaringiz bilan tushuntira olasiz",
+    "bulut g‘oyasining 1960-yillardan bugungacha rivojlanish bosqichlarini va muhim sanalarini ayta olasiz",
+    "NIST bo‘yicha bulutning 5 ta asosiy xususiyatini hayotiy misollar bilan farqlay olasiz",
+    "bulutning afzallik va kamchiliklarini (xarajat, elastiklik, SLA, vendor lock-in, internetga bog‘liqlik) asoslab baholay olasiz",
+    "SLA foizini yo‘l qo‘yiladigan to‘xtash vaqtiga aylantira olasiz",
+    "bulutli texnologiyalarning ta’lim, moliya, davlat xizmatlari, savdo va boshqa sohalardagi qo‘llanilishiga misollar keltira olasiz"
+  ],
+  "z": "Server — ijaraga, quvvat — tugmada",
+  "pyto": "Salom! Men Bulutcha — bu kursdagi hamrohingiz. Bu darslikda haqiqiy bulut hisobi kerak emas: konsol, terminal va kalkulyatorlarning hammasi brauzerdagi simulyatorlar. Narxlar esa <b>shartli</b> — real provayder narxlari tez-tez o‘zgaradi, shuning uchun ularni rasmiy saytdan tekshirasiz."
+}
+-->
+<style>
+  #m01-con .m01-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+  #m01-con label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+  #m01-con select,#m01-con input[type=text]{width:100%}
+  #m01-con .m01-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.12),rgba(234,88,12,.08));border:1px solid var(--line);margin-bottom:12px}
+  #m01-con .m01-top b{font-family:var(--f-display)}
+  #m01-con .m01-pr{font:600 .9rem var(--f-mono);color:var(--accent)}
+  #m01-con table{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:10px}
+  #m01-con th,#m01-con td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+  #m01-con th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+  #m01-con .m01-st{display:inline-block;padding:2px 9px;border-radius:99px;font:600 .74rem var(--f-mono)}
+  #m01-con .m01-st.run{background:rgba(5,150,105,.14);color:var(--ok)}
+  #m01-con .m01-st.stop{background:rgba(180,83,9,.14);color:var(--warn)}
+  #m01-con .m01-bill{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+  #m01-con .m01-bill div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m01-con .m01-bill small{display:block;color:var(--muted);font-size:.75rem}
+  #m01-con .m01-bill b{font:700 1.15rem var(--f-mono)}
+  #m01-con .m01-log{margin-top:10px;max-height:150px;overflow:auto;background:#05080F;color:#CFFFE3;border-radius:12px;padding:10px 14px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #m01-con .m01-mis{margin:10px 0 0;padding-left:0;list-style:none;font-size:.9rem}
+  #m01-con .m01-mis li{padding:4px 0;color:var(--text-2)}
+  #m01-con .m01-mis li.ok{color:var(--ok);font-weight:600}
+  #m01-sla .m01-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  #m01-sla .m01-out div{padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);text-align:center}
+  #m01-sla .m01-out small{display:block;color:var(--muted);font-size:.76rem}
+  #m01-sla .m01-out b{font:700 1.2rem var(--f-mono);color:var(--accent)}
+  #m01-sla .m01-nines{font:800 1.6rem var(--f-display);color:var(--accent-2)}
+  .m01-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Nega Netflix, Telegram yoki Uzum o‘z serverlarini podvalda saqlamaydi?</b><p>Tasavvur qiling: siz IT Park’dagi yosh startapsiz va «11.11» chegirmalar kunida saytingizga bir soatda yuz barobar ko‘p xaridor keladi. O‘z serveringiz bo‘lsa — yo sayt «yiqiladi», yo yil bo‘yi bo‘sh turadigan qimmat uskunaga pul tikasiz. Bulut esa boshqa yo‘l taklif qiladi: <b>kerak paytda — 100 ta server, keyin — yana 2 ta</b>, to‘lov esa faqat ishlatilgan soatlar uchun. Elektrdan foydalanganday: elektr stansiya qurmaysiz, rozetkaga ulab, hisoblagich bo‘yicha to‘laysiz. Bugun shu «hisoblash rozetkasi» qanday ishlashini ochamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atama ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring. Bu so‘zlar butun kurs davomida qayta-qayta uchraydi.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Bulutli hisoblash (cloud computing)","d":"Hisoblash resurslariga (server, xotira, tarmoq, dastur) internet orqali, talab bo‘yicha, o‘z-o‘ziga xizmat ko‘rsatish tarzida kirish va faqat ishlatilgan hajm uchun to‘lash modeli."},
+   {"t":"Bulut provayderi (cloud provider)","d":"Ma’lumotlar markazlariga ega bo‘lib, resurslarni xizmat sifatida taqdim etuvchi kompaniya: AWS, Microsoft Azure, Google Cloud, Yandex Cloud, mahalliy provayderlar."},
+   {"t":"Ma’lumotlar markazi (data center, ЦОД)","d":"Minglab serverlar, saqlash tizimlari, tarmoq uskunalari, elektr ta’minoti va sovutish tizimi joylashgan maxsus bino."},
+   {"t":"Virtual mashina (VM, virtual machine)","d":"Bitta jismoniy server ichida dasturiy yo‘l bilan yaratilgan «kompyuter»: o‘z protsessori, xotirasi, diski va operatsion tizimi bor. Batafsil — 5-ma’ruzada."},
+   {"t":"Talab bo‘yicha (on-demand)","d":"Resurs oldindan buyurtma va kutishsiz, kerak bo‘lgan zahoti, odatda bir necha daqiqada beriladi."},
+   {"t":"Elastiklik (elasticity)","d":"Yuklama oshganda resurslarni tez ko‘paytirish va pasayganda kamaytirish qobiliyati — ko‘pincha avtomatik."},
+   {"t":"Pay-as-you-go","d":"«Ishlatganingcha to‘la» modeli: soat, soniya, gigabayt yoki so‘rov soni bo‘yicha hisob, oldindan katta to‘lovsiz."},
+   {"t":"CapEx va OpEx","d":"CapEx — kapital xarajat (server sotib olish, bir martalik katta to‘lov). OpEx — joriy (operatsion) xarajat (oyma-oy ijara). Bulut CapEx’ni OpEx’ga aylantiradi."},
+   {"t":"SLA (Service Level Agreement)","d":"Provayder va mijoz o‘rtasidagi xizmat darajasi kelishuvi: masalan, «oyiga 99,9% ishlash vaqti, aks holda kompensatsiya»."},
+   {"t":"Vendor lock-in","d":"Bitta provayderning o‘ziga xos xizmatlariga shunchalik bog‘lanib qolishki, boshqasiga ko‘chish juda qimmat va qiyin bo‘lib qoladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tushuncha va tarix" data-sub="1.1-mavzu">
+  <h2>Bulutli texnologiyalar tushunchasi va rivojlanish tarixi</h2>
+  <p class="lead-p">Telefoningizda Google Photos yoki iCloud yoqilgan bo‘lsa, telefon yo‘qolganda ham suratlaringiz yo‘qolmaydi. Nega? Chunki ular uzoqdagi ma’lumotlar markazida saqlanadi, siz esa ularga istalgan qurilmadan kirasiz. Siz uchun bu «bulut» — qayerdaligi ko‘rinmaydigan, lekin doim mavjud resurs.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif (NIST SP 800-145, 2011)</span><p><strong>Bulutli hisoblash</strong> — sozlanadigan hisoblash resurslari (tarmoqlar, serverlar, saqlash tizimlari, ilovalar va xizmatlar) umumiy pulidan <b>tarmoq orqali</b>, <b>qulay</b> va <b>talab bo‘yicha</b> foydalanishni ta’minlovchi model. Bu resurslar provayder bilan minimal muloqot va minimal boshqaruv harakati bilan <b>tez ajratiladi va qaytariladi</b>.</p></div>
+
+  <p>Ta’rifni sodda tilga o‘giraylik. Bulut — bu <b>birovning kompyuterlari</b>, lekin ularni siz o‘zingiz, bir necha bosishda, kerakli hajmda va kerakli muddatga ijaraga olasiz. «Bulut» so‘zi esa muhandislar chizmalarida internetni bulut shaklida chizish odatidan kelib chiqqan: «ichida nima borligi muhim emas, u ishlaydi».</p>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Resurs</h4><p>Protsessor vaqti, operativ xotira, disk, tarmoq, tayyor dastur — hammasi «xizmat» sifatida beriladi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Tarmoq orqali</h4><p>Resurs sizning qurilmangizda emas, provayderning ma’lumotlar markazida; unga internet orqali murojaat qilasiz.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Ishlatganingcha to‘lov</h4><p>Hisoblagich bilan: soat, gigabayt, so‘rov. Ishlatmasangiz — to‘lamaysiz.</p></div>
+  </div>
+
+  <figure class="fig">
+    <svg class="m01-svg" viewBox="0 0 720 230" role="img" aria-label="An’anaviy model va bulutli model">
+      <rect x="10" y="10" width="330" height="210" rx="16" fill="rgba(234,88,12,.07)" stroke="#EA580C"/>
+      <text x="175" y="36" text-anchor="middle" font-weight="700" fill="#EA580C" font-size="15">An’anaviy (on-premise)</text>
+      <rect x="40" y="56" width="110" height="140" rx="10" fill="none" stroke="#EA580C" stroke-dasharray="5 4"/>
+      <text x="95" y="80" text-anchor="middle" font-size="12" class="svg-text" fill="currentColor">O‘z serverxonangiz</text>
+      <rect x="58" y="92" width="74" height="18" rx="4" fill="#EA580C" opacity=".75"/><rect x="58" y="116" width="74" height="18" rx="4" fill="#EA580C" opacity=".75"/><rect x="58" y="140" width="74" height="18" rx="4" fill="#EA580C" opacity=".3"/><rect x="58" y="164" width="74" height="18" rx="4" fill="#EA580C" opacity=".3"/>
+      <text x="245" y="92" text-anchor="middle" font-size="12" fill="currentColor">• uskunani sotib olasiz</text>
+      <text x="245" y="114" text-anchor="middle" font-size="12" fill="currentColor">• o‘rnatish: haftalar</text>
+      <text x="245" y="136" text-anchor="middle" font-size="12" fill="currentColor">• «zaxira» quvvat bo‘sh turadi</text>
+      <text x="245" y="158" text-anchor="middle" font-size="12" fill="currentColor">• elektr, sovutish, admin — sizda</text>
+      <text x="245" y="180" text-anchor="middle" font-size="12" fill="currentColor">• CapEx: katta boshlang‘ich to‘lov</text>
+      <rect x="380" y="10" width="330" height="210" rx="16" fill="rgba(3,105,161,.07)" stroke="#0369A1"/>
+      <text x="545" y="36" text-anchor="middle" font-weight="700" fill="#0369A1" font-size="15">Bulutli model</text>
+      <path d="M430 120a26 26 0 0 1 8-50 34 34 0 0 1 64-6 24 24 0 0 1 30 28 22 22 0 0 1-6 28z" fill="rgba(3,105,161,.15)" stroke="#0369A1" stroke-width="2"/>
+      <text x="482" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#0369A1">resurslar puli</text>
+      <text x="630" y="80" text-anchor="middle" font-size="12" fill="currentColor">• bir necha bosishda</text>
+      <text x="630" y="102" text-anchor="middle" font-size="12" fill="currentColor">• daqiqalarda tayyor</text>
+      <text x="630" y="124" text-anchor="middle" font-size="12" fill="currentColor">• kerakcha ko‘paytirish</text>
+      <text x="630" y="146" text-anchor="middle" font-size="12" fill="currentColor">• uskuna — provayderda</text>
+      <text x="630" y="168" text-anchor="middle" font-size="12" fill="currentColor">• OpEx: ishlatgancha to‘lov</text>
+      <text x="482" y="170" text-anchor="middle" font-size="11" fill="#6C7F99">noutbuk · telefon · planshet</text>
+      <path d="M482 150 v-24" stroke="#0369A1" stroke-width="2" marker-end="url(#m01a)"/>
+      <defs><marker id="m01a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#0369A1"/></marker></defs>
+    </svg>
+    <figcaption><b>1.1-rasm.</b> An’anaviy «o‘z serverxonam» modeli va bulutli modelning farqi</figcaption>
+  </figure>
+
+  <h3>Rivojlanish tarixi: «hisoblash — kommunal xizmat» g‘oyasidan bugungacha</h3>
+  <p>Bulut g‘oyasi siz o‘ylagandan ancha keksa. 1961-yilda MIT’ning 100 yilligiga bag‘ishlangan nutqida <b>Jon Makkarti</b> (John McCarthy) hisoblash quvvati bir kun telefon yoki elektr kabi <b>kommunal xizmat</b> (utility) sifatida sotilishi mumkinligini aytgan. 1960-yillarda <b>J. C. R. Liklayder</b> esa butun dunyo kompyuterlarini bog‘laydigan «galaktikalararo kompyuter tarmog‘i» haqida yozgan — bu g‘oya keyinchalik ARPANET va internetga ilhom bergan. Ammo g‘oyani amalga oshirish uchun yana uchta narsa kerak edi: tez internet, arzon serverlar va virtualizatsiya.</p>
+
+  <div class="timeline">
+    <div class="tl"><div class="yr">1950–1970-yillar</div><h4>Meynfreym va vaqt taqsimoti (time-sharing)</h4><p>Bitta katta kompyuterga (meynfreym) ko‘plab terminallar ulangan, foydalanuvchilar protsessor vaqtini navbat bilan ishlatgan. IBM 1960–70-yillarda virtual mashina g‘oyasini (CP-40, CP-67, VM/370) amalga oshirdi.</p></div>
+    <div class="tl"><div class="yr">1990-yillar</div><h4>Internet, veb va ASP</h4><p>Veb ommalashdi. «Application Service Provider» (ASP) kompaniyalari dasturlarni ijaraga bera boshladi. 1999-yilda <b>Salesforce</b> mijozlar bilan ishlash tizimini (CRM) to‘liq brauzer orqali taklif qildi — SaaS modelining mashhur ilk namunasi.</p></div>
+    <div class="tl"><div class="yr">1998–2003</div><h4>x86 virtualizatsiyasi</h4><p>VMware (1998-yilda tashkil topgan) oddiy x86 serverlarda virtual mashinalarni amaliy qildi; 2003-yilda ochiq kodli Xen gipervizori chiqdi. Bitta serverda o‘nlab «kompyuter» — bulutning texnik poydevori.</p></div>
+    <div class="tl"><div class="yr">2006</div><h4>Amazon Web Services: S3 va EC2</h4><p>Amazon o‘z ichki infratuzilmasini tashqi mijozlarga xizmat sifatida taklif qildi: mart oyida S3 (obyektli saqlash), avgustda EC2 (virtual serverlar ijarasi). Zamonaviy ommaviy bulut davri shu yerdan boshlangan deb hisoblanadi.</p></div>
+    <div class="tl"><div class="yr">2008–2010</div><h4>Gigantlar maydonga chiqdi</h4><p>2008-yilda Google App Engine (PaaS) chiqdi; Microsoft Windows Azure’ni 2008-yilda e’lon qilib, 2010-yilda tijoratga chiqardi (hozirgi nomi — Microsoft Azure). 2010-yilda ochiq kodli OpenStack loyihasi boshlandi.</p></div>
+    <div class="tl"><div class="yr">2011</div><h4>NIST ta’rifi</h4><p>AQSH Standartlar va texnologiyalar milliy instituti (NIST) SP 800-145 hujjatida bulutning 5 xususiyati, 3 xizmat modeli va 4 joylashtirish modelini belgilab berdi. Bu ta’rif bugun ham asosiy manba.</p></div>
+    <div class="tl"><div class="yr">2013–2014</div><h4>Konteynerlar va serverless</h4><p>2013-yilda Docker konteynerlarni ommalashtirdi, 2014-yilda Google Kubernetes’ni ochiq kodda e’lon qildi, AWS esa Lambda (serverless funksiyalar) xizmatini taqdim etdi.</p></div>
+    <div class="tl"><div class="yr">2020-yillar</div><h4>Multi-cloud, edge va AI-bulut</h4><p>Pandemiya davrida masofaviy ta’lim va ish bulutga tayandi. Bugun kompaniyalar bir nechta bulutni birga ishlatadi (multi-cloud), hisoblashni foydalanuvchiga yaqinlashtiradi (edge) va sun’iy intellekt modellarini bulutda o‘qitadi (14–15-ma’ruzalar).</p></div>
+  </div>
+
+  <div class="callout info"><span class="ct">O‘zbekistonda</span><p>Mamlakatimizda ham davlat xizmatlari (my.gov.uz), bank-moliya ilovalari, onlayn savdo va ta’lim tizimlari (HEMIS) ma’lumotlar markazlarida joylashgan. Mahalliy provayderlar va telekom operatorlari virtual server, saqlash va xosting xizmatlarini taklif etadi. Shaxsga doir ma’lumotlar to‘g‘risidagi qonunchilik esa O‘zbekiston fuqarolarining shaxsiy ma’lumotlarini mamlakat hududidagi serverlarda saqlashni talab qiladi — shu sabab mahalliy bulut va ma’lumotlar markazlariga talab ortib bormoqda (bu mavzuga 4-ma’ruzada qaytamiz).</p></div>
+
+  <div class="w-order" data-title="Voqealarni xronologik tartibga keltiring" data-desc="Eng eskisidan eng yangisigacha joylashtiring (sudrang yoki ↑ ↓ bosing)."><script type="application/json">
+  ["Jon Makkarti hisoblashni kommunal xizmat sifatida sotish g‘oyasini aytdi","Salesforce CRM’ni brauzer orqali taklif qildi","Amazon S3 va EC2 xizmatlari ishga tushdi","NIST bulutli hisoblash ta’rifini (SP 800-145) e’lon qildi","Kubernetes ochiq kodda e’lon qilindi"]
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 1.1-mavzu"><script type="application/json">
+  [{"s":"Bulut — bu provayderning ma’lumotlar markazidagi real serverlar; «bulut» so‘zi internetni bulut shaklida chizish odatidan kelgan.","a":true,"e":"Bulutda ham hammasi jismoniy uskunada ishlaydi, faqat u sizning emas, provayderning binosida."},
+   {"s":"Bulut g‘oyasi faqat 2006-yilda AWS bilan paydo bo‘lgan.","a":false,"e":"G‘oya 1960-yillardan (Makkarti, Liklayder, time-sharing) mavjud. 2006-yil — g‘oyaning ommaviy tijorat xizmatiga aylangan payti."},
+   {"s":"Virtualizatsiya bulutli hisoblashning muhim texnik poydevorlaridan biri.","a":true,"e":"Bitta jismoniy serverni ko‘plab virtual mashinalarga bo‘lish resurslarni pul qilib ijaraga berish imkonini beradi."},
+   {"s":"Telefoningizdagi kalkulyator ilovasi — bulutli xizmatga misol.","a":false,"e":"U internetsiz, faqat telefon resurslarida ishlaydi. Bulutli xizmat resursni tarmoq orqali uzoqdagi infratuzilmadan oladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="5 ta xususiyat" data-sub="1.2-mavzu">
+  <h2>Bulutli hisoblashning asosiy xususiyatlari</h2>
+  <p class="lead-p">Har qanday «onlayn» xizmat ham bulut emas. Oddiy veb-sayt joylashgan bitta ijaraga olingan server bulut emas, agar uni kengaytirish uchun bir hafta xat yozishib, shartnoma tuzish kerak bo‘lsa. NIST bulutni ajratib turadigan <b>beshta muhim xususiyatni</b> sanab o‘tgan.</p>
+
+  <div class="table-wrap"><div class="cap">1.1-jadval. NIST bo‘yicha bulutning 5 ta asosiy xususiyati</div>
+  <table><thead><tr><th>Xususiyat</th><th>Mazmuni</th><th>Hayotiy misol</th></tr></thead><tbody>
+    <tr><td><b>Talab bo‘yicha o‘z-o‘ziga xizmat</b> (on-demand self-service)</td><td>Foydalanuvchi resursni provayder xodimisiz, o‘zi konsol yoki API orqali oladi</td><td>Talaba bulut konsolida 2 daqiqada virtual server yaratadi; Google Drive’da tarifni o‘zi oshiradi</td></tr>
+    <tr><td><b>Keng tarmoq orqali kirish</b> (broad network access)</td><td>Xizmatga standart protokollar orqali turli qurilmalardan kiriladi</td><td>HEMIS’ga noutbukdan, telefondan, planshetdan kirasiz</td></tr>
+    <tr><td><b>Resurslarni birlashtirish</b> (resource pooling)</td><td>Provayder resurslari ko‘plab mijozlarga (multi-tenant) dinamik taqsimlanadi; mijoz aniq qaysi serverda ekanini bilmaydi</td><td>Bitta jismoniy serverda turli kompaniyalarning virtual mashinalari ishlaydi</td></tr>
+    <tr><td><b>Tezkor elastiklik</b> (rapid elasticity)</td><td>Resurslar yuklamaga qarab tez (ko‘pincha avtomatik) ko‘payadi va kamayadi</td><td>Uzum «11.11» kuni serverlar sonini ko‘paytiradi, ertasiga kamaytiradi</td></tr>
+    <tr><td><b>O‘lchanadigan xizmat</b> (measured service)</td><td>Resurs sarfi o‘lchanadi, nazorat qilinadi va hisobotda ko‘rinadi; to‘lov shunga asoslanadi</td><td>Elektr hisoblagichidek: «bu oy 312 soat VM, 40 GB disk, 15 GB trafik»</td></tr>
+  </tbody></table></div>
+
+  <div class="callout tip"><span class="ct">Eslab qolish usuli</span><p>Beshta xususiyatni bitta gapga jamlang: «<b>O‘zim</b> olaman (self-service), <b>hamma joydan</b> kiraman (network access), resurs <b>umumiy</b> qozondan (pooling), <b>cho‘ziladi-qisqaradi</b> (elasticity), <b>hisoblagich</b> bilan to‘layman (measured)».</p></div>
+
+  <h3>Simulyator: mini bulut konsoli</h3>
+  <p>Endi provayderning boshqaruv paneliga «kirib ko‘ramiz». Pastda — haqiqiy bulut konsollariga o‘xshatib yasalgan o‘quv simulyatori. Region, server turi va operatsion tizim obrazini tanlang, serverni ishga tushiring va vaqtni «oldinga suring». Hisob qanday o‘sishini, server to‘xtatilganda va butunlay o‘chirilganda nima bo‘lishini kuzating. Barcha narxlar <b>shartli</b> — faqat o‘quv maqsadida.</p>
+
+  <div class="card" id="m01-con">
+    <div class="m01-top"><b>:ik-bulut: BulutKonsol · o‘quv loyihasi «talaba-lab»</b><span class="m01-pr m01-clock">Vaqt: 0 soat</span></div>
+    <div class="m01-g">
+      <div><label>Server nomi</label><input type="text" class="inp m01-name" value="web-1" maxlength="20"></div>
+      <div><label>Region (joylashuv)</label><select class="m01-reg"></select></div>
+      <div><label>Server turi (instance type)</label><select class="m01-typ"></select></div>
+      <div><label>Obraz (image)</label><select class="m01-img"></select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm primary m01-launch" type="button">▶ Ishga tushirish</button>
+      <span class="m01-pr m01-prev"></span>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Nom</th><th>Region</th><th>Tur</th><th>Holat</th><th>Soat</th><th>Amallar</th></tr></thead><tbody class="m01-list"><tr><td colspan="6" style="color:var(--muted)">Hali server yo‘q. Yuqorida birinchisini yarating.</td></tr></tbody></table></div>
+    <div class="row" style="margin-top:12px">
+      <span style="color:var(--muted);font-size:.85rem">Vaqtni oldinga surish:</span>
+      <button class="btn sm m01-t" data-h="1" type="button">+1 soat</button>
+      <button class="btn sm m01-t" data-h="24" type="button">+1 kun</button>
+      <button class="btn sm m01-t" data-h="730" type="button">+1 oy (730 soat)</button>
+      <button class="btn sm m01-reset" type="button">Qaytadan</button>
+    </div>
+    <div class="m01-bill">
+      <div><small>Hisoblash (ishlagan soatlar)</small><b class="m01-b1">$0.00</b></div>
+      <div><small>Disk (to‘xtatilgan holatda ham)</small><b class="m01-b2">$0.00</b></div>
+      <div><small>Jami hisob (shartli)</small><b class="m01-b3" style="color:var(--accent-2)">$0.00</b></div>
+    </div>
+    <ul class="m01-mis">
+      <li data-m="1">○ 1-vazifa: Toshkent regionida «kichik» turdagi Ubuntu serverini ishga tushiring</li>
+      <li data-m="2">○ 2-vazifa: server kamida 24 soat ishlasin (vaqtni suring)</li>
+      <li data-m="3">○ 3-vazifa: serverni to‘xtating va yana vaqt o‘tkazing — hisob qaysi qismi o‘sishda davom etadi?</li>
+      <li data-m="4">○ 4-vazifa: serverni butunlay o‘chiring (terminate) — endi hisob o‘smaydi</li>
+    </ul>
+    <div class="m01-log">$ bulut-konsol --loyiha talaba-lab
+Tayyor. Server yaratish uchun parametrlarni tanlang.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-con'); if(!w) return;
+    var REG={uz:{n:'Toshkent (mahalliy)',k:1.15},eu:{n:'Frankfurt (Yevropa)',k:1.0},us:{n:'Virginiya (AQSH)',k:0.9},ap:{n:'Mumbay (Osiyo)',k:0.95}};
+    var TYP={mikro:{n:'mikro · 1 vCPU · 1 GB',p:0.012},kichik:{n:'kichik · 2 vCPU · 4 GB',p:0.045},orta:{n:'o‘rta · 4 vCPU · 16 GB',p:0.17},katta:{n:'katta · 8 vCPU · 32 GB',p:0.34},gpu:{n:'GPU · 8 vCPU · 1 GPU',p:1.10}};
+    var IMG={ubuntu:{n:'Ubuntu 24.04 LTS',p:0},debian:{n:'Debian 12',p:0},rocky:{n:'Rocky Linux 9',p:0},win:{n:'Windows Server (litsenziya bilan)',p:0.04}};
+    var DISK=0.003, L=[], seq=0, T=0, b1=0, b2=0, M={};
+    function fill(sel,obj){ for(var k in obj){ var o=document.createElement('option'); o.value=k; o.textContent=obj[k].n; sel.appendChild(o);} }
+    var sR=w.querySelector('.m01-reg'), sT=w.querySelector('.m01-typ'), sI=w.querySelector('.m01-img');
+    fill(sR,REG); fill(sT,TYP); fill(sI,IMG); sT.value='kichik';
+    var logEl=w.querySelector('.m01-log');
+    function log(s){ logEl.textContent+='\n'+s; logEl.scrollTop=logEl.scrollHeight; }
+    function rate(r,t,i){ return TYP[t].p*REG[r].k+IMG[i].p; }
+    function money(x){ return '$'+x.toFixed(2); }
+    function prev(){ var r=rate(sR.value,sT.value,sI.value); w.querySelector('.m01-prev').textContent='≈ '+money(r).replace('$','$')+'/soat · ≈ '+money(r*730)+'/oy (shartli)'; }
+    [sR,sT,sI].forEach(function(s){ s.addEventListener('change',prev); }); prev();
+    function mis(n){ if(M[n]) return; M[n]=1; var li=w.querySelector('.m01-mis li[data-m="'+n+'"]'); li.classList.add('ok'); li.textContent=li.textContent.replace('○','✓'); }
+    function draw(){
+      var tb=w.querySelector('.m01-list'); tb.innerHTML='';
+      if(!L.length){ tb.innerHTML='<tr><td colspan="6" style="color:var(--muted)">Faol server yo‘q.</td></tr>'; }
+      L.forEach(function(v){
+        var tr=document.createElement('tr');
+        tr.innerHTML='<td><b></b></td><td></td><td></td><td><span class="m01-st '+(v.on?'run':'stop')+'">'+(v.on?'ishlamoqda':'to‘xtatilgan')+'</span></td><td>'+v.h+'</td><td></td>';
+        tr.children[0].firstChild.textContent=v.name; tr.children[1].textContent=REG[v.r].n; tr.children[2].textContent=v.t;
+        var b=document.createElement('button'); b.className='btn sm'; b.type='button'; b.textContent=v.on?'To‘xtatish':'Yoqish';
+        b.onclick=function(){ v.on=!v.on; log((v.on?'$ start ':'$ stop ')+v.name+' → '+(v.on?'ishga tushdi':'to‘xtatildi (disk saqlanadi)')); if(!v.on) v.stopAt=T; draw(); };
+        var d=document.createElement('button'); d.className='btn sm'; d.type='button'; d.textContent='O‘chirish'; d.style.marginLeft='6px';
+        d.onclick=function(){ L.splice(L.indexOf(v),1); log('$ terminate '+v.name+' → server va disk o‘chirildi, hisoblash to‘xtadi'); mis(4); draw(); };
+        tr.children[5].appendChild(b); tr.children[5].appendChild(d); tb.appendChild(tr);
+      });
+      w.querySelector('.m01-clock').textContent='Vaqt: '+T+' soat'+(T>=24?' ('+(T/24).toFixed(1)+' kun)':'');
+      w.querySelector('.m01-b1').textContent=money(b1); w.querySelector('.m01-b2').textContent=money(b2); w.querySelector('.m01-b3').textContent=money(b1+b2);
+    }
+    w.querySelector('.m01-launch').onclick=function(){
+      if(L.length>=5){ log('! Kvota: o‘quv loyihasida ko‘pi bilan 5 ta server.'); return; }
+      var nm=(w.querySelector('.m01-name').value||'vm').replace(/[^a-zA-Z0-9-]/g,'').slice(0,20)||'vm';
+      var v={id:++seq,name:nm,r:sR.value,t:sT.value,i:sI.value,on:true,h:0,p:rate(sR.value,sT.value,sI.value)};
+      L.push(v); log('$ create '+nm+' --region '+sR.value+' --type '+sT.value+' --image '+sI.value+'\n  ✓ 40 soniyada tayyor. IP: 10.0.0.'+(10+seq)+' · '+money(v.p)+'/soat');
+      if(v.r==='uz'&&v.t==='kichik'&&v.i==='ubuntu') mis(1);
+      w.querySelector('.m01-name').value='web-'+(seq+1); draw();
+    };
+    [].forEach.call(w.querySelectorAll('.m01-t'),function(btn){ btn.onclick=function(){
+      var h=+btn.dataset.h; T+=h; var c1=0,c2=0;
+      L.forEach(function(v){ c2+=DISK*h; if(v.on){ c1+=v.p*h; v.h+=h; if(v.h>=24) mis(2); } else if(M[2]) mis(3); });
+      b1+=c1; b2+=c2; log('… +'+h+' soat: hisoblash +'+money(c1)+', disk +'+money(c2)); draw();
+    }; });
+    w.querySelector('.m01-reset').onclick=function(){ L=[]; T=0; b1=0; b2=0; seq=0; M={}; [].forEach.call(w.querySelectorAll('.m01-mis li'),function(li){ li.classList.remove('ok'); li.textContent=li.textContent.replace('✓','○'); }); logEl.textContent='$ bulut-konsol --loyiha talaba-lab\nQaytadan boshlandi.'; w.querySelector('.m01-name').value='web-1'; draw(); };
+    draw();
+  })();
+  </script>
+
+  <p>Simulyatorda beshta xususiyatning to‘rttasini «ushlab ko‘rdingiz»: serverni o‘zingiz yaratdingiz (<b>self-service</b>), u bir zumda tayyor bo‘ldi (<b>on-demand</b>), uni istalgan payt ko‘paytirib-kamaytira olasiz (<b>elastiklik</b>) va har bir soat hisobga yozildi (<b>measured service</b>). E’tibor bering: to‘xtatilgan server uchun ham <b>disk haqi</b> yoziladi — real provayderlarda ham shunday. Ko‘pincha talabalar bepul limitni aynan «to‘xtatdim-ku!» deb unutilgan disk yoki IP manzil sabab tugatib qo‘yishadi.</p>
+
+  <div class="callout note"><span class="ct">Elastiklik ≠ masshtablanuvchanlik</span><p><b>Masshtablanuvchanlik</b> (scalability) — tizimning katta yuklamani ko‘tara olish qobiliyati (resurs qo‘shib). <b>Elastiklik</b> — shu resurslarni yuklamaga qarab <b>avtomatik va tez</b> qo‘shib-olib turish. Masshtablash ikki xil: <b>vertikal</b> (scale up — serverni kuchliroq qilish: 2 → 8 vCPU) va <b>gorizontal</b> (scale out — serverlar sonini ko‘paytirish: 2 → 10 ta). Bulut ayniqsa gorizontal masshtablashda kuchli.</p></div>
+
+  <p>NIST beshta xususiyatidan tashqari, adabiyotlarda bulutning yana bir nechta xossasi tilga olinadi: <b>multi-tenancy</b> (bitta infratuzilmada ko‘p ijarachi), <b>ishonchlilik</b> (ma’lumot bir necha joyda nusxalanadi), <b>avtomatlashtirish</b> (hamma narsa API orqali boshqariladi) va <b>global qamrov</b> (dunyo bo‘ylab regionlar). Ular yuqoridagi beshtadan kelib chiqadigan natijalar deb qaraladi.</p>
+
+  <div class="w-match" data-title="Xususiyat va misolni moslashtiring"><script type="application/json">
+  [["Talab bo‘yicha o‘z-o‘ziga xizmat","Talaba konsolda tugmani bosib, operator bilan gaplashmasdan server yaratdi"],["Keng tarmoq orqali kirish","Payme ilovasi telefonda ham, veb-saytda ham bir xil hisob bilan ishlaydi"],["Resurslarni birlashtirish","Bitta serverda bir nechta kompaniyaning virtual mashinalari ishlaydi"],["Tezkor elastiklik","Imtihon natijalari e’lon qilingan soatda portal serverlari avtomatik 3 → 12 taga oshdi"],["O‘lchanadigan xizmat","Oy oxirida hisobda: 312 soat VM, 40 GB disk, 15 GB chiquvchi trafik"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Afzallik va kamchiliklar" data-sub="1.3-mavzu">
+  <h2>Bulutli texnologiyalarning afzalliklari va kamchiliklari</h2>
+  <p class="lead-p">Bulut — sehrli tayoqcha emas. U ko‘p muammoni hal qiladi, lekin o‘z xavf-xatarlarini ham olib keladi. Yaxshi muhandis «bulutga o‘tamizmi?» degan savolga «ha» yoki «yo‘q» emas, balki «<b>qaysi qismini, qanday shartlar bilan</b>» deb javob beradi.</p>
+
+  <div class="dodont">
+    <div class="do"><h4>Afzalliklari</h4><ul>
+      <li><b>Boshlang‘ich xarajat yo‘q:</b> server sotib olish (CapEx) o‘rniga oylik to‘lov (OpEx).</li>
+      <li><b>Tezlik:</b> infratuzilma haftalarda emas, daqiqalarda tayyor — g‘oyani tez sinash mumkin.</li>
+      <li><b>Elastiklik:</b> cho‘qqi yuklamaga (aksiya, imtihon, qabul mavsumi) tayyor turish.</li>
+      <li><b>Global qamrov:</b> foydalanuvchiga yaqin regionda ishga tushirish.</li>
+      <li><b>Ishonchlilik va zaxira:</b> ma’lumot bir nechta ma’lumotlar markazida nusxalanadi.</li>
+      <li><b>Tayyor xizmatlar:</b> ma’lumotlar bazasi, AI, xabar navbatlari — o‘zingiz o‘rnatmaysiz.</li>
+      <li><b>Mutaxassislar ishi:</b> elektr, sovutish, uskuna almashtirish, jismoniy qo‘riqlash — provayderda.</li>
+    </ul></div>
+    <div class="dont"><h4>Kamchiliklari va xavflari</h4><ul>
+      <li><b>Internetga bog‘liqlik:</b> aloqa uzilsa, xizmatga kira olmaysiz.</li>
+      <li><b>Nazoratning kamayishi:</b> uskuna va qisman dasturiy qatlam sizning qo‘lingizda emas.</li>
+      <li><b>Xavfsizlik va maxfiylik:</b> ma’lumot uchinchi tomonda; noto‘g‘ri sozlash — oqib chiqish xavfi.</li>
+      <li><b>Qonunchilik talablari:</b> ma’lumotlar qaysi davlatda saqlanishi muhim (lokalizatsiya).</li>
+      <li><b>Vendor lock-in:</b> provayderning o‘ziga xos xizmatlariga bog‘lanib qolish.</li>
+      <li><b>Kutilmagan xarajatlar:</b> unutilgan resurslar, chiquvchi trafik (egress) haqi, nazoratsiz masshtablash.</li>
+      <li><b>Provayder nosozligi:</b> yirik provayderda ham region miqyosidagi uzilishlar bo‘lib turadi.</li>
+    </ul></div>
+  </div>
+
+  <h3>Pul masalasi: CapEx va OpEx</h3>
+  <p>Bulutning eng ko‘p tilga olinadigan afzalligi — xarajat modeli. O‘z serveringiz uchun bir martalik katta to‘lov qilasiz va uskuna 3–5 yil davomida (yuklama bo‘lsa ham, bo‘lmasa ham) ishlaydi. Bulutda esa har oy faqat ishlatilgan resurs uchun to‘laysiz. Lekin bu «bulut har doim arzon» degani emas: yuklama <b>doimiy va bashorat qilinadigan</b> bo‘lsa, uzoq muddatda o‘z uskunasi arzonroq chiqishi mumkin. Pastdagi modelni ishga tushiring va raqamlarni o‘zgartirib ko‘ring (barcha qiymatlar <b>shartli</b>).</p>
+
+  <div class="w-py" data-title="Model: o‘z serveri yoki bulut? (shartli raqamlar)" data-desc="IT Park startapi 24 oy davomida o‘sib boradi. Cho‘qqi oylarda serverlar soni ko‘payadi. O‘z serverini cho‘qqiga moslab oldindan sotib olish kerak, bulutda esa har oy kerakcha ijaraga olinadi.">
+  <script type="text/plain" class="kod">
+# Barcha raqamlar SHARTLI (o‘quv maqsadida)
+server_narxi = 4000      # bitta jismoniy server, bir martalik (CapEx), $
+server_xizmati = 120     # bitta server uchun oyiga elektr, joy, admin ulushi, $
+vm_soatiga = 0.17        # bulutdagi o‘xshash virtual server, $ / soat
+soat_oyda = 730
+
+# Har oy nechta server kerak (o‘sish + aksiya oylarida cho‘qqi)
+talab = [1,1,1,2,2,2,2,3,3,3,8,3, 3,4,4,4,4,5,5,5,5,6,14,6]
+
+eng_kop = max(talab)                       # o‘z serverini cho‘qqiga moslab olish kerak
+oz_server = eng_kop * server_narxi
+bulut = 0
+for oy, n in enumerate(talab, 1):
+    oz_server += eng_kop * server_xizmati
+    bulut += n * vm_soatiga * soat_oyda
+    if oy % 6 == 0:
+        print(f"{oy:2}-oy: o‘z serveri ${oz_server:8.0f} | bulut ${bulut:8.0f}")
+
+print("Cho‘qqidagi serverlar soni:", eng_kop)
+print("O‘rtacha band serverlar:", round(sum(talab) / len(talab), 1))
+print("Xulosa:", "bulut arzonroq" if bulut < oz_server else "o‘z serveri arzonroq")
+  </script></div>
+  <div class="callout tip"><span class="ct">Tajriba qiling</span><p>1) <code>talab</code> ro‘yxatidagi cho‘qqilarni (8 va 14) olib tashlang — barcha oylarda talab bir tekis bo‘lsa, natija qanday o‘zgaradi? 2) <code>vm_soatiga</code> ni 0.30 ga ko‘taring. Xulosa: bulutning iqtisodiy kuchi — <b>notekis, o‘zgaruvchan yuklamada</b>.</p></div>
+
+  <h3>Ishonchlilik: SLA va «to‘qqizlar»</h3>
+  <p>Provayderlar xizmat sifatini <b>SLA</b> (Service Level Agreement — xizmat darajasi kelishuvi) bilan kafolatlaydi. Odatda u <b>mavjudlik</b> (availability) foizi bilan ifodalanadi: 99,9% («uchta to‘qqiz»), 99,99% («to‘rtta to‘qqiz») va hokazo. Bir qarashda 99% ham juda yaxshi tuyuladi, lekin uni vaqtga aylantirsak, manzara o‘zgaradi. Kalkulyatorda sinab ko‘ring.</p>
+
+  <div class="card" id="m01-sla">
+    <h4 style="margin-top:0">:ik-kalkulyator: SLA kalkulyatori</h4>
+    <div class="row">
+      <label style="font-size:.88rem;color:var(--text-2)">Mavjudlik, %</label>
+      <input class="inp m01-p" type="number" step="0.001" min="90" max="99.9999" value="99.9" style="width:130px">
+      <span class="seg m01-pre"><button type="button" data-v="99">99</button><button type="button" data-v="99.5">99.5</button><button type="button" data-v="99.9" class="on">99.9</button><button type="button" data-v="99.95">99.95</button><button type="button" data-v="99.99">99.99</button><button type="button" data-v="99.999">99.999</button></span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label style="font-size:.88rem;color:var(--text-2)">Ketma-ket bog‘langan xizmatlar soni (veb-server → ilova → baza…)</label>
+      <input class="m01-n" type="range" min="1" max="6" value="1" style="width:160px"><b class="m01-nv">1</b>
+    </div>
+    <div class="m01-out">
+      <div><small>Umumiy mavjudlik</small><b class="m01-a">99.9%</b></div>
+      <div><small>Yiliga to‘xtash (365 kun)</small><b class="m01-y">—</b></div>
+      <div><small>Oyiga to‘xtash (30 kun)</small><b class="m01-m">—</b></div>
+      <div><small>Haftasiga</small><b class="m01-w">—</b></div>
+      <div><small>Kuniga</small><b class="m01-d">—</b></div>
+    </div>
+    <p class="m01-c" style="margin:.8rem 0 0;color:var(--text-2);font-size:.92rem"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m01-sla'); if(!w) return;
+    var inp=w.querySelector('.m01-p'), rn=w.querySelector('.m01-n');
+    function fmt(min){ if(min>=1440) return (min/1440).toFixed(2)+' kun'; if(min>=60) return Math.floor(min/60)+' soat '+Math.round(min%60)+' daq'; if(min>=1) return min.toFixed(1)+' daq'; return (min*60).toFixed(1)+' soniya'; }
+    function upd(){
+      var p=parseFloat(String(inp.value).replace(',','.')); if(isNaN(p)) return; p=Math.max(0,Math.min(100,p));
+      var n=+rn.value; w.querySelector('.m01-nv').textContent=n;
+      var a=Math.pow(p/100,n), down=1-a;
+      w.querySelector('.m01-a').textContent=(a*100).toFixed(4).replace(/0+$/,'').replace(/\.$/,'')+'%';
+      w.querySelector('.m01-y').textContent=fmt(down*365*1440);
+      w.querySelector('.m01-m').textContent=fmt(down*30*1440);
+      w.querySelector('.m01-w').textContent=fmt(down*7*1440);
+      w.querySelector('.m01-d').textContent=fmt(down*1440);
+      var c=w.querySelector('.m01-c');
+      c.innerHTML= n>1 ? 'Har biri '+p+'% bo‘lgan <b>'+n+' ta</b> xizmat ketma-ket ishlasa, umumiy mavjudlik ko‘paytma bilan hisoblanadi: '+p+'%<sup>'+n+'</sup>. Zanjir qancha uzun bo‘lsa, tizim shuncha kam ishonchli — shuning uchun muhim qismlar zaxiralanadi (bir nechta nusxa).'
+        : (p>=99.99 ? 'Bu juda yuqori daraja: odatda bir nechta ma’lumotlar markazi va avtomatik zaxiraga o‘tish (failover) talab qilinadi.' : (p>=99.9 ? 'Ko‘plab bulut xizmatlari uchun odatiy kafolat darajasi.' : 'Tanqidiy xizmat (to‘lov tizimi, davlat portali) uchun bu juda ko‘p to‘xtash vaqti.'));
+      [].forEach.call(w.querySelectorAll('.m01-pre button'),function(b){ b.classList.toggle('on',b.dataset.v==String(p)); });
+    }
+    inp.addEventListener('input',upd); rn.addEventListener('input',upd);
+    [].forEach.call(w.querySelectorAll('.m01-pre button'),function(b){ b.onclick=function(){ inp.value=b.dataset.v; upd(); }; });
+    upd();
+  })();
+  </script>
+
+  <div class="table-wrap"><div class="cap">1.2-jadval. «To‘qqizlar» va yo‘l qo‘yiladigan to‘xtash vaqti (taxminan)</div>
+  <table><thead><tr><th>Mavjudlik</th><th>Yiliga</th><th>Oyiga (30 kun)</th><th>Kuniga</th></tr></thead><tbody>
+    <tr><td>99% («ikkita to‘qqiz»)</td><td>≈ 3,65 kun</td><td>7,2 soat</td><td>14,4 daqiqa</td></tr>
+    <tr><td>99,9% («uchta»)</td><td>≈ 8,76 soat</td><td>43,2 daqiqa</td><td>1,44 daqiqa</td></tr>
+    <tr><td>99,99% («to‘rtta»)</td><td>≈ 52,6 daqiqa</td><td>4,32 daqiqa</td><td>8,6 soniya</td></tr>
+    <tr><td>99,999% («beshta»)</td><td>≈ 5,26 daqiqa</td><td>26 soniya</td><td>0,86 soniya</td></tr>
+  </tbody></table></div>
+
+  <div class="callout warn"><span class="ct">Diqqat: SLA — kafolat emas, va’da va kompensatsiya</span><p>SLA buzilsa, provayder odatda pulni qaytarmaydi, balki keyingi hisobdan <b>kredit</b> (chegirma) beradi. Biznesingiz zarari esa ancha katta bo‘lishi mumkin. Shuning uchun muhim tizimlar bir nechta zonada yoki hatto bir nechta provayderda zaxiralanadi.</p></div>
+
+  <h3>Mas’uliyat taqsimoti</h3>
+  <p>Bulutda xavfsizlik — <b>umumiy mas’uliyat</b> (shared responsibility). Provayder «bulutning o‘zi» uchun javob beradi: binolar, uskuna, gipervizor, tarmoq. Mijoz esa «bulut ichidagi» narsalar uchun: parollar, ruxsatlar, ma’lumotlar, o‘z dasturining yangilanishi. Ma’lumotlar oqib chiqishining katta qismi provayder xatosidan emas, mijozning <b>noto‘g‘ri sozlashidan</b> (masalan, hammaga ochiq qoldirilgan saqlash «paqiri») kelib chiqadi. Mavzuni 8-ma’ruzada chuqur o‘rganamiz.</p>
+
+  <div class="w-quiz" data-title="Vaziyatlarni baholang"><script type="application/json">
+  [{"q":"Universitet qabul mavsumida (yiliga 2 oy) saytga yuklama 20 barobar oshadi, qolgan vaqtda kam. Qaysi yondashuv iqtisodiy jihatdan mantiqiyroq?","o":["Bulutda elastik masshtablash","Cho‘qqiga mos 20 ta server sotib olish","Saytni qabul mavsumida yopib qo‘yish","Faqat bitta kuchli server"],"a":0,"e":"Notekis, mavsumiy yuklama — bulutning eng kuchli tomoni: cho‘qqida ko‘paytirib, keyin kamaytirasiz."},
+   {"q":"Startap faqat bitta provayderning o‘ziga xos ma’lumotlar bazasi va funksiyalarini ishlatdi. 3 yildan keyin boshqa provayderga o‘tish juda qimmatga tushdi. Bu qaysi kamchilik?","o":["Vendor lock-in","Elastiklik","Resurslarni birlashtirish","Keng tarmoq orqali kirish"],"a":0,"e":"Provayderga bog‘lanib qolish — vendor lock-in. Undan himoya: ochiq standartlar, konteynerlar, ko‘chirish rejasi."},
+   {"q":"Talaba bepul limitda VM yaratdi, keyin «to‘xtatdi», lekin oy oxirida baribir hisob keldi. Eng ehtimolli sabab?","o":["To‘xtatilgan VM’ning diski (va zaxiralangan IP) uchun haq olinadi","Provayder xato qilgan","To‘xtatilgan VM ham protsessor vaqtini sarflaydi","Internet trafigi bepul emas"],"a":0,"e":"Disk saqlanib turadi va u uchun to‘lov davom etadi. Ishlatilmaydigan resursni butunlay o‘chirish kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Qo‘llanilish sohalari" data-sub="1.4-mavzu">
+  <h2>Bulutli texnologiyalarning qo‘llanilish sohalari</h2>
+  <p class="lead-p">Bugun ertalabdan kechgacha bulutdan necha marta foydalanganingizni sanab ko‘ring: Telegram’da xabar, YouTube’da video, HEMIS’da dars jadvali, Click’da to‘lov, Yandex Go’da taksi… Deyarli har bir raqamli harakatingiz ortida ma’lumotlar markazidagi serverlar turadi.</p>
+
+  <div class="table-wrap"><div class="cap">1.3-jadval. Bulutli texnologiyalarning asosiy qo‘llanilish sohalari</div>
+  <table><thead><tr><th>Soha</th><th>Bulut nima beradi</th><th>Misollar</th></tr></thead><tbody>
+    <tr><td><b>Ta’lim</b></td><td>LMS, onlayn darslar, umumiy hujjatlar, masofaviy imtihonlar; mavsumiy yuklamaga moslashish</td><td>HEMIS, Moodle, Google Classroom, Microsoft Teams, Google Docs</td></tr>
+    <tr><td><b>Moliya va to‘lovlar</b></td><td>24/7 ishonchli tranzaksiyalar, firibgarlikni aniqlash, mobil banking</td><td>Payme, Click, Uzum Bank, internet-banking ilovalari</td></tr>
+    <tr><td><b>Elektron davlat</b></td><td>Fuqarolarga yagona portal orqali xizmat, idoralararo ma’lumot almashinuvi</td><td>my.gov.uz, soliq xizmatlari, elektron navbat</td></tr>
+    <tr><td><b>Elektron tijorat</b></td><td>Katalog, savatcha, aksiyalarda elastik masshtablash, tavsiya tizimlari</td><td>Uzum Market, onlayn do‘konlar, yetkazib berish xizmatlari</td></tr>
+    <tr><td><b>Media va ko‘ngilochar</b></td><td>Video striming, CDN orqali tez yetkazish, bulutli o‘yinlar</td><td>YouTube, Netflix, musiqa servislari, cloud gaming</td></tr>
+    <tr><td><b>Kommunikatsiya</b></td><td>Xabarlar, fayllar, videoqo‘ng‘iroqlar sinxronizatsiyasi</td><td>Telegram, Zoom, Google Meet, Telegram botlar</td></tr>
+    <tr><td><b>Sog‘liqni saqlash</b></td><td>Elektron tibbiy karta, teletibbiyot, tibbiy tasvirlarni saqlash va tahlil</td><td>klinikalar axborot tizimlari, onlayn navbat</td></tr>
+    <tr><td><b>IoT va aqlli shahar</b></td><td>Millionlab sensorlar ma’lumotini yig‘ish va tahlil qilish</td><td>aqlli hisoblagichlar, transport monitoringi, kuzatuv kameralari</td></tr>
+    <tr><td><b>Sun’iy intellekt va katta ma’lumotlar</b></td><td>GPU klasterlarini ijaraga olish, tayyor AI xizmatlari (nutq, tarjima, tasvir)</td><td>model o‘qitish, chatbotlar, tarjimon xizmatlari</td></tr>
+    <tr><td><b>Dasturiy ishlab chiqish</b></td><td>Test muhitlari, CI/CD, kod omborlari, tez prototiplash</td><td>GitHub, IT Park startaplari, DevOps quvurlari</td></tr>
+  </tbody></table></div>
+
+  <h3>Bitta xizmat — ko‘plab bulut qatlamlari</h3>
+  <p>Oddiy taksi buyurtmasini olaylik. Ilova sizning joylashuvingizni bulutdagi xarita xizmatiga yuboradi, haydovchi tanlash algoritmi bulut serverlarida ishlaydi, to‘lov bulutdagi to‘lov shlyuzi orqali o‘tadi, safar tarixi bulutdagi ma’lumotlar bazasiga yoziladi, haydovchi reytingini esa mashinali o‘qitish modeli hisoblaydi. Siz bitta tugmani bosdingiz — ortida o‘nlab bulut xizmati ishladi.</p>
+
+  <div class="hayot">
+    <div><span class="e">:ik-talaba:</span><b>Talaba uchun</b>Kurs ishingiz Google Docs’da: guruhdoshlar bir vaqtda tahrirlaydi, noutbuk buzilsa ham hujjat saqlanib qoladi.</div>
+    <div><span class="e">:ik-raketa:</span><b>Startap uchun</b>IT Park rezidenti g‘oyasini bir haftada bulutda sinaydi — uskunaga bir so‘m ham sarflamasdan.</div>
+    <div><span class="e">:ik-bino:</span><b>Davlat uchun</b>my.gov.uz orqali yuzlab xizmat bir portalda; fuqaro idorama-idora yurmaydi.</div>
+    <div><span class="e">:ik-karta:</span><b>Bank uchun</b>Payme va Click millionlab to‘lovni sutka davomida to‘xtovsiz o‘tkazishi uchun ishonchli, zaxiralangan infratuzilma kerak.</div>
+  </div>
+
+  <div class="w-match" data-title="Vaziyat va bulutdan foydalanish sohasini moslashtiring"><script type="application/json">
+  [["HEMIS’da semestr yakunida minglab talaba baholarini bir vaqtda ko‘radi","Ta’lim"],["Uzum’da «Qora juma» aksiyasida buyurtmalar soni bir necha barobar oshdi","Elektron tijorat"],["Fuqaro my.gov.uz orqali ma’lumotnoma oldi","Elektron davlat"],["Shahar avtobuslarining GPS-trekerlari har 10 soniyada joylashuv yuboradi","IoT va aqlli shahar"],["Startap nutqni matnga aylantirish uchun tayyor bulut API’sidan foydalandi","Sun’iy intellekt xizmatlari"]]
+  </script></div>
+
+  <div class="callout info"><span class="ct">Keyingi darslarga ko‘prik</span><p>Bu darsda bulutga «tashqaridan» qaradik. 2-ma’ruzada uning ichki <b>arxitekturasi</b>ni (front-end, back-end, ma’lumotlar markazi), 3-ma’ruzada <b>xizmat modellari</b>ni (IaaS, PaaS, SaaS), 4-ma’ruzada <b>joylashtirish modellari</b>ni (public, private, hybrid, community), 5-ma’ruzada esa bulutning «yuragi» — <b>virtualizatsiya</b>ni o‘rganamiz.</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Noto‘g‘ri tasavvur</th><th>Haqiqatda</th></tr></thead><tbody>
+    <tr><td>«Bulut — bu Google Drive»</td><td>Google Drive — bulutli xizmatlardan biri (SaaS). Bulut tushunchasi ancha keng: virtual serverlar, platformalar, ma’lumotlar bazalari, AI xizmatlari va boshqalar.</td></tr>
+    <tr><td>«Bulutda serverlar yo‘q, hammasi virtual»</td><td>Virtual mashinalar baribir jismoniy serverlarda ishlaydi — ular provayderning ma’lumotlar markazida turadi.</td></tr>
+    <tr><td>«Bulut har doim arzonroq»</td><td>Doimiy, bir tekis yuklamada o‘z uskunasi arzonroq bo‘lishi mumkin. Nazoratsiz bulut esa kutilmagan katta hisob keltiradi.</td></tr>
+    <tr><td>«Bulutda xavfsizlik — provayderning ishi»</td><td>Umumiy mas’uliyat modeli: parollar, ruxsatlar, ma’lumotlarni shifrlash va to‘g‘ri sozlash — mijoz zimmasida.</td></tr>
+    <tr><td>«To‘xtatilgan server pul olmaydi»</td><td>Hisoblash haqi to‘xtaydi, lekin disk, zaxira nusxalar (snapshot) va statik IP uchun to‘lov davom etadi.</td></tr>
+    <tr><td>«99,9% SLA — deyarli hech qachon to‘xtamaydi»</td><td>Bu oyiga 43 daqiqagacha to‘xtashga ruxsat degani. Ketma-ket bog‘langan bir nechta xizmatda umumiy ko‘rsatkich yana pasayadi.</td></tr>
+    <tr><td>«Elastiklik va masshtablanuvchanlik — bir narsa»</td><td>Masshtablanuvchanlik — o‘sish qobiliyati; elastiklik — yuklamaga qarab avtomatik ko‘payish <b>va kamayish</b>.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Bulut — resurslarni <b>tarmoq orqali, talab bo‘yicha, o‘z-o‘ziga xizmat</b> tarzida olish va <b>ishlatgancha to‘lash</b> modeli (NIST SP 800-145).</li>
+    <li>Tarix: 1960-yillar g‘oyasi → 1999 Salesforce → 2006 AWS S3/EC2 → 2008–2010 Google, Azure → 2011 NIST → 2013–2014 Docker, Kubernetes, Lambda.</li>
+    <li>5 xususiyat: self-service, keng tarmoq kirishi, resurslar puli, tezkor elastiklik, o‘lchanadigan xizmat.</li>
+    <li>Afzalligi: CapEx → OpEx, tezlik, elastiklik, global qamrov. Xavflari: internet, lock-in, maxfiylik, kutilmagan xarajat.</li>
+    <li>SLA 99,9% ≈ oyiga 43 daqiqa to‘xtash; ketma-ket xizmatlar mavjudligi ko‘paytiriladi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-yulduz:</span><b>Elektr tarmog‘i analogiyasi</b>Stansiya qurmaysiz — rozetkaga ulaysiz va hisoblagich bo‘yicha to‘laysiz. Bulut — «hisoblash rozetkasi».</div>
+    <div><span class="e">:ik-uy:</span><b>Uy-joy analogiyasi</b>O‘z serveri — uy sotib olish; bulut — kvartirani kunlik ijaraga olish: qulay, lekin uzoq muddatda qimmatroq bo‘lishi mumkin.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Transport analogiyasi</b>Shaxsiy mashina — doim sizniki, lekin to‘xtab turganda ham xarajat; taksi — faqat yurgan yo‘lingizga to‘laysiz.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"NIST ta’rifiga ko‘ra bulutning asosiy xususiyatlari 5 ta.","a":true,"e":"Self-service, keng tarmoq kirishi, resurslar puli, tezkor elastiklik, o‘lchanadigan xizmat."},
+   {"s":"Amazon EC2 xizmati 2006-yilda ishga tushgan.","a":true,"e":"S3 — 2006-yil mart, EC2 — 2006-yil avgust."},
+   {"s":"Elastiklik faqat resurslarni ko‘paytirishni bildiradi.","a":false,"e":"Elastiklik — ko‘paytirish va keraksiz bo‘lganda kamaytirish; aks holda ortiqcha to‘lov bo‘ladi."},
+   {"s":"Bulutga o‘tish CapEx xarajatlarini OpEx xarajatlariga aylantiradi.","a":true,"e":"Uskuna sotib olish o‘rniga oyma-oy ijara to‘lovi."},
+   {"s":"99,99% mavjudlik 99,9% ga qaraganda 10 barobar kam to‘xtash vaqtiga ruxsat beradi.","a":true,"e":"To‘xtash ulushi 0,1% dan 0,01% gacha — 10 barobar kamayadi (oyiga 43,2 → 4,32 daqiqa)."}]
+  </script></div>
+
+  <div class="boss">
+    <h3>Boss level: SLA hisoblagichi</h3>
+    <p>Provayder SLA foizini kiritadi (masalan, <code>99.9</code>). Dastur 30 kunlik oy va 365 kunlik yil uchun ruxsat etilgan to‘xtash vaqtini <b>daqiqalarda</b>, bitta kasr xona aniqligida chiqarsin. Chiqish aynan shunday bo‘lsin:</p>
+    <pre class="code">Oyiga: 43.2 daqiqa
+Yiliga: 525.6 daqiqa</pre>
+    <p>Maslahat: to‘xtash ulushi = <code>(100 - p) / 100</code>; oyda 30 × 24 × 60 daqiqa; formatlash — <code>f"{x:.1f}"</code>. <span class="xp">+40 XP</span></p>
+    <div class="w-py" data-title="SLA → to‘xtash daqiqalari" data-stdin="99.9">
+    <script type="text/plain" class="kod">
+p = float(input())
+# shu yerdan davom ettiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"99.9","out":"Oyiga: 43.2 daqiqa\nYiliga: 525.6 daqiqa","nom":"99.9%"},{"in":"99","out":"Oyiga: 432.0 daqiqa\nYiliga: 5256.0 daqiqa","nom":"99%"},{"in":"99.99","out":"Oyiga: 4.3 daqiqa\nYiliga: 52.6 daqiqa","nom":"99.99%"},{"in":"99.5","out":"Oyiga: 216.0 daqiqa\nYiliga: 2628.0 daqiqa","nom":"99.5%"}]</script>
+    <script type="text/plain" class="yechim">
+p = float(input())
+ulush = (100 - p) / 100
+oy = ulush * 30 * 24 * 60
+yil = ulush * 365 * 24 * 60
+print(f"Oyiga: {oy:.1f} daqiqa")
+print(f"Yiliga: {yil:.1f} daqiqa")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="1-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Bulutli hisoblashning eng keng tarqalgan rasmiy ta’rifi qaysi hujjatda berilgan?","o":["NIST SP 800-145","ISO 9001","IEEE 802.11","RFC 2616"],"a":0,"e":"AQSH NIST instituti 2011-yilda e’lon qilgan SP 800-145 hujjati."},
+   {"q":"Hisoblash quvvati elektr kabi kommunal xizmat sifatida sotilishi mumkinligi g‘oyasini 1961-yilda kim aytgan?","o":["Jon Makkarti","Bill Geyts","Linus Torvalds","Jeff Bezos"],"a":0,"e":"Jon Makkarti MIT’dagi nutqida «utility computing» g‘oyasini ilgari surgan."},
+   {"q":"Amazon Web Services’ning EC2 va S3 xizmatlari qaysi yilda ishga tushgan?","o":["2006","1999","2011","2014"],"a":0,"e":"2006-yil: mart — S3, avgust — EC2."},
+   {"q":"Talaba konsolda tugmani bosib, provayder xodimisiz server yaratdi. Bu qaysi xususiyat?","o":["Talab bo‘yicha o‘z-o‘ziga xizmat","Resurslarni birlashtirish","O‘lchanadigan xizmat","Keng tarmoq orqali kirish"],"a":0,"e":"On-demand self-service — resursni o‘zingiz, kutishsiz olasiz."},
+   {"q":"Bitta jismoniy serverda bir nechta mijozning virtual mashinalari ishlashi qaysi xususiyatga tegishli?","o":["Resurslarni birlashtirish (multi-tenancy)","Tezkor elastiklik","Self-service","O‘lchanadigan xizmat"],"a":0,"e":"Resource pooling — provayder resurslari ko‘plab ijarachilarga dinamik taqsimlanadi."},
+   {"q":"Yuklama oshganda serverlar soni avtomatik ko‘payib, pasayganda kamayishi — bu…","o":["tezkor elastiklik","vertikal masshtablash","vendor lock-in","SLA"],"a":0,"e":"Rapid elasticity — ikki tomonlama, tez va ko‘pincha avtomatik."},
+   {"q":"99,9% mavjudlik 30 kunlik oyda qancha to‘xtashga ruxsat beradi?","o":["≈ 43,2 daqiqa","≈ 4,3 daqiqa","≈ 7,2 soat","≈ 8,76 soat"],"a":0,"e":"0,001 × 43 200 daqiqa = 43,2 daqiqa. 8,76 soat — yillik ko‘rsatkich."},
+   {"q":"Ikkita xizmat ketma-ket ishlaydi, har birining mavjudligi 99%. Tizimning umumiy mavjudligi taxminan qancha?","o":["98,01%","99%","99,5%","198%"],"a":0,"e":"Ketma-ket bog‘lanishda ko‘paytiriladi: 0,99 × 0,99 = 0,9801."},
+   {"q":"Quyidagilardan qaysi biri bulutning kamchiligi (xavfi) hisoblanadi?","o":["Vendor lock-in","Boshlang‘ich kapital xarajatning yo‘qligi","Global qamrov","Elastiklik"],"a":0,"e":"Provayderga bog‘lanib qolish — xavf; qolganlari afzalliklar."},
+   {"q":"Bulut qaysi turdagi yuklamada iqtisodiy jihatdan eng foydali?","o":["Notekis, mavsumiy, oldindan bashorat qilib bo‘lmaydigan","Yillar davomida doimiy va bir tekis","Umuman yuklama yo‘q","Faqat internet uzilgan paytdagi"],"a":0,"e":"Cho‘qqilarda ko‘paytirib, keyin kamaytirish — ortiqcha quvvatga pul to‘lamaslik."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli hisoblash nima? NIST ta’rifini o‘z so‘zlaringiz bilan tushuntiring.</summary><p>Hisoblash resurslarini (server, xotira, tarmoq, dastur) umumiy puldan tarmoq orqali, talab bo‘yicha, minimal boshqaruv harakati bilan olish va qaytarish modeli; to‘lov ishlatilgan hajmga qarab.</p></details>
+    <details class="qa"><summary>«Bulut» atamasi qayerdan kelib chiqqan?</summary><p>Tarmoq chizmalarida internet va ichki tuzilishi muhim bo‘lmagan tarmoqlar bulut shaklida tasvirlangan; shu ramz xizmat nomiga aylangan.</p></details>
+    <details class="qa"><summary>Bulut g‘oyasining rivojlanishidagi asosiy bosqichlarni sanang.</summary><p>1960-yillar: time-sharing, utility computing g‘oyasi (Makkarti), meynfreym virtualizatsiyasi; 1990-yillar: internet, ASP, 1999 Salesforce; 1998–2003: x86 virtualizatsiyasi (VMware, Xen); 2006: AWS S3/EC2; 2008–2010: Google App Engine, Azure, OpenStack; 2011: NIST ta’rifi; 2013–2014: Docker, Kubernetes, AWS Lambda.</p></details>
+    <details class="qa"><summary>NIST bo‘yicha bulutning 5 ta asosiy xususiyatini misollar bilan ayting.</summary><p>Self-service (konsolda o‘zi server yaratish), keng tarmoq kirishi (HEMIS’ga telefondan), resurslar puli (bir serverda ko‘p mijoz), tezkor elastiklik (aksiyada serverlar ko‘payishi), o‘lchanadigan xizmat (soat/GB bo‘yicha hisob).</p></details>
+    <details class="qa"><summary>Elastiklik va masshtablanuvchanlikning farqi nimada? Vertikal va gorizontal masshtablash-chi?</summary><p>Masshtablanuvchanlik — o‘sish qobiliyati; elastiklik — yuklamaga qarab avtomatik ko‘payish va kamayish. Vertikal — bitta serverni kuchaytirish, gorizontal — serverlar sonini oshirish.</p></details>
+    <details class="qa"><summary>CapEx va OpEx nima? Bulut ularga qanday ta’sir qiladi?</summary><p>CapEx — kapital (uskuna sotib olish) xarajati, OpEx — joriy (oylik) xarajat. Bulut katta boshlang‘ich CapEx’ni ishlatilgan resurs uchun oylik OpEx’ga aylantiradi.</p></details>
+    <details class="qa"><summary>Bulutning kamida 4 ta kamchiligi yoki xavfini ayting.</summary><p>Internetga bog‘liqlik, vendor lock-in, maxfiylik va qonunchilik (ma’lumot lokalizatsiyasi) talablari, kutilmagan xarajatlar, provayder nosozliklari, nazoratning kamayishi.</p></details>
+    <details class="qa"><summary>SLA nima? 99,99% mavjudlik oyiga qancha to‘xtashga ruxsat beradi?</summary><p>Xizmat darajasi kelishuvi. 0,0001 × 43 200 ≈ 4,32 daqiqa (30 kunlik oy uchun).</p></details>
+    <details class="qa"><summary>Umumiy mas’uliyat modeli nimani bildiradi?</summary><p>Provayder bulut infratuzilmasi (bino, uskuna, gipervizor, tarmoq) uchun, mijoz esa o‘z ma’lumotlari, ruxsatlari, parollari va sozlamalari uchun javob beradi.</p></details>
+    <details class="qa"><summary>O‘zbekistondagi hayotdan bulutli texnologiyalar qo‘llanilishiga 5 ta misol keltiring.</summary><p>my.gov.uz (elektron davlat), HEMIS (ta’lim), Payme/Click (to‘lovlar), Uzum Market (elektron tijorat), Telegram botlar va onlayn xizmatlar (kommunikatsiya).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzulari: <b>«Bulutli texnologiyalarning rivojlanish tarixi va zamonaviy tendensiyalarini o‘rganish»</b> (6 soat) va <b>«Bulutli hisoblashning asosiy xususiyatlari va an’anaviy hisoblash texnologiyalaridan farqlash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Bulut tarixining 1960-yillardan bugungacha bo‘lgan kamida <b>10 ta</b> muhim voqeasidan iborat vaqt chizig‘ini (timeline) tuzing; har biriga manba ko‘rsating.</li>
+    <li>Variantingizdagi xizmat yoki tashkilot uchun NIST’ning 5 ta xususiyati qanday namoyon bo‘lishini jadval ko‘rinishida tahlil qiling.</li>
+    <li>Shu xizmatni «an’anaviy» (o‘z serverxonasi) modeli bilan solishtiring: xarajat, tezlik, ishonchlilik, xavfsizlik, masshtablash bo‘yicha.</li>
+    <li>SLA kalkulyatori yoki boss-topshiriq dasturi yordamida xizmat uchun maqbul mavjudlik darajasini asoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["HEMIS — oliy ta’lim muassasalari axborot tizimi","my.gov.uz — Yagona interaktiv davlat xizmatlari portali","Payme — mobil to‘lov xizmati","Click — to‘lov tizimi","Uzum Market — onlayn savdo maydonchasi","Telegram — messenjer va botlar platformasi","YouTube — video xosting va striming","Google Workspace (Docs, Drive, Classroom) — ta’lim va ofis xizmatlari","Microsoft 365 va Teams — korporativ hamkorlik xizmatlari","Yandex Go — taksi va yetkazib berish xizmati","Netflix yoki boshqa onlayn kinoteatr","Zoom yoki Google Meet — videokonferensiya xizmati"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Vaqt chizig‘i: kamida 10 ta voqea, sanalar to‘g‘ri, manbalar ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>5 ta NIST xususiyati variant xizmatida aniq misollar bilan ochib berilgan</td><td>1</td></tr>
+    <tr><td>An’anaviy model bilan solishtirma jadval (kamida 5 mezon) va xulosa</td><td>1</td></tr>
+    <tr><td>SLA tanlovi raqamlar bilan asoslangan (to‘xtash vaqti hisoblangan)</td><td>1</td></tr>
+    <tr><td>Hisobot tartibli, o‘z so‘zlari bilan yozilgan, taqdimotda ravon himoya qilingan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bulut nima</b>Resurslarni tarmoq orqali, talab bo‘yicha olish va ishlatgancha to‘lash modeli (NIST SP 800-145).</div>
+    <div><b>Tarix</b>Utility computing g‘oyasi (1961) → Salesforce (1999) → AWS (2006) → NIST (2011) → konteynerlar va serverless (2013–2014).</div>
+    <div><b>5 xususiyat</b>Self-service, keng tarmoq kirishi, resurslar puli, tezkor elastiklik, o‘lchanadigan xizmat.</div>
+    <div><b>Elastiklik</b>Yuklamaga qarab avtomatik ko‘payish va kamayish; gorizontal va vertikal masshtablash.</div>
+    <div><b>Iqtisod</b>CapEx → OpEx; notekis yuklamada ayniqsa foydali, lekin xarajat nazorat talab qiladi.</div>
+    <div><b>SLA</b>99,9% ≈ oyiga 43 daqiqa; ketma-ket xizmatlar mavjudligi ko‘paytiriladi.</div>
+    <div><b>Xavflar</b>Internetga bog‘liqlik, vendor lock-in, maxfiylik va lokalizatsiya, unutilgan resurslar.</div>
+    <div><b>Qo‘llanilishi</b>Ta’lim, moliya, e-davlat, savdo, media, sog‘liqni saqlash, IoT, AI — deyarli hamma joyda.</div>
+  </div>
+</section>

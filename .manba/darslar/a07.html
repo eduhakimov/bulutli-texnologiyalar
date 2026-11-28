@@ -1,0 +1,588 @@
+<!--meta
+{
+  "lead": "6-laboratoriyada «bo‘sh temir» — virtual mashinani yaratdingiz. Endi unga jon kiritamiz: Ubuntu Server’ni o‘rnatasiz, tizimni yangilaysiz, vaqt mintaqasi, xost nomi va foydalanuvchilarni sozlaysiz, nginx veb-serveri, Python muhiti va xavfsizlik devorini (ufw) o‘rnatasiz, so‘ng o‘z sahifangizni host kompyuter brauzerida ochasiz. Bulutda yangi server olgan har bir DevOps muhandisi birinchi soatda aynan shu ishlarni qiladi.",
+  "goals": [
+    "Ubuntu Server’ni virtual mashinaga o‘rnatish bosqichlarini (til, tarmoq, disk, profil, SSH) to‘g‘ri bajara olasiz",
+    "apt paket menejeri bilan tizimni yangilash va dasturlar o‘rnatishni bajara olasiz",
+    "vaqt mintaqasi, xost nomi, foydalanuvchi va sudo huquqlarini sozlay olasiz",
+    "systemctl yordamida xizmatlarni (nginx) ishga tushirish va avtomatik yoqilishini sozlay olasiz",
+    "ufw xavfsizlik devorida kerakli portlarni ochib, SSH’ni yopib qo‘ymaslik qoidasiga amal qila olasiz",
+    "Python virtual muhitini yaratib, kutubxona o‘rnata olasiz va NAT port yo‘naltirish orqali VM’dagi saytni hostdan ocha olasiz"
+  ],
+  "z": "Bo‘sh VM → ishlaydigan server",
+  "pyto": "Linux’da eng ko‘p uchraydigan ikki xato: <code>sudo</code> ni unutish va xavfsizlik devorini SSH’ga ruxsat bermasdan yoqish. Birinchisi — «Permission denied» bilan tugaydi, ikkinchisi — serverdan butunlay qulflanib qolish bilan. Bugun ikkalasini ham trenajorda «xavfsiz» sinab ko‘rasiz."
+}
+-->
+<style>
+  #a07-sh .a07-g{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:12px}
+  @media (max-width:820px){#a07-sh .a07-g{grid-template-columns:minmax(0,1fr)}}
+  #a07-sh .a07-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.5 var(--f-mono);height:340px;overflow:auto;white-space:pre-wrap}
+  #a07-sh .a07-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+  #a07-sh .a07-in span{font:600 13px var(--f-mono);color:var(--accent);white-space:nowrap}
+  #a07-sh .a07-in input{flex:1 1 140px;min-width:0;font-family:var(--f-mono)}
+  #a07-sh .a07-side{display:flex;flex-direction:column;gap:8px}
+  #a07-sh .a07-g>*{min-width:0}
+  #a07-sh .a07-box{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:.84rem}
+  #a07-sh .a07-box h5{margin:0 0 6px;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  #a07-sh .a07-box input{width:70px}
+  #a07-sh .a07-br{margin-top:6px;padding:8px;border-radius:8px;background:var(--surface-2);min-height:44px;font-size:.82rem}
+  #a07-sh .a07-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.84rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:3px 14px}
+  #a07-sh .a07-tasks li{color:var(--text-2)}
+  #a07-sh .a07-tasks li.ok{color:var(--ok);font-weight:600}
+  #a07-sh .a07-tasks code{font-size:.76rem}
+  #a07-sh .a07-stat{font:12px/1.5 var(--f-mono)}
+  .a07-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Bulutda server oldingiz. Ekranda faqat qora oyna va miltillayotgan kursor. Birinchi 15 daqiqada nima qilasiz?</b><p>Grafik interfeys yo‘q, sichqoncha yo‘q — faqat buyruqlar. Ko‘plab talabalar shu yerda to‘xtab qoladi. Professional esa aniq «nazorat ro‘yxati» bo‘yicha ishlaydi: tizimni yangilash → vaqt va nomni sozlash → alohida foydalanuvchi → kerakli dasturlar → xizmatlarni yoqish → xavfsizlik devori → tekshiruv. Bu ro‘yxat bulutdagi serverda ham, kafedradagi kompyuterdagi VM’da ham bir xil. Bugun uni yod olmaysiz — qo‘l bilan bajarasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Ubuntu Server LTS","d":"Canonical kompaniyasining server uchun Linux distributivi. LTS (Long Term Support) versiyalari uzoq muddat (standart holatda 5 yil) yangilanadi; bulutlarda eng ko‘p ishlatiladigan OT’lardan biri."},
+   {"t":"apt","d":"Debian/Ubuntu paket menejeri: <code>apt update</code> — paketlar ro‘yxatini yangilaydi, <code>apt upgrade</code> — o‘rnatilganlarni yangilaydi, <code>apt install</code> — yangi dastur o‘rnatadi."},
+   {"t":"sudo","d":"Oddiy foydalanuvchiga buyruqni administrator (root) huquqi bilan bajarish imkonini beradi. Faqat <code>sudo</code> guruhidagilar ishlata oladi."},
+   {"t":"systemd va systemctl","d":"systemd — Linux’da xizmatlarni boshqaruvchi tizim. <code>systemctl start|stop|restart|enable|status xizmat</code> — xizmatni boshqarish buyruqlari."},
+   {"t":"ufw (Uncomplicated Firewall)","d":"Ubuntu’dagi oddiy xavfsizlik devori. <code>ufw allow OpenSSH</code>, <code>ufw allow 'Nginx HTTP'</code>, <code>ufw enable</code>, <code>ufw status</code>."},
+   {"t":"nginx","d":"Yengil va tez veb-server hamda reverse proxy. Standart sahifa papkasi Ubuntu’da <code>/var/www/html</code>."},
+   {"t":"Python virtual muhiti (venv)","d":"Loyiha uchun alohida Python kutubxonalari to‘plami: <code>python3 -m venv venv</code>, <code>source venv/bin/activate</code>. Tizim kutubxonalarini buzmaydi."},
+   {"t":"Guest Additions","d":"VirtualBox’ning mehmon OT uchun drayverlar to‘plami: ekran o‘lchami, umumiy papkalar, buferni bo‘lishish. Asosan grafik interfeysli OT uchun kerak."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Server OT’ni sozlash — qatlamma-qatlam ish. Har bir qatlam keyingisiga poydevor bo‘ladi: tarmoq va yangilanishlarsiz dastur o‘rnatib bo‘lmaydi, xizmat yoqilmasa sayt ochilmaydi, xavfsizlik devori noto‘g‘ri bo‘lsa — server yo ochiq qoladi, yo sizni ham kiritmaydi.</p>
+  <figure class="fig">
+    <svg class="a07-svg" viewBox="0 0 720 200" role="img" aria-label="Server sozlash bosqichlari">
+      <defs><marker id="a07-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="40" width="120" height="56" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="70" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">1. O‘rnatish</text><text x="70" y="82" text-anchor="middle" font-size="10.5" fill="currentColor">ISO, disk, profil</text>
+      <rect x="150" y="40" width="120" height="56" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="210" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">2. Yangilash</text><text x="210" y="82" text-anchor="middle" font-size="10.5" fill="currentColor">apt update/upgrade</text>
+      <rect x="290" y="40" width="120" height="56" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="350" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">3. Tizim</text><text x="350" y="82" text-anchor="middle" font-size="10.5" fill="currentColor">vaqt, nom, foydalanuvchi</text>
+      <rect x="430" y="40" width="120" height="56" rx="10" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="490" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">4. Dasturlar</text><text x="490" y="82" text-anchor="middle" font-size="10.5" fill="currentColor">nginx, python, git</text>
+      <rect x="570" y="40" width="140" height="56" rx="10" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="640" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">5. Xizmat + himoya</text><text x="640" y="82" text-anchor="middle" font-size="10.5" fill="currentColor">systemctl, ufw</text>
+      <path d="M130 68 L150 68 M270 68 L290 68 M410 68 L430 68 M550 68 L570 68" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#a07-ar)"/>
+      <rect x="200" y="130" width="320" height="50" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="360" y="152" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">6. Tekshiruv</text><text x="360" y="170" text-anchor="middle" font-size="11" fill="currentColor">curl localhost · hostdan localhost:8080 · ssh -p 2222</text>
+      <path d="M640 96 L520 150" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#a07-ar)"/>
+    </svg>
+    <figcaption>7.1-rasm. Yangi serverni ishga tayyorlashning oltita bosqichi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">7.1-jadval. Eng kerakli buyruqlar</div>
+  <table><thead><tr><th>Vazifa</th><th>Buyruq</th></tr></thead><tbody>
+    <tr><td>OT versiyasi</td><td><code>cat /etc/os-release</code>, <code>lsb_release -a</code></td></tr>
+    <tr><td>Yangilash</td><td><code>sudo apt update &amp;&amp; sudo apt upgrade -y</code></td></tr>
+    <tr><td>Vaqt mintaqasi</td><td><code>sudo timedatectl set-timezone Asia/Tashkent</code></td></tr>
+    <tr><td>Xost nomi</td><td><code>sudo hostnamectl set-hostname adu-lab</code></td></tr>
+    <tr><td>Foydalanuvchi va sudo</td><td><code>sudo adduser ali</code>, <code>sudo usermod -aG sudo ali</code></td></tr>
+    <tr><td>Dastur o‘rnatish</td><td><code>sudo apt install -y nginx python3-venv git</code></td></tr>
+    <tr><td>Xizmat</td><td><code>sudo systemctl enable --now nginx</code>, <code>systemctl status nginx</code></td></tr>
+    <tr><td>Xavfsizlik devori</td><td><code>sudo ufw allow OpenSSH</code>, <code>sudo ufw allow 'Nginx HTTP'</code>, <code>sudo ufw enable</code></td></tr>
+    <tr><td>Tarmoq</td><td><code>ip a</code>, <code>hostname -I</code>, <code>curl localhost</code></td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"<code>apt update</code> o‘rnatilgan dasturlarni yangi versiyaga yangilaydi.","a":false,"e":"<code>update</code> faqat paketlar ro‘yxatini yangilaydi; dasturlarni <code>upgrade</code> yangilaydi."},
+   {"s":"SSH orqali ulangan serverda ufw’ni OpenSSH’ga ruxsat bermasdan yoqsangiz, ulanish uzilishi mumkin.","a":true,"e":"Devor 22-portni yopadi — o‘zingizni serverdan «qulflab» qo‘yasiz."},
+   {"s":"<code>systemctl enable nginx</code> xizmatni kompyuter qayta yuklanganda avtomatik ishga tushadigan qiladi.","a":true,"e":"enable — avtoyuklashga qo‘shadi; darhol ishga tushirish uchun start yoki <code>enable --now</code>."},
+   {"s":"Python kutubxonalarini har doim <code>sudo pip install</code> bilan tizimga o‘rnatish tavsiya etiladi.","a":false,"e":"Tizim Python’ini buzishi mumkin; loyiha uchun venv yaratiladi. Yangi Ubuntu versiyalari buni bloklaydi ham."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="7-laboratoriya">
+  <h2>Virtual mashinada operatsion tizim va dasturiy muhitni sozlash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Virtual mashinaga server operatsion tizimini o‘rnatish va birlamchi sozlash; paket menejeri orqali dasturiy muhitni (veb-server, Python, Git) tayyorlash; xizmatlar va xavfsizlik devorini boshqarish; NAT port yo‘naltirish orqali VM xizmatlarini hostdan tekshirish.</p></div>
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><table><thead><tr><th>Vosita</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>6-laboratoriyada yaratilgan <code>ubuntu-lab</code> VM</td><td>2 GB RAM, 2 vCPU, 20+ GB dinamik disk, NAT</td></tr>
+    <tr><td>Ubuntu Server LTS ISO</td><td>ubuntu.com rasmiy saytidan (taxminan 2–3 GB)</td></tr>
+    <tr><td>Host terminali</td><td>Windows Terminal / PowerShell (ichida <code>ssh</code> bor), macOS va Linux terminali</td></tr>
+    <tr><td>Internet</td><td>Paketlarni yuklab olish uchun</td></tr>
+  </tbody></table></div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">O‘rnatuvchini ishga tushirish</div><p>VM’ga ISO ulanganini tekshirib, ishga tushiring. Til — English (server xabarlari va qo‘llanmalar ingliz tilida qulayroq), klaviatura — English (US).</p></li>
+    <li><div class="st-title">Tarmoq va manbalar</div><p>Tarmoq: NAT adapteri DHCP orqali manzil oladi (odatda <code>10.0.2.15</code>). Proxy — bo‘sh. Ubuntu arxiv ko‘zgusi — standart.</p></li>
+    <li><div class="st-title">Disk</div><p>«Use an entire disk» va standart LVM sxemasi. Virtual diskdagi hamma narsa o‘chishi haqidagi ogohlantirishni tasdiqlang — bu faqat virtual disk, host fayllaringizga tegmaydi.</p></li>
+    <li><div class="st-title">Profil</div><p>Ism, server nomi (<code>ubuntu-lab</code>), foydalanuvchi nomi (masalan, <code>talaba</code>) va kuchli parol. Parolni yozib qo‘ying — u <code>sudo</code> uchun ham kerak.</p></li>
+    <li><div class="st-title">SSH</div><p>«Install OpenSSH server» belgisini qo‘ying. Qo‘shimcha snap paketlarni bugun tanlamang. O‘rnatish tugagach «Reboot now»; agar ISO ajratilmagan bo‘lsa, Saqlash bo‘limidan uni chiqarib qo‘ying.</p></li>
+    <li><div class="st-title">Birinchi kirish va yangilash</div><p>Login va parol bilan kiring. <code>sudo apt update</code>, so‘ng <code>sudo apt upgrade -y</code>. Yangilanishlar ko‘p bo‘lsa, bir necha daqiqa kuting.</p></li>
+    <li><div class="st-title">Tizim sozlamalari</div><p>Vaqt mintaqasi <code>Asia/Tashkent</code>, xost nomi <code>adu-lab</code>, ikkinchi foydalanuvchi yarating va uni <code>sudo</code> guruhiga qo‘shing.</p></li>
+    <li><div class="st-title">Dasturiy muhit</div><p><code>sudo apt install -y nginx python3-venv git</code>. Xizmatni yoqing: <code>sudo systemctl enable --now nginx</code>.</p></li>
+    <li><div class="st-title">Xavfsizlik devori</div><p><b>Avval</b> <code>sudo ufw allow OpenSSH</code> va <code>sudo ufw allow 'Nginx HTTP'</code>, <b>keyin</b> <code>sudo ufw enable</code>. Tekshiruv: <code>sudo ufw status</code>.</p></li>
+    <li><div class="st-title">Sahifa va tekshiruv</div><p><code>/var/www/html/index.html</code> ga o‘z sahifangizni yozing, <code>curl localhost</code> bilan tekshiring. VirtualBox’da NAT port yo‘naltirish: host 8080 → guest 80 va host 2222 → guest 22. Host brauzerida <code>http://localhost:8080</code>, host terminalida <code>ssh -p 2222 talaba@127.0.0.1</code>.</p></li>
+  </ol>
+  <div class="w-order" data-title="Ubuntu Server o‘rnatuvchisi bosqichlari"><script type="application/json">
+  ["Til va klaviatura tartibini tanlash","Tarmoq ulanishini tekshirish (DHCP manzil)","Proxy va arxiv ko‘zgusini tasdiqlash","Diskni belgilash (butun disk, LVM) va o‘zgarishlarni tasdiqlash","Profil: ism, server nomi, foydalanuvchi, parol","OpenSSH server o‘rnatishni belgilash","O‘rnatish tugashini kutish va «Reboot now»","Birinchi kirish va sudo apt update"]
+  </script></div>
+
+  <h3>Simulyator: Ubuntu Server terminali</h3>
+  <p>Siz yangi o‘rnatilgan <code>ubuntu-lab</code> VM’ga <code>talaba</code> foydalanuvchisi sifatida kirdingiz. Topshiriqlarni bajaring — trenajor buyruqlarni tekshiradi va haqiqiy Ubuntu’ga o‘xshash javob qaytaradi. O‘ng tomonda — VirtualBox’ning NAT port yo‘naltirish sozlamasi va host kompyuter brauzeri. <code>help</code> — yordam.</p>
+  <div class="card" id="a07-sh">
+    <ul class="a07-tasks"></ul>
+    <div class="a07-g">
+      <div>
+        <div class="a07-scr" aria-live="polite"></div>
+        <div class="a07-in"><span class="a07-ps">talaba@ubuntu-lab:~$</span><input type="text" class="a07-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a07-run" type="button">Enter</button></div>
+      </div>
+      <div class="a07-side">
+        <div class="a07-box"><h5>VirtualBox: NAT port yo‘naltirish</h5>
+          <div class="row">host <input type="number" class="a07-hp" value="8080" min="1" max="65535"> → guest <input type="number" class="a07-gp" value="80" min="1" max="65535"></div>
+          <div class="row" style="margin-top:6px"><button class="btn sm a07-addpf" type="button">Qoida qo‘shish</button></div>
+          <div class="a07-pfl a07-stat" style="margin-top:6px">qoidalar yo‘q</div></div>
+        <div class="a07-box"><h5>Host brauzeri</h5>
+          <div class="row"><code>http://localhost:</code><input type="number" class="a07-bp" value="8080" min="1" max="65535"><button class="btn sm primary a07-open" type="button">Ochish</button></div>
+          <div class="a07-br">—</div></div>
+        <div class="a07-box"><h5>Server holati</h5><div class="a07-stat a07-st"></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a07-sh'); if(!w) return;
+    var scr=w.querySelector('.a07-scr'), inp=w.querySelector('.a07-cmd'), ps=w.querySelector('.a07-ps');
+    var S={upd:false,upg:false,tz:'Etc/UTC',host:'ubuntu-lab',users:{talaba:['talaba','sudo']},pk:{},ngx:{run:false,en:false},ufw:{on:false,r:[]},page:null,venv:false,act:false,flask:false,pf:[],pend:null,hist:[],hi:0};
+    var T=[['os','OT versiyasini ko‘ring: <code>cat /etc/os-release</code>'],['upd','<code>sudo apt update</code>'],['upg','<code>sudo apt upgrade -y</code>'],['tz','Vaqt mintaqasi: <code>Asia/Tashkent</code>'],['hn','Xost nomi: <code>adu-lab</code>'],['usr','Yangi foydalanuvchi yarating va <code>sudo</code> guruhiga qo‘shing'],['ngx','<code>nginx</code> o‘rnating'],['svc','nginx’ni yoqing va avtoyuklashga qo‘shing'],['fw','ufw: OpenSSH va Nginx HTTP ga ruxsat, so‘ng yoqish'],['idx','<code>/var/www/html/index.html</code> ga «ADU» so‘zi bor sahifa yozing'],['crl','<code>curl localhost</code> bilan tekshiring'],['py','venv yarating, faollashtiring va <code>flask</code> o‘rnating'],['br','Host brauzerida <code>localhost:8080</code> da sahifangizni oching']];
+    var done={};
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){ var ul=w.querySelector('.a07-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++; }); if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Server tayyor! Bu ketma-ketlik bulutdagi istalgan Ubuntu serverda ham aynan shunday.'; ul.appendChild(li);} stat(); }
+    function ok(k){ if(!done[k]){done[k]=true;} tasks(); }
+    function prompt(){ ps.textContent=(S.act?'(venv) ':'')+'talaba@'+S.host+':~$'; }
+    function stat(){ w.querySelector('.a07-st').innerHTML='nginx: '+(S.pk.nginx?(S.ngx.run?'ishlamoqda':'to‘xtagan')+(S.ngx.en?', enabled':''):'o‘rnatilmagan')+'<br>ufw: '+(S.ufw.on?'active ('+S.ufw.r.join(', ')+')':'inactive')+'<br>vaqt: '+S.tz+'<br>xost: '+S.host; }
+    function allows(port){ if(!S.ufw.on) return true; return S.ufw.r.some(function(r){ return (port===22&&(r==='OpenSSH'||r==='22'||r==='22/tcp'))||(port===80&&(r==='Nginx HTTP'||r==='Nginx Full'||r==='80'||r==='80/tcp')); }); }
+    function pageText(){ return S.page!==null?S.page:'<!DOCTYPE html>\n<html>\n<head>\n<title>Welcome to nginx!</title>\n...\n<h1>Welcome to nginx!</h1>\n...'; }
+    function needSudo(sudo,cmd){ if(sudo) return true; if(/^apt/.test(cmd)) out('E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock, are you root?'); else out(cmd.split(' ')[0]+': permission denied (root huquqi kerak) — buyruq oldiga sudo yozing'); return false; }
+    function run(raw){
+      var c=raw.trim();
+      if(S.pend){ var p=S.pend; S.pend=null; prompt(); out(c); if(/^y(es)?$/i.test(c)){ S.ufw.on=true; out('Firewall is active and enabled on system startup'); if(!allows(22)) out('\n*** SSH ulanishingiz uzildi! ***\n(trenajor) Haqiqiy serverda endi faqat konsol orqali kira olasiz. Bulutda esa bu — serverdan butunlay qulflanish. Hozir ufw’ni o‘chirib (sudo ufw disable), avval OpenSSH’ga ruxsat bering.'); chkfw(); } else out('Aborted'); return; }
+      out(ps.textContent+' '+raw); if(!c) return; S.hist.push(c); S.hi=S.hist.length;
+      var sudo=false; if(/^sudo\s+/.test(c)){ sudo=true; c=c.replace(/^sudo\s+/,''); }
+      var m;
+      if(c==='clear'){scr.textContent='';return;}
+      if(c==='help'){ out('Trenajor buyruqlari: cat /etc/os-release | lsb_release -a | uname -r | whoami | hostname | ip a | hostname -I | df -h | free -h\napt update | apt upgrade -y | apt install -y PAKET... | timedatectl [set-timezone ZONA]\nhostnamectl [set-hostname NOM] | adduser NOM | usermod -aG sudo NOM | groups NOM\nsystemctl status|start|stop|restart|enable [--now] nginx | ufw allow QOIDA | ufw enable|disable | ufw status\necho "matn" | sudo tee /var/www/html/index.html | cat /var/www/html/index.html | curl localhost\npython3 --version | python3 -m venv venv | source venv/bin/activate | pip install PAKET | deactivate | clear'); return; }
+      if(c==='cat /etc/os-release'||c==='lsb_release -a'){ out(c[0]==='c'?'PRETTY_NAME="Ubuntu 24.04.1 LTS"\nNAME="Ubuntu"\nVERSION_ID="24.04"\nVERSION="24.04.1 LTS (Noble Numbat)"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian':'Distributor ID:\tUbuntu\nDescription:\tUbuntu 24.04.1 LTS\nRelease:\t24.04\nCodename:\tnoble'); ok('os'); return; }
+      if(c==='uname -r'){ out('6.8.0-generic (trenajor)'); return; }
+      if(c==='whoami'){ out(sudo?'root':'talaba'); return; }
+      if(c==='hostname'){ out(S.host); return; }
+      if(c==='ip a'||c==='ip addr'){ out('1: lo: <LOOPBACK,UP> mtu 65536\n    inet 127.0.0.1/8 scope host lo\n2: enp0s3: <BROADCAST,MULTICAST,UP> mtu 1500\n    link/ether 08:00:27:3a:5c:1e\n    inet 10.0.2.15/24 metric 100 brd 10.0.2.255 scope global dynamic enp0s3'); return; }
+      if(c==='hostname -I'){ out('10.0.2.15'); return; }
+      if(c==='df -h'){ out('Filesystem                         Size  Used Avail Use% Mounted on\n/dev/mapper/ubuntu--vg-ubuntu--lv   19G  '+(S.pk.nginx?'5.1G':'4.6G')+'   13G  27% /\n/dev/sda2                          2.0G  180M  1.7G  10% /boot'); return; }
+      if(c==='free -h'){ out('               total        used        free      shared  buff/cache   available\nMem:           1.9Gi       310Mi       1.2Gi       1.0Mi       420Mi       1.5Gi\nSwap:          2.0Gi          0B       2.0Gi'); return; }
+      if(c==='apt update'||c==='apt-get update'){ if(!needSudo(sudo,c)) return; out('Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]\nGet:3 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]\nFetched 8 512 kB in 3s\nReading package lists... Done\n'+(S.upg?'All packages are up to date.':'37 packages can be upgraded. Run \'apt list --upgradable\' to see them.')); S.upd=true; ok('upd'); return; }
+      if(/^apt(-get)? upgrade/.test(c)){ if(!needSudo(sudo,c)) return; if(!S.upd){ out('(trenajor) Avval sudo apt update — aks holda eski ro‘yxat bo‘yicha yangilaysiz.'); return; } if(!/-y\b/.test(c)){ out('37 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nDo you want to continue? [Y/n] (trenajor: avtomatik tasdiq uchun -y qo‘shing)'); return; }
+        out('Reading package lists... Done\nBuilding dependency tree... Done\nThe following packages will be upgraded: ... (37)\n37 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nSetting up ... Done'); S.upg=true; ok('upg'); return; }
+      if((m=c.match(/^apt(-get)? install\s+(.+)$/))){ if(!needSudo(sudo,c)) return; var ps2=m[2].split(/\s+/).filter(function(x){return x!=='-y';}); if(!S.upd){ out('E: Unable to locate package '+ps2[0]+'\n(trenajor) Paketlar ro‘yxati yangilanmagan: avval sudo apt update.'); return; }
+        var KN=['nginx','python3-venv','git','curl','python3-pip','htop','tree','mc','neofetch'], bad=ps2.filter(function(x){return KN.indexOf(x)<0;}); if(bad.length){ out('E: Unable to locate package '+bad[0]); return; }
+        if(!/-y\b/.test(c)) out('Do you want to continue? [Y/n] Y  (trenajor: -y bilan so‘ramaydi)');
+        ps2.forEach(function(x){ S.pk[x]=true; }); out('Reading package lists... Done\nThe following NEW packages will be installed:\n  '+ps2.join(' ')+'\nSetting up '+ps2.join(', ')+' ...');
+        if(S.pk.nginx && ps2.indexOf('nginx')>=0){ S.ngx.run=true; S.ngx.en=true; out('Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.\n(trenajor) Ubuntu’da nginx o‘rnatilishi bilan avtomatik ishga tushadi va enabled bo‘ladi.'); ok('ngx'); }
+        stat(); return; }
+      if((m=c.match(/^timedatectl(\s+set-timezone\s+(\S+))?$/))){ if(m[2]){ if(!needSudo(sudo,c)) return; if(!/^[A-Z][A-Za-z_]+\/[A-Z][A-Za-z_]+$/.test(m[2])){ out('Failed to set time zone: Invalid or not installed time zone \''+m[2]+'\''); return; } S.tz=m[2]; if(m[2]==='Asia/Tashkent') ok('tz'); else out('(trenajor) Topshiriqda Asia/Tashkent so‘ralgan.'); stat(); return; }
+        out('               Local time: (trenajor)\n                Time zone: '+S.tz+(S.tz==='Asia/Tashkent'?' (+05, +0500)':' (UTC, +0000)')+'\nSystem clock synchronized: yes\n              NTP service: active'); return; }
+      if((m=c.match(/^hostnamectl(\s+set-hostname\s+(\S+))?$/))){ if(m[2]){ if(!needSudo(sudo,c)) return; if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(m[2])){ out('Invalid hostname \''+m[2]+'\''); return; } S.host=m[2]; prompt(); if(m[2]==='adu-lab') ok('hn'); stat(); return; } out(' Static hostname: '+S.host+'\nOperating System: Ubuntu 24.04.1 LTS\n          Kernel: Linux 6.8.0-generic'); return; }
+      if((m=c.match(/^adduser\s+(\S+)$/))){ if(!needSudo(sudo,c)) return; var u=m[1]; if(!/^[a-z][-a-z0-9_]*$/.test(u)){ out('adduser: To avoid ambiguity with numerical UIDs, usernames must start with a lowercase letter and contain only lowercase letters, digits, - and _'); return; } if(S.users[u]){ out('adduser: The user `'+u+'\' already exists.'); return; } S.users[u]=[u]; out('info: Adding user `'+u+'\' ...\ninfo: Creating home directory `/home/'+u+'\' ...\nNew password: ********\nRetype new password: ********\npasswd: password updated successfully\n(trenajor: ism-sharif so‘rovlari o‘tkazib yuborildi)'); return; }
+      if((m=c.match(/^usermod\s+-aG\s+(\S+)\s+(\S+)$/))){ if(!needSudo(sudo,c)) return; if(!S.users[m[2]]){ out('usermod: user \''+m[2]+'\' does not exist'); return; } if(S.users[m[2]].indexOf(m[1])<0) S.users[m[2]].push(m[1]); if(m[1]==='sudo'&&m[2]!=='talaba') ok('usr'); return; }
+      if((m=c.match(/^usermod\s+-G\s+(\S+)\s+(\S+)$/))){ out('(trenajor) Diqqat: -a siz -G foydalanuvchini BOSHQA barcha guruhlardan chiqaradi! To‘g‘risi: usermod -aG guruh nom'); return; }
+      if((m=c.match(/^groups\s+(\S+)$/))){ out(S.users[m[1]]?m[1]+' : '+S.users[m[1]].join(' '):'groups: \''+m[1]+'\': no such user'); return; }
+      if((m=c.match(/^systemctl\s+(status|start|stop|restart|enable|disable|is-active)(\s+--now)?\s+(nginx|ssh)(\.service)?$/))){ var sv=m[3], op=m[1];
+        if(sv==='nginx'&&!S.pk.nginx){ out('Unit nginx.service could not be found.'); return; }
+        if(op==='status'||op==='is-active'){ var st=sv==='ssh'||S.ngx.run; if(op==='is-active'){ out(st?'active':'inactive'); return; } out('● '+sv+'.service - '+(sv==='nginx'?'A high performance web server and a reverse proxy server':'OpenBSD Secure Shell server')+'\n     Loaded: loaded (/usr/lib/systemd/system/'+sv+'.service; '+((sv==='ssh'||S.ngx.en)?'enabled':'disabled')+'; preset: enabled)\n     Active: '+(st?'active (running)':'inactive (dead)')); return; }
+        if(!needSudo(sudo,'systemctl')) return;
+        if(sv==='ssh'){ out('(trenajor) SSH xizmatiga tegmaymiz — u ishlab turibdi.'); return; }
+        if(op==='start'||op==='restart'){ S.ngx.run=true; } if(op==='stop'){ S.ngx.run=false; } if(op==='enable'){ S.ngx.en=true; if(m[2]) S.ngx.run=true; out('Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.'); } if(op==='disable'){ S.ngx.en=false; if(m[2]) S.ngx.run=false; }
+        if(S.ngx.run&&S.ngx.en) ok('svc'); stat(); return; }
+      if((m=c.match(/^ufw\s+(.+)$/))){ var a=m[1].trim();
+        if(a==='status'||a==='status verbose'){ if(!sudo){ out('ERROR: You need to be root to run this script'); return; } out(S.ufw.on?'Status: active\n\nTo                         Action      From\n--                         ------      ----\n'+S.ufw.r.map(function(r){return (r+'                           ').slice(0,27)+'ALLOW       Anywhere';}).join('\n'):'Status: inactive'); return; }
+        if(!needSudo(sudo,'ufw')) return;
+        var mm=a.match(/^allow\s+(?:'([^']+)'|"([^"]+)"|(\S+))$/);
+        if(mm){ var rr=mm[1]||mm[2]||mm[3]; if(['OpenSSH','Nginx HTTP','Nginx HTTPS','Nginx Full','22','80','443','22/tcp','80/tcp','443/tcp'].indexOf(rr)<0){ if(/^Nginx/.test(rr)||rr==='nginx'){ out('ERROR: Could not find a profile matching \''+rr+'\'\n(trenajor) Profil nomlari: \'Nginx HTTP\', \'Nginx HTTPS\', \'Nginx Full\' — bo‘sh joy borligi uchun qo‘shtirnoqqa oling.'); return; } out('ERROR: Could not find a profile matching \''+rr+'\''); return; }
+          if(S.ufw.r.indexOf(rr)<0) S.ufw.r.push(rr); out(S.ufw.on?'Rule added\nRule added (v6)':'Rules updated\nRules updated (v6)'); chkfw(); stat(); return; }
+        if(a==='enable'){ if(S.ufw.on){ out('Firewall is active and enabled on system startup'); return; } out('Command may disrupt existing ssh connections. Proceed with operation (y|n)?'); S.pend='ufw'; ps.textContent='(y|n)?'; return; }
+        if(a==='disable'){ S.ufw.on=false; out('Firewall stopped and disabled on system startup'); stat(); return; }
+        if(a==='app list'){ out('Available applications:\n  Nginx Full\n  Nginx HTTP\n  Nginx HTTPS\n  OpenSSH'); return; }
+        out('ERROR: Invalid syntax'); return; }
+      if((m=c.match(/^echo\s+(?:"([^"]*)"|'([^']*)')\s*\|\s*(sudo\s+)?tee\s+(-a\s+)?(\S+)$/))){ var txt=(m[1]!==undefined?m[1]:m[2]), path=m[5];
+        if(path!=='/var/www/html/index.html'){ out(txt+'\n(trenajor) Topshiriqdagi fayl: /var/www/html/index.html'); return; }
+        if(!m[3]){ out('tee: /var/www/html/index.html: Permission denied\n(trenajor) Fayl root’ga tegishli — tee oldiga sudo yozing: echo "..." | sudo tee /var/www/html/index.html'); return; }
+        if(!S.pk.nginx){ out('tee: /var/www/html/index.html: No such file or directory\n(trenajor) Avval nginx o‘rnating — papka shunda paydo bo‘ladi.'); return; }
+        S.page=m[4]?(S.page||'')+'\n'+txt:txt; out(txt); if(/ADU/.test(S.page)) ok('idx'); else out('(trenajor) Sahifada «ADU» so‘zi bo‘lsin.'); return; }
+      if((m=c.match(/^echo\s+.*>\s*\/var\/www\/html\/index\.html$/))){ out('-bash: /var/www/html/index.html: Permission denied\n(trenajor) «sudo echo ... >» ishlamaydi: yo‘naltirishni sudo emas, bash bajaradi. To‘g‘risi: echo "..." | sudo tee /var/www/html/index.html'); return; }
+      if(c==='cat /var/www/html/index.html'){ if(!S.pk.nginx){ out('cat: /var/www/html/index.html: No such file or directory'); return; } out(pageText()); return; }
+      if(/^curl\s+(-s\s+)?(http:\/\/)?(localhost|127\.0\.0\.1)(:80)?\/?$/.test(c)){ if(!S.pk.nginx||!S.ngx.run){ out('curl: (7) Failed to connect to localhost port 80 after 0 ms: Couldn\'t connect to server'); return; } out(pageText()); if(S.page&&/ADU/.test(S.page)) ok('crl'); return; }
+      if(c==='python3 --version'){ out('Python 3.12.3'); return; }
+      if(c==='python3 -m venv venv'){ if(!S.pk['python3-venv']){ out('The virtual environment was not created successfully because ensurepip is not\navailable.  On Debian/Ubuntu systems, you need to install the python3-venv\npackage using the following command.\n\n    apt install python3.12-venv'); return; } S.venv=true; return; }
+      if(c==='source venv/bin/activate'||c==='. venv/bin/activate'){ if(!S.venv){ out('-bash: venv/bin/activate: No such file or directory'); return; } S.act=true; prompt(); return; }
+      if(c==='deactivate'){ S.act=false; prompt(); return; }
+      if((m=c.match(/^pip3?\s+install\s+(\S+)$/))){ if(sudo){ out('(trenajor) sudo pip — yomon odat. venv ichida sudo kerak emas.'); return; } if(!S.act){ out('error: externally-managed-environment\n\n× This environment is externally managed\n╰─> To install Python packages system-wide, try apt install python3-xyz ... or create a virtual environment.'); return; } out('Collecting '+m[1]+'\n  Downloading '+m[1]+'-x.y.z-py3-none-any.whl\nInstalling collected packages: ... '+m[1]+'\nSuccessfully installed '+m[1]+' (trenajor)'); if(m[1].toLowerCase()==='flask') ok('py'); return; }
+      if(c==='ls'){ out((S.venv?'venv':'')); return; }
+      if(c==='pwd'){ out('/home/talaba'); return; }
+      if(/^(nano|vim|vi)\s/.test(c)){ out('(trenajor) Matn muharriri trenajorda yo‘q. Faylga yozish uchun: echo "..." | sudo tee FAYL'); return; }
+      out(c.split(' ')[0]+': command not found  (trenajor: help)');
+    }
+    function chkfw(){ if(S.ufw.on && allows(22) && allows(80)) ok('fw'); stat(); }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'){ if(S.hi>0){S.hi--; inp.value=S.hist[S.hi]||'';} e.preventDefault(); } else if(e.key==='ArrowDown'){ if(S.hi<S.hist.length){S.hi++; inp.value=S.hist[S.hi]||'';} e.preventDefault(); } });
+    w.querySelector('.a07-run').addEventListener('click',go);
+    w.querySelector('.a07-addpf').addEventListener('click',function(){ var h=+w.querySelector('.a07-hp').value, g=+w.querySelector('.a07-gp').value; if(!(h>=1&&h<=65535&&g>=1&&g<=65535)) return; if(S.pf.some(function(p){return p[0]===h;})){ w.querySelector('.a07-pfl').textContent='host '+h+'-port band!'; return; } S.pf.push([h,g]); w.querySelector('.a07-pfl').innerHTML=S.pf.map(function(p){return 'TCP host '+p[0]+' → guest '+p[1];}).join('<br>'); });
+    w.querySelector('.a07-open').addEventListener('click',function(){ var bp=+w.querySelector('.a07-bp').value, br=w.querySelector('.a07-br'), r=S.pf.filter(function(p){return p[0]===bp;})[0];
+      if(!r){ br.innerHTML=':ik-yoq: <b>Saytga ulanib bo‘lmadi</b> (ERR_CONNECTION_REFUSED). Host '+bp+'-portida hech narsa tinglamayapti — NAT port yo‘naltirish qoidasi yo‘q.'; return; }
+      if(r[1]!==80){ br.innerHTML=':ik-yoq: VM ichidagi '+r[1]+'-portda veb-server yo‘q. nginx 80-portni tinglaydi.'; return; }
+      if(!S.pk.nginx||!S.ngx.run){ br.innerHTML=':ik-yoq: <b>Ulanish uzildi</b> (ERR_CONNECTION_RESET). Port yo‘naltirilgan, lekin VM’da veb-server ishlamayapti.'; return; }
+      if(!allows(80)){ br.innerHTML=':ik-vaqt: <b>Kutish vaqti tugadi</b> (ERR_CONNECTION_TIMED_OUT). ufw 80-portni bloklayapti.'; return; }
+      var pg=S.page; br.innerHTML=pg?':ik-ok: Sahifa ochildi: <code>'+pg.replace(/</g,'&lt;').slice(0,120)+'</code>':':ik-ok: «Welcome to nginx!» standart sahifasi ochildi. Endi o‘z sahifangizni yozing.'; if(pg&&/ADU/.test(pg)&&bp===8080) ok('br'); });
+    out('Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-generic x86_64)  — trenajor\n\n * Documentation:  https://help.ubuntu.com\n\n37 updates can be applied immediately.\nLast login: (trenajor) from 10.0.2.2\n'); prompt(); tasks();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Atayin xato qilib ko‘ring</span><p>Trenajorda xavfsiz: <code>apt install nginx</code> (sudo’siz), <code>sudo ufw enable</code> (OpenSSH’ga ruxsatsiz), <code>pip install flask</code> (venv’siz), <code>sudo echo "salom" &gt; /var/www/html/index.html</code>. Har birining xato xabarini o‘qing va hisobotga «xato → sabab → yechim» jadvalini yozing.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"sudo va yo‘naltirish","task":"<pre class=\"code\">sudo echo \"Salom\" &gt; /var/www/html/index.html</pre>","predict":{"q":"Nima bo‘ladi?","o":["Fayl yoziladi","Permission denied","Fayl o‘chadi","Server qayta yuklanadi"],"a":1},"result":"<code>Permission denied</code>","why":"<code>&gt;</code> yo‘naltirishni sudo emas, sizning oddiy bash sessiyangiz bajaradi — uning esa faylga yozish huquqi yo‘q.","more":"To‘g‘risi: <code>echo \"Salom\" | sudo tee /var/www/html/index.html</code>."},
+   {"t":"update va upgrade","task":"<p>Yangi serverda birinchi buyruq <code>sudo apt upgrade -y</code> bo‘ldi (<code>update</code> qilinmagan).</p>","predict":{"q":"Natija?","o":["Eng so‘nggi versiyalar o‘rnatiladi","Faqat eski (lokal) ro‘yxatda ma’lum yangilanishlar o‘rnatiladi yoki hech narsa","Xato: apt topilmadi","OT qayta o‘rnatiladi"],"a":1},"result":"Eski ro‘yxat bo‘yicha","why":"upgrade lokal paketlar ro‘yxatiga tayanadi; uni update yangilaydi.","more":"Shuning uchun doim juftlikda: <code>sudo apt update &amp;&amp; sudo apt upgrade -y</code>."},
+   {"t":"usermod -G","task":"<p><code>sudo usermod -G sudo ali</code> bajarildi (<code>-a</code> unutildi). ali avval <code>docker</code> va <code>www-data</code> guruhlarida edi.</p>","predict":{"q":"ali qaysi guruhlarda qoladi (asosiy guruhdan tashqari)?","o":["docker, www-data, sudo","faqat sudo","hech qaysi","docker, www-data"],"a":1},"result":"faqat sudo","why":"<code>-G</code> qo‘shimcha guruhlar ro‘yxatini to‘liq almashtiradi; <code>-a</code> (append) qo‘shadi.","more":"Doim <code>usermod -aG guruh nom</code>."},
+   {"t":"Port yo‘naltirish","task":"<p>nginx VM’da ishlayapti, ufw 80-portga ruxsat bergan. NAT’da qoida: host 8080 → guest 8080. Host brauzerida <code>localhost:8080</code> ochildi.</p>","predict":{"q":"Sahifa ochiladimi?","o":["Ha","Yo‘q — so‘rov VM’ning 8080-portiga boradi, nginx esa 80-portda","Faqat HTTPS bilan","Faqat qayta yuklagandan keyin"],"a":1},"result":"Ochilmaydi","why":"Qoida trafikni guest 8080 ga yo‘naltiradi, u yerda hech narsa tinglamayapti.","more":"To‘g‘risi: host 8080 → guest 80."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: buyruqlar bo‘yicha moslashtirish, 6 ta Python topshirig‘i (server sozlashdagi kundalik hisob-kitob va tekshiruvlar) va bitta veb-sahifa topshirig‘i.</p>
+
+  <h3>1. Buyruq ↔ vazifa</h3>
+  <div class="w-match" data-title="Linux server buyruqlari"><script type="application/json">
+  [["sudo apt update","Paketlar ro‘yxatini yangilaydi"],["sudo apt upgrade -y","O‘rnatilgan paketlarni yangi versiyaga yangilaydi"],["sudo timedatectl set-timezone Asia/Tashkent","Vaqt mintaqasini o‘rnatadi"],["sudo usermod -aG sudo ali","Foydalanuvchini sudo guruhiga qo‘shadi"],["sudo systemctl enable --now nginx","Xizmatni hozir yoqadi va avtoyuklashga qo‘shadi"],["sudo ufw allow OpenSSH","Xavfsizlik devorida SSH (22-port) ga ruxsat beradi"],["python3 -m venv venv","Loyiha uchun alohida Python muhitini yaratadi"],["curl localhost","Serverdagi veb-sahifani terminalda oladi"]]
+  </script></div>
+
+  <h3>2. /etc/os-release ni o‘qish</h3>
+  <div class="w-py" data-title="2. OT ma’lumoti" data-desc="/etc/os-release fayli qatorlari «KALIT=QIYMAT» ko‘rinishida, oxirida «tamom». Qiymat qo‘shtirnoqda bo‘lishi ham, bo‘lmasligi ham mumkin. «OT: PRETTY_NAME, kod nomi: VERSION_CODENAME» chiqaring; kalit yo‘q bo‘lsa — «?»." data-stdin="NAME=&quot;Ubuntu&quot;\nVERSION_ID=&quot;24.04&quot;\nPRETTY_NAME=&quot;Ubuntu 24.04.1 LTS&quot;\nVERSION_CODENAME=noble\ntamom">
+  <script type="text/plain" class="kod">
+d = {}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nVERSION_CODENAME=noble\ntamom","out":"OT: Ubuntu 24.04.1 LTS, kod nomi: noble"},{"in":"PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nVERSION_CODENAME=bookworm\ntamom","out":"OT: Debian GNU/Linux 12 (bookworm), kod nomi: bookworm"},{"in":"NAME=\"Alpine Linux\"\nPRETTY_NAME=\"Alpine Linux v3.20\"\ntamom","out":"OT: Alpine Linux v3.20, kod nomi: ?","nom":"kod nomi yo‘q"},{"in":"HOME_URL=https://x.org/\ntamom","out":"OT: ?, kod nomi: ?"}]</script>
+  <script type="text/plain" class="yechim">
+d = {}
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    if "=" in s:
+        k, v = s.split("=", 1)
+        d[k] = v.strip('"')
+print(f"OT: {d.get('PRETTY_NAME', '?')}, kod nomi: {d.get('VERSION_CODENAME', '?')}")
+  </script></div>
+
+  <h3>3. apt hisobotini tahlil qilish</h3>
+  <div class="w-py" data-title="3. apt xulosasi" data-desc="apt chiqargan qator kiritiladi, masalan: «12 upgraded, 3 newly installed, 0 to remove and 2 not upgraded.» Undagi to‘rt sonni tartib bilan ajratib, «Yangilanadi: 12, yangi: 3, o‘chiriladi: 0, qoldirildi: 2» va «Jami o‘zgarish: 15» (yangilanadi + yangi + o‘chiriladi) chiqaring." data-stdin="12 upgraded, 3 newly installed, 0 to remove and 2 not upgraded.">
+  <script type="text/plain" class="kod">
+s = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"12 upgraded, 3 newly installed, 0 to remove and 2 not upgraded.","out":"Yangilanadi: 12, yangi: 3, o‘chiriladi: 0, qoldirildi: 2\nJami o‘zgarish: 15"},{"in":"0 upgraded, 1 newly installed, 0 to remove and 37 not upgraded.","out":"Yangilanadi: 0, yangi: 1, o‘chiriladi: 0, qoldirildi: 37\nJami o‘zgarish: 1"},{"in":"37 upgraded, 0 newly installed, 2 to remove and 0 not upgraded.","out":"Yangilanadi: 37, yangi: 0, o‘chiriladi: 2, qoldirildi: 0\nJami o‘zgarish: 39"}]</script>
+  <script type="text/plain" class="yechim">
+s = input()
+sonlar = [int(t) for t in s.replace(",", " ").split() if t.isdigit()]
+up, new, rm, qol = sonlar
+print(f"Yangilanadi: {up}, yangi: {new}, o‘chiriladi: {rm}, qoldirildi: {qol}")
+print(f"Jami o‘zgarish: {up + new + rm}")
+  </script></div>
+
+  <h3>4. ufw qoidalari tekshiruvchisi</h3>
+  <div class="w-py" data-title="4. Port ochiqmi?" data-desc="ufw yoqilgan. Avval qoidalar soni n va n qatorda qoida: profil (OpenSSH = 22, Nginx HTTP = 80, Nginx HTTPS = 443, Nginx Full = 80 va 443) yoki «PORT/tcp». So‘ng so‘rovlar soni m va m qatorda port raqami. Har biri uchun «PORT: ruxsat» yoki «PORT: bloklangan»." data-stdin="2\nOpenSSH\nNginx HTTP\n3\n22\n80\n443">
+  <script type="text/plain" class="kod">
+P = {"OpenSSH": [22], "Nginx HTTP": [80], "Nginx HTTPS": [443], "Nginx Full": [80, 443]}
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\nOpenSSH\nNginx HTTP\n3\n22\n80\n443","out":"22: ruxsat\n80: ruxsat\n443: bloklangan"},{"in":"1\nNginx Full\n2\n443\n22","out":"443: ruxsat\n22: bloklangan","nom":"SSH unutildi!"},{"in":"2\n8080/tcp\nOpenSSH\n2\n8080\n80","out":"8080: ruxsat\n80: bloklangan"}]</script>
+  <script type="text/plain" class="yechim">
+P = {"OpenSSH": [22], "Nginx HTTP": [80], "Nginx HTTPS": [443], "Nginx Full": [80, 443]}
+n = int(input())
+ochiq = set()
+for i in range(n):
+    r = input().strip()
+    if r in P:
+        ochiq.update(P[r])
+    elif r.endswith("/tcp"):
+        ochiq.add(int(r[:-4]))
+m = int(input())
+for i in range(m):
+    p = int(input())
+    print(f"{p}: {'ruxsat' if p in ochiq else 'bloklangan'}")
+  </script></div>
+
+  <h3>5. Diskni bo‘lish rejasi</h3>
+  <div class="w-py" data-title="5. Bo‘limlar rejasi" data-desc="Soddalashtirilgan o‘quv qoidasi: /boot/efi — 1 GB, /boot — 2 GB, swap — RAM hajmicha, lekin 4 GB dan oshmaydi, qolgani — / (root). Disk (GB) va RAM (GB) butun son kiritiladi. Root 10 GB dan kichik bo‘lsa — «Xato: disk juda kichik». Aks holda to‘rt qatorni «/boot/efi: 1 GB» ko‘rinishida chiqaring." data-stdin="20\n2">
+  <script type="text/plain" class="kod">
+disk = int(input())
+ram = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"20\n2","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 2 GB\n/: 15 GB"},{"in":"50\n8","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 4 GB\n/: 43 GB","nom":"swap chegaralangan"},{"in":"12\n4","out":"Xato: disk juda kichik"},{"in":"25\n4","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 4 GB\n/: 18 GB"}]</script>
+  <script type="text/plain" class="yechim">
+disk = int(input())
+ram = int(input())
+swap = min(ram, 4)
+root = disk - 1 - 2 - swap
+if root < 10:
+    print("Xato: disk juda kichik")
+else:
+    print("/boot/efi: 1 GB")
+    print("/boot: 2 GB")
+    print(f"swap: {swap} GB")
+    print(f"/: {root} GB")
+  </script></div>
+
+  <h3>6. Foydalanuvchi nomi yaroqlimi?</h3>
+  <div class="w-py" data-title="6. Login validatori" data-desc="Ubuntu’da adduser standart qoidasi (soddalashtirilgan): nom kichik lotin harfi bilan boshlanadi, keyin faqat kichik harflar, raqamlar, «-» va «_»; uzunligi 1–32. «Yaroqli» yoki «Yaroqsiz» chiqaring." data-stdin="talaba">
+  <script type="text/plain" class="kod">
+nom = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"talaba","out":"Yaroqli"},{"in":"Ali","out":"Yaroqsiz","nom":"katta harf"},{"in":"2ali","out":"Yaroqsiz","nom":"raqam bilan boshlanadi"},{"in":"ali_2026","out":"Yaroqli"},{"in":"a-b","out":"Yaroqli"},{"in":"abdulla.karimov","out":"Yaroqsiz","nom":"nuqta"},{"in":"abcdefghijklmnopqrstuvwxyzabcdefg","out":"Yaroqsiz","nom":"33 belgi"}]</script>
+  <script type="text/plain" class="yechim">
+nom = input().strip()
+ruxsat = "abcdefghijklmnopqrstuvwxyz0123456789-_"
+if 1 <= len(nom) <= 32 and "a" <= nom[0] <= "z" and all(c in ruxsat for c in nom):
+    print("Yaroqli")
+else:
+    print("Yaroqsiz")
+  </script></div>
+
+  <h3>7. chmod: raqamdan harflarga</h3>
+  <div class="w-py" data-title="7. Ruxsatlar dekoderi" data-desc="Uch xonali sakkizlik ruxsat kodi kiritiladi (masalan, 755). Uni «rwxr-xr-x» ko‘rinishiga o‘tkazing: har bir raqam — egasi, guruh, boshqalar; 4 = r, 2 = w, 1 = x. Kod 3 ta 0–7 raqamidan iborat bo‘lmasa — «Xato»." data-stdin="755">
+  <script type="text/plain" class="kod">
+kod = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"755","out":"rwxr-xr-x"},{"in":"644","out":"rw-r--r--"},{"in":"600","out":"rw-------"},{"in":"750","out":"rwxr-x---"},{"in":"789","out":"Xato"},{"in":"75","out":"Xato"}]</script>
+  <script type="text/plain" class="yechim">
+kod = input().strip()
+if len(kod) != 3 or any(c not in "01234567" for c in kod):
+    print("Xato")
+else:
+    s = ""
+    for c in kod:
+        n = int(c)
+        s += ("r" if n & 4 else "-") + ("w" if n & 2 else "-") + ("x" if n & 1 else "-")
+    print(s)
+  </script></div>
+
+  <h3>8. nginx uchun sahifa</h3>
+  <p>Trenajorda <code>echo</code> bilan bir qatorli sahifa yozdingiz. Endi haqiqiy <code>index.html</code> tayyorlang — uni VM’dagi <code>/var/www/html/</code> ga joylaysiz. Talablar: sarlavhada «ADU» so‘zi; «Ubuntu» so‘zi bor paragraf; o‘rnatilgan dasturlar jadvalida kamida 3 ta qator (tbody ichida); sahifa sarlavhasi (title) bo‘sh emas.</p>
+  <div class="w-web" data-title="8. Server sahifasi" data-height="300">
+  <script type="text/plain" class="html">
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <title></title>
+</head>
+<body>
+  <h1>Mening serverim</h1>
+  <!-- paragraf va jadval qo‘shing -->
+</body>
+</html>
+  </script>
+  <script type="text/plain" class="css">
+body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; color: #0F172A; }
+h1 { color: #0369A1; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; text-align: left; }
+th { background: #E0F2FE; }
+  </script>
+  <script type="application/json" class="talablar">[{"js":"var h=document.querySelector('h1');return !!h && h.textContent.indexOf('ADU')>=0","nom":"h1 sarlavhada «ADU» so‘zi bor"},{"js":"return Array.prototype.some.call(document.querySelectorAll('p'),function(p){return p.textContent.indexOf('Ubuntu')>=0;})","nom":"«Ubuntu» so‘zi bor paragraf"},{"sel":"table tbody tr","min":3,"nom":"Jadvalda kamida 3 ta dastur qatori (tbody)"},{"js":"return document.title.trim().length>0","nom":"Sahifa sarlavhasi (title) bo‘sh emas"}]</script>
+  <script type="text/plain" class="yechim">
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <title>adu-lab serveri</title>
+  <style>
+body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; color: #0F172A; }
+h1 { color: #0369A1; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; text-align: left; }
+th { background: #E0F2FE; }
+  </style>
+</head>
+<body>
+  <h1>ADU bulut laboratoriyasi</h1>
+  <p>Bu sahifa VirtualBox ichidagi Ubuntu Server 24.04 LTS da nginx orqali ishlamoqda.</p>
+  <table>
+    <thead><tr><th>Dastur</th><th>Vazifasi</th></tr></thead>
+    <tbody>
+      <tr><td>nginx</td><td>veb-server</td></tr>
+      <tr><td>python3-venv</td><td>Python virtual muhiti</td></tr>
+      <tr><td>git</td><td>versiyalar nazorati</td></tr>
+      <tr><td>ufw</td><td>xavfsizlik devori</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>apt install</code> sudo’siz</td><td><code>Permission denied</code>, «are you root?»</td><td><code>sudo apt install …</code></td></tr>
+    <tr><td><code>ufw enable</code> OpenSSH’ga ruxsatsiz</td><td>SSH ulanishi uziladi, bulutda serverdan qulflanish</td><td>Avval <code>ufw allow OpenSSH</code>, keyin <code>enable</code></td></tr>
+    <tr><td><code>sudo echo … &gt; fayl</code></td><td>Permission denied — yo‘naltirish oddiy huquqda</td><td><code>echo … | sudo tee fayl</code></td></tr>
+    <tr><td><code>usermod -G</code> (<code>-a</code> siz)</td><td>Foydalanuvchi boshqa guruhlardan chiqib ketadi</td><td><code>usermod -aG guruh nom</code></td></tr>
+    <tr><td>Tizimga <code>sudo pip install</code></td><td>Tizim Python’i buziladi yoki «externally-managed-environment» xatosi</td><td>venv yaratish va uning ichida <code>pip</code></td></tr>
+    <tr><td>Port yo‘naltirishda guest portini noto‘g‘ri yozish</td><td>Hostdan sayt ochilmaydi</td><td>host 8080 → guest 80 (nginx porti)</td></tr>
+    <tr><td>O‘rnatishdan keyin ISO’ni chiqarmaslik</td><td>VM har safar yana o‘rnatuvchiga yuklanadi</td><td>Saqlash bo‘limidan ISO’ni ajratish yoki yuklash tartibini o‘zgartirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: sozlash skripti generatori" data-desc="Dastur xost nomi va o‘rnatiladigan paketlar qatorini (bo‘sh joy bilan) o‘qib, uch qatorli skript chiqarishi kerak: «sudo hostnamectl set-hostname NOM», «sudo apt update», «sudo apt install -y PAKETLAR». Paketlar alifbo tartibida, bitta bo‘sh joy bilan. 3 ta xato bor." data-stdin="adu-lab\nnginx git python3-venv">
+  <script type="text/plain" class="kod">
+nom = input()
+paketlar = input().split()
+paketlar.sort
+print("sudo hostname set-hostname " + nom)
+print("sudo apt update")
+print("sudo apt install -y " + paketlar)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"adu-lab\nnginx git python3-venv","out":"sudo hostnamectl set-hostname adu-lab\nsudo apt update\nsudo apt install -y git nginx python3-venv"},{"in":"web1\ncurl","out":"sudo hostnamectl set-hostname web1\nsudo apt update\nsudo apt install -y curl"}]</script>
+  <script type="text/plain" class="yechim">
+nom = input()
+paketlar = input().split()
+paketlar.sort()
+print("sudo hostnamectl set-hostname " + nom)
+print("sudo apt update")
+print("sudo apt install -y " + " ".join(paketlar))
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: server tayyorligi auditi <span class="xp">+70 XP</span></h3>
+    <p>Siz kafedra serverini topshirib olayotgan muhandissiz. Avvalgi administrator holatni «<code>kalit qiymat</code>» qatorlari bilan yubordi (oxirida <code>tamom</code>): <code>root_login</code>, <code>ufw</code>, <code>updates</code> (o‘rnatilmagan yangilanishlar soni), <code>password_auth</code>, <code>timezone</code>. Kalit yo‘q bo‘lsa, tekshiruv o‘tmagan hisoblanadi (updates yo‘q bo‘lsa — 0).</p>
+    <ul class="checklist">
+      <li data-pts="1">Tartib bilan tekshiring va o‘tmaganlari uchun xabar chiqaring: root_login ≠ no → «<code>Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)</code>»; ufw ≠ active → «<code>Xavf: ufw yoqilmagan</code>»; updates &gt; 0 → «<code>Diqqat: N ta yangilanish o‘rnatilmagan</code>».</li>
+      <li data-pts="1">password_auth ≠ no → «<code>Tavsiya: SSH kalit bilan kirish (PasswordAuthentication no)</code>»; timezone ≠ Asia/Tashkent → «<code>Tavsiya: vaqt mintaqasi Asia/Tashkent</code>».</li>
+      <li data-pts="1">«<code>Ball: X/5</code>» va yakuniy baho: 5 — «<code>Server tayyor</code>», 3–4 — «<code>Yaxshi, lekin tuzating</code>», 0–2 — «<code>Xavfli holat</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Server auditi" data-stdin="root_login yes\nufw inactive\nupdates 37\npassword_auth yes\ntimezone Etc/UTC\ntamom" data-rows="20">
+    <script type="text/plain" class="kod">
+d = {}
+# «tamom» kelguncha kalit-qiymatlarni o‘qing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"root_login no\nufw active\nupdates 0\npassword_auth no\ntimezone Asia/Tashkent\ntamom","out":"Ball: 5/5\nServer tayyor"},{"in":"root_login yes\nufw inactive\nupdates 37\npassword_auth yes\ntimezone Etc/UTC\ntamom","out":"Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)\nXavf: ufw yoqilmagan\nDiqqat: 37 ta yangilanish o‘rnatilmagan\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nTavsiya: vaqt mintaqasi Asia/Tashkent\nBall: 0/5\nXavfli holat"},{"in":"root_login no\nufw active\nupdates 5\npassword_auth yes\ntimezone Asia/Tashkent\ntamom","out":"Diqqat: 5 ta yangilanish o‘rnatilmagan\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nBall: 3/5\nYaxshi, lekin tuzating"},{"in":"timezone Asia/Tashkent\nufw active\ntamom","out":"Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nBall: 3/5\nYaxshi, lekin tuzating","nom":"kalitlar yetishmaydi, tartib boshqa"}]</script>
+    <script type="text/plain" class="yechim">
+d = {}
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    k, v = s.split(maxsplit=1)
+    d[k] = v
+ball = 0
+xabar = []
+if d.get("root_login") == "no":
+    ball += 1
+else:
+    xabar.append("Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)")
+if d.get("ufw") == "active":
+    ball += 1
+else:
+    xabar.append("Xavf: ufw yoqilmagan")
+u = int(d.get("updates", "0"))
+if u == 0:
+    ball += 1
+else:
+    xabar.append(f"Diqqat: {u} ta yangilanish o‘rnatilmagan")
+if d.get("password_auth") == "no":
+    ball += 1
+else:
+    xabar.append("Tavsiya: SSH kalit bilan kirish (PasswordAuthentication no)")
+if d.get("timezone") == "Asia/Tashkent":
+    ball += 1
+else:
+    xabar.append("Tavsiya: vaqt mintaqasi Asia/Tashkent")
+for x in xabar:
+    print(x)
+print(f"Ball: {ball}/5")
+if ball == 5:
+    print("Server tayyor")
+elif ball >= 3:
+    print("Yaxshi, lekin tuzating")
+else:
+    print("Xavfli holat")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Yangi server: <code>apt update &amp;&amp; apt upgrade</code> → vaqt va nom → foydalanuvchi → dasturlar → xizmat → ufw → tekshiruv.</li>
+    <li>Root huquqi kerak bo‘lsa — <code>sudo</code>; faylga root sifatida yozish — <code>| sudo tee</code>.</li>
+    <li><code>systemctl enable --now</code> = hozir yoqish + avtoyuklash.</li>
+    <li>ufw: avval <code>allow OpenSSH</code>, keyin <code>enable</code>.</li>
+    <li>Python kutubxonalari — venv ichida; NAT: host 8080 → guest 80.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-server:</span><b>Bulutdagi yangi server</b>AWS, Azure yoki Yandex Cloud’da Ubuntu server olsangiz — birinchi soatda aynan shu ro‘yxatni bajarasiz, faqat VM ichiga SSH orqali kirasiz.</div>
+    <div><span class="e">:ik-robot:</span><b>Telegram-bot</b>Botingizni VM’da 24/7 ishlatish uchun: venv, kutubxonalar va systemd xizmati — bugungi ko‘nikmalar.</div>
+    <div><span class="e">:ik-qalqon:</span><b>Xavfsizlik</b>Internetga ochiq serverlarga SSH orqali parol terib kirishga urinishlar doimiy bo‘ladi — ufw, kalit bilan kirish va yangilanishlar majburiy.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Paketlar ro‘yxatini yangilovchi buyruq qaysi?","o":["sudo apt update","sudo apt upgrade","sudo apt install update","sudo update"],"a":0,"e":"update — ro‘yxat, upgrade — paketlarning o‘zi."},
+   {"q":"nginx kompyuter qayta yuklanganda avtomatik ishga tushishi uchun?","o":["sudo systemctl enable nginx","sudo systemctl start nginx","sudo nginx --auto","sudo apt enable nginx"],"a":0,"e":"enable — avtoyuklashga qo‘shadi (start — faqat hozir)."},
+   {"q":"SSH orqali ulangan holda ufw’ni xavfsiz yoqish tartibi?","o":["ufw allow OpenSSH, so‘ng ufw enable","ufw enable, so‘ng ufw allow OpenSSH","ufw disable","ufw reset"],"a":0,"e":"Aks holda 22-port yopilib, ulanish uziladi."},
+   {"q":"<code>echo \"Salom\" | sudo tee /var/www/html/index.html</code> nima qiladi?","o":["Faylga root huquqi bilan «Salom» yozadi va ekranga ham chiqaradi","Faylni o‘chiradi","Faqat ekranga chiqaradi","nginx’ni qayta yuklaydi"],"a":0,"e":"tee — kirishni ham faylga, ham ekranga yozadi; sudo uni root qiladi."},
+   {"q":"VM’dagi nginx sahifasini host brauzerida <code>localhost:8080</code> orqali ochish uchun NAT qoidasi?","o":["host 8080 → guest 80","host 80 → guest 8080","host 8080 → guest 8080","host 22 → guest 80"],"a":0,"e":"Host porti 8080, VM ichidagi nginx porti 80."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Ubuntu Server o‘rnatishning asosiy bosqichlarini sanang.</summary><p>Til va klaviatura, tarmoq, proxy va arxiv ko‘zgusi, diskni bo‘lish (LVM), profil (ism, server nomi, foydalanuvchi, parol), OpenSSH server, o‘rnatish va qayta yuklash.</p></details>
+    <details class="qa"><summary><code>apt update</code> va <code>apt upgrade</code> farqi nimada?</summary><p>update — repozitoriylardan paketlar ro‘yxati va versiyalarini yangilaydi; upgrade — o‘rnatilgan paketlarni shu ro‘yxatdagi yangi versiyalarga yangilaydi.</p></details>
+    <details class="qa"><summary>Nega root bilan emas, sudo huquqli oddiy foydalanuvchi bilan ishlanadi?</summary><p>Xato buyruqlar ta’siri cheklanadi, har bir administratorlik amali ongli bajariladi va jurnalga yoziladi, hisob o‘g‘irlansa ham zarar kamroq.</p></details>
+    <details class="qa"><summary>systemctl’ning start, enable va <code>enable --now</code> buyruqlari farqi?</summary><p>start — xizmatni hozir ishga tushiradi; enable — keyingi yuklanishlarda avtomatik ishga tushishini yoqadi; <code>enable --now</code> — ikkalasi birga.</p></details>
+    <details class="qa"><summary>ufw’ni yoqishda qanday xavf bor va undan qanday qochiladi?</summary><p>SSH porti yopilib, serverdan uzilib qolish. Oldin <code>ufw allow OpenSSH</code> qo‘shiladi, keyin <code>ufw enable</code>; <code>ufw status</code> bilan tekshiriladi.</p></details>
+    <details class="qa"><summary>Python venv nima uchun kerak?</summary><p>Loyiha kutubxonalarini tizim Python’idan ajratish: turli loyihalar turli versiyalarni ishlatadi, tizim paketlari buzilmaydi.</p></details>
+    <details class="qa"><summary>NAT rejimidagi VM’dagi veb-saytni hostdan qanday ochasiz?</summary><p>VirtualBox NAT sozlamasida port yo‘naltirish: host 8080 → guest 80; brauzerda <code>http://localhost:8080</code>. VM ichida nginx ishlashi va ufw 80-portga ruxsat berishi kerak.</p></details>
+    <details class="qa"><summary><code>chmod 644</code> va <code>chmod 755</code> nimani bildiradi?</summary><p>644 — egasi o‘qiydi va yozadi, boshqalar faqat o‘qiydi (oddiy fayllar, masalan, index.html). 755 — egasi hammasini, boshqalar o‘qish va bajarish (papkalar, skriptlar).</p></details>
+    <details class="qa"><summary>Guest Additions nima va u qachon kerak?</summary><p>VirtualBox’ning mehmon OT uchun drayverlari: ekran o‘lchamini moslashtirish, umumiy papkalar, bufer almashinuvi. Asosan grafik interfeysli OT’da kerak; server uchun ko‘pincha shart emas.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <ul class="checklist">
+    <li data-pts="1">Titul, maqsad, VM konfiguratsiyasi (RAM, vCPU, disk, tarmoq).</li>
+    <li data-pts="1">O‘rnatuvchining asosiy ekranlari (disk, profil, SSH) skrinshotlari.</li>
+    <li data-pts="1"><code>cat /etc/os-release</code>, <code>timedatectl</code>, <code>hostnamectl</code>, <code>groups</code> natijalari.</li>
+    <li data-pts="1"><code>systemctl status nginx</code> va <code>sudo ufw status</code> natijalari.</li>
+    <li data-pts="1">Host brauzerida <code>localhost:8080</code> da ochilgan o‘z sahifangiz skrinshoti va <code>ssh -p 2222</code> orqali kirish.</li>
+    <li data-pts="1">Terminal trenajoridagi 13 topshiriq bajarilgani va «xato → sabab → yechim» jadvali (kamida 4 xato).</li>
+    <li data-pts="1">2–8-topshiriqlar va Boss level natijalari.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Virtualizatsiya texnologiyalari: virtual mashinalar, hypervisorlar va konteynerlarni taqqoslash»</b> (6 soat). Bu safar e’tibor — <b>dasturiy muhitni tayyorlash</b>ga: variantingizdagi muhitni VM’da qo‘lda sozlash uchun buyruqlar skriptini yozing (yangilash, foydalanuvchi, paketlar, xizmatlar, ufw), so‘ng xuddi shu muhit konteynerda (8-laboratoriya mavzusi) qanday tavsiflanishini qisqacha taxmin qiling va ikki yondashuvni vaqt, hajm, takrorlanuvchanlik, izolyatsiya va xavfsizlik bo‘yicha taqqoslang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Flask’dagi Telegram-bot backend’i: Python venv, systemd xizmati, ufw’da faqat SSH.","Statik portfolio sayti: nginx, HTTPS uchun 443-port tayyorgarligi.","LAMP muhiti: Apache, MariaDB, PHP — kichik blog uchun.","Node.js ilovasi: nodejs va npm, 3000-port, nginx reverse proxy.","Jupyter Notebook serveri: Python venv, 8888-port faqat host-only tarmoqda.","PostgreSQL ma’lumotlar bazasi serveri: faqat ichki tarmoqdan ulanish.","Git server (bare repozitoriylar) va SSH kalit bilan kirish.","Fayl almashinuv serveri: Samba, kafedra ichki tarmog‘i uchun.","Monitoring stendi: htop, kichik skript bilan disk va RAM hisoboti.","Moodle uchun tayyorgarlik: nginx, PHP-FPM, ma’lumotlar bazasi paketi.","Django loyihasi: venv, gunicorn, nginx.","Kiberxavfsizlik mashqi uchun «qattiqlashtirilgan» server: root login o‘chiq, kalit bilan kirish, ufw."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Sozlash skripti to‘liq va to‘g‘ri tartibda</td><td>1</td></tr>
+    <tr><td>Xavfsizlik (sudo foydalanuvchi, ufw, yangilanishlar) hisobga olingan</td><td>1</td></tr>
+    <tr><td>Xizmatlar systemd orqali avtoyuklashga qo‘shilgan</td><td>1</td></tr>
+    <tr><td>VM va konteyner yondashuvlari 5 mezon bo‘yicha taqqoslangan</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish va xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Tartib muhim</b>O‘rnatish → yangilash → tizim → dasturlar → xizmatlar → himoya → tekshiruv.</div>
+    <div><b>apt juftligi</b><code>update</code> — ro‘yxat, <code>upgrade</code> — paketlar; doim birga.</div>
+    <div><b>sudo madaniyati</b>Root huquqi faqat kerak joyda; faylga yozish — <code>| sudo tee</code>.</div>
+    <div><b>Xizmatlar</b><code>systemctl enable --now</code> — hozir va har yuklanishda.</div>
+    <div><b>ufw qoidasi</b>Avval OpenSSH, keyin enable — o‘zingizni qulflamang.</div>
+    <div><b>Izolyatsiya</b>Python kutubxonalari — venv ichida.</div>
+    <div><b>Port yo‘naltirish</b>host 8080 → guest 80: VM xizmati hostdan ko‘rinadi — bulutdagi «xavfsizlik guruhi» g‘oyasining kichik modeli.</div>
+  </div>
+</section>

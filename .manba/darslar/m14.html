@@ -1,0 +1,518 @@
+<!--meta
+{
+  "lead": "Telefoningiz ovozli xabarni matnga aylantiradi, bank ilovasi chekni suratdan «o‘qiydi», tarjimon bir zumda inglizcha maqolani o‘zbekchaga o‘giradi, chatbot esa savolingizga insondek javob beradi. Bu imkoniyatlarning aksariyati sizning telefoningizda emas, <b>bulutdagi sun’iy intellekt xizmatlarida</b> ishlaydi. Bu darsda AIaaS va MLaaS modellari, nutq, tasvir va matn bilan ishlovchi tayyor bulut xizmatlari, ularning sifat ko‘rsatkichlari, narxlanishi va xavflari bilan tanishasiz.",
+  "goals": [
+    "AI as a Service va Machine Learning as a Service tushunchalarini farqlab, ularning bulutdagi o‘rnini tushuntira olasiz",
+    "Text-to-Speech va Speech-to-Text xizmatlarining ishlash tamoyilini va sifat ko‘rsatkichi WER’ni hisoblay olasiz",
+    "OCR, Object Detection va Face Recognition xizmatlarining natijalarini (matn, ramkalar, ishonch darajasi) izohlay olasiz",
+    "ishonch chegarasi (threshold) o‘zgarganda precision va recall qanday o‘zgarishini tushuntira olasiz",
+    "chatbot, mashina tarjimasi va generativ AI xizmatlarining bulutda qo‘llanilishini, token asosidagi narxlanishini hisoblay olasiz",
+    "AI xizmatlaridan foydalanishdagi maxfiylik, etika va ishonchlilik xavflarini baholay olasiz"
+  ],
+  "z": "Aql ham ijaraga",
+  "pyto": "Bugungi darsda brauzeringizning o‘z nutq sintezatori bilan matnni ovoz chiqarib o‘qitasiz, obyekt aniqlash modelining «ishonch chegarasi»ni burab ko‘rasiz va chatbotning oylik narxini hisoblaysiz. Real bulut AI xizmatlari uchun API kalit kerak — uni hech qachon kodga yoki GitHub’ga yozmang!"
+}
+-->
+<style>
+  #m14-tts textarea{width:100%;min-height:80px;font-family:var(--f-body)}
+  #m14-tts .m14-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+  #m14-tts .m14-row label{font-size:.82rem;color:var(--muted)}
+  #m14-tts .m14-json{background:#05080F;color:#CFFFE3;border-radius:12px;padding:10px 14px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap;margin-top:8px}
+  #m14-tts .m14-info{font-size:.88rem;color:var(--text-2)}
+  #m14-det .m14-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+  #m14-det .m14-row label{font-size:.85rem;color:var(--text-2)}
+  #m14-det svg{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#E0F2FE}
+  #m14-det .m14-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}
+  #m14-det .m14-kpi div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m14-det .m14-kpi small{display:block;color:var(--muted);font-size:.74rem}
+  #m14-det .m14-kpi b{font:700 1.1rem var(--f-mono);color:var(--accent)}
+  #m14-det .m14-note{margin-top:10px;font-size:.9rem;padding:10px 14px;border-radius:12px;border-left:4px solid var(--accent-2);background:rgba(234,88,12,.07)}
+  #m14-llm .m14-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  #m14-llm label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+  #m14-llm input{width:100%}
+  #m14-llm .m14-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+  #m14-llm .m14-out div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m14-llm .m14-out small{display:block;color:var(--muted);font-size:.75rem}
+  #m14-llm .m14-out b{font:700 1.1rem var(--f-mono);color:var(--accent)}
+  .m14-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">O‘z sun’iy intellekt modelingizni o‘qitish uchun million dollar va olimlar jamoasi kerakmi?</b><p>Nutqni tanuvchi modelni noldan yaratish uchun minglab soatlik yozuvlar, kuchli GPU klasterlari va mutaxassislar jamoasi kerak. Ammo Telegram bot yozayotgan talaba yoki IT Park’dagi kichik startapga bu shart emas: yirik bulut provayderlari tayyor modellarni <b>API orqali</b> ijaraga beradi. Bitta HTTP so‘rov — va audio matnga aylanadi, rasmda nima borligi aniqlanadi, matn boshqa tilga o‘giriladi. Elektrni o‘zingiz ishlab chiqarmaganingizdek, «aql»ni ham endi ijaraga olish mumkin. Faqat bilish kerak: u qanchalik aniq, qancha turadi va ma’lumotlaringiz qayerga ketadi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"AIaaS (AI as a Service)","d":"Tayyor, oldindan o‘qitilgan sun’iy intellekt imkoniyatlarini (nutq, tasvir, matn, tarjima) API orqali xizmat sifatida taqdim etish."},
+   {"t":"MLaaS (Machine Learning as a Service)","d":"O‘z modellaringizni bulutda tayyorlash, o‘qitish, joylash va kuzatish uchun boshqariladigan platforma: Amazon SageMaker, Azure Machine Learning, Google Vertex AI."},
+   {"t":"Text-to-Speech (TTS)","d":"Matnni sun’iy nutqqa (audio faylga) aylantirish — nutq sintezi."},
+   {"t":"Speech-to-Text (STT, ASR)","d":"Nutqni matnga aylantirish — avtomatik nutqni tanish (Automatic Speech Recognition)."},
+   {"t":"WER (Word Error Rate)","d":"Nutqni tanish sifatining asosiy ko‘rsatkichi: almashtirilgan, tushib qolgan va ortiqcha so‘zlar yig‘indisining etalon so‘zlar soniga nisbati. Qancha past — shuncha yaxshi."},
+   {"t":"OCR (Optical Character Recognition)","d":"Tasvir yoki skanerdagi matnni tanib, tahrirlanadigan matnga aylantirish."},
+   {"t":"Object Detection","d":"Tasvirdagi obyektlarni topib, har biri uchun sinf nomi, ramka (bounding box) va ishonch darajasini qaytarish."},
+   {"t":"Face Recognition","d":"Yuzni aniqlash (detection), ikki yuzni solishtirish (verification) yoki bazadan shaxsni topish (identification). Qat’iy huquqiy va axloqiy cheklovlarga ega."},
+   {"t":"Generativ AI","d":"Yangi kontent — matn, rasm, kod, audio — yaratuvchi modellar; matn uchun katta til modellari (LLM)."},
+   {"t":"Token","d":"Til modeli matnni bo‘ladigan kichik bo‘lak (so‘z yoki uning qismi). Generativ AI xizmatlari odatda kirish va chiqish tokenlari soni bo‘yicha hisoblanadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="AIaaS va MLaaS" data-sub="14.1-mavzu">
+  <h2>AI as a Service va Machine Learning as a Service tushunchalari</h2>
+  <p class="lead-p">Bulutda sun’iy intellektdan foydalanishning ikki yo‘li bor. Birinchisi — <b>tayyor taomni buyurtma qilish</b>: provayder modelini o‘zi o‘qitgan, siz faqat API’ni chaqirasiz. Ikkinchisi — <b>jihozlangan oshxonani ijaraga olish</b>: o‘z ma’lumotlaringiz bilan o‘z modelingizni tayyorlaysiz, lekin pechka, sovutgich va idishlar (GPU, xotira, vositalar) provayderniki.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">AIaaS — tayyor AI xizmatlari</h4><p><b>Ta’rif:</b> oldindan o‘qitilgan AI modellarini API orqali, foydalanish hajmiga qarab to‘lov bilan taqdim etish.</p><p style="margin:0"><b>Misollar:</b> nutqni tanish va sintez, tarjima, OCR, tasvir tahlili, matn tahlili (kayfiyat, kalit so‘zlar), generativ til modellari. <b>Kim uchun:</b> ML mutaxassisi bo‘lmagan dasturchilar, tez natija kerak bo‘lganlar.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">MLaaS — ML platformalari</h4><p><b>Ta’rif:</b> ma’lumotni tayyorlash, model o‘qitish, baholash, joylash (deployment) va monitoringni qamrab oluvchi boshqariladigan bulut platformasi.</p><p style="margin:0"><b>Misollar:</b> Amazon SageMaker, Azure Machine Learning, Google Vertex AI, Yandex DataSphere. <b>Kim uchun:</b> o‘ziga xos vazifasi va ma’lumotlari bor jamoalar (masalan, bank uchun firibgarlikni aniqlash modeli).</p></div>
+  </div>
+
+  <figure class="fig">
+    <svg class="m14-svg" viewBox="0 0 720 170" role="img" aria-label="Bulutda AI dan foydalanish darajalari">
+      <defs><linearGradient id="m14gr" x1="0" x2="1"><stop offset="0" stop-color="#0369A1"/><stop offset="1" stop-color="#EA580C"/></linearGradient></defs>
+      <rect x="20" y="70" width="680" height="10" rx="5" fill="url(#m14gr)"/>
+      <g font-size="12" text-anchor="middle">
+        <circle cx="90" cy="75" r="12" fill="#0369A1"/><text x="90" y="40" font-weight="700" fill="#0C4A6E">Tayyor API (AIaaS)</text><text x="90" y="110" fill="#334155">bitta HTTP so‘rov</text><text x="90" y="126" fill="#334155">kod: minimal</text>
+        <circle cx="270" cy="75" r="12" fill="#2B7BB0"/><text x="270" y="40" font-weight="700" fill="#0C4A6E">Moslashtiriladigan API</text><text x="270" y="110" fill="#334155">o‘z yorliqlaringiz bilan</text><text x="270" y="126" fill="#334155">qo‘shimcha o‘qitish</text>
+        <circle cx="450" cy="75" r="12" fill="#B9672F"/><text x="450" y="40" font-weight="700" fill="#7C2D12">ML platforma (MLaaS)</text><text x="450" y="110" fill="#334155">o‘z modelingiz,</text><text x="450" y="126" fill="#334155">boshqariladigan vositalar</text>
+        <circle cx="630" cy="75" r="12" fill="#EA580C"/><text x="630" y="40" font-weight="700" fill="#7C2D12">GPU VM (IaaS)</text><text x="630" y="110" fill="#334155">hammasi o‘zingizda:</text><text x="630" y="126" fill="#334155">maksimal nazorat</text>
+      </g>
+      <text x="20" y="160" font-size="11.5" fill="#0369A1" font-weight="700">← tezroq, osonroq, kamroq nazorat</text>
+      <text x="700" y="160" font-size="11.5" fill="#EA580C" font-weight="700" text-anchor="end">ko‘proq nazorat va mehnat →</text>
+    </svg>
+    <figcaption><b>14.1-rasm.</b> Bulutda AI’dan foydalanish darajalari: chapga — tayyor xizmatlar (AIaaS), o‘ngga — o‘z infratuzilmangizda o‘z modelingiz. 3-ma’ruzadagi SaaS → PaaS → IaaS zinapoyasini eslang.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">14.1-jadval. Yirik provayderlarning AI xizmatlari (asosiy yo‘nalishlar)</div>
+  <table><thead><tr><th>Yo‘nalish</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Nutq sintezi (TTS)</td><td>Amazon Polly</td><td>Azure AI Speech</td><td>Cloud Text-to-Speech</td></tr>
+    <tr><td>Nutqni tanish (STT)</td><td>Amazon Transcribe</td><td>Azure AI Speech</td><td>Cloud Speech-to-Text</td></tr>
+    <tr><td>Tasvir tahlili</td><td>Amazon Rekognition</td><td>Azure AI Vision</td><td>Cloud Vision API</td></tr>
+    <tr><td>Hujjatlardan matn va maydonlar (OCR+)</td><td>Amazon Textract</td><td>Azure AI Document Intelligence</td><td>Document AI</td></tr>
+    <tr><td>Tarjima</td><td>Amazon Translate</td><td>Azure AI Translator</td><td>Cloud Translation</td></tr>
+    <tr><td>Chatbot platformasi</td><td>Amazon Lex</td><td>Azure AI Bot Service / Copilot Studio</td><td>Dialogflow</td></tr>
+    <tr><td>Generativ AI (LLM)</td><td>Amazon Bedrock</td><td>Azure OpenAI va Azure AI Foundry</td><td>Vertex AI (Gemini modellari)</td></tr>
+    <tr><td>ML platformasi (MLaaS)</td><td>Amazon SageMaker</td><td>Azure Machine Learning</td><td>Vertex AI</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Diqqat: nomlar o‘zgaradi</span><p>AI bozori juda tez rivojlanmoqda: xizmatlar qayta nomlanadi, birlashtiriladi, yangilari qo‘shiladi. Jadval — yo‘nalish uchun. Loyihada ishlatishdan oldin xizmatning joriy nomi, qo‘llab-quvvatlanadigan tillari (jumladan, o‘zbek tili) va narxini provayderning rasmiy hujjatlaridan tekshiring.</p></div>
+
+  <h3>AI xizmati qanday chaqiriladi?</h3>
+  <p>Deyarli barcha AIaaS xizmatlari bir xil sxemada ishlaydi: <b>autentifikatsiya</b> (API kalit yoki IAM roli) → <b>so‘rov</b> (JSON yoki fayl) → <b>javob</b> (JSON: natija va ishonch darajasi). Quyida umumlashtirilgan (provayderga bog‘liq bo‘lmagan) Python misoli:</p>
+  <pre class="code"><span class="code-cap">ai_chaqiruv.py (umumiy sxema)</span><span class="tb">import</span> os, requests
+
+API_KALIT = os.environ[<span class="ts">"AI_API_KEY"</span>]          <span class="tc"># kalit — muhit o‘zgaruvchisida, kodda emas!</span>
+javob = requests.post(
+    <span class="ts">"https://ai.provayder.example/v1/vision/analyze"</span>,
+    headers={<span class="ts">"Authorization"</span>: <span class="ts">f"Bearer {API_KALIT}"</span>},
+    files={<span class="ts">"image"</span>: open(<span class="ts">"chek.jpg"</span>, <span class="ts">"rb"</span>)},
+    timeout=<span class="tn">30</span>,
+)
+<span class="tb">print</span>(javob.json())   <span class="tc"># {"labels": [{"name": "receipt", "confidence": 0.97}], ...}</span></pre>
+
+  <div class="dodont">
+    <div class="do"><h4>AIaaS afzalliklari</h4><ul>
+      <li>ML bo‘yicha chuqur bilim talab qilinmaydi — oddiy API.</li>
+      <li>Modelni o‘qitish va GPU uchun boshlang‘ich xarajat yo‘q.</li>
+      <li>Avtomatik masshtablash, yuqori mavjudlik.</li>
+      <li>Modellarni provayder doimiy yaxshilab boradi.</li>
+    </ul></div>
+    <div class="dont"><h4>Xavf va cheklovlar</h4><ul>
+      <li><b>Maxfiylik:</b> ma’lumot (ovoz, yuz, hujjat) uchinchi tomonga yuboriladi.</li>
+      <li><b>Til va soha:</b> kam resursli tillar va maxsus atamalarda aniqlik pasayishi mumkin.</li>
+      <li><b>Narx:</b> katta hajmda hisob tez o‘sadi.</li>
+      <li><b>Lock-in va «qora quti»:</b> model qanday qaror qilgani noma’lum.</li>
+    </ul></div>
+  </div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 14.1-mavzu"><script type="application/json">
+  [{"s":"AIaaS’dan foydalanish uchun avval o‘z modelingizni o‘qitishingiz shart.","a":false,"e":"AIaaS — tayyor, oldindan o‘qitilgan modellar; siz faqat API’ni chaqirasiz."},
+   {"s":"Amazon SageMaker, Azure Machine Learning va Google Vertex AI — MLaaS platformalariga misol.","a":true,"e":"Ular model tayyorlash, o‘qitish va joylash uchun boshqariladigan platformalar."},
+   {"s":"API kalitni Python kodiga to‘g‘ridan-to‘g‘ri yozib, GitHub’ga yuklash xavfsiz.","a":false,"e":"Kalit sizib chiqadi va boshqalar hisobingizdan foydalanadi. Muhit o‘zgaruvchisi yoki secrets manager ishlating."},
+   {"s":"AI xizmatlari odatda natija bilan birga ishonch darajasini (confidence) ham qaytaradi.","a":true,"e":"Masalan, 0,97 — model natijaga 97% «ishonadi». Qaror qabul qilishda chegarani siz belgilaysiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="TTS va STT" data-sub="14.2-mavzu">
+  <h2>Text-to-Speech va Speech-to-Text bulutli xizmatlari</h2>
+  <p class="lead-p">Metroda «Keyingi bekat — Paxtakor» degan e’lon, navigatordagi «200 metrdan keyin o‘ngga buriling» ovozi, Telegram’dagi ovozli xabarni matnga aylantirish — bularning barchasi nutq texnologiyalari. Bulut ularni ikki yo‘nalishda beradi: <b>matndan nutqqa</b> va <b>nutqdan matnga</b>.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Text-to-Speech (TTS)</h4><p style="margin:0"><b>Ish jarayoni:</b> matnni normallashtirish («2026» → «ikki ming yigirma oltinchi») → fonemalarga aylantirish va urg‘ularni aniqlash → neyron akustik model → vokoder (audio to‘lqin). <b>Sozlamalar:</b> ovoz (ayol/erkak), til, tezlik, ohang; ko‘p xizmatlar <b>SSML</b> (Speech Synthesis Markup Language) belgilash tilini qo‘llab-quvvatlaydi: pauza, urg‘u, raqamlarni o‘qish tarzi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Speech-to-Text (STT)</h4><p style="margin:0"><b>Ish jarayoni:</b> audio → akustik belgilar (spektrogramma) → neyron model ehtimolli so‘zlar ketma-ketligini chiqaradi → til modeli eng mantiqiy variantni tanlaydi. <b>Imkoniyatlar:</b> real vaqt (striming) yoki fayl rejimi, tinish belgilari, so‘zlar vaqt belgisi, so‘zlovchilarni ajratish (diarization), maxsus lug‘at.</p></div>
+  </div>
+
+  <h3>Simulyator: matnni ovozga aylantiring</h3>
+  <p>Brauzeringizning o‘zida nutq sintezatori bor (Web Speech API). U bulut xizmati emas — ovozlar qurilmangizdagi operatsion tizimdan olinadi, shuning uchun o‘zbek ovozi bo‘lmasligi mumkin. Lekin bulutdagi TTS bilan bir xil g‘oyani ko‘rsatadi: matn + ovoz + tezlik → audio. Pastda xuddi shu so‘rovning bulut API’siga yuboriladigan umumiy JSON ko‘rinishi va belgilar soni bo‘yicha <b>shartli</b> narx ham chiqadi.</p>
+
+  <div class="card" id="m14-tts">
+    <textarea class="inp m14-txt" maxlength="600">Assalomu alaykum! Andijon davlat universitetiga xush kelibsiz. Bugungi mavzu: bulutli sun’iy intellekt xizmatlari.</textarea>
+    <div class="m14-row">
+      <label>Ovoz:</label><select class="m14-voice" style="max-width:280px"></select>
+      <label>Tezlik: <b class="m14-rv">1.0</b></label><input type="range" class="m14-rate" min="0.5" max="1.6" step="0.1" value="1">
+    </div>
+    <div class="m14-row">
+      <button class="btn sm primary m14-say" type="button">▶ O‘qib berish</button>
+      <button class="btn sm m14-stop" type="button">■ To‘xtatish</button>
+      <span class="m14-info m14-cnt"></span>
+    </div>
+    <div class="m14-info m14-st"></div>
+    <div class="m14-json"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m14-tts'); if(!w) return;
+    var tx=w.querySelector('.m14-txt'), sel=w.querySelector('.m14-voice'), rate=w.querySelector('.m14-rate'), st=w.querySelector('.m14-st'), SS=window.speechSynthesis, voices=[];
+    function json(){
+      var v=voices[+sel.value], lang=v?v.lang:'uz-UZ', n=tx.value.length;
+      w.querySelector('.m14-rv').textContent=(+rate.value).toFixed(1);
+      w.querySelector('.m14-cnt').textContent=n+' belgi · 1 mln belgiga $16 bo‘lsa (shartli) ≈ $'+(n*16/1e6).toFixed(5)+' · 10 000 shunday e’lon ≈ $'+(n*16/1e6*10000).toFixed(2);
+      w.querySelector('.m14-json').textContent='POST /v1/text:synthesize   (bulut TTS so‘rovining umumiy ko‘rinishi)\n'+JSON.stringify({input:{text:tx.value.slice(0,80)+(tx.value.length>80?'…':'')},voice:{languageCode:lang},audioConfig:{audioEncoding:'MP3',speakingRate:+(+rate.value).toFixed(1)}},null,2)+'\n→ javob: {"audioContent": "<base64 MP3>"}';
+    }
+    function load(){ if(!SS) return; voices=SS.getVoices(); sel.innerHTML=''; var pref=-1;
+      voices.forEach(function(v,i){ var o=document.createElement('option'); o.value=i; o.textContent=v.name+' ('+v.lang+')'; sel.appendChild(o); if(pref<0&&/^(uz|tr|ru|en)/i.test(v.lang)) pref=i; if(/^uz/i.test(v.lang)) pref=i; });
+      if(pref>=0) sel.value=pref; if(!voices.length){ var o=document.createElement('option'); o.textContent='ovozlar yuklanmoqda…'; sel.appendChild(o); }
+      st.textContent=voices.some(function(v){ return /^uz/i.test(v.lang); })?'Qurilmangizda o‘zbek ovozi topildi.':'Qurilmangizda o‘zbek ovozi topilmadi — matn boshqa til ovozi bilan o‘qiladi. Bulut xizmatlarida qo‘llab-quvvatlanadigan tillar ro‘yxati ancha keng.'; json(); }
+    if(!SS){ st.textContent='Brauzeringiz Web Speech API’ni qo‘llab-quvvatlamaydi. JSON so‘rov ko‘rinishi va narx hisobi baribir ishlaydi.'; }
+    else { load(); if('onvoiceschanged' in SS) SS.onvoiceschanged=load; }
+    w.querySelector('.m14-say').onclick=function(){ if(!SS) return; SS.cancel(); var u=new SpeechSynthesisUtterance(tx.value); var v=voices[+sel.value]; if(v){ u.voice=v; u.lang=v.lang; } u.rate=+rate.value; u.onend=function(){ st.textContent='Tayyor: '+tx.value.length+' belgi audioga aylantirildi.'; }; SS.speak(u); st.textContent='O‘qilmoqda…'; };
+    w.querySelector('.m14-stop').onclick=function(){ if(SS) SS.cancel(); };
+    [tx,rate,sel].forEach(function(e){ e.addEventListener('input',json); e.addEventListener('change',json); });
+    json();
+  })();
+  </script>
+
+  <h3>STT sifatini o‘lchash: WER</h3>
+  <p>Nutqni tanish xizmatini tanlashda «yaxshi ishlaydi» deyish kifoya emas — sifat raqam bilan o‘lchanadi. Asosiy ko‘rsatkich — <b>WER</b> (Word Error Rate, so‘z xatosi darajasi):</p>
+  <div class="callout def"><span class="ct">Formula</span><p><code>WER = (S + D + I) / N</code>, bu yerda <b>S</b> — almashtirilgan so‘zlar, <b>D</b> — tushib qolgan so‘zlar, <b>I</b> — ortiqcha qo‘shilgan so‘zlar, <b>N</b> — etalon (to‘g‘ri) matndagi so‘zlar soni. S + D + I — so‘zlar darajasidagi eng kichik tahrir masofasi (Levenshtein masofasi). Masalan, «bugun havo juda issiq» o‘rniga «bugun havo issiq» tanilsa: 1 ta tushib qolgan so‘z / 4 = <b>0,25</b>.</p></div>
+
+  <div class="boss">
+    <h3>Mini-topshiriq: WER kalkulyatori</h3>
+    <p>Dastur ikki qator o‘qisin: etalon matn va xizmat tanigan matn. So‘zlar bo‘yicha Levenshtein masofasini hisoblab, <code>WER: 0.25</code> ko‘rinishida (2 xona aniqlikda) chiqarsin. Taklif matnisiz <code>input()</code> ishlating. <span class="xp">+40 XP</span></p>
+    <div class="w-py" data-title="WER kalkulyatori" data-stdin="bugun havo juda issiq\nbugun havo issiq">
+    <script type="text/plain" class="kod">
+etalon = input().split()
+tanilgan = input().split()
+# d[i][j] — etalonning dastlabki i so‘zi va tanilganning dastlabki j so‘zi orasidagi masofa
+# shu yerdan davom ettiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"bugun havo juda issiq\nbugun havo issiq","out":"WER: 0.25","nom":"1 ta tushib qolgan so‘z"},{"in":"men andijonda o‘qiyman\nmen andijonda o‘qiyman","out":"WER: 0.00","nom":"xatosiz"},{"in":"talabalar darsga keldi\ntalaba darsga kelmadi","out":"WER: 0.67","nom":"2 ta almashtirish"},{"in":"salom dunyo\nsalom katta dunyo","out":"WER: 0.50","nom":"1 ta ortiqcha so‘z"},{"in":"keyingi bekat paxtakor\nkeyingi bekat","out":"WER: 0.33","nom":"oxirgi so‘z tushgan"}]</script>
+    <script type="text/plain" class="yechim">
+etalon = input().split()
+tanilgan = input().split()
+n, m = len(etalon), len(tanilgan)
+d = [[0] * (m + 1) for _ in range(n + 1)]
+for i in range(n + 1):
+    d[i][0] = i
+for j in range(m + 1):
+    d[0][j] = j
+for i in range(1, n + 1):
+    for j in range(1, m + 1):
+        narx = 0 if etalon[i - 1] == tanilgan[j - 1] else 1
+        d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + narx)
+print(f"WER: {d[n][m] / n:.2f}")
+    </script></div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">14.2-jadval. Nutq xizmatlarining amaliy qo‘llanilishi</div>
+  <table><thead><tr><th>Ssenariy</th><th>Xizmat</th><th>E’tibor beriladigan jihat</th></tr></thead><tbody>
+    <tr><td>Call-markaz qo‘ng‘iroqlarini matnga aylantirish va tahlil qilish</td><td>STT (fayl rejimi) + matn tahlili</td><td>So‘zlovchilarni ajratish, shaxsiy ma’lumotlarni yashirish</td></tr>
+    <tr><td>Ma’ruza videolariga avtomatik subtitr</td><td>STT + vaqt belgilari</td><td>Atamalar lug‘ati, WER’ni tekshirish</td></tr>
+    <tr><td>Ko‘zi ojizlar uchun saytni ovozli o‘qish</td><td>TTS</td><td>Tabiiy ovoz, raqam va qisqartmalarni to‘g‘ri o‘qish (SSML)</td></tr>
+    <tr><td>Metro, aeroport, navbat e’lonlari</td><td>TTS (oldindan generatsiya va keshlash)</td><td>Bir marta sintez qilib, audio faylni qayta ishlatish — narxni tejaydi</td></tr>
+    <tr><td>Ovozli Telegram bot</td><td>STT → chatbot → TTS</td><td>Kechikish (latency), striming rejimi</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">O‘zbek tili haqida</span><p>Global provayderlarning bir qismi o‘zbek tilini nutq xizmatlarida qo‘llab-quvvatlaydi, ammo qo‘llab-quvvatlash darajasi (ovozlar soni, aniqlik, striming) ingliz yoki rus tilidagidan farq qilishi mumkin. O‘zbekistonda o‘zbek nutqini tanish va sintez qilish bo‘yicha mahalliy jamoalar va startaplar ham xizmatlar yaratmoqda. Loyihada tanlov qilishdan oldin o‘z audio namunalaringizda WER’ni o‘lchab solishtiring.</p></div>
+</section>
+
+<section class="sec" data-toc="OCR va Computer Vision" data-sub="14.3-mavzu">
+  <h2>OCR, Object Detection va Face Recognition xizmatlari</h2>
+  <p class="lead-p">Kompyuter ko‘rishi (computer vision) — kompyuterga tasvirni «tushunish»ni o‘rgatish. Bulut uni bir nechta tayyor xizmatga bo‘lib beradi: rasmdagi <b>matnni o‘qish</b>, <b>obyektlarni topish</b> va <b>yuzlar bilan ishlash</b>.</p>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>OCR</h4><p>Rasmdagi matnni tahrirlanadigan matnga aylantiradi. Zamonaviy hujjat xizmatlari bundan ham ko‘proq qiladi: jadval, «kalit–qiymat» juftlari (masalan, «Jami: 245 000»), qo‘lyozmani ajratadi.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Object Detection</h4><p>Tasvirdagi obyektlarni topadi: har biri uchun <b>sinf</b> (mashina, odam), <b>ramka</b> koordinatalari va <b>ishonch darajasi</b>. Tasvirni klassifikatsiya qilishdan farqi — «nima bor» emas, «nima va qayerda».</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Face Recognition</h4><p>Uch xil vazifa: <b>detection</b> — rasmda yuz bormi; <b>verification</b> — bu ikki rasm bir odamnikimi (1:1); <b>identification</b> — bazadan bu kimligini topish (1:N).</p></div>
+  </div>
+
+  <h3>OCR natijasi qanday ko‘rinadi?</h3>
+  <p>Masalan, do‘kon chekining surati hujjat tahlili xizmatiga yuborildi. Javob odatda shunday tuzilgan JSON bo‘ladi (soddalashtirilgan):</p>
+  <pre class="code"><span class="code-cap">javob.json (soddalashtirilgan)</span>{
+  <span class="ts">"pages"</span>: [{
+    <span class="ts">"lines"</span>: [
+      {<span class="ts">"text"</span>: <span class="ts">"UzShop MCHJ"</span>,        <span class="ts">"confidence"</span>: <span class="tn">0.99</span>},
+      {<span class="ts">"text"</span>: <span class="ts">"Non 2 x 4 000"</span>,      <span class="ts">"confidence"</span>: <span class="tn">0.96</span>},
+      {<span class="ts">"text"</span>: <span class="ts">"Jami: 245 000 so‘m"</span>, <span class="ts">"confidence"</span>: <span class="tn">0.93</span>}
+    ],
+    <span class="ts">"fields"</span>: {<span class="ts">"total"</span>: <span class="ts">"245000"</span>, <span class="ts">"date"</span>: <span class="ts">"2026-11-28"</span>}
+  }]
+}</pre>
+  <p>Qo‘llanilishi: hisob-fakturalar va cheklarni buxgalteriyaga avtomatik kiritish, arxiv hujjatlarini raqamlashtirish, avtomobil raqamini tanish, kitob sahifalarini skanerlash. Sifat yorug‘lik, burchak, shrift va tilga bog‘liq — lotin va kirill yozuvidagi o‘zbek matni aralash kelishi ham qo‘shimcha murakkablik tug‘diradi.</p>
+
+  <h3>Simulyator: ishonch chegarasi va precision / recall</h3>
+  <p>Obyekt aniqlash modeli ko‘chadagi rasmni tahlil qildi va 11 ta «topilma» qaytardi — har birining ishonch darajasi bor. Qaysi topilmalarni qabul qilishni <b>siz</b> chegara (threshold) bilan hal qilasiz. Rasmda aslida <b>8 ta</b> obyekt bor. Chegarani o‘zgartirib, ikki ko‘rsatkichni kuzating:</p>
+  <ul>
+    <li><b>Precision</b> (aniqlik) = to‘g‘ri topilmalar / barcha qabul qilingan topilmalar — «topganlarimning qanchasi rost?»</li>
+    <li><b>Recall</b> (to‘liqlik) = to‘g‘ri topilmalar / haqiqatda mavjud obyektlar — «bor narsalarning qanchasini topdim?»</li>
+  </ul>
+
+  <div class="card" id="m14-det">
+    <div class="m14-row">
+      <label>Ishonch chegarasi: <b class="m14-tv">0.50</b></label><input type="range" class="m14-th" min="0.05" max="0.95" step="0.01" value="0.5" style="flex:1;min-width:180px">
+      <label><input type="checkbox" class="m14-gt"> Haqiqatni ko‘rsatish (yashil — to‘g‘ri, qizil — xato topilma)</label>
+    </div>
+    <svg viewBox="0 0 600 300" role="img" aria-label="Ko‘cha sahnasi va obyekt aniqlash ramkalari">
+      <rect x="0" y="0" width="600" height="300" fill="#E0F2FE"/>
+      <rect x="0" y="215" width="600" height="85" fill="#CBD5E1"/>
+      <g stroke="#fff" stroke-width="4" stroke-dasharray="26 18"><line x1="0" y1="258" x2="600" y2="258"/></g>
+      <rect x="40" y="120" width="170" height="90" rx="10" fill="#F59E0B"/><g fill="#BAE6FD"><rect x="52" y="132" width="32" height="26" rx="3"/><rect x="160" y="132" width="32" height="26" rx="3"/></g><rect x="118" y="134" width="34" height="42" fill="#FDE68A"/><circle cx="135" cy="146" r="6" fill="#92400E"/><rect x="129" y="153" width="12" height="18" fill="#92400E"/><circle cx="75" cy="212" r="13" fill="#334155"/><circle cx="175" cy="212" r="13" fill="#334155"/>
+      <rect x="250" y="178" width="100" height="34" rx="9" fill="#2563EB"/><rect x="268" y="166" width="62" height="18" rx="6" fill="#60A5FA"/><circle cx="272" cy="214" r="10" fill="#1E293B"/><circle cx="330" cy="214" r="10" fill="#1E293B"/>
+      <rect x="470" y="186" width="90" height="30" rx="8" fill="#DC2626"/><rect x="486" y="176" width="54" height="14" rx="5" fill="#FCA5A5"/><circle cx="490" cy="217" r="8" fill="#1E293B"/><circle cx="542" cy="217" r="8" fill="#1E293B"/>
+      <g fill="#7C3AED"><circle cx="393" cy="140" r="9"/><rect x="384" y="150" width="18" height="40" rx="5"/><rect x="386" y="188" width="6" height="22"/><rect x="394" y="188" width="6" height="22"/></g>
+      <g fill="#0F766E"><circle cx="432" cy="149" r="8"/><rect x="424" y="158" width="16" height="34" rx="5"/><rect x="426" y="190" width="5" height="21"/><rect x="433" y="190" width="5" height="21"/></g>
+      <g fill="#475569"><circle cx="567" cy="124" r="4"/><rect x="563" y="128" width="8" height="18" rx="3"/><rect x="564" y="145" width="3" height="11"/><rect x="568" y="145" width="3" height="11"/></g>
+      <g fill="#92400E"><rect x="334" y="230" width="30" height="13" rx="6"/><circle cx="366" cy="230" r="7"/><rect x="337" y="242" width="4" height="8"/><rect x="356" y="242" width="4" height="8"/></g>
+      <rect x="522" y="232" width="18" height="14" rx="3" fill="#78716C"/>
+      <rect x="236" y="40" width="8" height="140" fill="#475569"/><rect x="228" y="40" width="24" height="52" rx="5" fill="#1F2937"/><circle cx="240" cy="52" r="5" fill="#EF4444"/><circle cx="240" cy="66" r="5" fill="#FBBF24"/><circle cx="240" cy="80" r="5" fill="#22C55E"/>
+      <g class="m14-boxes"></g>
+    </svg>
+    <div class="m14-kpi">
+      <div><small>Qabul qilingan topilmalar</small><b class="m14-k1">0</b></div>
+      <div><small>To‘g‘ri (TP)</small><b class="m14-k2">0</b></div>
+      <div><small>Xato topilma (FP)</small><b class="m14-k3">0</b></div>
+      <div><small>Topilmagan (FN)</small><b class="m14-k4">0</b></div>
+      <div><small>Precision</small><b class="m14-k5">—</b></div>
+      <div><small>Recall</small><b class="m14-k6">—</b></div>
+    </div>
+    <div class="m14-note"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m14-det'); if(!w) return;
+    var D=[{l:'avtobus',x:36,y:116,w:178,h:110,c:.97,t:1},{l:'mashina',x:246,y:160,w:108,h:66,c:.93,t:1},{l:'mashina',x:466,y:172,w:98,h:55,c:.71,t:1},{l:'odam',x:380,y:128,w:26,h:84,c:.88,t:1},{l:'odam',x:420,y:138,w:24,h:75,c:.64,t:1},{l:'odam',x:559,y:117,w:16,h:41,c:.38,t:1},{l:'it',x:330,y:221,w:45,h:31,c:.52,t:1},{l:'svetofor',x:225,y:36,w:30,h:60,c:.81,t:1},
+      {l:'odam',x:124,y:132,w:30,h:46,c:.46,t:0},{l:'it',x:518,y:228,w:26,h:22,c:.33,t:0},{l:'mashina',x:262,y:150,w:72,h:44,c:.29,t:0}];
+    var GT=8, NS='http://www.w3.org/2000/svg';
+    function upd(){
+      var th=+w.querySelector('.m14-th').value, gt=w.querySelector('.m14-gt').checked, g=w.querySelector('.m14-boxes'), tp=0, fp=0;
+      w.querySelector('.m14-tv').textContent=th.toFixed(2);
+      while(g.firstChild) g.removeChild(g.firstChild);
+      D.forEach(function(d){ if(d.c<th) return; if(d.t) tp++; else fp++;
+        var col=gt?(d.t?'#059669':'#DC2626'):'#EA580C';
+        var r=document.createElementNS(NS,'rect'); r.setAttribute('x',d.x); r.setAttribute('y',d.y); r.setAttribute('width',d.w); r.setAttribute('height',d.h); r.setAttribute('fill','none'); r.setAttribute('stroke',col); r.setAttribute('stroke-width','2.5'); if(gt&&!d.t) r.setAttribute('stroke-dasharray','6 4'); g.appendChild(r);
+        var lab=d.l+' '+d.c.toFixed(2), bw=lab.length*6.4+8;
+        var b=document.createElementNS(NS,'rect'); b.setAttribute('x',d.x); b.setAttribute('y',Math.max(0,d.y-16)); b.setAttribute('width',bw); b.setAttribute('height',15); b.setAttribute('fill',col); g.appendChild(b);
+        var t=document.createElementNS(NS,'text'); t.setAttribute('x',d.x+4); t.setAttribute('y',Math.max(0,d.y-16)+11.5); t.setAttribute('font-size','11'); t.setAttribute('fill','#fff'); t.setAttribute('font-family','monospace'); t.textContent=lab; g.appendChild(t); });
+      var n=tp+fp, P=n?tp/n:0, R=tp/GT;
+      w.querySelector('.m14-k1').textContent=n; w.querySelector('.m14-k2').textContent=tp; w.querySelector('.m14-k3').textContent=fp; w.querySelector('.m14-k4').textContent=GT-tp;
+      w.querySelector('.m14-k5').textContent=n?P.toFixed(2):'—'; w.querySelector('.m14-k6').textContent=R.toFixed(2);
+      var s;
+      if(th>=0.8) s='Chegara juda yuqori: model faqat «aniq ishongan» narsalarni qoldirdi. Xato topilma yo‘q (precision yuqori), lekin ko‘p obyekt o‘tkazib yuborildi (recall past). Avtomobil tormoz tizimi uchun bu xavfli bo‘lardi.';
+      else if(th<=0.32) s='Chegara juda past: barcha haqiqiy obyektlar topildi (recall yuqori), lekin «yolg‘on signallar» ko‘paydi — afishadagi rasm «odam», sumka esa «it» deb belgilandi (precision pasaydi).';
+      else s='Muvozanat zonasi. Chegarani vazifaga qarab tanlang: xavfsizlik tizimida hech narsani o‘tkazib yubormaslik (recall) muhim, avtomatik jarima tizimida esa yolg‘on ayblovdan qochish (precision) muhim.';
+      w.querySelector('.m14-note').textContent=s;
+    }
+    w.querySelector('.m14-th').addEventListener('input',upd); w.querySelector('.m14-gt').addEventListener('change',upd);
+    upd();
+  })();
+  </script>
+
+  <h3>Yuzni tanish: texnologiya va mas’uliyat</h3>
+  <p>Telefonni yuz bilan ochish (verification, 1:1) bilan kameralar orqali olomondan shaxsni qidirish (identification, 1:N) texnik jihatdan o‘xshash, lekin jamiyat uchun ta’siri mutlaqo boshqa. Shuning uchun bu yo‘nalish eng qat’iy tartibga solinadigan AI xizmatlaridan biri.</p>
+  <div class="callout warn"><span class="ct">Huquqiy va axloqiy talablar</span><p>Yuz tasviri — <b>biometrik shaxsga doir ma’lumot</b>. O‘zbekistonda shaxsga doir ma’lumotlarni yig‘ish va qayta ishlash «Shaxsga doir ma’lumotlar to‘g‘risida»gi Qonun bilan tartibga solinadi: odatda subyektning roziligi, maqsadning aniqligi va himoya choralari talab qilinadi. Bir qator xalqaro provayderlar yuzni identifikatsiyalash xizmatlariga kirishni cheklagan yoki alohida ruxsat asosida beradi. Modellar turli yosh, jins va teri rangidagi odamlarda turlicha aniqlik ko‘rsatishi (bias) ham isbotlangan muammo.</p></div>
+
+  <div class="w-match" data-title="Vazifa va mos xizmat"><script type="application/json">
+  [["Buxgalteriya oyiga 5 000 ta chekni qo‘lda kiritmoqda","OCR / hujjat tahlili"],["Avtoturargoh kirishida avtomobil raqamini o‘qish","OCR (raqamni tanish)"],["Omborda tokchalardagi qutilarni sanash","Object Detection"],["Mobil bank ilovasida mijoz selfisi pasport rasmi bilan solishtiriladi (rozilik bilan)","Face verification (1:1)"],["Marketpleysda taqiqlangan mahsulot rasmlarini aniqlash","Tasvir klassifikatsiyasi / moderatsiya"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Chatbot va generativ AI" data-sub="14.4-mavzu">
+  <h2>Chatbotlar, tarjima va generativ AI xizmatlarining bulutdagi qo‘llanilishi</h2>
+  <p class="lead-p">Chatbotlar uzoq yo‘lni bosib o‘tdi: «1 ni bosing — balans, 2 ni bosing — operator» tugmalaridan erkin suhbat qila oladigan, matn, kod va rasm yaratadigan generativ modellarga qadar. Ularning deyarli hammasi bulutda ishlaydi, chunki katta modellar uchun kuchli GPU klasterlari kerak.</p>
+
+  <div class="table-wrap"><div class="cap">14.3-jadval. Chatbotlarning ikki avlodi</div>
+  <table><thead><tr><th>Jihat</th><th>Intentga asoslangan bot</th><th>Generativ (LLM asosidagi) bot</th></tr></thead><tbody>
+    <tr><td>Qanday ishlaydi</td><td>Foydalanuvchi niyatini (intent) taniydi va oldindan yozilgan ssenariy bo‘yicha javob beradi</td><td>Katta til modeli javobni har safar yangidan generatsiya qiladi</td></tr>
+    <tr><td>Bulut xizmatlari</td><td>Dialogflow, Amazon Lex, Azure AI Bot Service</td><td>Amazon Bedrock, Azure OpenAI / AI Foundry, Vertex AI</td></tr>
+    <tr><td>Kuchli tomoni</td><td>Bashorat qilinadigan, nazoratli, arzon</td><td>Erkin savollarga javob, matnni tushunish va yaratish</td></tr>
+    <tr><td>Zaif tomoni</td><td>Ssenariydan tashqaridagi savolga javob bera olmaydi</td><td>«Gallyutsinatsiya» — ishonchli ohangda noto‘g‘ri ma’lumot; narx tokenlarga bog‘liq</td></tr>
+    <tr><td>Misol</td><td>Kommunal to‘lov botidagi menyu</td><td>Universitet qabul komissiyasining savol-javob yordamchisi</td></tr>
+  </tbody></table></div>
+
+  <h3>Mashina tarjimasi</h3>
+  <p>Bulutli tarjima xizmatlari (Google Cloud Translation, Azure AI Translator, Amazon Translate) neyron mashina tarjimasidan (NMT) foydalanadi va o‘zbek tilini ham qo‘llab-quvvatlaydi. Saytni, mobil ilovani yoki hujjatlarni ko‘p tilli qilishda ular API orqali ulanadi. Ko‘pchilik xizmatlarda <b>maxsus lug‘at</b> (glossary) berish mumkin — masalan, «bulut» so‘zi ob-havo bulutiga emas, «cloud» atamasiga mos tarjima qilinishi uchun. Yuridik va tibbiy matnlarda esa tarjimani mutaxassis tekshirishi shart.</p>
+
+  <h3>Generativ AI: bulutda qanday ishlaydi?</h3>
+  <ol class="steps">
+    <li><span class="st-title">So‘rov (prompt)</span>Ilova tizim ko‘rsatmasi (masalan, «Sen ADU qabul komissiyasi yordamchisisan»), foydalanuvchi savoli va kerakli kontekstni yuboradi.</li>
+    <li><span class="st-title">Tokenlarga bo‘lish</span>Matn tokenlarga ajratiladi. Ko‘pgina tokenizatorlarda o‘zbekcha matn inglizchaga qaraganda ko‘proq token egallashi mumkin — narx va kontekst limitiga ta’sir qiladi.</li>
+    <li><span class="st-title">Generatsiya</span>Model javobni token-token yaratadi. <code>temperature</code> parametri ijodkorlikni boshqaradi: 0 ga yaqin — barqaror, yuqori — xilma-xil.</li>
+    <li><span class="st-title">RAG (ixtiyoriy)</span>Retrieval-Augmented Generation: javobdan oldin tashkilotning o‘z hujjatlaridan (masalan, qabul qoidalari) mos bo‘laklar topilib, promptga qo‘shiladi — gallyutsinatsiya kamayadi.</li>
+    <li><span class="st-title">Hisob</span>Kirish va chiqish tokenlari alohida narxda hisoblanadi.</li>
+  </ol>
+
+  <h3>Simulyator: chatbotning oylik narxi</h3>
+  <p>Universitet qabul mavsumi uchun generativ AI asosidagi yordamchi botni rejalashtiryapsiz. Parametrlarni kiriting — oylik tokenlar va narx hisoblanadi. Tariflar <b>shartli</b>: haqiqiy narxlar model va provayderga qarab o‘nlab barobar farq qiladi.</p>
+  <div class="card" id="m14-llm">
+    <div class="m14-g">
+      <div><label>Faol foydalanuvchilar / kun</label><input type="number" class="inp m14-u" value="2000" min="0"></div>
+      <div><label>Xabarlar / foydalanuvchi / kun</label><input type="number" class="inp m14-m" value="6" min="0"></div>
+      <div><label>Kirish tokenlari / xabar (prompt + kontekst)</label><input type="number" class="inp m14-i" value="900" min="0"></div>
+      <div><label>Chiqish tokenlari / xabar (javob)</label><input type="number" class="inp m14-o" value="250" min="0"></div>
+      <div><label>Kirish narxi, $ / 1 mln token (shartli)</label><input type="number" class="inp m14-pi" value="0.5" step="0.1" min="0"></div>
+      <div><label>Chiqish narxi, $ / 1 mln token (shartli)</label><input type="number" class="inp m14-po" value="1.5" step="0.1" min="0"></div>
+    </div>
+    <div class="m14-out">
+      <div><small>Xabarlar / oy (30 kun)</small><b class="m14-r1">0</b></div>
+      <div><small>Tokenlar / oy</small><b class="m14-r2">0</b></div>
+      <div><small>Oylik narx (shartli)</small><b class="m14-r3" style="color:var(--accent-2)">$0</b></div>
+      <div><small>1 foydalanuvchiga / oy</small><b class="m14-r4">$0</b></div>
+    </div>
+    <p class="m14-tip" style="margin:10px 0 0;font-size:.9rem;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m14-llm'); if(!w) return;
+    function v(c){ var x=parseFloat(w.querySelector(c).value); return isFinite(x)&&x>0?x:0; }
+    function f(n){ if(n>=1e9) return (n/1e9).toFixed(2)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; return Math.round(n).toLocaleString('ru-RU').replace(/ /g,' '); }
+    function upd(){
+      var u=v('.m14-u'), m=v('.m14-m'), ti=v('.m14-i'), to=v('.m14-o'), pi=v('.m14-pi'), po=v('.m14-po');
+      var msg=u*m*30, tin=msg*ti, tout=msg*to, cost=tin/1e6*pi+tout/1e6*po;
+      w.querySelector('.m14-r1').textContent=f(msg); w.querySelector('.m14-r2').textContent=f(tin+tout);
+      w.querySelector('.m14-r3').textContent='$'+cost.toFixed(2); w.querySelector('.m14-r4').textContent=u?'$'+(cost/u).toFixed(4):'—';
+      var share=(tin/1e6*pi)/(cost||1)*100;
+      w.querySelector('.m14-tip').textContent='Narxning '+share.toFixed(0)+'% i kirish tokenlariga to‘g‘ri keladi. Kontekstni (RAG bo‘laklari, suhbat tarixi) qisqartirish, tez-tez beriladigan savollarga tayyor javobni keshlash va oddiy savollar uchun kichikroq modeldan foydalanish — xarajatni kamaytirishning asosiy yo‘llari.';
+    }
+    [].forEach.call(w.querySelectorAll('input'),function(i){ i.addEventListener('input',upd); });
+    upd();
+  })();
+  </script>
+
+  <div class="w-py" data-title="AI xizmatlari aralashmasining oylik byudjeti" data-desc="Ovozli bot ssenariysi: STT → LLM → TTS, qo‘shimcha OCR. Barcha tariflar shartli. Qiymatlarni o‘zgartirib, qaysi qism eng qimmatligini toping.">
+  <script type="text/plain" class="kod">
+# Oylik hajmlar
+stt_daqiqa   = 12_000        # ovozli xabarlar, daqiqa
+tts_belgi    = 3_000_000     # sintez qilingan javoblar, belgi
+ocr_sahifa   = 8_000         # skanerlangan hujjatlar
+llm_kirish   = 40_000_000    # token
+llm_chiqish  = 9_000_000     # token
+
+# Shartli tariflar ($)
+narx = {
+    "STT (daqiqa)":          stt_daqiqa * 0.016,
+    "TTS (1 mln belgi)":     tts_belgi / 1e6 * 16,
+    "OCR (1000 sahifa)":     ocr_sahifa / 1000 * 1.5,
+    "LLM kirish (1 mln)":    llm_kirish / 1e6 * 0.5,
+    "LLM chiqish (1 mln)":   llm_chiqish / 1e6 * 1.5,
+}
+jami = sum(narx.values())
+for nom, s in sorted(narx.items(), key=lambda x: -x[1]):
+    print(f"{nom:22} ${s:9.2f}  {s/jami*100:5.1f}%")
+print(f"{'JAMI':22} ${jami:9.2f}")
+  </script></div>
+
+  <div class="callout bad"><span class="ct">Generativ AI xavflari</span><p><b>Gallyutsinatsiya</b> — model ishonchli ohangda noto‘g‘ri fakt yoki mavjud bo‘lmagan manbani «to‘qib chiqarishi». <b>Maxfiylik</b> — xodimlar promptga mijozlar ma’lumoti yoki yopiq kodni qo‘yib yuborishi. <b>Prompt injection</b> — foydalanuvchi matni orqali bot ko‘rsatmalarini aylanib o‘tishga urinish. <b>Mualliflik huquqi</b> va <b>noxolislik</b>. Shuning uchun muhim qarorlarda inson nazorati, RAG va natijani tekshirish, korporativ shartnoma bo‘yicha ma’lumotlarni model o‘qitishga ishlatmaslik kafolati talab qilinadi.</p></div>
+
+  <div class="hayot">
+    <div><span class="e">:ik-talaba:</span><b>Qabul komissiyasi</b>RAG asosidagi bot qabul qoidalari hujjatlaridan javob beradi va manba bandini ko‘rsatadi.</div>
+    <div><span class="e">:ik-globus:</span><b>Ko‘p tilli sayt</b>Turizm portali sahifalari tarjima API’si orqali o‘zbek, rus va ingliz tillarida, maxsus lug‘at bilan.</div>
+    <div><span class="e">:ik-hujjat:</span><b>Buxgalteriya</b>Hujjat tahlili xizmati yuzlab hisob-fakturadan summa va sanani ajratib, tizimga kiritadi.</div>
+    <div><span class="e">:ik-mikrofon:</span><b>Call-markaz</b>Qo‘ng‘iroqlar matnga aylantiriladi, LLM qisqa xulosa yozadi, operator vaqti tejaladi.</div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>API kalitni frontend kodiga yoki repozitoriyga yozish</td><td>Kalit o‘g‘irlanadi, hisobingizdan katta summa sarflanadi</td><td>Kalit faqat serverda (yoki serverless funksiyada), secrets manager’da; limit va byudjet ogohlantirishi</td></tr>
+    <tr><td>Ishonch darajasini e’tiborsiz qoldirish</td><td>0,31 ishonchli natija ham «haqiqat» sifatida qabul qilinadi</td><td>Vazifaga mos chegara tanlang, past ishonchli holatlarni inson tekshiruviga yuboring</td></tr>
+    <tr><td>Xizmatni faqat reklama namunalarida sinash</td><td>Real o‘zbekcha audio va hujjatlarda sifat kutilganidan past</td><td>O‘z ma’lumotlaringizda WER, precision/recall’ni o‘lchang</td></tr>
+    <tr><td>Shaxsiy va biometrik ma’lumotlarni rozilisiz yuborish</td><td>Qonun buzilishi, ishonch yo‘qolishi</td><td>Rozilik, anonimlashtirish, ma’lumot joylashuvi (region) va shartnoma shartlarini tekshirish</td></tr>
+    <tr><td>LLM javobini tekshirmasdan foydalanuvchiga berish</td><td>Gallyutsinatsiya — noto‘g‘ri ma’lumot tarqaladi</td><td>RAG, manbaga havola, muhim joylarda inson nazorati</td></tr>
+    <tr><td>Har so‘rovda bir xil audio yoki tarjimani qayta generatsiya qilish</td><td>Keraksiz xarajat</td><td>Natijani keshlang (metro e’lonlari, tez-tez beriladigan savollar)</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><b>AIaaS</b> — tayyor modellar API orqali; <b>MLaaS</b> — o‘z modelingiz uchun boshqariladigan platforma (SageMaker, Azure ML, Vertex AI).</li>
+    <li><b>TTS</b> — matn → nutq (SSML bilan sozlanadi); <b>STT</b> — nutq → matn; sifat — <b>WER = (S+D+I)/N</b>.</li>
+    <li><b>OCR</b> — matn; <b>Object Detection</b> — sinf + ramka + ishonch; <b>Face</b> — detection, verification (1:1), identification (1:N).</li>
+    <li><b>Chegara</b> oshsa — precision ↑, recall ↓; tushsa — aksincha.</li>
+    <li><b>Generativ AI</b> — tokenlar bo‘yicha narx; RAG, temperature; xavflar: gallyutsinatsiya, maxfiylik, prompt injection.</li>
+  </ol></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"WER qancha past bo‘lsa, nutqni tanish sifati shuncha yaxshi.","a":true,"e":"WER — xatolar ulushi; 0 — mukammal."},
+   {"s":"Object Detection faqat rasmda qanday obyekt borligini aytadi, joylashuvini emas.","a":false,"e":"U sinf bilan birga ramka (bounding box) koordinatalarini ham qaytaradi."},
+   {"s":"Ishonch chegarasini oshirsak, odatda recall pasayadi.","a":true,"e":"Kamroq topilma qabul qilinadi — ba’zi haqiqiy obyektlar tushib qoladi."},
+   {"s":"Face verification — bitta yuzni katta bazadagi minglab yuzlar bilan solishtirib, shaxsni aniqlash.","a":false,"e":"Bu identification (1:N). Verification — ikki tasvirni solishtirish (1:1)."},
+   {"s":"Generativ AI xizmatlarida kirish va chiqish tokenlari ko‘pincha turli narxda hisoblanadi.","a":true,"e":"Odatda chiqish tokenlari qimmatroq."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="14-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"AIaaS va MLaaS ning asosiy farqi nimada?","o":["AIaaS — tayyor modellar API orqali, MLaaS — o‘z modelingizni tayyorlash va joylash platformasi","Ular bir xil","AIaaS faqat GPU ijarasi","MLaaS faqat chatbotlar uchun"],"a":0,"e":"Tayyor «taom» va jihozlangan «oshxona» farqi."},
+   {"q":"Qaysi biri MLaaS platformasi?","o":["Google Vertex AI","Amazon Polly","Microsoft Word","Telegram"],"a":0,"e":"Vertex AI, SageMaker, Azure Machine Learning — MLaaS."},
+   {"q":"Text-to-Speech xizmati nima qiladi?","o":["Matnni nutqqa (audio) aylantiradi","Nutqni matnga aylantiradi","Rasmdan matn o‘qiydi","Matnni tarjima qiladi"],"a":0,"e":"Nutq sintezi."},
+   {"q":"Etalon 10 so‘z, xizmat 1 so‘zni almashtirdi, 1 so‘zni tushirib qoldirdi. WER = ?","o":["0,2","0,1","0,02","2"],"a":0,"e":"(1+1+0)/10 = 0,2."},
+   {"q":"SSML nima uchun ishlatiladi?","o":["TTS’da pauza, urg‘u, raqamlarni o‘qish tarzini boshqarish uchun","Rasmlarni siqish uchun","Bazani shifrlash uchun","Konteyner yaratish uchun"],"a":0,"e":"Speech Synthesis Markup Language."},
+   {"q":"Object Detection natijasiga nimalar kiradi?","o":["Sinf nomi, ramka koordinatalari va ishonch darajasi","Faqat rasm o‘lchami","Faqat matn","Faqat fayl nomi"],"a":0,"e":"«Nima, qayerda va qanchalik ishonch bilan»."},
+   {"q":"Chegarani 0,5 dan 0,9 ga oshirsak, odatda nima bo‘ladi?","o":["Precision oshadi, recall pasayadi","Ikkalasi ham oshadi","Recall oshadi, precision pasayadi","Hech narsa o‘zgarmaydi"],"a":0,"e":"Faqat juda ishonchli topilmalar qoladi."},
+   {"q":"Telefonni egasining yuzi bilan ochish qaysi vazifaga kiradi?","o":["Face verification (1:1)","Face identification (1:N)","OCR","Mashina tarjimasi"],"a":0,"e":"Bitta saqlangan yuz bilan solishtiriladi."},
+   {"q":"RAG (Retrieval-Augmented Generation) nima uchun qo‘llanadi?","o":["Javobdan oldin tashkilot hujjatlaridan mos ma’lumotni topib, modelga kontekst sifatida berish uchun","Modelni GPU’siz ishlatish uchun","Audio sifatini oshirish uchun","Tokenlarni bepul qilish uchun"],"a":0,"e":"Gallyutsinatsiyani kamaytiradi va javobni dolzarb qiladi."},
+   {"q":"Generativ AI API kalitini qayerda saqlash to‘g‘ri?","o":["Server tomonida, secrets manager yoki muhit o‘zgaruvchisida","Mobil ilova kodida","Ochiq GitHub repozitoriysida","Sayt sahifasining JavaScript faylida"],"a":0,"e":"Mijoz tomonidagi kodga tushgan kalitni har kim o‘g‘irlashi mumkin."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>AI as a Service nima? Misollar keltiring.</summary><p>Oldindan o‘qitilgan AI modellarini API orqali, foydalanishga qarab to‘lov bilan taqdim etish. Misollar: Amazon Polly, Azure AI Translator, Google Cloud Vision API.</p></details>
+    <details class="qa"><summary>MLaaS platformalari qanday imkoniyatlarni beradi?</summary><p>Ma’lumotni tayyorlash, model o‘qitish (GPU bilan), giperparametrlarni sozlash, baholash, modelni API sifatida joylash va monitoring.</p></details>
+    <details class="qa"><summary>TTS va STT ning ishlash bosqichlarini tushuntiring.</summary><p>TTS: matnni normallashtirish → fonemalar → akustik model → vokoder. STT: audio → akustik belgilar → neyron model → til modeli yordamida eng ehtimolli matn.</p></details>
+    <details class="qa"><summary>WER qanday hisoblanadi va nima uchun kerak?</summary><p>(S + D + I) / N — almashtirish, tushib qolish va qo‘shilish xatolari yig‘indisining etalon so‘zlar soniga nisbati. Nutq xizmatlarini raqam bilan solishtirish uchun.</p></details>
+    <details class="qa"><summary>OCR va hujjat tahlili xizmatlarining farqi nimada?</summary><p>OCR faqat matn satrlarini qaytaradi; hujjat tahlili esa tuzilmani ham tushunadi: jadvallar, «kalit–qiymat» maydonlari (sana, jami summa), qo‘lyozma.</p></details>
+    <details class="qa"><summary>Object Detection va tasvir klassifikatsiyasi farqi?</summary><p>Klassifikatsiya butun rasmga bitta yorliq beradi; detection har bir obyektni ramka va ishonch darajasi bilan alohida topadi.</p></details>
+    <details class="qa"><summary>Precision va recall nimani bildiradi? Chegara ularga qanday ta’sir qiladi?</summary><p>Precision — topilmalarning qanchasi to‘g‘ri; recall — mavjud obyektlarning qanchasi topildi. Chegara oshsa precision oshib, recall kamayadi va aksincha.</p></details>
+    <details class="qa"><summary>Face detection, verification va identification farqini tushuntiring.</summary><p>Detection — yuz bor-yo‘qligi va joyi; verification — ikki tasvir bir odamnikimi (1:1); identification — bazadan shaxsni topish (1:N).</p></details>
+    <details class="qa"><summary>Intentga asoslangan va generativ chatbotlarni taqqoslang.</summary><p>Intent bot — ssenariy bo‘yicha, nazoratli va arzon, lekin moslashuvchan emas. Generativ bot — erkin javob beradi, lekin gallyutsinatsiya va tokenlarga bog‘liq narx bor.</p></details>
+    <details class="qa"><summary>Bulut AI xizmatlaridan foydalanishdagi asosiy xavflarni sanang.</summary><p>Maxfiylik va shaxsiy ma’lumotlar, biometrik ma’lumotlar huquqiy talablari, noxolislik (bias), gallyutsinatsiya, prompt injection, API kalit sizishi, xarajatning nazoratsiz o‘sishi, vendor lock-in.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli sun’iy intellekt xizmatlari: Machine Learning, OCR, Speech va Computer Vision o‘rganish va tahlil qilish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi ssenariy uchun kerakli AI xizmatlari zanjirini (masalan, STT → LLM → TTS) sxemada ko‘rsating va har bir bo‘g‘in uchun AWS, Azure va Google Cloud’dagi mos xizmatni jadvalga yozing.</li>
+    <li>Kamida bitta xizmatni amalda sinang (bepul limit, onlayn demo yoki brauzer API’si): kamida 5 ta o‘zbekcha namunada natijani yozib oling.</li>
+    <li>Sifatni raqam bilan baholang: nutq uchun WER (darsdagi dastur bilan), tasvir uchun precision/recall, OCR uchun to‘g‘ri tanilgan so‘zlar ulushi.</li>
+    <li>Oylik hajmni taxmin qilib, <b>shartli</b> tariflar asosida byudjet hisoblang; xarajatni kamaytirish yo‘llarini taklif qiling.</li>
+    <li>Maxfiylik, huquqiy talablar (shaxsga doir ma’lumotlar) va etik xavflarni tahlil qilib, himoya choralarini yozing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Ma’ruza videolariga o‘zbek tilida avtomatik subtitr yaratish (STT)","Ko‘zi ojiz talabalar uchun o‘quv qo‘llanmalarni ovozli o‘qish (TTS)","Do‘kon cheklarini skanerlab, xarajatlar hisobotini tuzish (OCR)","Avtoturargohda avtomobil raqamlarini tanish (OCR + kamera)","Ombordagi mahsulotlarni rasm orqali sanash (Object Detection)","Universitet qabul komissiyasi uchun RAG asosidagi chatbot (generativ AI)","Turizm saytini o‘zbek, rus va ingliz tillariga avtomatik tarjima qilish","Call-markaz qo‘ng‘iroqlarini matnga aylantirib, qisqa xulosa yozish (STT + LLM)","Qishloq xo‘jaligi: barg rasmidan o‘simlik kasalligini aniqlash (Computer Vision, MLaaS)","Kutubxona arxividagi eski hujjatlarni raqamlashtirish (OCR, lotin va kirill)","Ovozli Telegram bot: savolni ovoz bilan qabul qilib, ovoz bilan javob berish","Marketpleysda mahsulot rasmlarini avtomatik moderatsiya qilish (tasvir klassifikatsiyasi)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Xizmatlar zanjiri sxemasi va uchta provayder bo‘yicha mos xizmatlar jadvali to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Amaliy sinov: kamida 5 ta o‘zbekcha namuna, natijalar va skrinshotlar</td><td>1</td></tr>
+    <tr><td>Sifat raqam bilan baholangan (WER, precision/recall yoki aniqlik)</td><td>1</td></tr>
+    <tr><td>Byudjet hisob-kitobi (shartli tariflar) va tejash takliflari</td><td>1</td></tr>
+    <tr><td>Maxfiylik, huquqiy va etik xavflar tahlili, taqdimotda ravon himoya</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>AIaaS va MLaaS</b>Tayyor modellar API orqali yoki o‘z modelingiz uchun boshqariladigan platforma.</div>
+    <div><b>Nutq</b>TTS — matndan nutq (SSML), STT — nutqdan matn; sifat o‘lchovi — WER.</div>
+    <div><b>Ko‘rish</b>OCR va hujjat tahlili, Object Detection (sinf + ramka + ishonch), yuz bilan ishlash (1:1 va 1:N).</div>
+    <div><b>Chegara</b>Ishonch chegarasi precision va recall orasidagi muvozanatni belgilaydi — vazifaga qarab tanlanadi.</div>
+    <div><b>Chatbotlar</b>Intentga asoslangan (Dialogflow, Lex) va generativ (Bedrock, Azure OpenAI, Vertex AI).</div>
+    <div><b>Tarjima</b>Neyron mashina tarjimasi API orqali; maxsus lug‘at; muhim matnlarda inson tekshiruvi.</div>
+    <div><b>Narx</b>Belgi, daqiqa, sahifa, token bo‘yicha; kontekstni qisqartirish va keshlash tejaydi.</div>
+    <div><b>Mas’uliyat</b>Maxfiylik, biometrik ma’lumotlar qonunchiligi, bias, gallyutsinatsiya, API kalit xavfsizligi.</div>
+  </div>
+</section>

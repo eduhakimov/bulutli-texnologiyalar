@@ -1,0 +1,544 @@
+<!--meta
+{
+  "lead": "Yirik IT kompaniyalar o‘z mahsulotini kuniga o‘nlab, ba’zan yuzlab marta yangilaydi — va foydalanuvchilar buni deyarli sezmaydi. Bu sehr emas: kodni yozishdan foydalanuvchiga yetkazishgacha bo‘lgan yo‘l to‘liq avtomatlashtirilgan. Bu darsda <b>DevOps</b> madaniyati, <b>CI/CD</b> konveyerlari, avtomatik testlash va xavfsiz deployment strategiyalari (blue-green, canary) bilan tanishasiz. Simulyatorda konveyerni ishga tushirib, xatolarni qaysi bosqich ushlashini va canary reliz qanday qilib minglab foydalanuvchini muammodan saqlab qolishini ko‘rasiz.",
+  "goals": [
+    "DevOps metodologiyasining mohiyatini, CALMS tamoyillarini va DevOps siklini tushuntira olasiz",
+    "DevOps’ning bulutli muhitdagi o‘rnini (IaC, elastik muhitlar, boshqariladigan vositalar) misollar bilan ko‘rsata olasiz",
+    "Continuous Integration, Continuous Delivery va Continuous Deployment tushunchalarini farqlay olasiz",
+    "CI/CD konveyeri bosqichlarini tuzib, har bosqich qanday xatolarni ushlashini asoslay olasiz",
+    "test piramidasi va deployment strategiyalarini (rolling, blue-green, canary) taqqoslay olasiz",
+    "bulutli DevOps vositalarini (GitHub Actions, GitLab CI, Azure Pipelines, Cloud Build, Terraform va boshqalar) toifalarga ajrata olasiz va DORA metrikalarini hisoblay olasiz"
+  ],
+  "z": "Push qildingmi — yetkazildi",
+  "pyto": "Bugun ikki simulyator bor: CI/CD konveyeri va deployment strategiyalari. Konveyerda ataylab xatolar qilib ko‘ring — eng muhim savol: <b>xato qaysi bosqichda ushlandi va bunga necha daqiqa ketdi?</b> Uyda sinash uchun GitHub hisobi va GitHub Actions’ning bepul limiti yetarli."
+}
+-->
+<style>
+  #m13-pipe .m13-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  #m13-pipe .m13-row label{font-size:.82rem;color:var(--muted)}
+  #m13-pipe .m13-stages{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m13-pipe .m13-st{padding:7px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface);font:600 .74rem var(--f-mono);color:var(--muted);transition:all .2s}
+  #m13-pipe .m13-st.run{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+  #m13-pipe .m13-st.ok{border-color:var(--ok);color:var(--ok);background:rgba(5,150,105,.08)}
+  #m13-pipe .m13-st.fail{border-color:var(--bad);color:var(--bad);background:rgba(220,38,38,.08)}
+  #m13-pipe .m13-st.skip{opacity:.45;text-decoration:line-through}
+  #m13-pipe .m13-st.wait{border-color:var(--accent-2);color:var(--accent-2);background:rgba(234,88,12,.08)}
+  #m13-pipe .m13-arr{color:var(--muted);font-size:.8rem}
+  #m13-pipe .m13-log{margin-top:10px;max-height:180px;overflow:auto;background:#05080F;color:#CFFFE3;border-radius:12px;padding:10px 14px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #m13-pipe .m13-res{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:.92rem}
+  #m13-pipe .m13-mis{margin:10px 0 0;padding-left:0;list-style:none;font-size:.88rem}
+  #m13-pipe .m13-mis li{padding:3px 0;color:var(--text-2)}
+  #m13-pipe .m13-mis li.ok{color:var(--ok);font-weight:600}
+  #m13-dep .m13-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:10px}
+  #m13-dep label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+  #m13-dep select,#m13-dep input[type=range]{width:100%}
+  #m13-dep .m13-v{font:600 .9rem var(--f-mono);color:var(--accent)}
+  #m13-dep table{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:6px}
+  #m13-dep th,#m13-dep td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+  #m13-dep th{color:var(--muted);font-size:.76rem;text-transform:uppercase}
+  #m13-dep .m13-traffic{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:10px 0;border:1px solid var(--line)}
+  #m13-dep .m13-traffic i{display:flex;align-items:center;justify-content:center;font:600 .72rem var(--f-mono);color:#fff;transition:width .3s}
+  #m13-dep .m13-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+  #m13-dep .m13-sum div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m13-dep .m13-sum small{display:block;color:var(--muted);font-size:.75rem}
+  #m13-dep .m13-sum b{font:700 1.1rem var(--f-mono)}
+  .m13-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Juma kuni kechqurun yangi versiyani chiqarish nega dasturchilar orasida «qo‘rqinchli ertak»?</b><p>An’anaviy jamoada reliz — katta voqea: bir oylik o‘zgarishlar yig‘iladi, serverga qo‘lda nusxalanadi, kimdir «sozlamani unutib» qo‘yadi, sayt yiqiladi va hamma dam olish kuni ishlaydi. Dasturchilar «kod tayyor» deydi, administratorlar «serverni buzmanglar» deydi — ikki jamoa orasida devor. <b>DevOps</b> shu devorni buzadi: kod har kuni kichik bo‘laklarda birlashtiriladi, har o‘zgarishni robot-konveyer avtomatik yig‘adi, testlaydi va xavfsiz tarzda yetkazadi. Natijada reliz «voqea» emas, oddiy kundalik ishga aylanadi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"DevOps","d":"Ishlab chiqish (Development) va ekspluatatsiya (Operations) jamoalarini birlashtiruvchi madaniyat, amaliyotlar va vositalar majmui: tez, tez-tez va ishonchli yetkazish."},
+   {"t":"CI (Continuous Integration)","d":"Uzluksiz integratsiya: dasturchilar kodni tez-tez (kamida kuniga bir marta) umumiy tarmoqqa birlashtiradi, har birlashtirish avtomatik yig‘ish va testlardan o‘tadi."},
+   {"t":"Continuous Delivery","d":"Uzluksiz yetkazib berish: har bir muvaffaqiyatli o‘zgarish production’ga chiqarishga tayyor holga keltiriladi; chiqarish — bitta tasdiq tugmasi bilan."},
+   {"t":"Continuous Deployment","d":"Uzluksiz joylashtirish: barcha avtomatik tekshiruvlardan o‘tgan o‘zgarish inson tasdig‘isiz production’ga chiqadi."},
+   {"t":"Pipeline (konveyer)","d":"Koddan production’gacha bo‘lgan avtomatlashtirilgan bosqichlar zanjiri: build → test → skan → deploy."},
+   {"t":"Artefakt","d":"Konveyer yig‘ib chiqargan, joylashga tayyor mahsulot: konteyner obrazi, .jar, .zip paket."},
+   {"t":"IaC (Infrastructure as Code)","d":"Infratuzilmani (tarmoq, VM, baza) kod sifatida tavsiflash va avtomatik yaratish: Terraform, CloudFormation, Bicep, Pulumi."},
+   {"t":"Blue-green deployment","d":"Ikki bir xil muhit: «ko‘k» — joriy versiya, «yashil» — yangi. Trafik bir zumda yashilga o‘tkaziladi, muammo bo‘lsa — bir zumda qaytariladi."},
+   {"t":"Canary reliz","d":"Yangi versiyani avval foydalanuvchilarning kichik qismiga (masalan, 5%) berib, metrikalar yaxshi bo‘lsa, bosqichma-bosqich ulushni oshirish."},
+   {"t":"Rollback","d":"Muammo aniqlanganda avvalgi barqaror versiyaga tez qaytish."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="DevOps metodologiyasi" data-sub="13.1-mavzu">
+  <h2>DevOps metodologiyasi va uning bulutli muhitdagi o‘rni</h2>
+  <p class="lead-p">Futbol jamoasini tasavvur qiling: hujumchilar faqat gol urishni, himoyachilar faqat to‘pni qaytarishni o‘ylasa va bir-biri bilan gaplashmasa — jamoa yutqazadi. Dasturiy ta’minotda ham shunday: dasturchilar «tezroq yangilik», ekspluatatsiya xodimlari «barqarorlik» istaydi. DevOps ularni bitta maqsadli bitta jamoaga aylantiradi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>DevOps</strong> — dasturiy ta’minotni ishlab chiqish (Dev) va uni ekspluatatsiya qilish (Ops) jarayonlarini birlashtirib, o‘zgarishlarni foydalanuvchiga <b>tez, tez-tez va ishonchli</b> yetkazishga qaratilgan madaniyat, amaliyotlar va vositalar majmui. Atama 2009-yilda Belgiyada o‘tkazilgan birinchi DevOpsDays konferensiyasidan keyin keng tarqalgan.</p></div>
+
+  <figure class="fig">
+    <svg class="m13-svg" viewBox="0 0 720 230" role="img" aria-label="DevOps cheksiz sikli">
+      <path d="M360 115 C300 30,120 20,90 115 C120 210,300 200,360 115 C420 30,600 20,630 115 C600 210,420 200,360 115 Z" fill="none" stroke="#0369A1" stroke-width="14" stroke-opacity=".18"/>
+      <path d="M360 115 C300 30,120 20,90 115 C120 210,300 200,360 115" fill="none" stroke="#0369A1" stroke-width="3"/>
+      <path d="M360 115 C420 30,600 20,630 115 C600 210,420 200,360 115" fill="none" stroke="#EA580C" stroke-width="3"/>
+      <text x="215" y="120" text-anchor="middle" font-size="22" font-weight="700" fill="#0369A1">Dev</text>
+      <text x="505" y="120" text-anchor="middle" font-size="22" font-weight="700" fill="#EA580C">Ops</text>
+      <g font-size="12.5" font-weight="700" text-anchor="middle">
+        <text x="290" y="45" fill="#0C4A6E">Plan</text><text x="130" y="55" fill="#0C4A6E">Code</text><text x="105" y="185" fill="#0C4A6E">Build</text><text x="290" y="195" fill="#0C4A6E">Test</text>
+        <text x="430" y="45" fill="#7C2D12">Release</text><text x="590" y="55" fill="#7C2D12">Deploy</text><text x="615" y="185" fill="#7C2D12">Operate</text><text x="430" y="195" fill="#7C2D12">Monitor</text>
+      </g>
+    </svg>
+    <figcaption><b>13.1-rasm.</b> DevOps’ning «cheksiz sikli»: rejalashtirish → kod → yig‘ish → test → reliz → joylash → ekspluatatsiya → monitoring va yana rejalashtirish. Monitoringdan olingan ma’lumot keyingi rejaga qaytadi.</figcaption>
+  </figure>
+
+  <h3>CALMS: DevOps’ning besh ustuni</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">C</div><h4>Culture (madaniyat)</h4><p>Umumiy mas’uliyat, aybdor qidirmaslik (blameless), jamoalararo hamkorlik.</p></div>
+    <div class="feature"><div class="ic">A</div><h4>Automation</h4><p>Qo‘lda takrorlanadigan hamma narsa avtomatlashtiriladi: yig‘ish, test, deploy, infratuzilma.</p></div>
+    <div class="feature"><div class="ic">L</div><h4>Lean (tejamkorlik)</h4><p>Kichik partiyalar, tez fikr-mulohaza, kutish va isrofni kamaytirish.</p></div>
+    <div class="feature"><div class="ic">M</div><h4>Measurement</h4><p>Hamma narsa o‘lchanadi: reliz chastotasi, xatolar, tiklanish vaqti.</p></div>
+    <div class="feature"><div class="ic">S</div><h4>Sharing</h4><p>Bilim, vositalar va tajriba almashinuvi; hujjatlashtirish; postmortem tahlillar.</p></div>
+  </div>
+
+  <h3>Nega DevOps aynan bulutda gullab-yashnadi?</h3>
+  <div class="table-wrap"><div class="cap">13.1-jadval. Bulut DevOps’ga nima beradi</div>
+  <table><thead><tr><th>Bulut imkoniyati</th><th>DevOps uchun ahamiyati</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>API orqali boshqaruv</b></td><td>Infratuzilmani kod bilan yaratish va o‘zgartirish mumkin (IaC)</td><td>Terraform fayli bilan VPC, VM va bazani bir buyruqda yaratish</td></tr>
+    <tr><td><b>Elastiklik</b></td><td>Har bir tarmoq (branch) uchun vaqtinchalik test muhiti ochib, keyin o‘chirish</td><td>Pull request uchun 30 daqiqalik «preview» muhit</td></tr>
+    <tr><td><b>Boshqariladigan CI/CD</b></td><td>Yig‘ish serverlarini o‘zingiz yuritmaysiz</td><td>GitHub Actions, Azure Pipelines, Cloud Build</td></tr>
+    <tr><td><b>Konteynerlar va serverless</b></td><td>Bir xil artefakt dev, test va prod’da ishlaydi</td><td>Docker obrazi → Kubernetes yoki Cloud Run</td></tr>
+    <tr><td><b>Monitoring xizmatlari</b></td><td>Metrikalar va loglar markazlashgan, ogohlantirishlar avtomatik</td><td>CloudWatch, Azure Monitor, Cloud Monitoring, Grafana</td></tr>
+  </tbody></table></div>
+
+  <h3>DevOps natijasini qanday o‘lchaymiz? DORA metrikalari</h3>
+  <p>Google tarkibidagi DORA (DevOps Research and Assessment) tadqiqot dasturi ko‘p yillik so‘rovlar asosida jamoa samaradorligining to‘rtta asosiy metrikasini taklif qilgan:</p>
+  <div class="table-wrap"><div class="cap">13.2-jadval. To‘rtta DORA metrikasi</div>
+  <table><thead><tr><th>Metrika</th><th>Nimani o‘lchaydi</th><th>Yo‘nalish</th></tr></thead><tbody>
+    <tr><td><b>Deployment frequency</b></td><td>Production’ga qanchalik tez-tez chiqariladi</td><td>Tezlik ↑</td></tr>
+    <tr><td><b>Lead time for changes</b></td><td>Commit’dan production’gacha o‘tgan vaqt</td><td>Tezlik ↓ (kamroq — yaxshiroq)</td></tr>
+    <tr><td><b>Change failure rate</b></td><td>Relizlarning necha foizi nosozlikka olib keldi</td><td>Barqarorlik ↓</td></tr>
+    <tr><td><b>Time to restore service</b></td><td>Nosozlikdan keyin xizmatni tiklash vaqti (MTTR)</td><td>Barqarorlik ↓</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="DORA metrikalarini hisoblash" data-desc="Bir haftalik relizlar jurnali asosida metrikalarni hisoblang. Ro‘yxatga o‘z ma’lumotlaringizni qo‘shib ko‘ring.">
+  <script type="text/plain" class="kod">
+# (commitdan deploygacha soat, nosozlik bo‘ldimi, tiklash daqiqasi)
+relizlar = [
+    (3.0, False, 0), (5.5, False, 0), (2.0, True, 35),
+    (4.0, False, 0), (1.5, False, 0), (6.0, True, 80),
+    (2.5, False, 0), (3.5, False, 0),
+]
+kunlar = 7
+chastota = len(relizlar) / kunlar
+lead = sum(r[0] for r in relizlar) / len(relizlar)
+nosoz = [r for r in relizlar if r[1]]
+cfr = len(nosoz) / len(relizlar) * 100
+mttr = sum(r[2] for r in nosoz) / len(nosoz) if nosoz else 0
+
+print(f"Deployment frequency: kuniga {chastota:.2f} ta reliz")
+print(f"Lead time (o‘rtacha): {lead:.1f} soat")
+print(f"Change failure rate: {cfr:.1f}%")
+print(f"MTTR: {mttr:.0f} daqiqa")
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 13.1-mavzu"><script type="application/json">
+  [{"s":"DevOps — bu faqat bitta dastur yoki vosita nomi.","a":false,"e":"DevOps — madaniyat, amaliyotlar va vositalar majmui. Vositalar uning faqat bir qismi."},
+   {"s":"CALMS’dagi «A» harfi avtomatlashtirishni (Automation) bildiradi.","a":true,"e":"Culture, Automation, Lean, Measurement, Sharing."},
+   {"s":"Bulutning API orqali boshqarilishi Infrastructure as Code’ni amalga oshirish imkonini beradi.","a":true,"e":"Infratuzilma kod sifatida yoziladi va avtomatik yaratiladi."},
+   {"s":"DORA metrikalari bo‘yicha change failure rate qancha yuqori bo‘lsa, shuncha yaxshi.","a":false,"e":"Aksincha — nosozlikka olib kelgan relizlar ulushi kam bo‘lishi kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="CI va CD" data-sub="13.2-mavzu">
+  <h2>Continuous Integration va Continuous Delivery</h2>
+  <p class="lead-p">Tasavvur qiling, 10 kishilik jamoa bir oy davomida har kim o‘z nusxasida ishladi, keyin hammasini bir kunda birlashtirmoqchi. Natija — yuzlab konflikt va «integratsiya do‘zaxi». CI g‘oyasi oddiy: <b>kichik o‘zgarishlarni tez-tez birlashtir va har safar avtomatik tekshir</b>.</p>
+
+  <div class="grid c3">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Continuous Integration</h4><p style="margin:0">Har bir <code>git push</code> yoki pull request avtomatik ravishda <b>yig‘iladi va testlanadi</b>. Xato bo‘lsa, muallif daqiqalar ichida xabar oladi. Asosiy tarmoq (main) doim «yashil» — ishlaydigan holatda.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Continuous Delivery</h4><p style="margin:0">CI’dan o‘tgan har bir o‘zgarish staging muhitida qo‘shimcha testlanadi va <b>production’ga chiqishga tayyor</b> bo‘ladi. Chiqarish — inson qaroridagi bitta tugma.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent-2)">Continuous Deployment</h4><p style="margin:0">Barcha avtomatik tekshiruvlardan o‘tgan o‘zgarish <b>inson tasdig‘isiz</b> production’ga chiqadi. Kuchli testlar, monitoring va avtomatik rollback talab qiladi.</p></div>
+  </div>
+
+  <div class="callout note"><span class="ct">«CD» ikki ma’noda</span><p>Qisqartma bir xil, ma’no farqli: <b>Delivery</b> — «chiqarishga tayyor, tugmani inson bosadi», <b>Deployment</b> — «avtomatik chiqadi». Bank yoki davlat tizimlarida ko‘pincha Delivery (audit va tasdiq talabi), SaaS startaplarda esa Deployment ko‘proq uchraydi.</p></div>
+
+  <h3>CI/CD konveyeri qanday yoziladi?</h3>
+  <p>Konveyer ham kod — u loyiha repozitoriysida YAML faylda saqlanadi. Quyida GitHub Actions uchun soddalashtirilgan misol: har bir push’da testlar ishlaydi, main tarmog‘ida esa obraz yig‘ilib, registrga yuklanadi.</p>
+  <pre class="code"><span class="code-cap">.github/workflows/ci.yml</span>name: <span class="ts">CI</span>
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4                 <span class="tc"># 1. kodni olish</span>
+      - uses: actions/setup-python@v5             <span class="tc"># 2. Python o‘rnatish</span>
+        with: { python-version: <span class="ts">"3.12"</span> }
+      - run: pip install -r requirements.txt      <span class="tc"># 3. bog‘liqliklar</span>
+      - run: pytest -q                            <span class="tc"># 4. testlar</span>
+  build:
+    needs: test                                   <span class="tc"># faqat testlar o‘tsa</span>
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t katalog:${{ github.sha }} .   <span class="tc"># 5. obraz</span>
+      <span class="tc"># 6. registrga push va deploy qadamlari (maxfiy kalitlar — secrets orqali)</span></pre>
+
+  <h3>Simulyator: CI/CD konveyeri</h3>
+  <p>Commit turini va rejimni tanlang, so‘ng «git push» bosing. Konveyer bosqichlari ketma-ket bajariladi. Har bosqichning davomiyligi <b>shartli</b>. Diqqat qiling: xato <b>qanchalik erta</b> ushlansa, shunchalik arzon va tez tuzatiladi («shift left» tamoyili).</p>
+
+  <div class="card" id="m13-pipe">
+    <div class="m13-row">
+      <label>Commit:</label>
+      <select class="m13-sc">
+        <option value="ok">To‘g‘ri kod (yangi chegirma funksiyasi)</option>
+        <option value="syntax">Sintaksis xatosi bor</option>
+        <option value="unit">Mantiqiy xato: unit test yiqiladi</option>
+        <option value="cve">Zaif (eskirgan) kutubxona qo‘shildi</option>
+        <option value="integ">Baza migratsiyasi unutilgan</option>
+      </select>
+      <label>Rejim:</label>
+      <select class="m13-mode"><option value="delivery">Continuous Delivery (qo‘lda tasdiq)</option><option value="deploy">Continuous Deployment (avtomatik)</option></select>
+    </div>
+    <div class="m13-row">
+      <button class="btn sm primary m13-go" type="button">▶ git push</button>
+      <button class="btn sm m13-ok" type="button" disabled>Production’ga chiqarishni tasdiqlash</button>
+    </div>
+    <div class="m13-stages"></div>
+    <div class="m13-res">Konveyer hali ishga tushirilmagan.</div>
+    <ul class="m13-mis">
+      <li data-m="1">○ 1. To‘g‘ri kodni Continuous Delivery rejimida production’gacha yetkazing</li>
+      <li data-m="2">○ 2. Unit test qaysi bosqichda xatoni ushlashini ko‘ring</li>
+      <li data-m="3">○ 3. Zaif kutubxonani xavfsizlik skaneri to‘xtatsin</li>
+      <li data-m="4">○ 4. Migratsiya xatosi qaysi bosqichda chiqadi? (staging’dan keyin)</li>
+      <li data-m="5">○ 5. To‘g‘ri kodni Continuous Deployment rejimida chiqaring — tasdiq bosqichi nima bo‘ldi?</li>
+    </ul>
+    <div class="m13-log">$ pipeline status
+Kutish rejimi. Commit tanlang va git push bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m13-pipe'); if(!w) return;
+    var ST=[['Commit',0],['Build',2],['Unit testlar',3],['Xavfsizlik skaneri',2],['Obraz → registr',2],['Staging deploy',3],['Integratsiya testlari',6],['Tasdiq',0],['Production deploy',4]];
+    var FAIL={syntax:[1,'SyntaxError: app/chegirma.py, 42-qator: yopilmagan qavs. Yig‘ish to‘xtatildi.'],unit:[2,'FAILED test_chegirma.py::test_100_foiz — kutilgan 0, olingan -15000. 37 ta testdan 1 tasi yiqildi.'],cve:[3,'Skaner: qo‘shilgan kutubxonaning eski versiyasida yuqori xavfli zaiflik (CVE) topildi. Siyosat: HIGH/CRITICAL — bloklash.'],integ:[6,'POST /api/tolov → 500: «chegirma» ustuni topilmadi. Baza migratsiyasi staging’ga qo‘llanmagan.']};
+    var M={}, busy=false, timer=null, wait=null;
+    function mis(n){ if(M[n]) return; M[n]=1; var li=w.querySelector('.m13-mis li[data-m="'+n+'"]'); li.classList.add('ok'); li.textContent=li.textContent.replace('○','✓'); }
+    function log(s){ var l=w.querySelector('.m13-log'); l.textContent+='\n'+s; l.scrollTop=l.scrollHeight; }
+    function build(){ var box=w.querySelector('.m13-stages'); box.innerHTML=''; ST.forEach(function(s,i){ if(i){ var a=document.createElement('span'); a.className='m13-arr'; a.textContent='→'; box.appendChild(a); } var e=document.createElement('span'); e.className='m13-st'; e.textContent=s[0]; box.appendChild(e); }); }
+    function el(i){ return w.querySelectorAll('.m13-st')[i]; }
+    function go(){
+      if(busy) return; busy=true; build();
+      var sc=w.querySelector('.m13-sc').value, mode=w.querySelector('.m13-mode').value, f=FAIL[sc], t=0, i=0;
+      w.querySelector('.m13-log').textContent='$ git push origin main\n→ konveyer #'+Math.floor(100+Math.random()*900)+' boshlandi';
+      w.querySelector('.m13-res').textContent='Konveyer ishlamoqda…';
+      function step(){
+        if(i>=ST.length){ busy=false; w.querySelector('.m13-res').innerHTML='<b style="color:var(--ok)">✓ Production’da!</b> Commit’dan foydalanuvchigacha: ~'+t+' daqiqa (shartli). Qo‘lda reliz bilan bu ko‘pincha kunlar yoki haftalar edi.'; if(sc==='ok'&&mode==='delivery') mis(1); if(sc==='ok'&&mode==='deploy') mis(5); return; }
+        var e=el(i); e.className='m13-st run';
+        timer=setTimeout(function(){
+          if(i===7){
+            if(mode==='deploy'){ e.className='m13-st skip'; log('• Tasdiq: Continuous Deployment — inson tasdig‘i yo‘q, avtomatik davom etiladi'); i++; step(); return; }
+            e.className='m13-st wait'; log('… Staging tayyor. Production’ga chiqarish uchun mas’ul shaxs tasdig‘i kutilmoqda…'); var b=w.querySelector('.m13-ok'); b.disabled=false;
+            wait=function(){ b.disabled=true; e.className='m13-st ok'; log('✓ Tasdiq: reliz-menejer tasdiqladi'); i++; step(); }; return;
+          }
+          t+=ST[i][1];
+          if(f&&f[0]===i){ e.className='m13-st fail'; log('✗ '+ST[i][0]+': '+f[1]); for(var k=i+1;k<ST.length;k++) el(k).className='m13-st skip';
+            w.querySelector('.m13-res').innerHTML='<b style="color:var(--bad)">✗ Konveyer to‘xtadi: «'+ST[i][0]+'»</b>. Muallif ~'+t+' daqiqada xabar oldi, xato production’ga yetib bormadi. Tuzatib, qayta push qiladi.';
+            busy=false; if(sc==='unit') mis(2); if(sc==='cve') mis(3); if(sc==='integ') mis(4); return; }
+          e.className='m13-st ok'; log('✓ '+ST[i][0]+(ST[i][1]?' ('+ST[i][1]+' daq)':'')); i++; step();
+        },520);
+      }
+      step();
+    }
+    w.querySelector('.m13-go').onclick=go;
+    w.querySelector('.m13-ok').onclick=function(){ if(wait){ var f=wait; wait=null; f(); } };
+    build();
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">CI’ning oltin qoidalari</span><p>1) Hamma kod bitta umumiy repozitoriyda. 2) Kuniga kamida bir marta main’ga birlashtirish. 3) Har birlashtirish avtomatik yig‘iladi va testlanadi. 4) Konveyer tez bo‘lsin (ideal holda 10 daqiqadan kam). 5) Main «qizil» bo‘lsa — tuzatish eng ustuvor vazifa. 6) Maxfiy kalitlar faqat konveyerning secrets bo‘limida.</p></div>
+
+  <div class="w-order" data-title="Konveyer bosqichlarini to‘g‘ri tartibga keltiring"><script type="application/json">
+  ["Dasturchi kodni push qiladi","Kod yig‘iladi (build)","Unit testlar ishga tushadi","Xavfsizlik va sifat skaneri","Artefakt (obraz) registrga yuklanadi","Staging muhitiga joylanadi","Integratsiya va end-to-end testlar","Production’ga joylanadi va monitoring kuzatadi"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Testlash va deployment" data-sub="13.3-mavzu">
+  <h2>Avtomatlashtirilgan testlash va deployment</h2>
+  <p class="lead-p">Avtomatik konveyer testlarga ishonganicha kuchli. Agar testlar yo‘q yoki zaif bo‘lsa, CI/CD shunchaki xatolarni tezroq production’ga yetkazuvchi «tez yetkazib berish xizmati»ga aylanadi. Shuning uchun DevOps’da testlash — jarayonning yuragi.</p>
+
+  <h3>Test piramidasi</h3>
+  <div class="grid c2">
+    <figure class="fig" style="margin:0">
+      <svg class="m13-svg" viewBox="0 0 360 240" role="img" aria-label="Test piramidasi">
+        <polygon points="180,15 235,85 125,85" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+        <polygon points="125,90 235,90 285,160 75,160" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/>
+        <polygon points="75,165 285,165 335,230 25,230" fill="#DCFCE7" stroke="#059669" stroke-width="2"/>
+        <g text-anchor="middle" font-weight="700" font-size="13"><text x="180" y="70" fill="#7C2D12">E2E</text><text x="180" y="132" fill="#0C4A6E">Integratsiya</text><text x="180" y="203" fill="#14532D">Unit testlar</text></g>
+        <g font-size="10.5" fill="#475569"><text x="245" y="50">kam, sekin, qimmat</text><text x="12" y="250">ko‘p, tez (ms), arzon</text></g>
+      </svg>
+    </figure>
+    <div>
+      <p><b>Unit testlar</b> — alohida funksiya yoki klassni tekshiradi; millisekundlarda ishlaydi, minglab bo‘lishi mumkin. Masalan: <code>chegirma(100000, 15)</code> natijasi 85 000 mi?</p>
+      <p><b>Integratsiya testlari</b> — bir necha komponentning birga ishlashini: API + baza, xizmat + navbat.</p>
+      <p><b>End-to-end (E2E) testlar</b> — foydalanuvchi ssenariysini boshidan oxirigacha: «tizimga kirish → savatga qo‘shish → to‘lash». Sekin va mo‘rt, shuning uchun eng muhim yo‘llar uchungina yoziladi.</p>
+      <p>Konveyerda bulardan tashqari <b>statik tahlil</b> (linter), <b>xavfsizlik skaneri</b> (bog‘liqliklar zaifligi, maxfiy kalitlar), <b>yuklama testlari</b> ham ishlaydi.</p>
+    </div>
+  </div>
+
+  <p>CI serveri testlarni qanday bajaradi? Quyidagi kod <code>pytest</code> ishini soddalashtirib ko‘rsatadi: funksiya va unga yozilgan testlar. Ishga tushiring — testlarning ko‘pchiligi yiqiladi. Funksiyadagi xatoni topib tuzating va konveyerni «yashil» qiling.</p>
+  <div class="w-py" data-title="Mini CI: testlar konveyeri" data-desc="chegirma() funksiyasida bitta xato bor. Uni tuzating — barcha testlar ✓ bo‘lsin.">
+  <script type="text/plain" class="kod">
+def chegirma(narx, foiz):
+    """Narxdan foiz miqdorida chegirma qilingan summani qaytaradi."""
+    if foiz < 0 or foiz > 100:
+        raise ValueError("foiz 0..100 bo‘lsin")
+    return narx - narx * foiz // 10
+
+# ---- testlar (CI har push’da shularni ishga tushiradi) ----
+testlar = [
+    ("chegirmasiz",      lambda: chegirma(50000, 0) == 50000),
+    ("15 foiz",          lambda: chegirma(100000, 15) == 85000),
+    ("100 foiz",         lambda: chegirma(120000, 100) == 0),
+    ("50 foiz",          lambda: chegirma(9000, 50) == 4500),
+]
+otdi = 0
+for nom, t in testlar:
+    try:
+        ok = t()
+    except Exception as e:
+        ok = False
+    print(("✓ " if ok else "✗ ") + nom)
+    otdi += ok
+print(f"\n{otdi}/{len(testlar)} test o‘tdi ->", "KONVEYER YASHIL" if otdi == len(testlar) else "KONVEYER QIZIL: deploy to‘xtatildi")
+  </script></div>
+
+  <h3>Versiyalash: Semantic Versioning</h3>
+  <p>Konveyer har bir relizga versiya beradi. Eng keng tarqalgan qoida — <b>SemVer</b>: <code>MAJOR.MINOR.PATCH</code>. PATCH — xato tuzatish, MINOR — orqaga mos yangi imkoniyat, MAJOR — orqaga mos bo‘lmagan o‘zgarish. Kattaroq qism oshganda kichiklari nolga tushadi.</p>
+  <div class="boss">
+    <h3>Mini-topshiriq: versiyani oshirish</h3>
+    <p>Dastur ikki qator o‘qisin: joriy versiya (masalan, <code>1.4.2</code>) va o‘zgarish turi (<code>major</code>, <code>minor</code> yoki <code>patch</code>). Yangi versiyani chiqarsin: <code>1.4.2</code> + <code>minor</code> → <code>1.5.0</code>. Taklif matnisiz <code>input()</code> ishlating. <span class="xp">+30 XP</span></p>
+    <div class="w-py" data-title="SemVer kalkulyatori" data-stdin="1.4.2\nminor">
+    <script type="text/plain" class="kod">
+versiya = input()
+tur = input()
+# shu yerdan davom ettiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"1.4.2\npatch","out":"1.4.3","nom":"patch"},{"in":"1.4.2\nminor","out":"1.5.0","nom":"minor"},{"in":"1.4.2\nmajor","out":"2.0.0","nom":"major"},{"in":"0.9.9\npatch","out":"0.9.10","nom":"0.9.9 → 0.9.10"},{"in":"2.13.7\nmajor","out":"3.0.0","nom":"ikki xonali minor"}]</script>
+    <script type="text/plain" class="yechim">
+versiya = input()
+tur = input()
+ma, mi, pa = map(int, versiya.split("."))
+if tur == "major":
+    ma, mi, pa = ma + 1, 0, 0
+elif tur == "minor":
+    mi, pa = mi + 1, 0
+else:
+    pa += 1
+print(f"{ma}.{mi}.{pa}")
+    </script></div>
+  </div>
+
+  <h3>Deployment strategiyalari</h3>
+  <div class="table-wrap"><div class="cap">13.3-jadval. Yangi versiyani chiqarish usullari</div>
+  <table><thead><tr><th>Strategiya</th><th>Qanday ishlaydi</th><th>Afzalligi</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td><b>Recreate / «big bang»</b></td><td>Eski versiya to‘xtatiladi, yangisi ishga tushiriladi</td><td>Oddiy, qo‘shimcha resurs kerak emas</td><td>To‘xtash vaqti; xato bo‘lsa hamma foydalanuvchi zarar ko‘radi</td></tr>
+    <tr><td><b>Rolling update</b></td><td>Nusxalar birin-ketin yangilanadi (Kubernetes standarti)</td><td>To‘xtashsiz, kam qo‘shimcha resurs</td><td>Bir payt ikki versiya aralash ishlaydi; qaytarish sekinroq</td></tr>
+    <tr><td><b>Blue-green</b></td><td>Yangi versiya parallel muhitda tayyorlanadi, trafik bir zumda o‘tkaziladi</td><td>Bir zumda o‘tish va bir zumda qaytish</td><td>Reliz paytida ikki baravar infratuzilma</td></tr>
+    <tr><td><b>Canary</b></td><td>Trafikning kichik ulushi (5%) yangi versiyaga, metrikalar yaxshi bo‘lsa — oshiriladi</td><td>Xavf kichik guruh bilan cheklanadi, real trafikda tekshiriladi</td><td>Murakkab marshrutlash va yaxshi monitoring talab qiladi</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: xatoli reliz qancha foydalanuvchiga zarar yetkazadi?</h3>
+  <p>Yangi versiyada yashirin xato bor deb faraz qilaylik. Uning xatolik darajasini (so‘rovlarning necha foizi xato bilan tugaydi) va strategiyani tanlang. Monitoring har bosqichdan keyin tekshiradi: xatolik <b>2%</b> dan oshsa — avtomatik rollback. Har bosqichda <b>100 000</b> foydalanuvchi xizmatdan foydalanadi (shartli).</p>
+
+  <div class="card" id="m13-dep">
+    <div class="m13-g">
+      <div><label>Strategiya</label><select class="m13-s"><option value="big">Big bang (hammasi birdan)</option><option value="roll">Rolling update</option><option value="bg">Blue-green</option><option value="can" selected>Canary</option></select></div>
+      <div><label>Yangi versiyaning xatolik darajasi: <span class="m13-v m13-ve"></span></label><input type="range" class="m13-e" min="0" max="20" step="0.5" value="8"></div>
+    </div>
+    <div class="m13-traffic"><i class="m13-old" style="background:#0369A1">eski</i><i class="m13-new" style="background:#EA580C">yangi</i></div>
+    <div class="table-wrap"><table><thead><tr><th>Bosqich</th><th>Yangi versiya ulushi</th><th>Xatoga uchraganlar</th><th>Monitoring qarori</th></tr></thead><tbody class="m13-tb"></tbody></table></div>
+    <div class="m13-sum">
+      <div><small>Jami zarar ko‘rgan foydalanuvchilar</small><b class="m13-a">0</b></div>
+      <div><small>Natija</small><b class="m13-r">—</b></div>
+      <div><small>Qo‘shimcha resurs (reliz paytida)</small><b class="m13-x">—</b></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m13-dep'); if(!w) return;
+    var U=100000, TH=2;
+    var S={big:{steps:[[100,3]],x:'0% (lekin to‘xtash bor)'},roll:{steps:[[25,1],[50,1],[75,1],[100,1]],x:'≈25% (surge)'},bg:{steps:[[0,0],[100,0.25]],x:'100% (ikki muhit)'},can:{steps:[[5,1],[25,1],[50,1],[100,1]],x:'≈5–10%'}};
+    function f(n){ return Math.round(n).toLocaleString('ru-RU').replace(/ /g,' '); }
+    function upd(){
+      var s=w.querySelector('.m13-s').value, e=+w.querySelector('.m13-e').value, cfg=S[s], tb=w.querySelector('.m13-tb'), tot=0, fin=0, rb=false;
+      w.querySelector('.m13-ve').textContent=e+'%'; tb.innerHTML='';
+      for(var i=0;i<cfg.steps.length;i++){
+        var sh=cfg.steps[i][0], k=cfg.steps[i][1], aff, dec, tr=document.createElement('tr');
+        if(s==='bg'&&i===0){ aff=0; var caught=e>=5; dec=caught?'Smoke-testlar yiqildi → yashil muhit o‘chirildi':'Smoke-testlar o‘tdi (yengil xatoni ushlamadi)';
+          tr.innerHTML='<td>Yashil muhitda smoke-test</td><td>0%</td><td>0</td><td></td>'; tr.children[3].textContent=dec; tb.appendChild(tr); if(caught){ rb=true; break; } continue; }
+        aff=sh/100*U*e/100*k; tot+=aff; fin=sh;
+        var bad=e>TH;
+        dec=bad?(s==='big'?'Xatolik '+e+'% > 2% → qayta joylash orqali qaytarish (sekin)':(s==='bg'?'Xatolik '+e+'% > 2% → trafik bir zumda ko‘kka qaytarildi':'Xatolik '+e+'% > 2% → avtomatik rollback')):'Xatolik ≤ 2% → davom';
+        tr.innerHTML='<td>'+(i+1)+'-bosqich</td><td>'+sh+'%</td><td>'+f(aff)+'</td><td></td>'; tr.children[3].textContent=dec; tr.children[3].style.color=bad?'var(--bad)':'var(--ok)'; tb.appendChild(tr);
+        if(bad){ rb=true; break; }
+      }
+      var nw=rb?0:fin; w.querySelector('.m13-old').style.width=(100-nw)+'%'; w.querySelector('.m13-new').style.width=nw+'%';
+      w.querySelector('.m13-a').textContent=f(tot); w.querySelector('.m13-a').style.color=tot>5000?'var(--bad)':(tot>0?'var(--warn)':'var(--ok)');
+      w.querySelector('.m13-r').textContent=rb?'Rollback':'Reliz yakunlandi';
+      w.querySelector('.m13-x').textContent=cfg.x;
+    }
+    w.querySelector('.m13-s').addEventListener('change',upd); w.querySelector('.m13-e').addEventListener('input',upd);
+    upd();
+  })();
+  </script>
+  <p>Xatolik darajasi 8% bo‘lganda canary relizda zarar ko‘rganlar soni bir necha yuz kishi bilan cheklanadi, «big bang» da esa — o‘n minglab. Xatolik 3–4% bo‘lsa, blue-green smoke-testlari uni ushlamasligi mumkin, ammo trafikni bir zumda qaytarish zararni kichraytiradi. Xulosa: <b>strategiya + yaxshi monitoring + avtomatik rollback</b> — xavfsiz relizning uch ustuni.</p>
+
+  <div class="callout info"><span class="ct">Feature flags</span><p>Ko‘p jamoalar yangi funksiyani kodda «o‘chirilgan bayroq» (feature flag) ortida chiqaradi: kod production’da bor, lekin uni faqat tanlangan foydalanuvchilar (masalan, xodimlar) ko‘radi. Muammo chiqsa, qayta deploy qilmasdan bayroqni o‘chirish kifoya. Bu deploy (kodni joylash) va release (funksiyani yoqish) ni bir-biridan ajratadi.</p></div>
+</section>
+
+<section class="sec" data-toc="Bulutli DevOps vositalari" data-sub="13.4-mavzu">
+  <h2>Bulutli DevOps vositalari va amaliy qo‘llanilishi</h2>
+  <p class="lead-p">DevOps vositalari juda ko‘p, ular tez-tez yangilanadi. Muhimi — har bir vosita konveyerning qaysi bo‘g‘iniga xizmat qilishini tushunish. Quyida asosiy toifalar va ularning taniqli vakillari.</p>
+
+  <div class="table-wrap"><div class="cap">13.4-jadval. DevOps vositalari toifalari</div>
+  <table><thead><tr><th>Toifa</th><th>Ochiq / mustaqil vositalar</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td><b>Kod omborlari</b></td><td>GitHub, GitLab, Bitbucket</td><td>— (odatda GitHub/GitLab bilan integratsiya)</td><td>Azure Repos</td><td>— (GitHub/GitLab bilan integratsiya)</td></tr>
+    <tr><td><b>CI/CD</b></td><td>GitHub Actions, GitLab CI/CD, Jenkins</td><td>CodeBuild, CodePipeline, CodeDeploy</td><td>Azure Pipelines</td><td>Cloud Build, Cloud Deploy</td></tr>
+    <tr><td><b>Artefakt va obrazlar</b></td><td>Docker Hub, GitHub Packages, Harbor</td><td>Amazon ECR</td><td>Azure Container Registry, Azure Artifacts</td><td>Artifact Registry</td></tr>
+    <tr><td><b>Infratuzilma kodi (IaC)</b></td><td>Terraform / OpenTofu, Pulumi, Ansible (konfiguratsiya)</td><td>CloudFormation, CDK</td><td>ARM shablonlari, Bicep</td><td>Infrastructure Manager (Terraform asosida)</td></tr>
+    <tr><td><b>GitOps</b></td><td>Argo CD, Flux</td><td colspan="3">Kubernetes klasterlari (EKS, AKS, GKE) bilan ishlatiladi</td></tr>
+    <tr><td><b>Monitoring va loglar</b></td><td>Prometheus, Grafana, OpenTelemetry, ELK</td><td>CloudWatch, X-Ray</td><td>Azure Monitor, Application Insights</td><td>Cloud Monitoring, Cloud Logging</td></tr>
+  </tbody></table></div>
+
+  <h3>Infrastructure as Code: infratuzilma ham kod</h3>
+  <p>IaC’da server yoki ombor konsolda qo‘lda bosib yaratilmaydi — u faylda tavsiflanadi, Git’da saqlanadi, kod sharhidan (code review) o‘tadi va konveyer orqali qo‘llanadi. Quyidagi Terraform misolida AWS’da obyekt ombori (S3 bucket) tavsiflangan:</p>
+  <pre class="code"><span class="code-cap">main.tf</span><span class="tb">provider</span> <span class="ts">"aws"</span> {
+  region = <span class="ts">"eu-central-1"</span>
+}
+
+<span class="tb">resource</span> <span class="ts">"aws_s3_bucket"</span> <span class="ts">"rasmlar"</span> {
+  bucket = <span class="ts">"uzshop-mahsulot-rasmlari-dev"</span>
+  tags = {
+    loyiha = <span class="ts">"uzshop"</span>
+    muhit  = <span class="ts">"dev"</span>
+  }
+}</pre>
+  <p>Buyruqlar: <code>terraform init</code> (provayder plaginlarini yuklash) → <code>terraform plan</code> (nima o‘zgarishini oldindan ko‘rsatish) → <code>terraform apply</code> (qo‘llash) → kerak bo‘lmasa <code>terraform destroy</code>. Bir xil fayldan dev, test va prod muhitlarini bir xil qilib yaratish mumkin — «menda ishlaydi, serverda yo‘q» muammosi infratuzilma darajasida ham yo‘qoladi.</p>
+
+  <h3>Amaliy misol: IT Park startapining konveyeri</h3>
+  <ol class="steps">
+    <li><span class="st-title">Kod va sharh</span>Dasturchi GitHub’da yangi tarmoq ochadi, pull request yuboradi; hamkasbi kodni ko‘rib chiqadi.</li>
+    <li><span class="st-title">CI</span>GitHub Actions har PR uchun linter, unit testlar va bog‘liqliklar skanerini ishga tushiradi.</li>
+    <li><span class="st-title">Artefakt</span>Main’ga birlashtirilganda Docker obrazi yig‘iladi, commit SHA bilan teglanadi va registrga yuklanadi.</li>
+    <li><span class="st-title">Staging</span>Terraform bilan yaratilgan staging muhitiga avtomatik joylanadi, integratsiya testlari o‘tadi.</li>
+    <li><span class="st-title">Production</span>Canary reliz: avval 10% foydalanuvchi, Grafana’dagi xatolik va javob vaqti metrikalari yaxshi bo‘lsa — 100%.</li>
+    <li><span class="st-title">Monitoring</span>Xatolik oshsa, ogohlantirish jamoaning Telegram guruhiga keladi va avtomatik rollback ishga tushadi.</li>
+  </ol>
+
+  <div class="w-match" data-title="Vosita va uning toifasi"><script type="application/json">
+  [["GitHub Actions","CI/CD konveyeri"],["Terraform","Infratuzilmani kod sifatida tavsiflash (IaC)"],["Amazon ECR","Konteyner obrazlari registri"],["Prometheus va Grafana","Metrikalarni yig‘ish va vizuallashtirish"],["Argo CD","GitOps: Git’dagi holatni Kubernetes’ga moslash"],["Azure Pipelines","Azure’dagi CI/CD xizmati"]]
+  </script></div>
+
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Mobil bank ilovasi</b>Har bir o‘zgarish avtomatik testlardan o‘tadi; production’ga chiqarish — xavfsizlik bo‘limi tasdig‘i bilan (Continuous Delivery).</div>
+    <div><span class="e">:ik-savat:</span><b>Marketpleys</b>Kuniga o‘nlab kichik reliz; yangi qidiruv algoritmi avval 5% xaridorga canary sifatida beriladi.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet portali</b>Semestr boshida yangi modul feature flag ortida chiqadi va avval bitta fakultetda yoqiladi.</div>
+    <div><span class="e">:ik-kod:</span><b>Talaba loyihasi</b>GitHub Actions har push’da testlarni ishga tushiradi; diplom loyihangiz «yashil» belgisi bilan himoyaga chiqadi.</div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>DevOps’ni «bitta DevOps-muhandis yollash» deb tushunish</td><td>Devor saqlanib qoladi, endi uchta jamoa orasida</td><td>Madaniyat va umumiy mas’uliyat: jamoa kodini production’da o‘zi kuzatadi</td></tr>
+    <tr><td>Testlarsiz Continuous Deployment</td><td>Xatolar avtomatik va tez production’ga chiqadi</td><td>Avval ishonchli test to‘plami va monitoring, keyin avtomatik chiqarish</td></tr>
+    <tr><td>Parol va tokenlarni workflow faylida ochiq yozish</td><td>Repozitoriyni ko‘rgan har kim kalitni oladi</td><td>Konveyerning secrets bo‘limi, qisqa muddatli tokenlar (OIDC)</td></tr>
+    <tr><td>Konveyer 1 soat davom etadi</td><td>Dasturchilar kutmaydi, CI chetlab o‘tiladi</td><td>Testlarni parallellashtirish, kesh, tez testlarni oldinga qo‘yish</td></tr>
+    <tr><td>«Qizil» main’ni e’tiborsiz qoldirish</td><td>Xatolar ustiga xatolar yig‘iladi</td><td>Main yiqilsa — tuzatish birinchi navbatda</td></tr>
+    <tr><td>Infratuzilmani konsolda qo‘lda o‘zgartirish (IaC bilan birga)</td><td>Kod va haqiqiy holat farqlanadi (drift)</td><td>Barcha o‘zgarishlar faqat IaC va konveyer orqali</td></tr>
+    <tr><td>Rollback rejasi yo‘q</td><td>Xato relizdan qaytish soatlab davom etadi</td><td>Har relizda qaytish yo‘li sinalgan bo‘lsin (blue-green, avvalgi obraz)</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><b>DevOps</b> — madaniyat + amaliyot + vositalar; CALMS; Plan → Code → Build → Test → Release → Deploy → Operate → Monitor.</li>
+    <li><b>CI</b> — tez-tez birlashtirish va har safar avtomatik yig‘ish/test. <b>Delivery</b> — tayyor, tugmani inson bosadi. <b>Deployment</b> — avtomatik chiqadi.</li>
+    <li><b>Test piramidasi:</b> ko‘p unit, kamroq integratsiya, oz E2E; xatoni qancha erta ushlasang — shuncha arzon.</li>
+    <li><b>Strategiyalar:</b> big bang, rolling, blue-green, canary; monitoring + avtomatik rollback.</li>
+    <li><b>Vositalar:</b> Git, CI/CD (Actions, GitLab CI, Jenkins, Azure Pipelines, Cloud Build), IaC (Terraform), registr, monitoring; DORA metrikalari.</li>
+  </ol></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Continuous Delivery’da production’ga chiqarish inson tasdig‘i bilan amalga oshirilishi mumkin.","a":true,"e":"Kod doim chiqarishga tayyor, qarorni inson qabul qiladi."},
+   {"s":"Test piramidasida E2E testlar eng ko‘p bo‘lishi kerak.","a":false,"e":"E2E sekin va qimmat; eng ko‘p — unit testlar."},
+   {"s":"Canary relizda yangi versiya avval foydalanuvchilarning kichik qismiga beriladi.","a":true,"e":"Metrikalar yaxshi bo‘lsa, ulush bosqichma-bosqich oshiriladi."},
+   {"s":"Blue-green deployment reliz paytida qo‘shimcha infratuzilma talab qilmaydi.","a":false,"e":"Ikki to‘liq muhit parallel turadi — vaqtincha ikki baravar resurs."},
+   {"s":"Terraform yordamida bulutdagi resurslarni kod sifatida tavsiflash mumkin.","a":true,"e":"Bu Infrastructure as Code yondashuvi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="13-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"DevOps’ning asosiy maqsadi nima?","o":["O‘zgarishlarni foydalanuvchiga tez, tez-tez va ishonchli yetkazish","Dasturchilar sonini kamaytirish","Faqat serverlarni sotib olish","Testlardan voz kechish"],"a":0,"e":"Dev va Ops birgalikda tezlik va barqarorlikni ta’minlaydi."},
+   {"q":"CALMS qisqartmasidagi «M» nimani bildiradi?","o":["Measurement — o‘lchash","Monolith","Microservice","Manual"],"a":0,"e":"Culture, Automation, Lean, Measurement, Sharing."},
+   {"q":"Continuous Integration’ning mohiyati qaysi?","o":["Kodni tez-tez umumiy tarmoqqa birlashtirish va har safar avtomatik yig‘ish hamda testlash","Oyda bir marta katta reliz","Kodni faqat production’da testlash","Har dasturchining alohida serveri"],"a":0,"e":"Kichik o‘zgarishlar + avtomatik tekshiruv."},
+   {"q":"Continuous Delivery va Continuous Deployment farqi?","o":["Delivery’da production’ga chiqarishni inson tasdiqlaydi, Deployment’da avtomatik","Ular mutlaqo bir xil","Deployment’da testlar yo‘q","Delivery faqat mobil ilovalar uchun"],"a":0,"e":"Farq — oxirgi qadamdagi inson tasdig‘ida."},
+   {"q":"Test piramidasining asosida qaysi testlar turadi?","o":["Unit testlar","E2E testlar","Qo‘lda testlar","Yuklama testlari"],"a":0,"e":"Ular tez, arzon va eng ko‘p."},
+   {"q":"Canary relizning asosiy afzalligi?","o":["Xatoli versiya ta’siri kichik foydalanuvchilar guruhi bilan cheklanadi","Qo‘shimcha monitoring kerak emas","Har doim eng arzon","Testlar keraksiz bo‘ladi"],"a":0,"e":"Real trafikda, lekin cheklangan xavf bilan tekshiriladi."},
+   {"q":"Blue-green deployment’da muammo aniqlansa nima qilinadi?","o":["Trafik bir zumda eski (ko‘k) muhitga qaytariladi","Serverlar sotib olinadi","Butun ma’lumotlar bazasi o‘chiriladi","Hech narsa — kutiladi"],"a":0,"e":"Eski muhit tayyor turgani uchun qaytish tez."},
+   {"q":"SemVer bo‘yicha 2.7.3 versiyaga orqaga mos yangi imkoniyat qo‘shildi. Yangi versiya?","o":["2.8.0","2.7.4","3.0.0","2.8.3"],"a":0,"e":"MINOR oshadi, PATCH nolga tushadi."},
+   {"q":"Infrastructure as Code’ga misol qaysi?","o":["Terraform faylida VPC va VM tavsiflab, konveyer orqali qo‘llash","Konsolda tugmalarni qo‘lda bosish","Serverni qog‘ozga chizish","Parolni Excel’da saqlash"],"a":0,"e":"Infratuzilma kod sifatida Git’da saqlanadi."},
+   {"q":"DORA metrikalariga qaysi biri kirmaydi?","o":["Kod qatorlari soni","Deployment frequency","Change failure rate","Time to restore service"],"a":0,"e":"To‘rttasi: chastota, lead time, change failure rate, tiklash vaqti."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>DevOps nima va u qanday muammoni hal qiladi?</summary><p>Dev va Ops jamoalarini birlashtiruvchi madaniyat, amaliyot va vositalar majmui. Jamoalar orasidagi «devor»ni, sekin va xavfli qo‘lda relizlarni bartaraf etadi.</p></details>
+    <details class="qa"><summary>CALMS tamoyillarini izohlang.</summary><p>Culture — hamkorlik va umumiy mas’uliyat; Automation — takroriy ishlarni avtomatlashtirish; Lean — kichik partiyalar, isrofni kamaytirish; Measurement — metrikalar; Sharing — bilim almashish.</p></details>
+    <details class="qa"><summary>DevOps sikli qaysi bosqichlardan iborat?</summary><p>Plan, Code, Build, Test, Release, Deploy, Operate, Monitor — va monitoring natijasi yana rejalashtirishga qaytadi.</p></details>
+    <details class="qa"><summary>Bulut DevOps’ga qanday imkoniyatlar beradi?</summary><p>API orqali boshqaruv (IaC), elastik vaqtinchalik muhitlar, boshqariladigan CI/CD, konteyner va serverless platformalar, markazlashgan monitoring.</p></details>
+    <details class="qa"><summary>CI, Continuous Delivery va Continuous Deployment farqini tushuntiring.</summary><p>CI — tez-tez birlashtirish va avtomatik yig‘ish/test. Delivery — har o‘zgarish chiqarishga tayyor, chiqarishni inson tasdiqlaydi. Deployment — tekshiruvdan o‘tgan o‘zgarish avtomatik production’ga chiqadi.</p></details>
+    <details class="qa"><summary>Tipik CI/CD konveyeri bosqichlarini sanang.</summary><p>Push → build → unit testlar → statik tahlil va xavfsizlik skaneri → artefakt registrga → staging deploy → integratsiya/E2E testlar → (tasdiq) → production deploy → monitoring.</p></details>
+    <details class="qa"><summary>Test piramidasi nima uchun aynan piramida shaklida?</summary><p>Pastki qatlam (unit) tez va arzon — ular ko‘p bo‘ladi; yuqoriga qarab testlar sekinlashadi va qimmatlashadi — ular kam bo‘ladi.</p></details>
+    <details class="qa"><summary>Rolling, blue-green va canary strategiyalarini taqqoslang.</summary><p>Rolling — nusxalar birin-ketin yangilanadi, kam resurs; blue-green — parallel muhit, bir zumda o‘tish va qaytish, ikki baravar resurs; canary — kichik ulushdan boshlab bosqichma-bosqich, xavf minimal, yaxshi monitoring kerak.</p></details>
+    <details class="qa"><summary>Infrastructure as Code nima? Vositalarga misol keltiring.</summary><p>Infratuzilmani kod sifatida tavsiflash va avtomatik yaratish. Vositalar: Terraform/OpenTofu, Pulumi, AWS CloudFormation, Azure Bicep/ARM; konfiguratsiya uchun Ansible.</p></details>
+    <details class="qa"><summary>DORA metrikalari qaysilar va ular nimani ko‘rsatadi?</summary><p>Deployment frequency va lead time — tezlikni; change failure rate va time to restore — barqarorlikni ko‘rsatadi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli muhitda DevOps, CI/CD va avtomatlashtirilgan deployment texnologiyalari o‘rganish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi loyiha uchun CI/CD konveyeri sxemasini chizing: har bosqich, uning vositasi va qaysi turdagi xatoni ushlashi ko‘rsatilsin.</li>
+    <li>GitHub’da kichik repozitoriy yarating (masalan, darsdagi <code>chegirma()</code> funksiyasi va unga 5 ta test) va GitHub Actions workflow’ini sozlang; muvaffaqiyatli va ataylab yiqitilgan ishga tushirishlar skrinshotini ilova qiling.</li>
+    <li>Loyihangiz uchun deployment strategiyasini tanlang va asoslang (rolling, blue-green yoki canary): rollback qanday amalga oshiriladi?</li>
+    <li>Kamida 2 ta bulut provayderining CI/CD va IaC vositalarini jadvalda solishtiring.</li>
+    <li>Shartli bir oylik reliz jurnalini tuzib, to‘rtta DORA metrikasini hisoblang va izohlang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet dars jadvali Telegram boti (Python)","Onlayn do‘kon katalog mikroxizmati (Docker + Kubernetes)","Talabalar uchun to‘garaklarga yozilish veb-sayti (statik sayt + serverless API)","Kutubxona kitoblar qidiruvi API’si (FastAPI + PostgreSQL)","Mobil ilova backend’i: push-bildirishnomalar xizmati","Restoran buyurtmalari tizimi (veb + baza)","Shahar transporti jadvali API’si (serverless funksiyalar)","Klinika navbat tizimi (Java yoki C# backend)","IT Park startapining landing sahifasi va ro‘yxatdan o‘tish formasi","Valyuta kurslari agregatori (har soatlik cron + veb)","Imtihon natijalarini e’lon qiluvchi portal (cho‘qqi yuklama, canary)","Kichik ichki CRM tizimi (konteynerlar + IaC bilan staging va prod muhitlari)"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Konveyer sxemasi to‘liq: bosqichlar, vositalar, ushlanadigan xatolar</td><td>1</td></tr>
+    <tr><td>Ishlaydigan GitHub Actions (yoki boshqa CI) workflow’i va testlar, «yashil» va «qizil» natija dalili</td><td>1</td></tr>
+    <tr><td>Deployment strategiyasi va rollback rejasi asoslangan</td><td>1</td></tr>
+    <tr><td>Provayderlar vositalarini taqqoslash jadvali to‘g‘ri</td><td>1</td></tr>
+    <tr><td>DORA metrikalari to‘g‘ri hisoblangan va izohlangan, taqdimot ravon</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>DevOps</b>Dev va Ops birlashmasi: madaniyat (CALMS), avtomatlashtirish va o‘lchash.</div>
+    <div><b>Bulut va DevOps</b>API, IaC, elastik muhitlar va boshqariladigan vositalar DevOps’ni amalda mumkin qiladi.</div>
+    <div><b>CI</b>Tez-tez birlashtirish, har push’da avtomatik yig‘ish va testlash; main doim «yashil».</div>
+    <div><b>CD</b>Delivery — chiqarishga tayyor, inson tasdiqlaydi; Deployment — avtomatik chiqadi.</div>
+    <div><b>Testlash</b>Test piramidasi: ko‘p unit, kamroq integratsiya, oz E2E; xavfsizlik skanerlari; shift left.</div>
+    <div><b>Strategiyalar</b>Rolling, blue-green, canary, feature flags; monitoring va avtomatik rollback.</div>
+    <div><b>Vositalar</b>GitHub Actions, GitLab CI, Jenkins, Azure Pipelines, Cloud Build, CodePipeline; Terraform, Argo CD, Prometheus/Grafana.</div>
+    <div><b>O‘lchash</b>DORA: deployment frequency, lead time, change failure rate, time to restore.</div>
+  </div>
+</section>

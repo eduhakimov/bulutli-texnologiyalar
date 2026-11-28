@@ -1,0 +1,630 @@
+<!--meta
+{
+  "lead": "Uzum’da «11.11» aksiyasi boshlanganda katalog sahifasiga o‘n barobar ko‘p odam kiradi, to‘lov va bildirishnomalar esa odatdagidek ishlaydi. Butun saytni o‘n barobar ko‘paytirish kerakmi yoki faqat katalogni? Bu darsda ilovani mustaqil kichik xizmatlarga bo‘lish — <b>mikroxizmatlar arxitekturasi</b>, ularni qadoqlovchi <b>Docker konteynerlari</b> va minglab konteynerni boshqaruvchi <b>Kubernetes</b> bilan tanishasiz. Brauzerdagi terminal trenajorida obraz yig‘ib, konteyner ishga tushirib, Kubernetes klasterida podlarni masshtablaysiz.",
+  "goals": [
+    "mikroxizmatlar arxitekturasi tushunchasini va uning asosiy tamoyillarini (bitta vazifa, mustaqil joylash, o‘z ma’lumotlar bazasi, API orqali aloqa) tushuntira olasiz",
+    "monolit va mikroxizmatli arxitekturalarni masshtablash, ishonchlilik, joylash va murakkablik bo‘yicha asoslab taqqoslay olasiz",
+    "Docker’ning obraz, konteyner, Dockerfile, qatlam va registr tushunchalarini farqlay olasiz va asosiy docker buyruqlarini qo‘llay olasiz",
+    "Kubernetes klasteri tarkibini (control plane, tugun, pod, Deployment, Service) va o‘z-o‘zini tiklash mexanizmini tushuntira olasiz",
+    "kubectl bilan podlarni ko‘rish, masshtablash va o‘chirish buyruqlarini simulyatorda bajara olasiz",
+    "HPA formulasi bo‘yicha kerakli replikalar sonini hisoblay olasiz"
+  ],
+  "z": "Kichik xizmat — katta tizim",
+  "pyto": "Bugungi darsda ikki simulyator bor: monolit va mikroxizmatlarni solishtiruvchi «arxitektura laboratoriyasi» hamda Docker va kubectl terminal trenajori. Terminalda adashsangiz <code>help</code> deb yozing. Kubernetes’ni kompyuteringizda sinash uchun Docker Desktop ichidagi Kubernetes yoki minikube yetarli — bulut hisobi shart emas."
+}
+-->
+<style>
+  #m11-arx .m11-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  #m11-arx .m11-bar .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  #m11-arx .m11-vis{display:flex;flex-wrap:wrap;gap:10px;min-height:120px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--line-2)}
+  #m11-arx .m11-mono{display:flex;flex-direction:column;gap:3px;width:118px;padding:6px;border-radius:10px;border:2px solid var(--accent);background:var(--surface)}
+  #m11-arx .m11-mono span{display:block;color:#fff;font:600 .7rem var(--f-mono);padding:3px 6px;border-radius:5px}
+  #m11-arx .m11-mono.down{border-color:var(--bad);opacity:.45}
+  #m11-arx .m11-mono.rel{border-color:var(--accent-2);box-shadow:0 0 0 3px rgba(234,88,12,.25)}
+  #m11-arx .m11-col{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px;padding:6px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+  #m11-arx .m11-col b{font:600 .78rem var(--f-body)}
+  #m11-arx .m11-col small{color:var(--muted);font-size:.72rem}
+  #m11-arx .m11-col i{display:block;width:70px;height:14px;border-radius:5px}
+  #m11-arx .m11-col i.down{background:var(--bad)!important;opacity:.4}
+  #m11-arx .m11-col i.rel{box-shadow:0 0 0 2px var(--accent-2)}
+  #m11-arx .m11-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  #m11-arx .m11-st div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m11-arx .m11-st small{display:block;color:var(--muted);font-size:.75rem}
+  #m11-arx .m11-st b{font:700 1.1rem var(--f-mono);color:var(--accent)}
+  #m11-arx .m11-msg{margin-top:10px;padding:10px 14px;border-radius:12px;border-left:4px solid var(--accent-2);background:rgba(234,88,12,.07);font-size:.92rem}
+  #m11-k8s .m11-term{background:#05080F;color:#CFFFE3;border-radius:12px;padding:12px 14px;font:12.5px/1.55 var(--f-mono);height:260px;overflow:auto;white-space:pre-wrap}
+  #m11-k8s .m11-in{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+  #m11-k8s .m11-in span{font:600 .85rem var(--f-mono);color:var(--accent)}
+  #m11-k8s .m11-in input{flex:1 1 140px;min-width:0;font-family:var(--f-mono)}
+  #m11-k8s .m11-nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+  #m11-k8s .m11-node{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);min-height:70px}
+  #m11-k8s .m11-node h5{margin:0 0 6px;font:600 .78rem var(--f-mono);color:var(--muted)}
+  #m11-k8s .m11-pod{display:inline-block;margin:2px;padding:3px 7px;border-radius:7px;font:600 .68rem var(--f-mono);background:rgba(5,150,105,.15);color:var(--ok);border:1px solid rgba(5,150,105,.4)}
+  #m11-k8s .m11-pod.new{background:rgba(180,83,9,.14);color:var(--warn);border-color:rgba(180,83,9,.4)}
+  #m11-k8s .m11-mis{margin:10px 0 0;padding-left:0;list-style:none;font-size:.88rem}
+  #m11-k8s .m11-mis li{padding:3px 0;color:var(--text-2)}
+  #m11-k8s .m11-mis li.ok{color:var(--ok);font-weight:600}
+  .m11-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Nega Netflix, Uber yoki Uzum o‘z ilovasini «bitta katta dastur» qilib yozmaydi?</b><p>Tasavvur qiling: onlayn do‘koningiz kodi bitta loyihada — katalog, savat, to‘lov, yetkazib berish, bildirishnomalar. 3 kishilik jamoa uchun bu juda qulay. Ammo jamoa 80 kishiga yetsa, har bir kichik o‘zgarish butun ilovani qayta yig‘ish va qayta ishga tushirishni talab qiladi, to‘lov modulidagi bitta xato esa butun saytni «yiqitadi». Yirik kompaniyalar shu muammoga duch kelib, ilovani <b>o‘nlab mustaqil kichik xizmatlarga</b> bo‘lishgan. Har bir xizmat o‘z «qutisi» — <b>konteyner</b>da yashaydi, qutilarni esa <b>Kubernetes</b> degan «dispetcher» boshqaradi. Bugun shu uchlikni ochamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring. 5-ma’ruzada konteyner haqida qisqacha gaplashgan edik — bugun chuqurroq tushamiz.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Monolit (monolith)","d":"Barcha funksiyalari bitta kod bazasida, bitta jarayon sifatida yig‘ilib, birga joylanadigan ilova."},
+   {"t":"Mikroxizmat (microservice)","d":"Bitta biznes vazifani bajaradigan, mustaqil joylanadigan va boshqa xizmatlar bilan tarmoq (API) orqali gaplashadigan kichik xizmat."},
+   {"t":"API Gateway","d":"Mijoz so‘rovlarini qabul qilib, kerakli mikroxizmatga yo‘naltiruvchi «kirish eshigi»: autentifikatsiya, limit, marshrutlash shu yerda."},
+   {"t":"Konteyner (container)","d":"Ilova va uning barcha bog‘liqliklarini (kutubxonalar, sozlamalar) bitta izolyatsiyalangan paketga joylab, istalgan joyda bir xil ishga tushirish usuli. Host OS yadrosini bo‘lishadi."},
+   {"t":"Docker obrazi (image)","d":"Konteyner yaratish uchun faqat o‘qiladigan shablon: qatlamlardan (layers) iborat. Obraz — «retsept va mahsulotlar», konteyner — «pishgan taom»."},
+   {"t":"Dockerfile","d":"Obraz qanday yig‘ilishini qadam-baqadam yozuvchi matnli fayl: FROM, WORKDIR, COPY, RUN, EXPOSE, CMD."},
+   {"t":"Registr (registry)","d":"Obrazlar saqlanadigan ombor: Docker Hub, Amazon ECR, Azure Container Registry, Google Artifact Registry yoki xususiy registr."},
+   {"t":"Kubernetes (K8s)","d":"Konteynerlarni ko‘p serverlarda avtomatik joylash, masshtablash va tiklash uchun ochiq manbali orkestratsiya tizimi."},
+   {"t":"Pod","d":"Kubernetes’dagi eng kichik joylash birligi: bir yoki bir nechta konteyner, umumiy IP manzil va xotira bilan."},
+   {"t":"Deployment","d":"«Shu obrazdan doim N ta pod ishlab tursin» degan istakni ifodalovchi Kubernetes obyekti: masshtablash va bosqichma-bosqich yangilashni boshqaradi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mikroxizmatlar" data-sub="11.1-mavzu">
+  <h2>Mikroxizmatlar arxitekturasi tushunchasi</h2>
+  <p class="lead-p">Oshxonani tasavvur qiling. Kichik choyxonada bitta oshpaz hammasini qiladi: palov ham, somsa ham, choy ham. Katta restoranda esa alohida sexlar bor: tandir, qozon, salat, qandolat. Har bir sex o‘z ishini biladi, o‘z jihozlariga ega, biri to‘xtasa — boshqalari ishlayveradi. Mikroxizmatlar — dasturiy ta’minotdagi xuddi shunday «sexlarga bo‘lish».</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Mikroxizmatlar arxitekturasi</strong> (microservices architecture) — ilovani <b>kichik, mustaqil joylanadigan xizmatlar</b> to‘plami sifatida qurish usuli. Har bir xizmat bitta biznes imkoniyatni (masalan, «to‘lov», «katalog») amalga oshiradi, o‘z jarayonida ishlaydi va boshqa xizmatlar bilan yengil mexanizmlar — odatda <b>HTTP/REST, gRPC</b> yoki <b>xabar navbatlari</b> orqali aloqa qiladi. Atama 2014-yilda J. Lewis va M. Fowler maqolasi orqali keng tarqalgan.</p></div>
+
+  <figure class="fig">
+    <svg class="m11-svg" viewBox="0 0 720 270" role="img" aria-label="Mikroxizmatli onlayn do‘kon sxemasi">
+      <defs><marker id="m11ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#64748B"/></marker></defs>
+      <rect x="10" y="105" width="110" height="60" rx="12" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/>
+      <text x="65" y="131" text-anchor="middle" font-size="13" font-weight="700" fill="#0C4A6E">Mijoz</text>
+      <text x="65" y="150" text-anchor="middle" font-size="11" fill="#0C4A6E">ilova / brauzer</text>
+      <rect x="160" y="105" width="120" height="60" rx="12" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+      <text x="220" y="131" text-anchor="middle" font-size="13" font-weight="700" fill="#7C2D12">API Gateway</text>
+      <text x="220" y="150" text-anchor="middle" font-size="11" fill="#7C2D12">kirish eshigi</text>
+      <line x1="120" y1="135" x2="158" y2="135" stroke="#64748B" stroke-width="2" marker-end="url(#m11ar)"/>
+      <g font-size="12" text-anchor="middle">
+        <rect x="330" y="15" width="150" height="46" rx="10" fill="#fff" stroke="#0369A1" stroke-width="2"/><text x="405" y="43" fill="#0C4A6E" font-weight="700">Katalog xizmati</text>
+        <rect x="330" y="80" width="150" height="46" rx="10" fill="#fff" stroke="#0369A1" stroke-width="2"/><text x="405" y="108" fill="#0C4A6E" font-weight="700">Savat xizmati</text>
+        <rect x="330" y="145" width="150" height="46" rx="10" fill="#fff" stroke="#0369A1" stroke-width="2"/><text x="405" y="173" fill="#0C4A6E" font-weight="700">To‘lov xizmati</text>
+        <rect x="330" y="210" width="150" height="46" rx="10" fill="#fff" stroke="#0369A1" stroke-width="2"/><text x="405" y="238" fill="#0C4A6E" font-weight="700">Foydalanuvchi xizmati</text>
+        <rect x="530" y="15" width="80" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="570" y="43" fill="#334155">NoSQL</text>
+        <rect x="530" y="80" width="80" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="570" y="108" fill="#334155">Kesh</text>
+        <rect x="530" y="145" width="80" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="570" y="173" fill="#334155">SQL</text>
+        <rect x="530" y="210" width="80" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="570" y="238" fill="#334155">SQL</text>
+        <rect x="630" y="100" width="80" height="70" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="670" y="128" fill="#4C1D95" font-weight="700">Xabar</text><text x="670" y="146" fill="#4C1D95" font-weight="700">navbati</text>
+      </g>
+      <g stroke="#64748B" stroke-width="1.6" fill="none">
+        <path d="M280 135 C300 135,305 38,328 38" marker-end="url(#m11ar)"/><path d="M280 135 C300 135,305 103,328 103" marker-end="url(#m11ar)"/>
+        <path d="M280 135 C300 135,305 168,328 168" marker-end="url(#m11ar)"/><path d="M280 135 C300 135,305 233,328 233" marker-end="url(#m11ar)"/>
+        <line x1="480" y1="38" x2="528" y2="38"/><line x1="480" y1="103" x2="528" y2="103"/><line x1="480" y1="168" x2="528" y2="168"/><line x1="480" y1="233" x2="528" y2="233"/>
+        <path d="M610 168 L628 150" stroke-dasharray="4 3" marker-end="url(#m11ar)"/>
+      </g>
+    </svg>
+    <figcaption><b>11.1-rasm.</b> Mikroxizmatli onlayn do‘kon: har bir xizmatning o‘z ma’lumotlar bazasi bor, mijoz so‘rovlari API Gateway orqali kiradi, xizmatlar xabar navbati orqali voqealar almashadi (masalan, «to‘lov amalga oshdi»).</figcaption>
+  </figure>
+
+  <h3>Mikroxizmatlarning asosiy tamoyillari</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Bitta vazifa</h4><p>Har xizmat bitta biznes sohasi atrofida quriladi: «to‘lov» to‘lov bilan, «katalog» mahsulotlar bilan shug‘ullanadi (bounded context).</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Mustaqil joylash</h4><p>Savat xizmatini yangilash uchun to‘lov xizmatini to‘xtatish shart emas. Har xizmatning o‘z reliz sikli bor.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>O‘z ma’lumoti</h4><p>«Database per service»: har xizmat o‘z bazasiga ega, boshqasining jadvaliga to‘g‘ridan-to‘g‘ri kirmaydi — faqat API orqali.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Aniq API</h4><p>Xizmatlar shartnoma (API kontrakti) orqali gaplashadi: REST/JSON, gRPC yoki voqealar (events).</p></div>
+    <div class="feature"><div class="ic">5</div><h4>Kichik jamoa</h4><p>Bitta xizmat — bitta kichik jamoa («ikki pitsa qoidasi»: jamoani ikki pitsa bilan to‘ydirsa bo‘ladi).</p></div>
+    <div class="feature"><div class="ic">6</div><h4>Texnologik erkinlik</h4><p>Katalog Python’da, to‘lov Java’da, bildirishnoma Go’da yozilishi mumkin — har jamoa o‘ziga mos vositani tanlaydi.</p></div>
+  </div>
+
+  <h3>Mikroxizmatlar bir-biri bilan qanday gaplashadi?</h3>
+  <div class="table-wrap"><div class="cap">11.1-jadval. Xizmatlararo aloqa usullari</div>
+  <table><thead><tr><th>Usul</th><th>Qanday ishlaydi</th><th>Qachon qulay</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Sinxron REST (HTTP/JSON)</b></td><td>Xizmat so‘rov yuboradi va javobni kutadi</td><td>Darhol javob kerak bo‘lsa</td><td>Savat → Katalog: «mahsulot narxi qancha?»</td></tr>
+    <tr><td><b>gRPC</b></td><td>Ikkilik (binary) protokol, tez va qat’iy tiplangan</td><td>Ichki xizmatlar orasida katta oqim</td><td>Tavsiya xizmati → Foydalanuvchi profili</td></tr>
+    <tr><td><b>Asinxron xabarlar</b></td><td>Xizmat voqeani navbatga yozadi, boshqalar o‘zi o‘qiydi</td><td>Javob kutish shart bo‘lmasa, yuklamani tekislash</td><td>To‘lov → «order.paid» voqeasi → SMS, ombor, hisobot</td></tr>
+  </tbody></table></div>
+
+  <div class="callout info"><span class="ct">Yordamchi komponentlar</span><p>Mikroxizmatli tizimda «yelim» vazifasini bajaradigan komponentlar ham bor: <b>API Gateway</b> (kirish eshigi), <b>service discovery</b> (xizmat qayerda ishlayotganini topish), <b>konfiguratsiya serveri</b>, <b>markazlashgan loglar va monitoring</b>, <b>circuit breaker</b> (ishlamayotgan xizmatga so‘rov yuborishni vaqtincha to‘xtatuvchi «saqlagich»). Ko‘pchiligini bulut provayderlari tayyor boshqariladigan xizmat sifatida beradi.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 11.1-mavzu"><script type="application/json">
+  [{"s":"Mikroxizmatlar arxitekturasida har bir xizmat boshqa xizmatning ma’lumotlar bazasi jadvaliga to‘g‘ridan-to‘g‘ri SQL so‘rov yuborishi tavsiya etiladi.","a":false,"e":"Aksincha: «database per service» tamoyili bo‘yicha boshqa xizmat ma’lumotiga faqat uning API’si orqali murojaat qilinadi."},
+   {"s":"Mikroxizmatlar bir-biri bilan ham sinxron (REST, gRPC), ham asinxron (xabar navbati) usulda aloqa qilishi mumkin.","a":true,"e":"Darhol javob kerak bo‘lsa — sinxron, voqeani xabar qilish kifoya bo‘lsa — asinxron."},
+   {"s":"Mikroxizmatlarning har biri albatta boshqa dasturlash tilida yozilishi shart.","a":false,"e":"Shart emas — bu imkoniyat, majburiyat emas. Ko‘p kompaniyalar bitta-ikkita til bilan cheklanadi."},
+   {"s":"API Gateway mijoz so‘rovlarini qabul qilib, ularni kerakli ichki xizmatga yo‘naltiradi.","a":true,"e":"U yagona kirish nuqtasi: autentifikatsiya, so‘rovlar limiti va marshrutlash ko‘pincha shu yerda."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Monolit va mikroxizmat" data-sub="11.2-mavzu">
+  <h2>Monolit va mikroxizmatli arxitekturalarni taqqoslash</h2>
+  <p class="lead-p">«Monolit yomon, mikroxizmat yaxshi» degan fikr — eng ko‘p uchraydigan afsonalardan biri. Aslida har birining o‘z o‘rni bor. Ko‘plab muvaffaqiyatli startaplar monolitdan boshlagan va faqat o‘sib, og‘riq sezgandan keyin uni bo‘laklarga ajratgan.</p>
+
+  <div class="table-wrap"><div class="cap">11.2-jadval. Monolit va mikroxizmatlar</div>
+  <table><thead><tr><th>Mezon</th><th>Monolit</th><th>Mikroxizmatlar</th></tr></thead><tbody>
+    <tr><td><b>Kod va joylash</b></td><td>Bitta loyiha, bitta artefakt; har o‘zgarishda butun ilova qayta joylanadi</td><td>Har xizmat alohida; faqat o‘zgargan xizmat qayta joylanadi</td></tr>
+    <tr><td><b>Masshtablash</b></td><td>Butun ilova nusxalanadi (hatto faqat bitta modul band bo‘lsa ham)</td><td>Faqat yuklangan xizmat masshtablanadi — resurs tejamli</td></tr>
+    <tr><td><b>Nosozlik ta’siri</b></td><td>Bitta modulning xotira oqishi butun jarayonni to‘xtatishi mumkin</td><td>Nosozlik bitta xizmat bilan chegaralanadi (to‘g‘ri loyihalansa)</td></tr>
+    <tr><td><b>Ishlab chiqish boshida</b></td><td>Oddiy, tez: bitta repozitoriy, bitta baza, oson debug</td><td>Murakkab: ko‘p repozitoriy, tarmoq, monitoring, CI/CD</td></tr>
+    <tr><td><b>Ma’lumotlar</b></td><td>Bitta baza, tranzaksiyalar oddiy</td><td>Taqsimlangan ma’lumot, tranzaksiyalar murakkab (Saga naqshi)</td></tr>
+    <tr><td><b>Ishlash tezligi</b></td><td>Modullar orasidagi chaqiruv — xotira ichida, juda tez</td><td>Xizmatlararo chaqiruv — tarmoq orqali, kechikish qo‘shiladi</td></tr>
+    <tr><td><b>Jamoa</b></td><td>Kichik jamoaga mos</td><td>Ko‘p mustaqil jamoalarga mos (Konvey qonuni)</td></tr>
+    <tr><td><b>Qachon tanlash</b></td><td>Startap, MVP, kichik/o‘rta loyiha, aniq bo‘lmagan talablar</td><td>Yirik, tez o‘sayotgan tizim, ko‘p jamoa, notekis yuklama</td></tr>
+  </tbody></table></div>
+
+  <h3>Simulyator: arxitektura laboratoriyasi</h3>
+  <p>Pastda shartli «UzShop» do‘koni. Rejimni tanlang (monolit yoki mikroxizmatlar), keyin ssenariylarni almashtirib ko‘ring. Monolitning bitta nusxasi 4 vCPU va 200 birlik yuklama, mikroxizmatning bitta nusxasi 1 vCPU va 60 birlik yuklama ko‘taradi deb olingan (raqamlar <b>shartli</b>). Qaysi ssenariyda qaysi arxitektura yutishini kuzating.</p>
+
+  <div class="card" id="m11-arx">
+    <div class="m11-bar"><b>Rejim:</b>
+      <button class="btn sm m11-mode on" data-m="mono" type="button">Monolit</button>
+      <button class="btn sm m11-mode" data-m="micro" type="button">Mikroxizmatlar</button>
+    </div>
+    <div class="m11-bar"><b>Ssenariy:</b>
+      <button class="btn sm m11-sc on" data-s="oddiy" type="button">Oddiy kun</button>
+      <button class="btn sm m11-sc" data-s="aksiya" type="button">«11.11» aksiyasi</button>
+      <button class="btn sm m11-sc" data-s="xato" type="button">To‘lov modulida crash</button>
+      <button class="btn sm m11-sc" data-s="reliz" type="button">Savatning yangi versiyasi</button>
+    </div>
+    <div class="m11-vis"></div>
+    <div class="m11-st">
+      <div><small>Ishlayotgan nusxalar</small><b class="m11-n">0</b></div>
+      <div><small>Jami vCPU (shartli)</small><b class="m11-cpu">0</b></div>
+      <div><small>Ishlayotgan funksiyalar</small><b class="m11-ok">4 / 4</b></div>
+      <div><small>Qayta joylanadigan kod</small><b class="m11-dep">—</b></div>
+    </div>
+    <div class="m11-msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m11-arx'); if(!w) return;
+    var S=[{k:'kat',n:'Katalog',c:'#0369A1'},{k:'sav',n:'Savat',c:'#EA580C'},{k:'tol',n:'To‘lov',c:'#059669'},{k:'bil',n:'Bildirishnoma',c:'#7C3AED'}];
+    var SC={oddiy:{L:{kat:100,sav:40,tol:20,bil:30}},aksiya:{L:{kat:1500,sav:150,tol:60,bil:60}},xato:{L:{kat:100,sav:40,tol:20,bil:30},fail:'tol'},reliz:{L:{kat:100,sav:40,tol:20,bil:30},rel:'sav'}};
+    var MSG={
+      'mono-oddiy':'Oddiy kunda monolit yutadi: bitta 4 vCPU’li nusxa hammasini ko‘taradi, boshqarish oson, tarmoq kechikishi yo‘q. Mikroxizmatlarga bu yerda ortiqcha murakkablik.',
+      'micro-oddiy':'Mikroxizmatlar oddiy kunda biroz qimmatroq: har bir xizmatga kamida bitta nusxa kerak, ustiga gateway, monitoring, navbat. Kichik yuklamada bu «soliq» o‘zini oqlamaydi.',
+      'mono-aksiya':'Faqat katalog band bo‘lsa ham, monolitni butunligicha nusxalash kerak: to‘lov va bildirishnoma kodi ham har bir nusxada bekorga xotira egallaydi.',
+      'micro-aksiya':'Faqat Katalog masshtablandi, qolganlari deyarli o‘zgarmadi. Notekis yuklamada mikroxizmatlar resursni tejaydi va tezroq masshtablanadi.',
+      'mono-xato':'To‘lov modulidagi xotira oqishi butun jarayonni yiqitdi: katalog ham, savat ham ishlamayapti. Foydalanuvchi uchun butun sayt «o‘chgan».',
+      'micro-xato':'Faqat To‘lov xizmati ishlamayapti. Xaridorlar katalogni ko‘ra oladi, savatga qo‘sha oladi — «To‘lov vaqtincha ishlamayapti» xabari chiqadi (graceful degradation).',
+      'mono-reliz':'Savatdagi kichik o‘zgarish uchun butun ilovani qayta yig‘ib, barcha nusxalarni qayta ishga tushirish kerak — 100% kod qayta joylandi, xatar ham kattaroq.',
+      'micro-reliz':'Faqat Savat xizmati yangilandi (taxminan 25% kod). Qolgan xizmatlar to‘xtamadi, xato chiqsa ham faqat Savatni orqaga qaytarish kifoya.'
+    };
+    var mode='mono', sc='oddiy';
+    function render(){
+      var s=SC[sc], L=s.L, tot=0, cpu=0, n=0;
+      S.forEach(function(x){ tot+=L[x.k]; });
+      var vis=w.querySelector('.m11-vis'); vis.innerHTML='';
+      if(mode==='mono'){
+        n=Math.ceil(tot/200); cpu=n*4;
+        for(var i=0;i<n;i++){ var b=document.createElement('div'); b.className='m11-mono'+(s.fail?' down':'')+(s.rel?' rel':'');
+          S.forEach(function(x){ var st=document.createElement('span'); st.style.background=x.c; st.textContent=x.n; b.appendChild(st); }); vis.appendChild(b); }
+      } else {
+        S.forEach(function(x){ var col=document.createElement('div'); col.className='m11-col'; var h=document.createElement('b'); h.textContent=x.n; col.appendChild(h);
+          var k=Math.ceil(L[x.k]/60); n+=k; cpu+=k;
+          for(var i=0;i<k;i++){ var b=document.createElement('i'); b.style.background=x.c; if(s.fail===x.k) b.className='down'; else if(s.rel===x.k) b.className='rel'; col.appendChild(b); }
+          var sm=document.createElement('small'); sm.textContent=k+' ta nusxa · '+L[x.k]+' birlik'; col.appendChild(sm); vis.appendChild(col); });
+      }
+      var ok=4; if(s.fail) ok=(mode==='mono')?0:3;
+      w.querySelector('.m11-n').textContent=n;
+      w.querySelector('.m11-cpu').textContent=cpu;
+      var okEl=w.querySelector('.m11-ok'); okEl.textContent=ok+' / 4'; okEl.style.color=ok===4?'var(--ok)':(ok===0?'var(--bad)':'var(--warn)');
+      w.querySelector('.m11-dep').textContent=s.rel?(mode==='mono'?'100%':'≈25%'):'—';
+      w.querySelector('.m11-msg').textContent=MSG[mode+'-'+sc];
+    }
+    [].forEach.call(w.querySelectorAll('.m11-mode'),function(b){ b.onclick=function(){ mode=b.dataset.m; [].forEach.call(w.querySelectorAll('.m11-mode'),function(x){x.classList.toggle('on',x===b);}); render(); }; });
+    [].forEach.call(w.querySelectorAll('.m11-sc'),function(b){ b.onclick=function(){ sc=b.dataset.s; [].forEach.call(w.querySelectorAll('.m11-sc'),function(x){x.classList.toggle('on',x===b);}); render(); }; });
+    render();
+  })();
+  </script>
+
+  <p>Simulyatordan asosiy xulosa: <b>mikroxizmatlar bepul emas</b>. Ular masshtablash, nosozlikni chegaralash va mustaqil relizlarda yutadi, lekin evaziga tarmoq kechikishi, taqsimlangan ma’lumotlar, ko‘p sonli joylashlar va kuzatuv (observability) murakkabligini olib keladi. Bu murakkablikni ba’zan «mikroxizmat solig‘i» deyishadi.</p>
+
+  <h3>Taqsimlangan tizim muammosi: zanjir ishonchliligi</h3>
+  <p>Monolitda modul boshqa modulni xotira ichida chaqiradi. Mikroxizmatlarda esa bitta foydalanuvchi so‘rovi 5–10 ta xizmatdan o‘tishi mumkin. Har bir xizmat 99,9% ishonchli bo‘lsa ham, ketma-ket zanjirning umumiy ishonchliligi <b>ko‘paytiriladi</b> va pasayadi. Hisoblab ko‘ring:</p>
+  <div class="w-py" data-title="Zanjir ishonchliligi" data-desc="Xizmatlar sonini (n) va har birining mavjudligini (a) o‘zgartirib ko‘ring. 1 oy ≈ 43 200 daqiqa.">
+  <script type="text/plain" class="kod">
+a = 0.999          # bitta xizmatning mavjudligi (99,9%)
+oy_daqiqa = 30 * 24 * 60
+
+for n in [1, 3, 5, 10, 20]:
+    zanjir = a ** n
+    toxtash = (1 - zanjir) * oy_daqiqa
+    print(f"{n:2} ta xizmat ketma-ket: {zanjir*100:.3f}%  -> oyiga ~{toxtash:.0f} daqiqa to‘xtash")
+  </script></div>
+  <div class="callout tip"><span class="ct">Muhandislik yechimi</span><p>Shu sabab mikroxizmatlarda <b>qayta urinish (retry)</b>, <b>taym-aut</b>, <b>circuit breaker</b>, <b>keshlash</b> va <b>asinxron aloqa</b> qo‘llanadi: bitta xizmat sekinlashsa, butun zanjir qulab tushmasligi kerak. Buni «nosozlikka chidamli loyihalash» (design for failure) deyiladi.</p></div>
+
+  <div class="callout note"><span class="ct">Konvey qonuni</span><p>1967-yilda Melvin Konvey shunday kuzatuvni aytgan: <i>tizimni loyihalovchi tashkilotlar o‘z aloqa tuzilmasini takrorlovchi tizimlar yaratadi</i>. Ya’ni 4 jamoali kompaniya ko‘pincha 4 qismli tizim quradi. Mikroxizmatlarga o‘tish ko‘pincha jamoalarni ham qayta tashkil etishni talab qiladi.</p></div>
+
+  <div class="w-match" data-title="Vaziyat va to‘g‘ri arxitektura"><script type="application/json">
+  [["3 kishilik talabalar jamoasi bir oyda HEMIS uchun kichik qo‘shimcha modul yozmoqda","Monolit — oddiy va tez"],["Yirik marketpleysda katalogga yuklama aksiyalarda 20 barobar oshadi, 15 ta jamoa ishlaydi","Mikroxizmatlar — mustaqil masshtablash"],["Talablari hali aniq bo‘lmagan IT Park startapining birinchi MVP versiyasi","Modulli monolit, keyinroq bo‘lish"],["Bank: to‘lov qismi qat’iy audit talab qiladi, qolgan qismlar tez-tez yangilanadi","To‘lovni alohida xizmatga ajratish"]]
+  </script></div>
+
+  <div class="callout warn"><span class="ct">«Taqsimlangan monolit» tuzog‘i</span><p>Agar xizmatlar umumiy bitta bazadan foydalansa, birini yangilash uchun boshqalarini ham birga joylash kerak bo‘lsa — sizda mikroxizmatlar emas, balki <b>taqsimlangan monolit</b> bor: ikkala dunyoning ham kamchiliklari bir joyda. Mikroxizmatga o‘tishdan oldin chegaralarni (bounded context) to‘g‘ri belgilang.</p></div>
+</section>
+
+<section class="sec" data-toc="Docker" data-sub="11.3-mavzu">
+  <h2>Docker konteyner texnologiyasi</h2>
+  <p class="lead-p">«Mening kompyuterimda ishlayapti-ku!» — dasturchilarning eng mashhur bahonasi. Kod noutbukda ishlaydi, serverda esa Python versiyasi boshqa, kutubxona yetishmaydi, sozlama farq qiladi. Docker bu muammoni shunday hal qiladi: ilovani <b>butun muhiti bilan birga</b> bitta qutiga joylaydi va quti hamma joyda bir xil ochiladi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Docker</strong> — ilovalarni <b>konteynerlarda</b> yig‘ish, tarqatish va ishga tushirish uchun ochiq platforma (2013-yilda ommaga taqdim etilgan). Konteyner — Linux yadrosining <b>namespaces</b> (izolyatsiya: jarayonlar, tarmoq, fayl tizimi) va <b>cgroups</b> (resurs cheklovi: CPU, xotira) imkoniyatlari asosida ishlaydigan izolyatsiyalangan jarayon. Virtual mashinadan farqli ravishda konteyner o‘z operatsion tizim yadrosini emas, <b>host yadrosini</b> bo‘lishadi — shuning uchun soniyalarda ishga tushadi va megabaytlar bilan o‘lchanadi.</p></div>
+
+  <div class="table-wrap"><div class="cap">11.3-jadval. Virtual mashina va konteyner (5-ma’ruzani eslang)</div>
+  <table><thead><tr><th>Xususiyat</th><th>Virtual mashina</th><th>Konteyner</th></tr></thead><tbody>
+    <tr><td>Nimani virtuallashtiradi</td><td>Butun kompyuter (apparat)</td><td>Operatsion tizim darajasi (jarayon)</td></tr>
+    <tr><td>Ichida</td><td>To‘liq mehmon OS + ilova</td><td>Ilova + kutubxonalar (yadro — hostniki)</td></tr>
+    <tr><td>Hajmi</td><td>Gigabaytlar</td><td>Odatda o‘nlab–yuzlab megabayt</td></tr>
+    <tr><td>Ishga tushish</td><td>Daqiqalar</td><td>Soniyalar yoki undan kam</td></tr>
+    <tr><td>Izolyatsiya</td><td>Kuchli (alohida yadro)</td><td>Yengilroq (umumiy yadro)</td></tr>
+    <tr><td>Tipik foydalanish</td><td>Turli OS’lar, kuchli ajratish talab qilinsa</td><td>Mikroxizmatlar, CI/CD, tez masshtablash</td></tr>
+  </tbody></table></div>
+
+  <h3>Docker’ning to‘rt asosiy tushunchasi</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Dockerfile → Obraz</h4><p style="margin:0"><b>Dockerfile</b> — retsept. <code>docker build</code> uni o‘qib, <b>obraz</b> (image) yig‘adi. Obraz faqat o‘qiladi va <b>qatlamlardan</b> iborat: har bir buyruq (RUN, COPY) yangi qatlam qo‘shadi.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Obraz → Konteyner</h4><p style="margin:0"><code>docker run</code> obrazdan <b>konteyner</b> yaratadi: obraz ustiga yoziladigan yupqa qatlam qo‘shiladi. Bitta obrazdan yuzlab bir xil konteyner yaratish mumkin.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Registr</h4><p style="margin:0">Obrazlar <code>docker push</code> bilan registrga yuklanadi va istalgan serverda <code>docker pull</code> bilan olinadi: Docker Hub, Amazon ECR, Azure Container Registry, Google Artifact Registry.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Docker Engine</h4><p style="margin:0">Konteynerlarni boshqaruvchi xizmat (daemon) va <code>docker</code> buyruqlar qatori mijozi. Windows va macOS’da <b>Docker Desktop</b> orqali o‘rnatiladi.</p></div>
+  </div>
+
+  <h3>Namunaviy Dockerfile: «Katalog» mikroxizmati</h3>
+  <p>Faraz qilaylik, katalog xizmati Python’da FastAPI freymvorki bilan yozilgan. Uni konteynerga joylash uchun loyiha ildizida shunday fayl yaratiladi:</p>
+  <pre class="code"><span class="code-cap">Dockerfile</span><span class="tb">FROM</span> python:3.12-slim              <span class="tc"># 1. asos obraz: yengil Python</span>
+<span class="tb">WORKDIR</span> /app                        <span class="tc"># 2. ishchi papka</span>
+<span class="tb">COPY</span> requirements.txt .             <span class="tc"># 3. avval faqat bog‘liqliklar ro‘yxati</span>
+<span class="tb">RUN</span> pip install --no-cache-dir -r requirements.txt   <span class="tc"># 4. kutubxonalar (keshlanadigan qatlam)</span>
+<span class="tb">COPY</span> . .                            <span class="tc"># 5. so‘ng ilova kodi</span>
+<span class="tb">EXPOSE</span> 80                           <span class="tc"># 6. konteyner tinglaydigan port (hujjat)</span>
+<span class="tb">CMD</span> [<span class="ts">"uvicorn"</span>, <span class="ts">"app:app"</span>, <span class="ts">"--host"</span>, <span class="ts">"0.0.0.0"</span>, <span class="ts">"--port"</span>, <span class="ts">"80"</span>]   <span class="tc"># 7. ishga tushirish buyrug‘i</span></pre>
+
+  <div class="callout tip"><span class="ct">Nega requirements.txt alohida nusxalanadi?</span><p>Docker har bir qatlamni <b>keshlaydi</b>. Agar faqat ilova kodi o‘zgarsa, 3–4-qadamlar keshdan olinadi va kutubxonalar qayta o‘rnatilmaydi — yig‘ish soniyalarda tugaydi. Agar <code>COPY . .</code> ni birinchi yozsangiz, har bir vergul o‘zgarishida ham hammasi qaytadan o‘rnatiladi.</p></div>
+
+  <div class="table-wrap"><div class="cap">11.4-jadval. Eng ko‘p ishlatiladigan Docker buyruqlari</div>
+  <table><thead><tr><th>Buyruq</th><th>Vazifasi</th></tr></thead><tbody>
+    <tr><td><code>docker build -t katalog:1.0 .</code></td><td>Joriy papkadagi (<code>.</code>) Dockerfile’dan <code>katalog:1.0</code> nomli obraz yig‘ish</td></tr>
+    <tr><td><code>docker images</code></td><td>Mahalliy obrazlar ro‘yxati</td></tr>
+    <tr><td><code>docker run -d -p 8080:80 katalog:1.0</code></td><td>Konteynerni fon rejimida (<code>-d</code>) ishga tushirish; hostning 8080-portini konteynerning 80-portiga ulash</td></tr>
+    <tr><td><code>docker ps</code> / <code>docker ps -a</code></td><td>Ishlayotgan / barcha konteynerlar</td></tr>
+    <tr><td><code>docker logs &lt;id&gt;</code></td><td>Konteyner chiqishi (loglari)</td></tr>
+    <tr><td><code>docker exec -it &lt;id&gt; sh</code></td><td>Ishlayotgan konteyner ichiga «kirish»</td></tr>
+    <tr><td><code>docker stop &lt;id&gt;</code> / <code>docker rm &lt;id&gt;</code></td><td>To‘xtatish / o‘chirish</td></tr>
+    <tr><td><code>docker push</code> / <code>docker pull</code></td><td>Obrazni registrga yuklash / registrdan olish</td></tr>
+  </tbody></table></div>
+
+  <div class="w-order" data-title="Kod → ishlayotgan konteyner: bosqichlarni tartiblang"><script type="application/json">
+  ["Ilova kodi va requirements.txt tayyorlanadi","Dockerfile yoziladi (FROM, COPY, RUN, CMD)","docker build bilan obraz yig‘iladi","docker run bilan konteyner lokal sinovdan o‘tkaziladi","docker push bilan obraz registrga yuklanadi","Bulutdagi server yoki klaster obrazni pull qilib ishga tushiradi"]
+  </script></div>
+
+  <div class="callout info"><span class="ct">Bir nechta konteyner: Docker Compose</span><p>Lokal kompyuterda «katalog + PostgreSQL + Redis» ni birga ko‘tarish uchun <b>Docker Compose</b> ishlatiladi: barcha xizmatlar bitta <code>compose.yaml</code> faylida tasvirlanadi va <code>docker compose up</code> bilan birdan ishga tushadi. Bu — ishlab chiqish muhiti uchun qulay. Ishlab chiqarishda (production) ko‘p serverda yuzlab konteynerni boshqarish uchun esa orkestrator kerak — Kubernetes.</p></div>
+
+  <div class="w-quiz" data-title="Dockerfile bo‘yicha savollar"><script type="application/json">
+  [{"q":"<code>docker run -p 8080:80 katalog:1.0</code> buyrug‘ida 8080 nimani bildiradi?","o":["Host (kompyuter) porti","Konteyner ichidagi port","Konteynerlar soni","Obraz versiyasi"],"a":0,"e":"Format: <code>HOST_PORT:KONTEYNER_PORT</code>. Brauzerda localhost:8080 ochilsa, so‘rov konteynerning 80-portiga boradi."},
+   {"q":"Obraz va konteyner o‘rtasidagi munosabat qaysi?","o":["Obraz — shablon, konteyner — undan yaratilgan ishlayotgan nusxa","Konteyner — shablon, obraz — nusxa","Ular bir xil narsa","Obraz faqat Windows’da ishlaydi"],"a":0,"e":"OYD tilida: obraz — klass, konteyner — obyekt."},
+   {"q":"Konteyner virtual mashinadan tezroq ishga tushishining asosiy sababi?","o":["U host OS yadrosini bo‘lishadi, alohida OS yuklamaydi","U GPU’da ishlaydi","U faqat matn bilan ishlaydi","U internetga ulanmaydi"],"a":0,"e":"Konteyner — izolyatsiyalangan jarayon, mehmon OS’ni yuklash kerak emas."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kubernetes" data-sub="11.4-mavzu">
+  <h2>Kubernetes va konteynerlarni boshqarish</h2>
+  <p class="lead-p">Bitta konteynerni qo‘lda boshqarish oson. Ammo 40 ta mikroxizmat, har biri 3–20 nusxada, 15 ta serverda ishlasa-chi? Qaysi server bo‘sh? Konteyner yiqilsa kim qayta ko‘taradi? Yangi versiyani to‘xtovsiz qanday chiqaramiz? Bu savollarga javob — <b>konteyner orkestratsiyasi</b>, uning amaldagi standarti esa Kubernetes.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Kubernetes</strong> (K8s, yunoncha «kema boshqaruvchisi») — konteynerlashtirilgan ilovalarni <b>avtomatik joylash, masshtablash va boshqarish</b> uchun ochiq manbali platforma. Google o‘zining ichki Borg tizimi tajribasi asosida 2014-yilda e’lon qilgan, 2015-yilda 1.0 versiyasi chiqqan va loyiha Cloud Native Computing Foundation (CNCF) ga topshirilgan. Asosiy g‘oya — <b>deklarativ boshqaruv</b>: siz «nima bo‘lishi kerak»ligini yozasiz (masalan, «katalogdan 3 ta pod»), Kubernetes esa haqiqiy holatni doimiy ravishda shu istakka moslab turadi.</p></div>
+
+  <figure class="fig">
+    <svg class="m11-svg" viewBox="0 0 720 250" role="img" aria-label="Kubernetes klasteri arxitekturasi">
+      <rect x="10" y="10" width="220" height="230" rx="14" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/>
+      <text x="120" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#0C4A6E">Control plane</text>
+      <g font-size="12" text-anchor="middle">
+        <rect x="30" y="48" width="180" height="34" rx="8" fill="#fff" stroke="#0369A1"/><text x="120" y="70" fill="#0C4A6E">kube-apiserver (API)</text>
+        <rect x="30" y="92" width="180" height="34" rx="8" fill="#fff" stroke="#0369A1"/><text x="120" y="114" fill="#0C4A6E">etcd (klaster holati)</text>
+        <rect x="30" y="136" width="180" height="34" rx="8" fill="#fff" stroke="#0369A1"/><text x="120" y="158" fill="#0C4A6E">scheduler (podni joylash)</text>
+        <rect x="30" y="180" width="180" height="40" rx="8" fill="#fff" stroke="#0369A1"/><text x="120" y="197" fill="#0C4A6E">controller-manager</text><text x="120" y="212" fill="#0C4A6E" font-size="10">(istak = haqiqat sikli)</text>
+      </g>
+      <g font-size="12" text-anchor="middle">
+        <rect x="270" y="10" width="140" height="230" rx="14" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><text x="340" y="34" font-weight="700" fill="#7C2D12" font-size="13">Tugun 1 (node)</text>
+        <rect x="420" y="10" width="140" height="230" rx="14" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><text x="490" y="34" font-weight="700" fill="#7C2D12" font-size="13">Tugun 2</text>
+        <rect x="570" y="10" width="140" height="230" rx="14" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/><text x="640" y="34" font-weight="700" fill="#7C2D12" font-size="13">Tugun 3</text>
+        <g fill="#7C2D12" font-size="10.5"><text x="340" y="52">kubelet · kube-proxy</text><text x="490" y="52">kubelet · kube-proxy</text><text x="640" y="52">kubelet · kube-proxy</text><text x="340" y="228">containerd</text><text x="490" y="228">containerd</text><text x="640" y="228">containerd</text></g>
+        <g fill="#DCFCE7" stroke="#059669"><rect x="285" y="66" width="110" height="30" rx="7"/><rect x="285" y="104" width="110" height="30" rx="7"/><rect x="435" y="66" width="110" height="30" rx="7"/><rect x="585" y="66" width="110" height="30" rx="7"/><rect x="585" y="104" width="110" height="30" rx="7"/></g>
+        <g fill="#EDE9FE" stroke="#7C3AED"><rect x="435" y="104" width="110" height="30" rx="7"/><rect x="285" y="142" width="110" height="30" rx="7"/></g>
+        <g fill="#14532D" font-size="11"><text x="340" y="85">pod: katalog</text><text x="340" y="123">pod: katalog</text><text x="490" y="85">pod: katalog</text><text x="640" y="85">pod: savat</text><text x="640" y="123">pod: savat</text></g>
+        <g fill="#4C1D95" font-size="11"><text x="490" y="123">pod: to‘lov</text><text x="340" y="161">pod: to‘lov</text></g>
+      </g>
+      <path d="M230 125 L268 125" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4"/>
+    </svg>
+    <figcaption><b>11.2-rasm.</b> Kubernetes klasteri: control plane (boshqaruv qismi) qaror qabul qiladi, ishchi tugunlarda (node) kubelet podlarni ishga tushiradi. Podlar tugunlar bo‘ylab tarqatilgan — bitta server o‘chsa ham xizmat ishlayveradi.</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">11.5-jadval. Kubernetes’ning asosiy obyektlari</div>
+  <table><thead><tr><th>Obyekt</th><th>Vazifasi</th><th>Hayotiy o‘xshatish</th></tr></thead><tbody>
+    <tr><td><b>Pod</b></td><td>Bir yoki bir nechta konteyner; umumiy IP va hajm (volume)</td><td>Bitta ish o‘rni</td></tr>
+    <tr><td><b>ReplicaSet</b></td><td>Kerakli sondagi bir xil podlar doim ishlashini ta’minlaydi</td><td>«Kassada doim 3 ta kassir bo‘lsin»</td></tr>
+    <tr><td><b>Deployment</b></td><td>ReplicaSet’ni boshqaradi: masshtablash, bosqichma-bosqich yangilash (rolling update), orqaga qaytarish</td><td>Smena boshlig‘i</td></tr>
+    <tr><td><b>Service</b></td><td>Podlar guruhiga doimiy nom va IP beradi, trafikni ular orasida taqsimlaydi (ClusterIP, NodePort, LoadBalancer)</td><td>Do‘konning doimiy telefon raqami</td></tr>
+    <tr><td><b>Ingress</b></td><td>Tashqi HTTP(S) trafikni domen/yo‘l bo‘yicha servislarga yo‘naltiradi</td><td>Bino qabulxonasi</td></tr>
+    <tr><td><b>ConfigMap / Secret</b></td><td>Sozlamalar va maxfiy ma’lumotlar (parol, token) koddan alohida saqlanadi</td><td>Seyf va yo‘riqnoma</td></tr>
+    <tr><td><b>Namespace</b></td><td>Klasterni mantiqiy bo‘limlarga ajratadi (dev, test, prod)</td><td>Binodagi qavatlar</td></tr>
+    <tr><td><b>HPA</b></td><td>Horizontal Pod Autoscaler: yuklamaga qarab podlar sonini avtomatik o‘zgartiradi</td><td>Navbat uzaysa yangi kassa ochish</td></tr>
+  </tbody></table></div>
+
+  <h3>Deklarativ manifest: deployment.yaml</h3>
+  <p>Kubernetes’ga buyruq berish o‘rniga, <b>istalgan holat</b> YAML faylda tasvirlanadi. Quyidagi fayl «katalog:1.0 obrazidan 3 ta pod va ularga tashqaridan kirish uchun LoadBalancer xizmati bo‘lsin» deydi:</p>
+  <pre class="code"><span class="code-cap">deployment.yaml</span>apiVersion: apps/v1
+kind: <span class="ts">Deployment</span>
+metadata:
+  name: katalog
+spec:
+  replicas: <span class="tn">3</span>                    <span class="tc"># nechta pod kerak</span>
+  selector:
+    matchLabels: { app: katalog }
+  template:
+    metadata:
+      labels: { app: katalog }
+    spec:
+      containers:
+      - name: katalog
+        image: katalog:1.0         <span class="tc"># qaysi obrazdan</span>
+        ports: [ { containerPort: <span class="tn">80</span> } ]
+        resources:
+          requests: { cpu: <span class="ts">"250m"</span>, memory: <span class="ts">"256Mi"</span> }
+---
+apiVersion: v1
+kind: <span class="ts">Service</span>
+metadata:
+  name: katalog
+spec:
+  type: LoadBalancer               <span class="tc"># bulutda tashqi IP beradi</span>
+  selector: { app: katalog }
+  ports: [ { port: <span class="tn">80</span>, targetPort: <span class="tn">80</span> } ]</pre>
+
+  <h3>Simulyator: Docker va kubectl terminali</h3>
+  <p>Endi o‘zingiz «DevOps muhandisi» bo‘lasiz. Terminalda haqiqiy buyruqlarni yozing (Enter bilan yuboring, ↑ — oldingi buyruq). Pastdagi vazifalarni ketma-ket bajaring va tugunlarda podlar qanday paydo bo‘lishini kuzating. <code>ls</code>, <code>cat Dockerfile</code>, <code>cat deployment.yaml</code> ham ishlaydi.</p>
+
+  <div class="card" id="m11-k8s">
+    <div class="m11-term"></div>
+    <div class="m11-in"><span>talaba@uzshop:~/katalog$</span><input type="text" class="inp" autocomplete="off" spellcheck="false" placeholder="buyruq yozing, masalan: help"><button class="btn sm m11-reset" type="button">Qaytadan</button></div>
+    <div class="m11-nodes">
+      <div class="m11-node"><h5>node-1 · Ready</h5><div class="m11-pods"></div></div>
+      <div class="m11-node"><h5>node-2 · Ready</h5><div class="m11-pods"></div></div>
+      <div class="m11-node"><h5>node-3 · Ready</h5><div class="m11-pods"></div></div>
+    </div>
+    <ul class="m11-mis">
+      <li data-m="1">○ 1. Obraz yig‘ing: <code>docker build -t katalog:1.0 .</code></li>
+      <li data-m="2">○ 2. Konteynerni ishga tushiring: host 8080 → konteyner 80, fon rejimida</li>
+      <li data-m="3">○ 3. Ishlayotgan konteynerlarni ko‘ring va <code>curl localhost:8080</code> bilan tekshiring</li>
+      <li data-m="4">○ 4. Manifestni klasterga qo‘llang: <code>kubectl apply -f deployment.yaml</code></li>
+      <li data-m="5">○ 5. Podlar ro‘yxatini ko‘ring</li>
+      <li data-m="6">○ 6. «11.11» keldi: katalogni kamida 5 ta replikaga masshtablang</li>
+      <li data-m="7">○ 7. Bitta podni qo‘lda o‘chiring va o‘z-o‘zini tiklashni kuzating</li>
+      <li data-m="8">○ 8. Xizmatning tashqi IP manzilini toping (services)</li>
+    </ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m11-k8s'); if(!w) return;
+    var out=w.querySelector('.m11-term'), inp=w.querySelector('.m11-in input'), st, hist=[], hi=0;
+    var DF='FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nEXPOSE 80\nCMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "80"]';
+    var YM='apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: katalog\nspec:\n  replicas: 3\n  selector:\n    matchLabels: { app: katalog }\n  template:\n    metadata:\n      labels: { app: katalog }\n    spec:\n      containers:\n      - name: katalog\n        image: katalog:1.0\n        ports: [ { containerPort: 80 } ]\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: katalog\nspec:\n  type: LoadBalancer\n  selector: { app: katalog }\n  ports: [ { port: 80, targetPort: 80 } ]';
+    function p(s){ out.textContent+=s+'\n'; out.scrollTop=out.scrollHeight; }
+    function rnd(n){ var c='abcdefghijklmnopqrstuvwxyz0123456789',s=''; for(var i=0;i<n;i++) s+=c.charAt(Math.floor(Math.random()*c.length)); return s; }
+    function pad(s,n){ s=String(s); while(s.length<n) s+=' '; return s; }
+    function mis(n){ if(st.M[n]) return; st.M[n]=1; var li=w.querySelector('.m11-mis li[data-m="'+n+'"]'); if(li){ li.classList.add('ok'); li.innerHTML=li.innerHTML.replace('○','✓'); } }
+    function draw(){
+      var nodes=w.querySelectorAll('.m11-node .m11-pods');
+      for(var i=0;i<nodes.length;i++){ var box=nodes[i]; box.innerHTML='';
+        st.pods.forEach(function(pd){ if(pd.node!==i) return; var s=document.createElement('span'); s.className='m11-pod'+(pd.ready?'':' new'); s.textContent=pd.n.slice(-5)+(pd.ready?'':' …'); s.title=pd.n; box.appendChild(s); });
+        if(!box.children.length){ var e=document.createElement('small'); e.style.color='var(--muted)'; e.textContent='pod yo‘q'; box.appendChild(e); } }
+    }
+    function newPod(){ var cnt=[0,0,0]; st.pods.forEach(function(x){ cnt[x.node]++; }); var pod={n:'katalog-6f9c7d8b5-'+rnd(5),node:cnt.indexOf(Math.min.apply(null,cnt)),ready:false,t:Date.now()}; st.pods.push(pod); setTimeout(function(){ pod.ready=true; draw(); },1300); return pod; }
+    function reset(){ st={img:{},ctr:[],dep:false,pods:[],M:{}}; out.textContent='UzShop DevOps terminali (o‘quv simulyatori). Klaster: 3 tugun, Kubernetes.\nYordam uchun: help\n'; [].forEach.call(w.querySelectorAll('.m11-mis li'),function(li){ li.classList.remove('ok'); li.innerHTML=li.innerHTML.replace('✓','○'); }); draw(); }
+    function age(t){ var s=Math.round((Date.now()-t)/1000); return s<60?s+'s':Math.floor(s/60)+'m'; }
+    function run(line){
+      var c=line.trim().replace(/\s+/g,' '); if(!c) return; p('$ '+c);
+      var m;
+      if(c==='help'){ p('Mavjud buyruqlar:\n  ls | cat Dockerfile | cat deployment.yaml | clear\n  docker build -t NOM:TEG .   docker images   docker run [-d] [-p H:K] [--name N] OBRAZ\n  docker ps   docker logs ID   docker stop ID   curl localhost:PORT\n  kubectl apply -f deployment.yaml   kubectl get pods|deployments|services|nodes\n  kubectl scale deployment katalog --replicas=N   kubectl delete pod PODNOMI   kubectl logs PODNOMI'); return; }
+      if(c==='clear'){ out.textContent=''; return; }
+      if(c==='ls'){ p('Dockerfile  app.py  requirements.txt  deployment.yaml'); return; }
+      if(c==='cat Dockerfile'){ p(DF); return; }
+      if(c==='cat deployment.yaml'){ p(YM); return; }
+      if((m=c.match(/^docker build (?:-t|--tag) (\S+)( \.)?$/))){
+        if(!m[2]){ p('ERROR: docker build requires exactly 1 argument\nMaslahat: oxiriga kontekst — nuqta (.) qo‘ying: docker build -t katalog:1.0 .'); return; }
+        var nm=m[1].indexOf(':')<0?m[1]+':latest':m[1];
+        p('[+] Building 14.2s (10/10) FINISHED\n => [1/5] FROM python:3.12-slim\n => [2/5] WORKDIR /app\n => [3/5] COPY requirements.txt .\n => [4/5] RUN pip install --no-cache-dir -r requirements.txt\n => [5/5] COPY . .\n => exporting to image\n => naming to '+nm);
+        st.img[nm]=1; if(nm==='katalog:1.0') mis(1); return; }
+      if(c==='docker build .'||c==='docker build'){ p('Obraz nomsiz yig‘ilsa, uni topish qiyin. -t bilan nom bering: docker build -t katalog:1.0 .'); return; }
+      if(c==='docker images'||c==='docker image ls'){ p('REPOSITORY   TAG       IMAGE ID       SIZE'); var k=Object.keys(st.img); if(!k.length) p('(obraz yo‘q)'); k.forEach(function(x){ var a=x.split(':'); p(pad(a[0],13)+pad(a[1],10)+rnd(12)+'   162MB'); }); return; }
+      if(/^docker run\b/.test(c)){
+        var t=c.split(' ').slice(2), d=false, port=null, name=null, img=null;
+        for(var i=0;i<t.length;i++){ if(t[i]==='-d'||t[i]==='--detach') d=true; else if(t[i]==='-p'||t[i]==='--publish'){ port=t[++i]; } else if(t[i]==='--name'){ name=t[++i]; } else if(t[i]==='-it'||t[i]==='--rm') {} else img=t[i]; }
+        if(!img){ p('Xato: obraz ko‘rsatilmagan. Namuna: docker run -d -p 8080:80 katalog:1.0'); return; }
+        if(img.indexOf(':')<0) img+=':latest';
+        if(!st.img[img]){ p("Unable to find image '"+img+"' locally\nError response from daemon: pull access denied for "+img.split(':')[0]+"\nMaslahat: avval obrazni yig‘ing (docker build) — nom va teg aynan bir xil bo‘lsin."); return; }
+        if(port&&!/^\d+:\d+$/.test(port)){ p('Xato: port formati HOST:KONTEYNER bo‘lishi kerak, masalan 8080:80'); return; }
+        var id=rnd(12); st.ctr.push({id:id,img:img,port:port,name:name||('ajoyib_'+rnd(4)),on:true});
+        if(d) p(id+rnd(20)); else p('INFO:     Uvicorn running on http://0.0.0.0:80 (Press CTRL+C to quit)\n(simulyatorda konteyner fonda qoldirildi; odatda -d bilan ishga tushiriladi)');
+        if(!port) p('Diqqat: -p berilmadi — konteyner ishlayapti, lekin unga host orqali kirib bo‘lmaydi.');
+        if(img==='katalog:1.0'&&port==='8080:80') mis(2); return; }
+      if(c==='docker ps'||c==='docker ps -a'||c==='docker container ls'){ p('CONTAINER ID   IMAGE          STATUS          PORTS                  NAMES'); var on=st.ctr.filter(function(x){ return x.on||c==='docker ps -a'; }); if(!on.length) p('(konteyner yo‘q)'); on.forEach(function(x){ p(pad(x.id,15)+pad(x.img,15)+pad(x.on?'Up 1 minute':'Exited (0)',16)+pad(x.port?'0.0.0.0:'+x.port.replace(':','->')+'/tcp':'80/tcp',23)+x.name); }); if(on.length&&st.M[2]) st.ps=1; return; }
+      if((m=c.match(/^docker (logs|stop|rm) (\S+)$/))){ var ct=st.ctr.filter(function(x){ return x.id.indexOf(m[2])===0||x.name===m[2]; })[0]; if(!ct){ p('Error: No such container: '+m[2]); return; }
+        if(m[1]==='logs') p('INFO:     Started server process [1]\nINFO:     Uvicorn running on http://0.0.0.0:80\nINFO:     172.17.0.1 - "GET / HTTP/1.1" 200 OK');
+        else if(m[1]==='stop'){ ct.on=false; p(m[2]); } else { st.ctr.splice(st.ctr.indexOf(ct),1); p(m[2]); } return; }
+      if((m=c.match(/^curl (?:http:\/\/)?localhost:(\d+)\/?$/))){ var hit=st.ctr.filter(function(x){ return x.on&&x.port&&x.port.split(':')[0]===m[1]; })[0];
+        if(!hit){ p('curl: (7) Failed to connect to localhost port '+m[1]+': Connection refused'); return; }
+        p('{"xizmat":"katalog","versiya":"1.0","mahsulotlar":124,"holat":"ok"}'); if(st.ps) mis(3); return; }
+      if(c==='kubectl apply -f deployment.yaml'){ if(!st.img['katalog:1.0']){ p('deployment.apps/katalog created\nservice/katalog created\nDiqqat: podlar ImagePullBackOff holatiga tushdi — katalog:1.0 obrazi topilmadi. Avval docker build qiling.'); return; }
+        if(st.dep){ p('deployment.apps/katalog unchanged\nservice/katalog unchanged'); return; }
+        st.dep=true; st.depT=Date.now(); for(var j=0;j<3;j++) newPod(); p('deployment.apps/katalog created\nservice/katalog created'); mis(4); draw(); return; }
+      if(/^kubectl apply/.test(c)){ p('error: the path "'+(c.split(' ')[3]||'')+'" does not exist\nMaslahat: ls bilan fayl nomini tekshiring.'); return; }
+      if(/^kubectl get (pods|pod|po)$/.test(c)){ if(!st.dep){ p('No resources found in default namespace.'); return; } p('NAME                         READY   STATUS              RESTARTS   AGE'); st.pods.forEach(function(x){ p(pad(x.n,29)+pad(x.ready?'1/1':'0/1',8)+pad(x.ready?'Running':'ContainerCreating',20)+pad('0',11)+age(x.t)); }); mis(5); return; }
+      if(/^kubectl get (deployments|deployment|deploy)$/.test(c)){ if(!st.dep){ p('No resources found in default namespace.'); return; } var r=st.pods.filter(function(x){ return x.ready; }).length; p('NAME      READY   UP-TO-DATE   AVAILABLE   AGE\nkatalog   '+pad(r+'/'+st.pods.length,8)+pad(st.pods.length,13)+pad(r,12)+age(st.depT)); return; }
+      if(/^kubectl get (services|service|svc)$/.test(c)){ p('NAME         TYPE           CLUSTER-IP     EXTERNAL-IP    PORT(S)        AGE\nkubernetes   ClusterIP      10.96.0.1      <none>         443/TCP        12d'); if(st.dep){ p('katalog      LoadBalancer   10.96.41.17    203.0.113.25   80:31544/TCP   '+age(st.depT)); mis(8); } return; }
+      if(/^kubectl get (nodes|node|no)$/.test(c)){ p('NAME     STATUS   ROLES    AGE   VERSION\nnode-1   Ready    <none>   12d   v1.3x\nnode-2   Ready    <none>   12d   v1.3x\nnode-3   Ready    <none>   12d   v1.3x'); return; }
+      if((m=c.match(/^kubectl scale (?:deployment |deploy |deployment\/|deploy\/)(\S+) --replicas[= ](\d+)$/))){
+        if(m[1]!=='katalog'||!st.dep){ p('Error from server (NotFound): deployments.apps "'+m[1]+'" not found'); return; }
+        var n=+m[2]; if(n>20){ p('Simulyatorda limit: 20 ta replika (kvota).'); return; }
+        while(st.pods.length<n) newPod(); while(st.pods.length>n) st.pods.pop();
+        p('deployment.apps/katalog scaled'); if(n>=5) mis(6); draw(); return; }
+      if((m=c.match(/^kubectl delete (?:pod|pods|po) (\S+)$/))){ var pd=st.pods.filter(function(x){ return x.n===m[1]; })[0];
+        if(!pd){ p('Error from server (NotFound): pods "'+m[1]+'" not found\nMaslahat: to‘liq nomni kubectl get pods dan nusxalang.'); return; }
+        st.pods.splice(st.pods.indexOf(pd),1); p('pod "'+m[1]+'" deleted'); draw();
+        setTimeout(function(){ var np=newPod(); p('[ReplicaSet] istak: '+(st.pods.length)+' pod, haqiqat: '+(st.pods.length-1)+' → yangi pod yaratildi: '+np.n); draw(); mis(7); },500); return; }
+      if((m=c.match(/^kubectl logs (\S+)$/))){ if(!st.pods.some(function(x){ return x.n===m[1]; })){ p('Error from server (NotFound): pods "'+m[1]+'" not found'); return; } p('INFO:     Uvicorn running on http://0.0.0.0:80\nINFO:     10.244.1.1 - "GET /mahsulotlar HTTP/1.1" 200 OK'); return; }
+      if(/^kubectl scale/.test(c)){ p('Namuna: kubectl scale deployment katalog --replicas=5'); return; }
+      if(/^(docker|kubectl)\b/.test(c)){ p('Bu buyruq simulyatorda qo‘llab-quvvatlanmaydi yoki xato yozilgan. help ni ko‘ring.'); return; }
+      p(c.split(' ')[0]+': command not found');
+    }
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){ var v=inp.value; if(v.trim()){ hist.push(v); hi=hist.length; } inp.value=''; run(v); }
+      else if(e.key==='ArrowUp'){ if(hi>0){ hi--; inp.value=hist[hi]; } e.preventDefault(); }
+      else if(e.key==='ArrowDown'){ if(hi<hist.length-1){ hi++; inp.value=hist[hi]; } else { hi=hist.length; inp.value=''; } e.preventDefault(); }
+    });
+    w.querySelector('.m11-reset').onclick=reset;
+    reset();
+  })();
+  </script>
+
+  <p>7-vazifada siz Kubernetes’ning eng muhim xususiyatini ko‘rdingiz — <b>o‘z-o‘zini tiklash</b> (self-healing). Siz podni o‘chirdingiz, lekin Deployment’da «3 ta pod bo‘lsin» deb yozilgan. Controller-manager istak (desired state) va haqiqatni (actual state) solishtirib, farqni darhol yangi pod bilan to‘ldirdi. Server (tugun) butunlay o‘chsa ham, uning podlari boshqa tugunlarda qayta yaratiladi.</p>
+
+  <h3>Avtomatik masshtablash: HPA formulasi</h3>
+  <p>Qo‘lda <code>kubectl scale</code> qilish o‘rniga, <b>Horizontal Pod Autoscaler</b> podlar sonini metrikaga (masalan, CPU yuklamasi) qarab o‘zi o‘zgartiradi. Kubernetes hujjatlaridagi asosiy formula:</p>
+  <div class="callout def"><span class="ct">HPA formulasi</span><p><code>kerakli = ceil( joriy_replikalar × joriy_metrika / maqsad_metrika )</code>, so‘ng natija <code>minReplicas</code> va <code>maxReplicas</code> oralig‘ida cheklanadi. Masalan, 3 ta pod 90% CPU’da ishlayapti, maqsad 60%: 3 × 90 / 60 = 4,5 → <b>5 ta pod</b>.</p></div>
+
+  <div class="boss">
+    <h3>Mini-topshiriq: HPA kalkulyatori</h3>
+    <p>Dastur uchta butun son o‘qisin: joriy replikalar soni, joriy o‘rtacha CPU (%), maqsad CPU (%). Kerakli replikalar sonini formula bo‘yicha hisoblab, <b>minReplicas = 2</b> va <b>maxReplicas = 10</b> oralig‘ida cheklang. Natija: <code>Kerakli replikalar: 5</code>. Taklif matnisiz <code>input()</code> ishlating. <span class="xp">+30 XP</span></p>
+    <div class="w-py" data-title="HPA kalkulyatori" data-stdin="3\n90\n60">
+    <script type="text/plain" class="kod">
+import math
+joriy = int(input())
+cpu = int(input())
+maqsad = int(input())
+# shu yerdan davom ettiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"3\n90\n60","out":"Kerakli replikalar: 5","nom":"3 pod, 90% → 60%"},{"in":"4\n30\n60","out":"Kerakli replikalar: 2","nom":"yuklama kamaydi"},{"in":"6\n100\n50","out":"Kerakli replikalar: 10","nom":"max chegarasi"},{"in":"2\n20\n60","out":"Kerakli replikalar: 2","nom":"min chegarasi"}]</script>
+    <script type="text/plain" class="yechim">
+import math
+joriy = int(input())
+cpu = int(input())
+maqsad = int(input())
+kerakli = math.ceil(joriy * cpu / maqsad)
+kerakli = max(2, min(10, kerakli))
+print(f"Kerakli replikalar: {kerakli}")
+    </script></div>
+  </div>
+
+  <h3>Bulutdagi boshqariladigan Kubernetes</h3>
+  <p>O‘z Kubernetes klasteringizni noldan o‘rnatish va control plane’ni saqlab turish — og‘ir ish. Shuning uchun yirik provayderlar uni <b>boshqariladigan xizmat</b> sifatida beradi: control plane’ni provayder yuritadi, siz faqat ishchi tugunlar va ilovalar bilan ishlaysiz.</p>
+  <div class="table-wrap"><div class="cap">11.6-jadval. Konteynerlar uchun bulut xizmatlari</div>
+  <table><thead><tr><th>Provayder</th><th>Boshqariladigan Kubernetes</th><th>Soddaroq konteyner xizmatlari</th><th>Obraz registri</th></tr></thead><tbody>
+    <tr><td><b>AWS</b></td><td>Amazon EKS</td><td>Amazon ECS, AWS Fargate, App Runner</td><td>Amazon ECR</td></tr>
+    <tr><td><b>Microsoft Azure</b></td><td>Azure Kubernetes Service (AKS)</td><td>Azure Container Apps, Azure Container Instances</td><td>Azure Container Registry</td></tr>
+    <tr><td><b>Google Cloud</b></td><td>Google Kubernetes Engine (GKE)</td><td>Cloud Run</td><td>Artifact Registry</td></tr>
+    <tr><td><b>Yandex Cloud</b></td><td>Managed Service for Kubernetes</td><td>Serverless Containers</td><td>Container Registry</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Uyda sinab ko‘ring</span><p>Bulut hisobisiz ham Kubernetes’ni o‘rganish mumkin: <b>Docker Desktop</b> sozlamalarida Kubernetes’ni yoqing yoki <b>minikube</b> / <b>kind</b> o‘rnating. Simulyatordagi buyruqlarning deyarli hammasi u yerda ham aynan shunday ishlaydi (18-laboratoriya ishida batafsil bajarasiz).</p></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Kichik loyihani darhol 15 ta mikroxizmatga bo‘lish</td><td>Murakkablik, sekin ishlab chiqish, xarajat oshadi</td><td>Modulli monolitdan boshlang, og‘riq paydo bo‘lgan joyni ajrating</td></tr>
+    <tr><td>Barcha mikroxizmatlar bitta umumiy bazani ishlatadi</td><td>«Taqsimlangan monolit»: mustaqil joylash imkonsiz</td><td>Database per service, ma’lumot almashish — API yoki voqealar orqali</td></tr>
+    <tr><td><code>docker build -t katalog:1.0</code> (nuqtasiz)</td><td>Xato: kontekst ko‘rsatilmagan</td><td><code>docker build -t katalog:1.0 .</code></td></tr>
+    <tr><td><code>-p 80:8080</code> ni teskari tushunish</td><td>Konteynerga kirib bo‘lmaydi</td><td>Format: <code>HOST:KONTEYNER</code></td></tr>
+    <tr><td>Parol va tokenlarni Dockerfile yoki obrazga yozib qo‘yish</td><td>Obrazni olgan har kim parolni ko‘radi</td><td>Kubernetes Secret, bulutdagi secrets manager yoki muhit o‘zgaruvchilari</td></tr>
+    <tr><td><code>latest</code> tegiga tayanish</td><td>Qaysi versiya ishlayotgani noma’lum, orqaga qaytish qiyin</td><td>Aniq versiya teglari: <code>katalog:1.4.2</code></td></tr>
+    <tr><td>Podni «qo‘lda tuzatish» uchun ichiga kirib fayl o‘zgartirish</td><td>Pod qayta yaratilganda o‘zgarish yo‘qoladi</td><td>O‘zgarishni obraz yoki manifestga kiriting va qayta joylang</td></tr>
+    <tr><td>Resurs so‘rovlari (requests/limits) yozilmagan</td><td>Bitta pod tugunning butun xotirasini yeb qo‘yishi mumkin, HPA to‘g‘ri ishlamaydi</td><td>Har konteynerga <code>resources.requests</code> va <code>limits</code> bering</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li><b>Mikroxizmat</b> — bitta biznes vazifa, mustaqil joylash, o‘z bazasi, API orqali aloqa.</li>
+    <li><b>Monolit</b> boshida oddiy va arzon; mikroxizmatlar masshtab va jamoalar o‘sganda yutadi, lekin «murakkablik solig‘i» bor.</li>
+    <li><b>Dockerfile → obraz → konteyner</b>; obrazlar registrda saqlanadi; <code>-p HOST:KONTEYNER</code>.</li>
+    <li><b>Kubernetes</b> — deklarativ: istak YAML’da, controller haqiqatni istakka moslaydi (self-healing).</li>
+    <li><b>Pod</b> — eng kichik birlik; <b>Deployment</b> — replikalar va yangilash; <b>Service</b> — doimiy manzil; <b>HPA</b> — avtomasshtab.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-savat:</span><b>Marketpleys</b>Katalog, savat, to‘lov, yetkazib berish — alohida xizmatlar; aksiyada faqat katalog va qidiruv masshtablanadi.</div>
+    <div><span class="e">:ik-karta:</span><b>To‘lov tizimi</b>To‘lovni qabul qilish, firibgarlikni aniqlash, SMS-xabar — alohida xizmatlar; biri sekinlashsa, boshqalari ishlayveradi.</div>
+    <div><span class="e">:ik-chat:</span><b>Telegram bot</b>Botning webhook qabul qiluvchi qismi konteynerda, ma’lumotlar bazasi alohida — VPS’dan VPS’ga bir buyruq bilan ko‘chadi.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitet LMS</b>Semestr boshida jadval va baholar sahifasiga yuklama oshadi — HPA podlarni avtomatik ko‘paytiradi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Konteyner o‘z ichida to‘liq operatsion tizim yadrosini olib yuradi.","a":false,"e":"Konteyner host yadrosini bo‘lishadi; ichida faqat ilova va foydalanuvchi qatlami kutubxonalari bor."},
+   {"s":"Bitta Docker obrazidan bir vaqtda ko‘plab konteyner ishga tushirish mumkin.","a":true,"e":"Obraz — shablon; undan yuzlab bir xil konteyner yaratiladi."},
+   {"s":"Kubernetes’da pod qo‘lda o‘chirilsa, Deployment uni avtomatik ravishda qayta yaratadi.","a":true,"e":"ReplicaSet kerakli sonni saqlaydi — bu self-healing."},
+   {"s":"Service obyekti podlar o‘chib-yonganda ham o‘zgarmaydigan doimiy manzil beradi.","a":true,"e":"Podlar IP manzili o‘zgaradi, Service esa label orqali ularni topib, trafikni taqsimlaydi."},
+   {"s":"Mikroxizmatlar har doim monolitdan arzonroq va tezroq ishlaydi.","a":false,"e":"Kichik yuklamada monolit ko‘pincha arzon va tez: tarmoq chaqiruvlari yo‘q, infratuzilma oddiy."}]
+  </script></div>
+  <div class="w-match" data-title="Buyruq va uning natijasi"><script type="application/json">
+  [["<code>docker build -t savat:2.0 .</code>","Dockerfile’dan obraz yig‘ish"],["<code>docker run -d -p 9000:80 savat:2.0</code>","Konteynerni fonda ishga tushirish, port ulash"],["<code>kubectl get pods</code>","Podlar va ularning holati ro‘yxati"],["<code>kubectl scale deployment savat --replicas=6</code>","Podlar sonini 6 taga yetkazish"],["<code>kubectl apply -f app.yaml</code>","Manifestdagi istalgan holatni klasterga qo‘llash"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="11-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Mikroxizmatlar arxitekturasining asosiy g‘oyasi qaysi?","o":["Ilovani mustaqil joylanadigan, bitta biznes vazifaga ega kichik xizmatlarga bo‘lish","Barcha kodni bitta faylga yozish","Faqat bitta serverdan foydalanish","Ma’lumotlar bazasidan voz kechish"],"a":0,"e":"Har bir xizmat o‘z vazifasi, o‘z bazasi va o‘z reliz sikliga ega."},
+   {"q":"Qaysi holatda monolit arxitektura ko‘proq mos keladi?","o":["Talablari aniq bo‘lmagan kichik jamoa MVP’si","20 ta jamoali yirik marketpleys","Har bir modulga yuklama juda notekis bo‘lgan tizim","Har modulni alohida tilda yozish zarur bo‘lsa"],"a":0,"e":"Boshlanishda monolit oddiy, arzon va tez."},
+   {"q":"«Database per service» tamoyili nimani bildiradi?","o":["Har xizmat o‘z bazasiga ega, boshqalar unga faqat API orqali murojaat qiladi","Barcha xizmatlar bitta bazadan foydalanadi","Xizmatlarda baza bo‘lmaydi","Baza faqat brauzerda saqlanadi"],"a":0,"e":"Bu mustaqil joylash va o‘zgartirishni ta’minlaydi."},
+   {"q":"Har biri 99,9% mavjud 5 ta xizmat ketma-ket chaqirilsa, zanjirning mavjudligi taxminan qancha?","o":["≈ 99,5%","99,9%","≈ 99,99%","100%"],"a":0,"e":"0,999⁵ ≈ 0,995 — zanjir har doim eng zaif bo‘g‘indan ham pastroq."},
+   {"q":"Docker obrazi va konteyner farqi?","o":["Obraz — faqat o‘qiladigan shablon, konteyner — undan yaratilgan ishlayotgan nusxa","Ikkalasi ham bir xil","Konteyner — registr nomi","Obraz faqat Kubernetes’da bo‘ladi"],"a":0,"e":"Obraz — retsept va mahsulot, konteyner — tayyor taom."},
+   {"q":"<code>docker run -p 8080:80</code> da 80 raqami nima?","o":["Konteyner ichidagi port","Host porti","Konteynerlar soni","Obraz hajmi (MB)"],"a":0,"e":"HOST:KONTEYNER — 8080 host, 80 konteyner."},
+   {"q":"Konteyner izolyatsiyasi Linux yadrosining qaysi imkoniyatlariga asoslanadi?","o":["namespaces va cgroups","BIOS va UEFI","HTTP va DNS","RAID va LVM"],"a":0,"e":"namespaces — ko‘rinishni ajratadi, cgroups — resurslarni cheklaydi."},
+   {"q":"Kubernetes’da klasterning butun holati qayerda saqlanadi?","o":["etcd","kubelet","kube-proxy","Docker Hub"],"a":0,"e":"etcd — taqsimlangan kalit-qiymat ombori, klaster «xotirasi»."},
+   {"q":"Deployment’da replicas: 3 yozilgan, bitta pod yiqildi. Nima bo‘ladi?","o":["Kubernetes avtomatik yangi pod yaratib, sonni 3 ga qaytaradi","Hech narsa, 2 ta pod qoladi","Butun klaster to‘xtaydi","Administratorga SMS boradi va u qo‘lda tiklaydi"],"a":0,"e":"Bu deklarativ boshqaruv va self-healing."},
+   {"q":"HPA: 4 ta pod, CPU 75%, maqsad 50%. Nechta pod kerak (cheklovsiz)?","o":["6","4","8","5"],"a":0,"e":"ceil(4 × 75 / 50) = ceil(6) = 6."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Mikroxizmatlar arxitekturasiga ta’rif bering.</summary><p>Ilovani bitta biznes vazifaga ega, mustaqil joylanadigan, o‘z jarayonida ishlaydigan va boshqalar bilan REST/gRPC yoki xabarlar orqali aloqa qiladigan kichik xizmatlar to‘plami sifatida qurish usuli.</p></details>
+    <details class="qa"><summary>Mikroxizmatlarning kamida 4 ta tamoyilini ayting.</summary><p>Bitta vazifa (bounded context), mustaqil joylash, har xizmatning o‘z bazasi, aniq API kontrakti, kichik mustaqil jamoa, texnologik erkinlik, nosozlikka chidamli loyihalash.</p></details>
+    <details class="qa"><summary>Monolitning afzalliklari va kamchiliklari qanday?</summary><p>Afzalliklari: oddiy ishlab chiqish, debug va joylash, tez ichki chaqiruvlar, oddiy tranzaksiyalar. Kamchiliklari: butunligicha masshtablanadi, bitta xato hammasini to‘xtatishi mumkin, katta jamoada relizlar sekinlashadi.</p></details>
+    <details class="qa"><summary>«Taqsimlangan monolit» nima va u nega xavfli?</summary><p>Xizmatlarga bo‘lingan, lekin umumiy baza yoki qattiq bog‘liqlik sabab birga joylanishi shart bo‘lgan tizim. Unda ham monolit, ham taqsimlangan tizim kamchiliklari bor.</p></details>
+    <details class="qa"><summary>Xizmatlararo sinxron va asinxron aloqaning farqi nimada?</summary><p>Sinxron (REST, gRPC) — so‘rov yuborib javob kutiladi. Asinxron — voqea xabar navbatiga yoziladi va qabul qiluvchilar uni o‘z vaqtida qayta ishlaydi; bog‘liqlik va yuklama tekislanadi.</p></details>
+    <details class="qa"><summary>Konteyner virtual mashinadan nimasi bilan farq qiladi?</summary><p>Konteyner host OS yadrosini bo‘lishadi, mehmon OS yuklamaydi — shuning uchun yengil va tez ishga tushadi; VM esa to‘liq OS bilan apparatni virtuallashtiradi va kuchliroq izolyatsiya beradi.</p></details>
+    <details class="qa"><summary>Dockerfile’dagi FROM, COPY, RUN, CMD buyruqlari nima qiladi?</summary><p>FROM — asos obraz; COPY — fayllarni obrazga nusxalash; RUN — yig‘ish paytida buyruq bajarish (masalan, kutubxona o‘rnatish); CMD — konteyner ishga tushganda bajariladigan buyruq.</p></details>
+    <details class="qa"><summary>Docker qatlamlari keshi qanday ishlaydi va Dockerfile tartibiga qanday ta’sir qiladi?</summary><p>Har buyruq qatlam yaratadi va keshlanadi; o‘zgargan qatlamdan keyingi barcha qatlamlar qayta yig‘iladi. Shuning uchun kam o‘zgaradigan qadamlar (bog‘liqliklar) yuqoriga, tez-tez o‘zgaradigan kod pastga yoziladi.</p></details>
+    <details class="qa"><summary>Kubernetes control plane va ishchi tugun tarkibiy qismlarini sanang.</summary><p>Control plane: kube-apiserver, etcd, kube-scheduler, kube-controller-manager (va bulutda cloud-controller-manager). Tugun: kubelet, kube-proxy, konteyner runtime (masalan, containerd).</p></details>
+    <details class="qa"><summary>Pod, Deployment va Service qanday bog‘langan?</summary><p>Deployment ReplicaSet orqali kerakli sondagi podlarni yaratadi va yangilaydi; Service label bo‘yicha shu podlarni topib, ularga doimiy manzil beradi va trafikni taqsimlaydi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzulari: <b>«Docker va Kubernetes asosida konteyner texnologiyalarini o‘rganish»</b> (6 soat) va <b>«Mikroxizmatlar arxitekturasi va uning bulutli tizimlarda qo‘llash»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Variantingizdagi tizimni <b>5–7 ta mikroxizmatga</b> ajrating: har biri uchun vazifasi, o‘z ma’lumotlar bazasi turi (SQL/NoSQL/kesh) va boshqa xizmatlar bilan aloqa usuli (REST, gRPC, voqea) ko‘rsatilgan sxema chizing.</li>
+    <li>Shu tizimni monolit sifatida qurish bilan solishtiring: kamida 5 mezon bo‘yicha jadval va «qaysi bosqichda nimani tanlardim» degan xulosa yozing.</li>
+    <li>Bitta xizmat uchun <b>Dockerfile</b> va Kubernetes <b>deployment.yaml</b> (Deployment + Service) yozing. Imkoniyat bo‘lsa, Docker Desktop yoki minikube’da ishga tushirib, <code>kubectl get pods</code> natijasining ekran rasmini ilova qiling.</li>
+    <li>Eng yuklangan xizmat uchun HPA parametrlarini (min, max, maqsad CPU) tanlang va bitta hisob-kitob misoli bilan asoslang.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Onlayn marketpleys (Uzum Market’ga o‘xshash): katalog, qidiruv, savat, to‘lov, yetkazib berish","Taksi buyurtma xizmati: haydovchi topish, narx hisoblash, xarita, to‘lov, reyting","Mobil to‘lov ilovasi (Payme/Click’ga o‘xshash): hisob, o‘tkazmalar, kommunal to‘lovlar, bildirishnomalar","Universitet axborot tizimi (HEMIS’ga o‘xshash): talabalar, jadval, baholar, davomat, hisobotlar","Davlat xizmatlari portali (my.gov.uz’ga o‘xshash): ariza, navbat, to‘lov, holat kuzatuvi","Oziq-ovqat yetkazib berish xizmati: restoranlar, menyu, buyurtma, kuryer, to‘lov","Onlayn kinoteatr: katalog, video striming, obuna, tavsiyalar, profil","Telegram bot asosidagi do‘kon: bot webhook, katalog, buyurtma, to‘lov, admin panel","Shahar jamoat transporti kuzatuvi: GPS qabul qilish, marshrutlar, prognoz, mobil ilova API","Klinika navbat tizimi: shifokorlar, jadval, navbat, SMS-eslatma, elektron karta","Onlayn ta’lim platformasi (LMS): kurslar, video, testlar, sertifikatlar, to‘lov","Aviachipta va mehmonxona bron qilish xizmati: qidiruv, narxlar, bron, to‘lov, chiptalar"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Mikroxizmatlarga to‘g‘ri bo‘lish: chegaralar mantiqiy, har xizmatning o‘z bazasi va aloqa usuli ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Monolit bilan solishtirma jadval va asoslangan xulosa</td><td>1</td></tr>
+    <tr><td>Dockerfile to‘g‘ri yozilgan (qatlamlar tartibi, aniq teg, maxfiy ma’lumotsiz)</td><td>1</td></tr>
+    <tr><td>deployment.yaml (Deployment + Service) to‘g‘ri, resurs so‘rovlari bor; ishga tushirish dalili</td><td>1</td></tr>
+    <tr><td>HPA parametrlari hisob-kitob bilan asoslangan, taqdimot ravon himoya qilingan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Mikroxizmat</b>Bitta biznes vazifa, mustaqil joylash, o‘z bazasi, API yoki voqealar orqali aloqa.</div>
+    <div><b>Monolit ham yaxshi</b>Kichik jamoa va MVP uchun oddiy va arzon; murakkablikni keyinroq, kerak bo‘lganda qo‘shing.</div>
+    <div><b>Murakkablik solig‘i</b>Tarmoq kechikishi, zanjir ishonchliligi (0,999ⁿ), taqsimlangan ma’lumotlar, monitoring.</div>
+    <div><b>Docker</b>Dockerfile → obraz (qatlamlar, kesh) → konteyner; registr orqali tarqatiladi.</div>
+    <div><b>Konteyner ≠ VM</b>Host yadrosini bo‘lishadi: yengil, soniyalarda ishga tushadi; izolyatsiya — namespaces va cgroups.</div>
+    <div><b>Kubernetes</b>Deklarativ orkestrator: control plane (apiserver, etcd, scheduler, controller) va tugunlar (kubelet, runtime).</div>
+    <div><b>Obyektlar</b>Pod, ReplicaSet, Deployment, Service, Ingress, ConfigMap/Secret, Namespace, HPA.</div>
+    <div><b>Bulutda</b>EKS, AKS, GKE — boshqariladigan Kubernetes; Cloud Run, Fargate, Container Apps — soddaroq konteyner xizmatlari.</div>
+  </div>
+</section>

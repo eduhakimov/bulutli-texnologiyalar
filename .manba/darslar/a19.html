@@ -1,0 +1,552 @@
+<!--meta
+{
+  "lead": "Telegram-botingiz kuniga 50 ta xabar oladi — shu 50 ta xabar uchun server sutkasiga 24 soat yonib turishi shartmi? <b>Serverless</b> yondashuvda siz faqat funksiya yozasiz: u hodisa kelganda ishga tushadi, javob beradi va o‘chadi, to‘lov esa millisekundlarda hisoblanadi. Bugun funksiya konsoli simulyatorida JavaScript funksiya yozib, uni HTTP, fayl yuklash va jadval hodisalari bilan ishga tushirasiz, sovuq start va GB-soniya hisobini ko‘rasiz, so‘ng Python’da FaaS mexanizmlarini modellashtirasiz.",
+  "goals": [
+    "FaaS modelida funksiya, trigger (hodisa manbai), handler, event va context tushunchalarini tushuntira olasiz",
+    "AWS Lambda, Azure Functions, Google Cloud Run functions va Yandex Cloud Functions’da funksiya yaratish qadamlarini ayta olasiz",
+    "HTTP, saqlash (storage) va jadval (schedule) hodisalariga javob beruvchi handler yoza olasiz",
+    "xotira hajmi, bajarilish vaqti, sovuq start va GB-soniya bo‘yicha narxni hisoblay olasiz",
+    "takroriy hodisalarni (idempotentlik), parallel nusxalar limitini va hodisa marshrutlashni Python’da modellashtira olasiz",
+    "serverless qachon foydali, qachon noqulay ekanini asoslay olasiz"
+  ],
+  "z": "Server yo‘q emas — u sizning tashvishingiz emas",
+  "pyto": "«Serverless» degani server yo‘q degani emas: serverlar bor, lekin ularni provayder ko‘taradi, masshtablaydi va yangilaydi. Siz faqat <b>funksiya va hodisani</b> o‘ylaysiz. Narxlar darslikda <b>shartli</b>."
+}
+-->
+<style>
+  #a19-fn .a19-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a19-fn .a19-top b{font-family:var(--f-display)}
+  #a19-fn .a19-cols{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+  @media (max-width:820px){#a19-fn .a19-cols{grid-template-columns:1fr}}
+  #a19-fn textarea{width:100%;min-height:300px;font:13px/1.5 var(--f-mono);background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;border:1px solid var(--line);tab-size:2}
+  #a19-fn label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a19-fn select,#a19-fn input[type=text]{width:100%}
+  #a19-fn .a19-ev{width:100%;min-height:96px;font:12px/1.45 var(--f-mono);background:var(--surface-2);color:var(--text);border-radius:10px;padding:8px;border:1px solid var(--line)}
+  #a19-fn .a19-out{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap;max-height:220px;overflow:auto;margin-top:10px;min-height:60px}
+  #a19-fn .a19-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+  #a19-fn .a19-kpi div{padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a19-fn .a19-kpi small{display:block;color:var(--muted);font-size:.7rem}
+  #a19-fn .a19-kpi b{font:700 .98rem var(--f-mono)}
+  #a19-fn .a19-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a19-fn .a19-mis li{color:var(--text-2)}
+  #a19-fn .a19-mis li.ok{color:var(--ok);font-weight:600}
+  #a19-fn .a19-cold{display:inline-block;padding:1px 7px;border-radius:99px;font:600 .7rem var(--f-mono);background:rgba(14,165,233,.15);color:var(--accent)}
+  .a19-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Universitet LMS’ida talabalar uy vazifasini PDF qilib yuklaydi. Har bir fayldan avtomatik muqova-rasm (thumbnail) yasash kerak. Buning uchun doim yonib turuvchi server kerakmi?</b><p>Semestr davomida fayllar bir tekis kelmaydi: dushanba kechasi — minglab, yakshanba ertalab — deyarli hech narsa. Doimiy server bo‘sh turganda ham pul oladi, eng qizg‘in paytda esa yetishmaydi. Serverless’da esa «fayl yuklandi» hodisasi funksiyani o‘zi chaqiradi: 1000 ta fayl kelsa — funksiya 1000 marta (kerak bo‘lsa parallel) ishlaydi, hech narsa kelmasa — hech narsa to‘lanmaydi. Telegram-botlar, to‘lov bildirishnomalari, kunlik hisobotlar — ko‘pincha aynan shunday quriladi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"FaaS (Function as a Service)","d":"Kod alohida funksiyalar ko‘rinishida yuklanadigan va hodisa kelganda provayder tomonidan ishga tushiriladigan bulut modeli. Misollar: AWS Lambda, Azure Functions, Google Cloud Run functions, Yandex Cloud Functions."},
+   {"t":"Trigger (hodisa manbai)","d":"Funksiyani chaqiradigan narsa: HTTP so‘rov, faylning saqlashga yuklanishi, navbatdagi xabar, jadval (cron), ma’lumotlar bazasidagi o‘zgarish."},
+   {"t":"Handler","d":"Provayder chaqiradigan kirish funksiyasi: u <code>event</code> (hodisa ma’lumotlari) va <code>context</code> (so‘rov ID’si, qolgan vaqt) oladi va natija qaytaradi."},
+   {"t":"Sovuq start (cold start)","d":"Funksiyaning yangi nusxasi uchun muhitni tayyorlash vaqti: konteyner ko‘tariladi, kod yuklanadi, ishga tushirish kodi bajariladi. Keyingi chaqiruvlar «iliq» nusxada tezroq."},
+   {"t":"GB-soniya","d":"Serverless hisob birligi: ajratilgan xotira (GB) × bajarilish vaqti (soniya). 512 MB funksiya 200 ms ishlasa — 0,5 × 0,2 = 0,1 GB-soniya."},
+   {"t":"Timeout","d":"Funksiya ishlashi mumkin bo‘lgan eng uzun vaqt. Oshib ketsa, provayder uni to‘xtatadi. Uzoq jarayonlar uchun serverless funksiya mos emas yoki ish bo‘laklarga bo‘linadi."},
+   {"t":"Idempotentlik","d":"Bir xil hodisani bir necha marta qayta ishlash natijani o‘zgartirmasligi. Hodisalar ba’zan qayta yetkaziladi (at-least-once), shuning uchun, masalan, to‘lov ikki marta yozilmasligi kerak."},
+   {"t":"Parallel nusxalar limiti (concurrency)","d":"Bir vaqtda ishlashi mumkin bo‘lgan funksiya nusxalari soni. Taxminan: so‘rov/soniya × o‘rtacha davomiylik (s). Limitdan oshsa, so‘rovlar cheklanadi (throttling)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>12-ma’ruzada serverless arxitektura va hodisaga asoslangan hisoblashni ko‘rdik. Serverless funksiya — <b>holatsiz</b> (stateless): har chaqiruvda xotira toza bo‘lishi mumkin, shuning uchun ma’lumot bazada, saqlashda yoki keshda saqlanadi. Funksiya kichik, tez va bitta vazifaga yo‘naltirilgan bo‘lishi kerak.</p>
+  <figure class="fig">
+    <svg class="a19-svg" viewBox="0 0 740 230" role="img" aria-label="Uch xil hodisa manbai funksiyani chaqiradi, funksiya natijani saqlash va bazaga yozadi">
+      <defs><marker id="a19-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="15" width="170" height="48" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="95" y="37" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">HTTP so‘rov</text><text x="95" y="53" text-anchor="middle" font-size="10" fill="currentColor">Telegram webhook, API</text>
+      <rect x="10" y="90" width="170" height="48" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="95" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Fayl yuklandi</text><text x="95" y="128" text-anchor="middle" font-size="10" fill="currentColor">bucket: uploads/</text>
+      <rect x="10" y="165" width="170" height="48" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="95" y="187" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Jadval (cron)</text><text x="95" y="203" text-anchor="middle" font-size="10" fill="currentColor">har kuni 08:00</text>
+      <path d="M180 39 L290 100 M180 114 L290 114 M180 189 L290 128" stroke="#94A3B8" stroke-width="1.6" fill="none" marker-end="url(#a19-ar)"/>
+      <rect x="292" y="70" width="190" height="90" rx="14" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="387" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Funksiya</text><text x="387" y="118" text-anchor="middle" font-size="10.5" fill="currentColor">handler(event, context)</text><text x="387" y="138" text-anchor="middle" font-size="10.5" fill="currentColor">0 … N parallel nusxa</text>
+      <path d="M482 100 L580 55 M482 130 L580 175" stroke="#94A3B8" stroke-width="1.6" fill="none" marker-end="url(#a19-ar)"/>
+      <rect x="582" y="30" width="150" height="50" rx="12" fill="rgba(5,150,105,.12)" stroke="#059669"/><text x="657" y="60" text-anchor="middle" font-size="12" fill="currentColor">Javob / saqlash</text>
+      <rect x="582" y="150" width="150" height="50" rx="12" fill="rgba(5,150,105,.12)" stroke="#059669"/><text x="657" y="180" text-anchor="middle" font-size="12" fill="currentColor">Baza / navbat</text>
+    </svg>
+    <figcaption>19.1-rasm. Funksiya o‘zi ishga tushmaydi — uni hodisa chaqiradi. Bir xil kod HTTP, fayl va jadval hodisalariga javob berishi mumkin; har biri o‘z <code>event</code> tuzilmasiga ega.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">19.1-jadval. FaaS xizmatlari (nomlar umumiy ma’lumot uchun)</div>
+  <table><thead><tr><th>Provayder</th><th>Xizmat</th><th>Tillar (asosiylari)</th><th>Odatiy triggerlar</th></tr></thead><tbody>
+    <tr><td>AWS</td><td>AWS Lambda</td><td>Python, Node.js, Java, Go, .NET va boshqalar</td><td>API Gateway / Function URL, S3, SQS, EventBridge (jadval)</td></tr>
+    <tr><td>Microsoft Azure</td><td>Azure Functions</td><td>C#, JavaScript, Python, Java, PowerShell</td><td>HTTP, Blob Storage, Queue, Timer</td></tr>
+    <tr><td>Google Cloud</td><td>Cloud Run functions (avval Cloud Functions)</td><td>Node.js, Python, Go, Java va boshqalar</td><td>HTTP, Cloud Storage, Pub/Sub, Cloud Scheduler</td></tr>
+    <tr><td>Yandex Cloud</td><td>Cloud Functions</td><td>Python, Node.js, Go va boshqalar</td><td>HTTP, Object Storage, Message Queue, Timer</td></tr>
+  </tbody></table></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Serverless funksiya hech qanday so‘rov bo‘lmaganda ham soatlik to‘lov oladi.","a":false,"e":"Odatda faqat chaqiruvlar soni va bajarilish vaqti (GB-soniya) to‘lanadi; so‘rov bo‘lmasa — hisoblash to‘lovi yo‘q."},
+   {"s":"Funksiya xotirasiga (global o‘zgaruvchiga) yozilgan ma’lumot keyingi barcha chaqiruvlarda albatta saqlanadi.","a":false,"e":"Iliq nusxada saqlanib qolishi mumkin, lekin kafolat yo‘q: yangi nusxa toza boshlanadi. Holat bazada saqlanadi."},
+   {"s":"Xotira hajmini oshirish ko‘p provayderlarda protsessor quvvatini ham oshiradi va funksiyani tezlashtirishi mumkin.","a":true,"e":"Masalan, Lambda’da CPU xotiraga proporsional ajratiladi — ba’zan kattaroq xotira umumiy narxni hatto kamaytiradi."},
+   {"s":"Bir xil hodisa funksiyaga ikki marta yetib kelishi mumkin.","a":true,"e":"Ko‘p hodisa manbalari «kamida bir marta» yetkazadi. Shuning uchun handler idempotent yoziladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="19-laboratoriya">
+  <h2>Serverless funksiya (FaaS) yaratish va ishga tushirish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulut platformasida (AWS Lambda, Azure Functions, Google Cloud Run functions yoki Yandex Cloud Functions) serverless funksiya yaratish, unga HTTP, saqlash va jadval triggerlarini ulash, handler kodini yozib sinash; xotira, timeout, sovuq start va GB-soniya hisobi orqali funksiya ish faoliyati va narxini tahlil qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">19.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + brauzer</td><td>Funksiya konsoli simulyatori, JS muharriri, Python topshiriqlari</td><td>Ha</td></tr>
+    <tr><td>Provayder konsolidagi kod muharriri (Lambda, Azure Functions portal, Cloud Run functions inline editor)</td><td>Kodni to‘g‘ridan-to‘g‘ri brauzerda yozish va sinash</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>Node.js yoki Python, Visual Studio Code; ixtiyoriy: AWS SAM CLI, Azure Functions Core Tools, Functions Framework</td><td>Funksiyani kompyuterda ishga tushirib sinash</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Bulut hisobi (bepul daraja)</td><td>Haqiqiy funksiya va trigger</td><td>Ixtiyoriy — serverless’ning bepul limiti odatda o‘quv mashqlari uchun yetarli, lekin shartlarni tekshiring</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Xavfsizlik</span><p>HTTP funksiyani «autentifikatsiyasiz» (public) qilsangiz, uni internetdagi istalgan kishi chaqira oladi — va chaqiruvlar sizning hisobingizdan to‘lanadi. O‘quv funksiyalarida kirishni cheklang yoki ishdan keyin o‘chiring. Kalit va tokenlarni kodga emas, muhit o‘zgaruvchilari yoki maxfiy ma’lumotlar xizmatiga yozing.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Funksiya yaratish</div><p>AWS: Lambda → <i>Create function</i> → «Author from scratch», runtime (Node.js yoki Python). Azure: Function App yaratib, ichida funksiya qo‘shiladi. Google Cloud: Cloud Run → «Write a function». Yandex: Cloud Functions → «Create function».</p></li>
+    <li><div class="st-title">Ruxsatlar</div><p>Funksiyaga minimal huquqli rol (execution role / managed identity / service account) bering: masalan, faqat bitta bucket’dan o‘qish va loglarga yozish.</p></li>
+    <li><div class="st-title">Handler kodi</div><p>Konsol muharririda <code>handler(event, context)</code> ni yozing (Python’da <code>def handler(event, context):</code>). Natija HTTP uchun statusCode va body’dan iborat.</p></li>
+    <li><div class="st-title">Sozlamalar</div><p>Xotira (128 MB — bir necha GB), timeout (bir necha soniya), muhit o‘zgaruvchilari (masalan, <code>BOT_TOKEN</code> — maxfiy ma’lumotlar xizmatidan).</p></li>
+    <li><div class="st-title">Trigger ulash</div><p>HTTP: Function URL / API Gateway / HTTP trigger; fayl: bucket’dagi «object created» hodisasi; jadval: EventBridge Scheduler, Timer trigger yoki Cloud Scheduler.</p></li>
+    <li><div class="st-title">Test hodisa bilan sinash</div><p>Konsoldagi «Test» tugmasi orqali namunaviy event JSON yuboring, natija va loglarni ko‘ring.</p></li>
+    <li><div class="st-title">Monitoring</div><p>Loglar (CloudWatch Logs, Application Insights, Cloud Logging), chaqiruvlar soni, xatolar, davomiylik grafigi.</p></li>
+    <li><div class="st-title">Tozalash</div><p>Triggerlarni va funksiyani o‘chiring; ommaviy URL qoldirmang.</p></li>
+  </ol>
+
+  <h3>Simulyator: funksiya konsoli</h3>
+  <p>Chapda funksiya kodi (JavaScript), o‘ngda hodisa va sozlamalar. «Test» bitta chaqiruvni bajaradi va kodingiz haqiqatan brauzerda ishlaydi. «Avtotest» 4 xil hodisa bilan tekshiradi. Talablar: <b>1)</b> HTTP, ism bor → <code>statusCode: 200</code>, body’da ism; <b>2)</b> HTTP, ism yo‘q → <code>statusCode: 400</code>; <b>3)</b> storage hodisasi, kalit <code>uploads/NOM.pdf</code> → natijada <code>thumbnail: "thumbnails/NOM.jpg"</code>; <b>4)</b> schedule hodisasi → <code>ok: true</code>. Cheksiz sikl yozmang — brauzer qotib qoladi. Narxlar <b>shartli</b>.</p>
+  <div class="card" id="a19-fn">
+    <div class="a19-top"><b>:ik-tez: Funksiyalar · talaba-fn</b><span style="font:600 .8rem var(--f-mono)">runtime: Node.js (simulyatsiya)</span></div>
+    <div class="a19-cols">
+      <div><textarea class="a19-code" spellcheck="false" aria-label="Funksiya kodi">// Provayder har chaqiruvda handler(event, context) ni chaqiradi.
+function handler(event, context) {
+  if (event.type === "http") {
+    const ism = (event.query || {}).ism;
+    return { statusCode: 200, body: "Salom, " + ism + "!" };
+  }
+  if (event.type === "storage") {
+    // TODO: "uploads/NOM.pdf" -> "thumbnails/NOM.jpg"
+    return { ok: true };
+  }
+  return { statusCode: 400, body: "Noma’lum hodisa" };
+}
+</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm a19-sol" type="button">Namuna yechimni yuklash</button><button class="btn sm a19-reset" type="button">Boshlang‘ich kod</button></div></div>
+      <div>
+        <label>Hodisa (event)</label>
+        <select class="a19-preset"><option value="0">HTTP: GET /?ism=Malika</option><option value="1">HTTP: GET / (ism yo‘q)</option><option value="2">Storage: uploads/vazifa-12.pdf yuklandi</option><option value="3">Schedule: har kuni 08:00</option><option value="4">Telegram webhook (HTTP POST)</option></select>
+        <textarea class="a19-ev" spellcheck="false" aria-label="Event JSON"></textarea>
+        <div class="grid c2">
+          <div><label>Xotira</label><select class="a19-mem"><option>128</option><option selected>256</option><option>512</option><option>1024</option><option>2048</option></select></div>
+          <div><label>Timeout</label><select class="a19-to"><option value="1000">1 s</option><option value="3000" selected>3 s</option><option value="10000">10 s</option></select></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn sm primary a19-test" type="button">Test</button><button class="btn sm a19-auto" type="button">Avtotest</button></div>
+        <div class="row" style="margin-top:6px"><select class="a19-rps" style="max-width:150px"><option value="10">10 so‘rov/s</option><option value="100" selected>100 so‘rov/s</option><option value="500">500 so‘rov/s</option></select><button class="btn sm a19-load" type="button">Yuklama: 1000 so‘rov</button></div>
+      </div>
+    </div>
+    <div class="a19-kpi"><div><small>Oxirgi davomiylik</small><b class="a19-d">—</b></div><div><small>Start turi</small><b class="a19-c">—</b></div><div><small>Chaqiruvlar</small><b class="a19-n">0</b></div><div><small>Jami GB-soniya</small><b class="a19-g">0</b></div><div><small>Narx (shartli)</small><b class="a19-p">0 $</b></div></div>
+    <div class="a19-out">Natija shu yerda chiqadi.</div>
+    <h4 style="margin:14px 0 4px">Missiyalar</h4>
+    <ul class="a19-mis"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a19-fn'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var START=q('.a19-code').value;
+    var SOL='// Namuna yechim\nfunction handler(event, context) {\n  if (event.type === "http") {\n    const ism = (event.query || {}).ism;\n    if (!ism) {\n      return { statusCode: 400, body: "ism parametri kerak" };\n    }\n    console.log("so‘rov:", context.requestId, ism);\n    return { statusCode: 200, body: "Salom, " + ism + "!" };\n  }\n  if (event.type === "storage") {\n    const nom = event.key.split("/").pop().replace(/\\.pdf$/, "");\n    return { ok: true, thumbnail: "thumbnails/" + nom + ".jpg" };\n  }\n  if (event.type === "schedule") {\n    return { ok: true, xabar: "Kunlik hisobot yuborildi" };\n  }\n  return { statusCode: 400, body: "Noma’lum hodisa" };\n}\n';
+    var EV=[{type:'http',method:'GET',path:'/',query:{ism:'Malika'}},{type:'http',method:'GET',path:'/',query:{}},{type:'storage',bucket:'lms-uploads',key:'uploads/vazifa-12.pdf',size:482133},{type:'schedule',cron:'0 8 * * *',time:'2026-11-28T08:00:00+05:00'},{type:'http',method:'POST',path:'/webhook',body:{update_id:9001,message:{chat:{id:5001},text:'/start'}}}];
+    var BASE={http:25,storage:300,schedule:120};
+    var S={n:0,gbs:0,last:0,lastSig:'',cost:0}, done={};
+    var MIS=[['HTTP','HTTP: ism bilan 200 va salomlashuv'],['BAD','HTTP: ism yo‘q bo‘lsa 400'],['FILE','Storage: thumbnails/NOM.jpg kalitini qaytarish'],['CRON','Schedule: ok: true'],['MEM','Storage hodisasini timeout’siz va 1000 ms dan tez bajarish (xotirani tanlang)'],['LOAD','1000 so‘rovli yuklama sinovini o‘tkazish va narxni ko‘rish']];
+    function mis(){var ul=q('.a19-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Funksiyangiz «production»ga tayyor!'; ul.appendChild(li);} }
+    function ok(k){ done[k]=true; mis(); }
+    function setEv(i){ q('.a19-ev').value=JSON.stringify(EV[i],null,2); }
+    function compile(logs){ var con={log:function(){logs.push([].slice.call(arguments).map(function(x){return typeof x==='object'?JSON.stringify(x):String(x);}).join(' '));}}; con.error=con.log; con.warn=con.log;
+      var f=new Function('console',q('.a19-code').value+'\n;return typeof handler==="function"?handler:null;')(con); if(!f) throw new Error('handler funksiyasi topilmadi'); return f; }
+    function invoke(ev,quiet){ var logs=[], mem=+q('.a19-mem').value, to=+q('.a19-to').value, sig=q('.a19-code').value+'|'+mem, now=Date.now(), cold=(now-S.last>20000)||sig!==S.lastSig; S.last=now; S.lastSig=sig;
+      var res, err=null, t0=performance.now();
+      try{ var h=compile(logs); res=h(JSON.parse(JSON.stringify(ev)),{requestId:'req-'+Math.random().toString(16).slice(2,10),functionName:'talaba-fn',memoryLimitInMB:mem,getRemainingTimeInMillis:function(){return to;}}); }catch(e){ err=e; }
+      var real=performance.now()-t0; var base=(BASE[ev.type]||30)+real; var dur=Math.round(base/Math.min(1,mem/1024)); var init=cold?350:0;
+      var timeout=dur>to; if(timeout) dur=to;
+      var gbs=mem/1024*Math.ceil(dur)/1000; S.n++; S.gbs+=gbs; S.cost=S.n*0.0000002+S.gbs*0.0000167;
+      q('.a19-d').textContent=dur+' ms'; q('.a19-c').innerHTML=cold?'<span class="a19-cold">sovuq +'+init+' ms</span>':'iliq'; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
+      var o='START RequestId: '+(Math.random().toString(16).slice(2,10))+(cold?' (Init Duration: '+init+' ms)':'')+'\n';
+      logs.forEach(function(l){o+='LOG  '+l+'\n';});
+      if(err) o+='ERROR '+err.name+': '+err.message+'\n';
+      else if(timeout) o+='Task timed out after '+(to/1000)+' seconds\n';
+      else o+='RESULT '+JSON.stringify(res)+'\n';
+      o+='END  Duration: '+dur+' ms  Billed: '+Math.ceil(dur)+' ms  Memory: '+mem+' MB';
+      return {res:res,err:err,timeout:timeout,dur:dur,out:o,cold:cold}; }
+    function show(t){ q('.a19-out').textContent=t; }
+    q('.a19-preset').addEventListener('change',function(){ setEv(+this.value); });
+    q('.a19-test').addEventListener('click',function(){ var ev; try{ ev=JSON.parse(q('.a19-ev').value); }catch(e){ show('Event JSON xato: '+e.message); return; } var r=invoke(ev); show(r.out);
+      if(ev.type==='storage' && !r.err && !r.timeout && r.dur<1000) ok('MEM');
+      if(ev.type==='storage' && r.timeout) show(r.out+'\n\n(maslahat) Xotirani oshiring: ko‘p provayderlarda CPU ham xotiraga proporsional ajratiladi.'); });
+    q('.a19-auto').addEventListener('click',function(){ var lines=[], all=true;
+      function t(nm,ev,fn,key){ var r=invoke(ev,true), good=false; try{ good=!r.err&&!r.timeout&&fn(r.res); }catch(e){} lines.push((good?'✓ ':'✗ ')+nm+'  →  '+(r.err?'xato: '+r.err.message:r.timeout?'timeout':JSON.stringify(r.res))); if(good) ok(key); else all=false; }
+      t('HTTP ism=Malika → 200, body’da «Malika»',EV[0],function(x){return x.statusCode===200&&String(x.body).indexOf('Malika')>=0;},'HTTP');
+      t('HTTP ism yo‘q → 400',EV[1],function(x){return x.statusCode===400;},'BAD');
+      t('storage uploads/vazifa-12.pdf → thumbnails/vazifa-12.jpg',EV[2],function(x){return x.thumbnail==='thumbnails/vazifa-12.jpg';},'FILE');
+      t('storage uploads/hisobot.pdf → thumbnails/hisobot.jpg',{type:'storage',bucket:'lms-uploads',key:'uploads/hisobot.pdf'},function(x){return x.thumbnail==='thumbnails/hisobot.jpg';},'FILE');
+      t('schedule → ok: true',EV[3],function(x){return x.ok===true;},'CRON');
+      show(lines.join('\n')+(all?'\n\nBarcha avtotestlar o‘tdi!':'\n\nXato bo‘lgan testlarni tuzating va qayta bosing.')); });
+    q('.a19-load').addEventListener('click',function(){ var rps=+q('.a19-rps').value, mem=+q('.a19-mem').value; var r=invoke(EV[0],true); if(r.err||r.timeout){ show('Yuklama sinovidan oldin HTTP hodisasi xatosiz ishlashi kerak.\n'+r.out); return; }
+      var dur=r.dur, conc=Math.max(1,Math.ceil(rps*dur/1000)), colds=conc, gbs=1000*mem/1024*dur/1000, cost=1000*0.0000002+gbs*0.0000167;
+      S.n+=999; S.gbs+=gbs; S.cost=S.n*0.0000002+S.gbs*0.0000167; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
+      show('Yuklama: 1000 so‘rov, '+rps+' so‘rov/s, har biri ~'+dur+' ms, xotira '+mem+' MB\nBir vaqtdagi nusxalar ≈ '+rps+' × '+(dur/1000).toFixed(3)+' s = '+conc+'\nSovuq startlar ≈ '+colds+' (har yangi nusxa bir marta)\nGB-soniya: '+gbs.toFixed(2)+'\nNarx (shartli): '+cost.toFixed(5)+' $  — xuddi shu 1000 so‘rov uchun doimiy server oyiga bir necha dollar turadi, lekin u bo‘sh paytda ham to‘lanadi.\n\nTajriba: xotirani 128 va 1024 MB qilib solishtiring — davomiylik va narx qanday o‘zgaradi?'); ok('LOAD'); });
+    q('.a19-sol').addEventListener('click',function(){ q('.a19-code').value=SOL; show('Namuna yechim yuklandi. Avval o‘zingiz yozib ko‘rganingiz ma’qul!'); });
+    q('.a19-reset').addEventListener('click',function(){ q('.a19-code').value=START; });
+    q('.a19-code').addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var ta=this, s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } });
+    setEv(0); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>1) Bir necha marta ketma-ket «Test» bosing — birinchisi «sovuq», keyingilari «iliq». 20 soniya kuting yoki kodni o‘zgartiring — yana sovuq start. 2) Storage hodisasini 128 MB va 1 s timeout bilan ishga tushiring — <i>Task timed out</i>; xotirani oshiring — davomiylik kamayadi. Natijalarni jadval qilib hisobotga yozing.</p></div>
+
+  <h3>HTTP funksiya: JSON javob va sarlavhalar</h3>
+  <p>Haqiqiy HTTP funksiyalarda javob odatda JSON bo‘ladi va <code>Content-Type</code> sarlavhasi bilan qaytariladi. AWS Lambda’ning HTTP hodisasida query parametrlari <code>event.queryStringParameters</code> ichida keladi. Quyidagi muharrirda JS yorlig‘idagi <code>handler</code> ni yozing: o‘ngdagi sinov panelida tugmani bosib ko‘ring, «Tekshirish» esa 5 ta talabni avtomatik sinaydi.</p>
+  <div class="w-web" data-title="REST funksiya: /salom?ism=…" data-height="260">
+  <script type="text/plain" class="html">
+<h3>Funksiya sinov paneli</h3>
+<p>GET /salom?ism=<input id="ism" placeholder="ism" value="Ali"> <button id="b">Chaqirish</button></p>
+<pre id="natija">(natija shu yerda)</pre>
+  </script>
+  <script type="text/plain" class="css">
+body { font-family: sans-serif; padding: 10px; }
+pre { background: #0B1220; color: #D6E9FF; padding: 10px; border-radius: 8px; }
+  </script>
+  <script type="text/plain" class="js">
+// AWS Lambda HTTP hodisasi uslubidagi handler
+function handler(event) {
+  const p = event.queryStringParameters || {};
+  // 1) p.ism bo‘lsa (bo‘sh emas): statusCode 200, body: JSON.stringify({ salom: "Salom, ISM!" })
+  // 2) aks holda: statusCode 400, body: JSON.stringify({ xato: "ism kerak" })
+  // 3) har ikkala holatda: headers: { "Content-Type": "application/json" }
+}
+
+document.getElementById("b").onclick = function () {
+  const ism = document.getElementById("ism").value;
+  const javob = handler({ queryStringParameters: ism ? { ism: ism } : {} });
+  document.getElementById("natija").textContent = JSON.stringify(javob, null, 2);
+};
+  </script>
+  <script type="application/json" class="talablar">[{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return !!r && r.statusCode===200","nom":"ism bor → statusCode 200"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return JSON.parse(r.body).salom==='Salom, Ali!'","nom":"body — JSON: {\"salom\": \"Salom, Ali!\"}"},{"js":"var r=window.handler({queryStringParameters:{}}); return r.statusCode===400 && JSON.parse(r.body).xato==='ism kerak'","nom":"ism yo‘q → 400 va {\"xato\": \"ism kerak\"}"},{"js":"var r=window.handler({queryStringParameters:{ism:''}}); var r2=window.handler({}); return r.statusCode===400 && r2.statusCode===400","nom":"bo‘sh ism va parametrsiz hodisa → 400"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); var r2=window.handler({queryStringParameters:{}}); return r.headers && r.headers['Content-Type']==='application/json' && r2.headers && r2.headers['Content-Type']==='application/json'","nom":"Content-Type: application/json sarlavhasi"}]</script>
+  <script type="text/plain" class="yechim-js">
+function handler(event) {
+  const p = event.queryStringParameters || {};
+  const headers = { "Content-Type": "application/json" };
+  if (p.ism) {
+    return { statusCode: 200, headers: headers, body: JSON.stringify({ salom: "Salom, " + p.ism + "!" }) };
+  }
+  return { statusCode: 400, headers: headers, body: JSON.stringify({ xato: "ism kerak" }) };
+}
+
+document.getElementById("b").onclick = function () {
+  const ism = document.getElementById("ism").value;
+  const javob = handler({ queryStringParameters: ism ? { ism: ism } : {} });
+  document.getElementById("natija").textContent = JSON.stringify(javob, null, 2);
+};
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Hisoblagich global o‘zgaruvchida","task":"<p>Handler tashqarisida <code>let sanoq = 0;</code> bor, har chaqiruvda <code>sanoq++</code> qilinadi va qaytariladi. 10 daqiqada 1000 so‘rov keldi, bir vaqtda 5 ta nusxa ishladi.</p>","predict":{"q":"Oxirgi javobda sanoq nechchi bo‘ladi?","o":["Aniq 1000","Har nusxada o‘zicha va ancha kichik son; nusxa almashsa 1 dan boshlanadi","0","Xato chiqadi"],"a":1},"result":"Har nusxada alohida","why":"Global o‘zgaruvchi faqat bitta nusxa ichida yashaydi; nusxalar ko‘p va ular istalgan payt almashtiriladi.","more":"Umumiy hisoblagich bazada (masalan, kalit-qiymat xizmatida, atomar oshirish bilan) saqlanadi."},
+   {"t":"Timeout","task":"<p>Funksiya timeout’i 3 s. Kod tashqi API’ga so‘rov yuboradi, API esa 10 s javob bermaydi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Funksiya 10 s kutib, natija qaytaradi","3 s da provayder funksiyani to‘xtatadi va xato qaytaradi","Funksiya o‘zi timeout’ni uzaytiradi","Hech narsa to‘lanmaydi"],"a":1},"result":"Task timed out","why":"Timeout — qat’iy chegara; to‘xtatilguncha ketgan vaqt baribir to‘lanadi.","more":"Tashqi so‘rovlarga funksiya timeout’idan kichik o‘z timeout’ingizni qo‘ying va xatoni chiroyli qaytaring."},
+   {"t":"Rekursiv trigger","task":"<p>Funksiya <code>uploads/</code> bucket’iga fayl yuklanganda ishga tushadi va kichraytirilgan rasmni… o‘sha bucket’ning o‘sha papkasiga yozadi.</p>","predict":{"q":"Oqibati?","o":["Hammasi joyida","Cheksiz sikl: har yozuv yangi hodisa va yangi chaqiruv beradi, xarajat keskin oshadi","Provayder rasmni o‘chiradi","Funksiya bir marta ishlaydi"],"a":1},"result":"Cheksiz chaqiruvlar","why":"Funksiya o‘z natijasi bilan o‘zini qayta chaqiradi.","more":"Natijani boshqa papka yoki bucket’ga yozing (<code>thumbnails/</code>), trigger’ga prefiks filtri qo‘ying."},
+   {"t":"Xotira va narx","task":"<p>Funksiya 256 MB da 800 ms, 1024 MB da 200 ms ishlaydi (CPU xotiraga proporsional).</p>","predict":{"q":"Qaysi biri GB-soniya bo‘yicha arzonroq?","o":["256 MB","1024 MB","Teng","Hisoblab bo‘lmaydi"],"a":2},"result":"Teng: 0,2 GB-s","why":"0,25 GB × 0,8 s = 0,2; 1 GB × 0,2 s = 0,2. Narx teng, lekin 1024 MB’da foydalanuvchi 4 baravar tez javob oladi.","more":"Shuning uchun xotira hajmi o‘lchab, tajriba bilan tanlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida FaaS platformasi ichidagi hisob-kitob va mantiqni modellashtirasiz. Narxlar <b>shartli</b>: 1 mln chaqiruv — 0.20 $, 1 GB-soniya — 0.0000167 $ (faqat mashq uchun).</p>
+
+  <h3>1. Funksiya hayot sikli</h3>
+  <div class="w-order" data-title="Hodisadan javobgacha"><script type="application/json">
+  ["Hodisa yuz beradi (masalan, bucket’ga fayl yuklanadi)","Provayder hodisani funksiyaga yo‘naltiradi","Iliq nusxa bo‘lmasa — yangi nusxa yaratiladi (sovuq start)","Ishga tushirish kodi bajariladi (kutubxonalar yuklanadi)","handler(event, context) chaqiriladi","Natija qaytariladi yoki boshqa xizmatga yoziladi","Bajarilish vaqti va xotira bo‘yicha GB-soniya hisoblanadi","Nusxa bir muddat iliq holatda keyingi hodisani kutadi"]
+  </script></div>
+
+  <h3>2. Trigger ↔ vazifa</h3>
+  <div class="w-match" data-title="Qaysi vazifa qaysi trigger bilan quriladi?"><script type="application/json">
+  [["Telegram-bot foydalanuvchi xabarini qabul qiladi","HTTP trigger (webhook)"],["Talaba PDF yuklaganda muqova-rasm yasash","Storage trigger (object created)"],["Har kuni 08:00 da dekanatga hisobot yuborish","Schedule / Timer (cron)"],["Buyurtmalarni navbatdan birma-bir qayta ishlash","Queue trigger (SQS, Pub/Sub, Queue Storage)"],["Bazaga yangi foydalanuvchi qo‘shilganda xush kelibsiz xati","Ma’lumotlar bazasi o‘zgarishi oqimi (change stream)"],["Hech bir funksiyaga mos kelmagan hodisalarni saqlash","Dead-letter queue"]]
+  </script></div>
+
+  <h3>3. GB-soniya va narx</h3>
+  <div class="w-py" data-title="3. Funksiya oylik narxi" data-desc="Kiritiladi: oydagi chaqiruvlar soni, o‘rtacha davomiylik (ms, butun), xotira (MB). GB-soniya = chaqiruvlar × ms/1000 × MB/1024. Narx = chaqiruvlar/1 000 000 × 0.20 + GB-soniya × 0.0000167 (shartli). «GB-soniya: X.X» va «Narx: Y.YY $» chiqaring." data-stdin="1000000\n120\n512">
+  <script type="text/plain" class="kod">
+sorov = int(input())
+ms = int(input())
+mb = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1000000\n120\n512","out":"GB-soniya: 60000.0\nNarx: 1.20 $"},{"in":"3000000\n200\n1024","out":"GB-soniya: 600000.0\nNarx: 10.62 $"},{"in":"500000\n45\n128","out":"GB-soniya: 2812.5\nNarx: 0.15 $","nom":"kichik bot"},{"in":"100\n1\n2048","out":"GB-soniya: 0.2\nNarx: 0.00 $"}]</script>
+  <script type="text/plain" class="yechim">
+sorov = int(input())
+ms = int(input())
+mb = int(input())
+gbs = sorov * ms / 1000 * mb / 1024
+narx = sorov / 1_000_000 * 0.20 + gbs * 0.0000167
+print(f"GB-soniya: {gbs:.1f}")
+print(f"Narx: {narx:.2f} $")
+  </script></div>
+
+  <h3>4. Sovuq startlarni sanash</h3>
+  <div class="w-py" data-title="4. Sovuq va iliq chaqiruvlar" data-desc="Birinchi qatorda nusxaning bo‘sh turish muddati (soniya): oldingi chaqiruvdan shu muddatdan KO‘P vaqt o‘tsa, nusxa o‘chirilgan bo‘ladi va start sovuq. Ikkinchi qatorda chaqiruv vaqtlari (soniya, o‘sish tartibida). Bitta nusxa deb hisoblang. «Sovuq start: n» va «Iliq: m» chiqaring." data-stdin="300\n0 10 20 400 410 1000">
+  <script type="text/plain" class="kod">
+kutish = int(input())
+vaqtlar = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"300\n0 10 20 400 410 1000","out":"Sovuq start: 3\nIliq: 3"},{"in":"60\n0 100 200 300","out":"Sovuq start: 4\nIliq: 0","nom":"kam trafik"},{"in":"600\n5 6 7 8 9","out":"Sovuq start: 1\nIliq: 4"},{"in":"0\n0 0 1 1","out":"Sovuq start: 2\nIliq: 2","nom":"chegara"}]</script>
+  <script type="text/plain" class="yechim">
+kutish = int(input())
+vaqtlar = list(map(int, input().split()))
+sovuq = 0
+oxirgi = None
+for t in vaqtlar:
+    if oxirgi is None or t - oxirgi > kutish:
+        sovuq += 1
+    oxirgi = t
+print(f"Sovuq start: {sovuq}")
+print(f"Iliq: {len(vaqtlar) - sovuq}")
+  </script></div>
+
+  <h3>5. Hodisa marshrutizatori</h3>
+  <div class="w-py" data-title="5. Event router" data-desc="Har qatorda JSON hodisa ({&quot;id&quot;:…, &quot;type&quot;:…}), oxirida «tamom». Marshrut: http → api-handler, storage → rasm-kichraytir, schedule → kunlik-hisobot, queue → buyurtma-ishlov; boshqa yoki type yo‘q → dead-letter. Har hodisa uchun «id -> funksiya», oxirida har funksiya uchun «funksiya: soni» (nomi bo‘yicha alifbo tartibida)." data-stdin="{&quot;id&quot;:&quot;e1&quot;,&quot;type&quot;:&quot;http&quot;}\n{&quot;id&quot;:&quot;e2&quot;,&quot;type&quot;:&quot;storage&quot;}\n{&quot;id&quot;:&quot;e3&quot;,&quot;type&quot;:&quot;http&quot;}\n{&quot;id&quot;:&quot;e4&quot;,&quot;type&quot;:&quot;sms&quot;}\n{&quot;id&quot;:&quot;e5&quot;,&quot;type&quot;:&quot;schedule&quot;}\ntamom">
+  <script type="text/plain" class="kod">
+import json
+yol = {"http": "api-handler", "storage": "rasm-kichraytir", "schedule": "kunlik-hisobot", "queue": "buyurtma-ishlov"}
+  </script>
+  <script type="application/json" class="testlar">[{"in":"{\"id\":\"e1\",\"type\":\"http\"}\n{\"id\":\"e2\",\"type\":\"storage\"}\n{\"id\":\"e3\",\"type\":\"http\"}\n{\"id\":\"e4\",\"type\":\"sms\"}\n{\"id\":\"e5\",\"type\":\"schedule\"}\ntamom","out":"e1 -> api-handler\ne2 -> rasm-kichraytir\ne3 -> api-handler\ne4 -> dead-letter\ne5 -> kunlik-hisobot\napi-handler: 2\ndead-letter: 1\nkunlik-hisobot: 1\nrasm-kichraytir: 1"},{"in":"{\"id\":\"x\",\"type\":\"queue\"}\ntamom","out":"x -> buyurtma-ishlov\nbuyurtma-ishlov: 1"},{"in":"{\"id\":\"a\"}\n{\"id\":\"b\",\"type\":\"storage\"}\ntamom","out":"a -> dead-letter\nb -> rasm-kichraytir\ndead-letter: 1\nrasm-kichraytir: 1","nom":"type yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+import json
+yol = {"http": "api-handler", "storage": "rasm-kichraytir", "schedule": "kunlik-hisobot", "queue": "buyurtma-ishlov"}
+sanoq = {}
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    e = json.loads(s)
+    f = yol.get(e.get("type"), "dead-letter")
+    sanoq[f] = sanoq.get(f, 0) + 1
+    print(f"{e.get('id')} -> {f}")
+for f in sorted(sanoq):
+    print(f"{f}: {sanoq[f]}")
+  </script></div>
+
+  <h3>6. Idempotent to‘lov bildirishnomasi</h3>
+  <div class="w-py" data-title="6. Takroriy hodisalarni o‘tkazib yuborish" data-desc="To‘lov tizimi (Payme/Click’ga o‘xshash) bildirishnomani «kamida bir marta» yuboradi. Birinchi qatorda n, keyin n qatorda «hodisa_id summa». Yangi id — «id: qabul qilindi» va summa jamiga qo‘shiladi; takror id — «id: takror, o‘tkazib yuborildi». Oxirida «Jami: X so‘m»." data-stdin="5\npay-1 50000\npay-2 12000\npay-1 50000\npay-3 8000\npay-2 12000">
+  <script type="text/plain" class="kod">
+n = int(input())
+korilgan = set()
+jami = 0
+  </script>
+  <script type="application/json" class="testlar">[{"in":"5\npay-1 50000\npay-2 12000\npay-1 50000\npay-3 8000\npay-2 12000","out":"pay-1: qabul qilindi\npay-2: qabul qilindi\npay-1: takror, o‘tkazib yuborildi\npay-3: qabul qilindi\npay-2: takror, o‘tkazib yuborildi\nJami: 70000 so‘m"},{"in":"2\na 1\nb 2","out":"a: qabul qilindi\nb: qabul qilindi\nJami: 3 so‘m"},{"in":"3\nq 100\nq 100\nq 100","out":"q: qabul qilindi\nq: takror, o‘tkazib yuborildi\nq: takror, o‘tkazib yuborildi\nJami: 100 so‘m","nom":"uch marta"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+korilgan = set()
+jami = 0
+for _ in range(n):
+    eid, summa = input().split()
+    if eid in korilgan:
+        print(f"{eid}: takror, o‘tkazib yuborildi")
+    else:
+        korilgan.add(eid)
+        jami += int(summa)
+        print(f"{eid}: qabul qilindi")
+print(f"Jami: {jami} so‘m")
+  </script></div>
+
+  <h3>7. Parallel nusxalar (Little qonuni)</h3>
+  <div class="w-py" data-title="7. Concurrency limiti" data-desc="Kiritiladi: so‘rovlar/soniya (kasr bo‘lishi mumkin), o‘rtacha davomiylik (ms), parallel nusxalar limiti. Kerakli nusxalar = ⌈rps × ms / 1000⌉. «Bir vaqtdagi nusxalar: N» va «Limit yetarli» yoki «Cheklanadi: K nusxa yetishmaydi»." data-stdin="200\n150\n100">
+  <script type="text/plain" class="kod">
+import math
+rps = float(input())
+ms = float(input())
+limit = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"200\n150\n100","out":"Bir vaqtdagi nusxalar: 30\nLimit yetarli"},{"in":"2000\n300\n500","out":"Bir vaqtdagi nusxalar: 600\nCheklanadi: 100 nusxa yetishmaydi","nom":"chegirma kuni"},{"in":"10\n50\n1","out":"Bir vaqtdagi nusxalar: 1\nLimit yetarli"},{"in":"0.5\n3000\n1","out":"Bir vaqtdagi nusxalar: 2\nCheklanadi: 1 nusxa yetishmaydi","nom":"sekin funksiya"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+rps = float(input())
+ms = float(input())
+limit = int(input())
+kerak = math.ceil(rps * ms / 1000)
+print(f"Bir vaqtdagi nusxalar: {kerak}")
+if kerak > limit:
+    print(f"Cheklanadi: {kerak - limit} nusxa yetishmaydi")
+else:
+    print("Limit yetarli")
+  </script></div>
+
+  <h3>8. Serverless mosmi?</h3>
+  <div class="w-quiz" data-title="8. Har vaziyatga mos arxitektura"><script type="application/json">
+  [{"q":"Kuniga bir necha yuz xabar oladigan Telegram-bot.","o":["Serverless funksiya (HTTP webhook)","Doimiy kuchli GPU server","Kubernetes klasteri 10 tugun bilan","Mahalliy kompyuter, doim yoqilgan"],"a":0,"e":"Notekis va kam trafik — serverless’ning eng yaxshi holati: bo‘sh paytda to‘lov yo‘q."},
+   {"q":"Har biri 2 soat davom etadigan video kodlash ishlari.","o":["Virtual server yoki konteyner (masalan, batch ishlar xizmati)","Oddiy FaaS funksiya","Brauzerdagi JS","CDN"],"a":0,"e":"FaaS funksiyalarining maksimal bajarilish vaqti cheklangan; uzoq ishlar uchun VM/konteyner mos."},
+   {"q":"Doimiy yuqori yuklamali (sekundiga minglab so‘rov, 24/7) API.","o":["Ko‘pincha konteyner/VM arzonroq; serverless’ni narx bo‘yicha solishtirish kerak","Serverless har doim arzonroq","Faqat FTP server","Masshtablash kerak emas"],"a":0,"e":"Doimiy yuklamada GB-soniya narxi yig‘ilib, doimiy resursdan qimmat bo‘lishi mumkin — hisoblab tanlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Holatni global o‘zgaruvchida saqlash</td><td>Nusxa almashganda ma’lumot yo‘qoladi, nusxalar orasida farq</td><td>Bazada, keshda yoki saqlashda</td></tr>
+    <tr><td>Funksiya natijasini o‘sha trigger bucket/papkasiga yozish</td><td>Cheksiz rekursiv chaqiruvlar va katta hisob</td><td>Boshqa papka/bucket, prefiks filtri</td></tr>
+    <tr><td>Idempotentlikni hisobga olmaslik</td><td>To‘lov yoki xabar ikki marta qayta ishlanadi</td><td>Hodisa ID’sini saqlab, takrorini o‘tkazib yuborish</td></tr>
+    <tr><td>Juda kichik xotira «tejash uchun»</td><td>Sekin ishlash, timeout, ba’zan qimmatroq</td><td>Bir nechta qiymatni o‘lchab, eng yaxshisini tanlash</td></tr>
+    <tr><td>Har chaqiruvda bazaga yangi ulanish ochish</td><td>Baza ulanishlar limiti to‘ladi</td><td>Ulanishni handler tashqarisida qayta ishlatish, pooler/proxy</td></tr>
+    <tr><td>Token va kalitlarni kodga yozish</td><td>Kod ulashilganda sizib chiqadi</td><td>Muhit o‘zgaruvchilari + maxfiy ma’lumotlar xizmati</td></tr>
+    <tr><td>Ochiq (autentifikatsiyasiz) HTTP funksiyani qoldirish</td><td>Begonalar chaqiradi, hisob ko‘payadi</td><td>Autentifikatsiya, limitlar, ishdan keyin o‘chirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: hisob-kitob millisekundlari" data-desc="Dastur bitta chaqiruv davomiyligini (ms, kasr bo‘lishi mumkin, masalan 12.3) va xotirani (MB) o‘qib, hisobga olinadigan vaqtni (yuqoriga yaxlitlangan butun ms) va GB-soniyani (6 xona) chiqarishi kerak: «Hisob: N ms», «GB-soniya: X». Kodda 3 ta xato bor." data-stdin="12.3\n512">
+  <script type="text/plain" class="kod">
+ms = int(input())
+mb = int(input())
+hisob = round(ms)
+gbs = hisob / 1000 * mb / 1000
+print(f"Hisob: {hisob} ms")
+print(f"GB-soniya: {gbs:.6f}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"12.3\n512","out":"Hisob: 13 ms\nGB-soniya: 0.006500"},{"in":"100\n1024","out":"Hisob: 100 ms\nGB-soniya: 0.100000"},{"in":"0.4\n128","out":"Hisob: 1 ms\nGB-soniya: 0.000125","nom":"juda qisqa"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+ms = float(input())
+mb = int(input())
+hisob = math.ceil(ms)
+gbs = hisob / 1000 * mb / 1024
+print(f"Hisob: {hisob} ms")
+print(f"GB-soniya: {gbs:.6f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: Telegram-bot webhook funksiyasi <span class="xp">+60 XP</span></h3>
+    <p>IT Park’dagi startap uchun serverless bot yozing: har bir Telegram «update» JSON ko‘rinishida webhook orqali funksiyaga keladi. Kirish: har qatorda bitta update, oxirida «<code>tamom</code>». Bot shartli tariflarni biladi: <code>micro</code> — 0.012 $/soat, <code>small</code> — 0.03 $/soat.</p>
+    <ul class="checklist">
+      <li data-pts="1">takroriy <code>update_id</code> — «<code>ID: takror</code>» (Telegram javob olmasa, update’ni qayta yuborishi mumkin);</li>
+      <li data-pts="1">javob: «<code>ID -> CHAT: matn</code>». <code>/start</code> → «Salom, ISM!» (ism <code>message.from.first_name</code>dan, bo‘lmasa «do‘st»); <code>/narx TUR</code> → «TUR: X.XX $/oy» (×730) yoki «Tur noma’lum»;</li>
+      <li data-pts="1">boshqa «/…» → «Noma’lum buyruq»; «/» bilan boshlanmagan matn → «Faqat buyruqlar: /start, /narx TUR».</li>
+    </ul>
+    <div class="w-py" data-title="Webhook handler" data-stdin="{&quot;update_id&quot;:101,&quot;message&quot;:{&quot;chat&quot;:{&quot;id&quot;:5001},&quot;from&quot;:{&quot;first_name&quot;:&quot;Malika&quot;},&quot;text&quot;:&quot;/start&quot;}}\n{&quot;update_id&quot;:102,&quot;message&quot;:{&quot;chat&quot;:{&quot;id&quot;:5001},&quot;text&quot;:&quot;/narx small&quot;}}\n{&quot;update_id&quot;:102,&quot;message&quot;:{&quot;chat&quot;:{&quot;id&quot;:5001},&quot;text&quot;:&quot;/narx small&quot;}}\n{&quot;update_id&quot;:103,&quot;message&quot;:{&quot;chat&quot;:{&quot;id&quot;:7002},&quot;text&quot;:&quot;salom&quot;}}\n{&quot;update_id&quot;:104,&quot;message&quot;:{&quot;chat&quot;:{&quot;id&quot;:7002},&quot;text&quot;:&quot;/narx gpu&quot;}}\n{&quot;update_id&quot;:105,&quot;message&quot;:{&quot;chat&quot;:{&quot;id&quot;:7002},&quot;text&quot;:&quot;/help&quot;}}\ntamom" data-rows="18">
+    <script type="text/plain" class="kod">
+import json
+narxlar = {"micro": 0.012, "small": 0.03}
+korilgan = set()
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    u = json.loads(s)
+    </script>
+    <script type="application/json" class="testlar">[{"in":"{\"update_id\":101,\"message\":{\"chat\":{\"id\":5001},\"from\":{\"first_name\":\"Malika\"},\"text\":\"/start\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":103,\"message\":{\"chat\":{\"id\":7002},\"text\":\"salom\"}}\n{\"update_id\":104,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/narx gpu\"}}\n{\"update_id\":105,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/help\"}}\ntamom","out":"101 -> 5001: Salom, Malika!\n102 -> 5001: small: 21.90 $/oy\n102: takror\n103 -> 7002: Faqat buyruqlar: /start, /narx TUR\n104 -> 7002: Tur noma’lum\n105 -> 7002: Noma’lum buyruq"},{"in":"{\"update_id\":1,\"message\":{\"chat\":{\"id\":9},\"text\":\"/start\"}}\n{\"update_id\":2,\"message\":{\"chat\":{\"id\":9},\"text\":\"/narx micro\"}}\ntamom","out":"1 -> 9: Salom, do‘st!\n2 -> 9: micro: 8.76 $/oy","nom":"ismsiz"},{"in":"{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\n{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\ntamom","out":"7 -> 3: Tur noma’lum\n7: takror","nom":"turi yo‘q"}]</script>
+    <script type="text/plain" class="yechim">
+import json
+narxlar = {"micro": 0.012, "small": 0.03}
+korilgan = set()
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    u = json.loads(s)
+    uid = u["update_id"]
+    if uid in korilgan:
+        print(f"{uid}: takror")
+        continue
+    korilgan.add(uid)
+    msg = u.get("message", {})
+    chat = msg.get("chat", {}).get("id")
+    matn = msg.get("text", "")
+    if not matn.startswith("/"):
+        javob = "Faqat buyruqlar: /start, /narx TUR"
+    elif matn == "/start":
+        javob = f"Salom, {msg.get('from', {}).get('first_name', 'do‘st')}!"
+    elif matn.startswith("/narx"):
+        q = matn.split()
+        if len(q) == 2 and q[1] in narxlar:
+            javob = f"{q[1]}: {narxlar[q[1]] * 730:.2f} $/oy"
+        else:
+            javob = "Tur noma’lum"
+    else:
+        javob = "Noma’lum buyruq"
+    print(f"{uid} -> {chat}: {javob}")
+    </script></div>
+    <p style="font-size:.9rem;color:var(--muted)">Haqiqiy botda <code>print</code> o‘rniga Telegram Bot API’ning <code>sendMessage</code> usuli chaqiriladi, bot tokeni esa maxfiy ma’lumotlar xizmatidan olinadi. Webhook manzili — funksiyaning HTTP URL’i.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>FaaS: hodisa → trigger → handler(event, context) → natija; serverlarni provayder boshqaradi.</li>
+    <li>Triggerlar: HTTP, storage, schedule, queue, baza o‘zgarishi.</li>
+    <li>Narx: chaqiruvlar + GB-soniya (xotira × vaqt); bo‘sh paytda hisoblash to‘lovi yo‘q.</li>
+    <li>Sovuq start — yangi nusxa; holat bazada, global o‘zgaruvchida emas.</li>
+    <li>Idempotentlik, timeout, concurrency limiti va rekursiv trigger — to‘rtta asosiy xavf.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-robot:</span><b>Telegram-botlar</b>Webhook + serverless funksiya — kichik botlarni deyarli bepul ishlatishning keng tarqalgan usuli.</div>
+    <div><span class="e">:ik-pul:</span><b>To‘lov bildirishnomalari</b>Payme/Click kabi tizimlar to‘lov holatini callback orqali yuboradi — handler idempotent bo‘lishi shart.</div>
+    <div><span class="e">:ik-talaba:</span><b>LMS va HEMIS</b>Fayl yuklanganda tekshirish, rasm kichraytirish, kunlik hisobot — tipik hodisaga asoslangan vazifalar.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"FaaS’da funksiyani nima ishga tushiradi?","o":["Hodisa (trigger): HTTP so‘rov, fayl yuklanishi, jadval va h.k.","Administrator har safar qo‘lda","Funksiya doim yonib turadi","Faqat cron"],"a":0,"e":"Funksiya hodisaga javob sifatida chaqiriladi."},
+   {"q":"512 MB xotirali funksiya 400 ms ishladi. GB-soniya?","o":["0.2","0.4","2","204.8"],"a":0,"e":"0.5 GB × 0.4 s = 0.2 GB-soniya."},
+   {"q":"Sovuq start nima?","o":["Yangi nusxa uchun muhitni tayyorlash va kodni yuklash vaqti","Funksiya xatosi","Server sovutish tizimi","Timeout"],"a":0,"e":"Iliq nusxa bo‘lmasa, avval muhit tayyorlanadi — bu birinchi chaqiruvni sekinlashtiradi."},
+   {"q":"To‘lov callback’i ikki marta keldi. To‘g‘ri xatti-harakat?","o":["Hodisa ID’si bo‘yicha takrorni aniqlab, ikkinchisini o‘tkazib yuborish","Ikkala to‘lovni ham yozish","Funksiyani o‘chirish","Xato qaytarib, mijozni bloklash"],"a":0,"e":"Bu — idempotentlik: bir xil hodisa natijani o‘zgartirmaydi."},
+   {"q":"Qaysi vazifa serverless funksiya uchun eng kam mos?","o":["Uzluksiz bir necha soat davom etadigan hisoblash","Rasm yuklanganda kichraytirish","Telegram webhook","Kunlik eslatma yuborish"],"a":0,"e":"Funksiyalarning maksimal bajarilish vaqti cheklangan; uzoq ishlar uchun VM yoki konteyner."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Serverless computing va FaaS nima? Ular qanday bog‘liq?</summary><p>Serverless — serverlarni boshqarishni to‘liq provayderga topshiradigan, foydalanilganigacha to‘lanadigan model. FaaS — uning hisoblash qismi: kod funksiyalar ko‘rinishida hodisalarga javoban ishga tushadi. Serverless’ga boshqariladigan saqlash, bazalar va navbatlar ham kiradi.</p></details>
+    <details class="qa"><summary>Handler qanday ma’lumot oladi va nima qaytaradi?</summary><p><code>event</code> — hodisa ma’lumotlari (HTTP so‘rov parametrlari, fayl nomi, jadval vaqti), <code>context</code> — chaqiruv haqida ma’lumot (ID, qolgan vaqt, xotira). Natija: HTTP uchun statusCode, headers, body; boshqa triggerlar uchun ixtiyoriy obyekt yoki boshqa xizmatga yozish.</p></details>
+    <details class="qa"><summary>Qanday triggerlar bor? Har biriga misol keltiring.</summary><p>HTTP (Telegram webhook, REST API), storage (fayl yuklanganda thumbnail), schedule (har kuni hisobot), queue (buyurtmalarni qayta ishlash), baza o‘zgarishi (yangi foydalanuvchiga xat).</p></details>
+    <details class="qa"><summary>Sovuq start nima va uni qanday kamaytirish mumkin?</summary><p>Yangi nusxa uchun muhit tayyorlash kechikishi. Kamaytirish: kichik paket va kam kutubxona, ishga tushirish kodini yengillashtirish, kerak bo‘lsa oldindan tayyorlangan nusxalar (provisioned / minimum instances — bu pullik).</p></details>
+    <details class="qa"><summary>Serverless funksiya narxi qanday hisoblanadi?</summary><p>Chaqiruvlar soni va GB-soniya (xotira × bajarilish vaqti) bo‘yicha, ko‘pincha bepul limitdan keyin. Qo‘shimcha: tarmoq trafigi, API Gateway, saqlash va boshqa xizmatlar alohida.</p></details>
+    <details class="qa"><summary>Idempotentlik nima va nega serverless’da muhim?</summary><p>Bir xil hodisani qayta ishlash natijani o‘zgartirmasligi. Ko‘p hodisa manbalari «kamida bir marta» yetkazadi va xato bo‘lsa qayta urinadi — takrorlar tabiiy holat.</p></details>
+    <details class="qa"><summary>Serverless’ning asosiy cheklovlari qaysilar?</summary><p>Maksimal bajarilish vaqti, sovuq start, holatsizlik, parallel nusxalar limiti, provayderga bog‘liqlik (vendor lock-in), doimiy yuqori yuklamada qimmatlashishi, mahalliy test va debug murakkabroqligi.</p></details>
+    <details class="qa"><summary>Rekursiv trigger muammosi qanday yuzaga keladi va oldi qanday olinadi?</summary><p>Funksiya o‘zini chaqiradigan joyga natija yozsa (masalan, o‘sha bucket papkasiga). Natijani boshqa joyga yozish, prefiks/suffiks filtrlari, xarajat ogohlantirishlari.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Funksiya konsolida 6 ta missiya bajarilgani skrinshoti va yakuniy handler kodi.</li>
+    <li data-pts="1">Xotira tajribasi jadvali: 128, 256, 512, 1024 MB uchun storage hodisasi davomiyligi, timeout va GB-soniya.</li>
+    <li data-pts="1">Sovuq va iliq start kuzatuvi; yuklama sinovi natijasi (parallel nusxalar, narx).</li>
+    <li data-pts="1">REST funksiya (HTML/JS muharriri) — barcha 5 talab bajarilgani skrinshoti.</li>
+    <li data-pts="1">3–7-Python topshiriqlari va boss level kodi, tekshiruv natijalari; bug hunt izohi.</li>
+    <li data-pts="1">Xulosa: serverless qachon foydali va qachon VM/konteyner yaxshiroq (4–6 gap). Ixtiyoriy: haqiqiy provayderdagi funksiya skrinshoti.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Serverless Computing va Function as a Service (FaaS) texnologiyalarini o‘rganish»</b> (6 soat). Variantingizdagi tizim uchun serverless arxitektura loyihalang: 1) hodisalar va triggerlar ro‘yxati; 2) funksiyalar (har biriga 1 vazifa), ularning kirish-chiqish ma’lumotlari va handler psevdokodi; 3) holat qayerda saqlanadi (baza, saqlash, navbat); 4) idempotentlik va xatolarni qayta ishlash (qayta urinish, dead-letter); 5) oylik GB-soniya va narx hisobi (shartli narxlarda) hamda doimiy server bilan solishtirish.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet LMS: uy vazifasi PDF yuklanganda tekshirish va muqova-rasm yasash.","Telegram-bot: dars jadvalini /bugun buyrug‘i bilan yuborish.","Onlayn do‘kon: buyurtma kelganda omborni yangilash va SMS yuborish.","To‘lov tizimi callback’i: to‘lov holatini bazaga yozish (idempotent).","Shahar kutubxonasi: kitob qaytarish muddati yaqinlashganda eslatma.","Fitnes klub: har kecha kunlik tashriflar hisobotini yaratish.","Ob-havo stansiyasi: datchik ma’lumoti kelganda ogohlantirish (sovuq, issiq).","Yangiliklar sayti: yangi maqola chiqqanda Telegram kanalga post.","Klinika: navbatga yozilganda bemorga tasdiq xabari.","Avtobus parki: GPS koordinatalari kelganda kechikishni hisoblash.","Startap: ro‘yxatdan o‘tgan foydalanuvchiga xush kelibsiz xati va promo-kod.","Fotostudiya: yuklangan rasmlarga suv belgisi (watermark) qo‘yish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Hodisalar, triggerlar va funksiyalar aniq belgilangan (sxema)</td><td>1</td></tr>
+    <tr><td>Handler psevdokodlari va kirish-chiqish ma’lumotlari</td><td>1</td></tr>
+    <tr><td>Holat saqlash, idempotentlik va xatolarni qayta ishlash</td><td>1</td></tr>
+    <tr><td>Narx hisobi va doimiy server bilan taqqoslash</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, manbalar, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Hodisa → funksiya</b>Kod faqat hodisa kelganda ishlaydi; serverlarni provayder boshqaradi.</div>
+    <div><b>Handler</b>event va context oladi, natija qaytaradi; HTTP’da statusCode, headers, body.</div>
+    <div><b>GB-soniya</b>Xotira × vaqt — narxning asosi; xotira tezlikka ham ta’sir qiladi.</div>
+    <div><b>Sovuq start</b>Yangi nusxa kechikishi; holat bazada saqlanadi.</div>
+    <div><b>Idempotent bo‘ling</b>Hodisalar takrorlanishi mumkin — ID bo‘yicha tekshiring.</div>
+    <div><b>Chegaralar</b>Timeout, concurrency, rekursiv trigger — oldindan o‘ylanadi.</div>
+    <div><b>To‘g‘ri tanlov</b>Notekis va kam yuklama — serverless; doimiy og‘ir yuklama — hisoblab ko‘ring.</div>
+  </div>
+</section>

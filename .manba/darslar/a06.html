@@ -1,0 +1,560 @@
+<!--meta
+{
+  "lead": "Bulutdagi har bir «server» aslida kimningdir jismoniy kompyuteri ichidagi virtual mashina. Bugun siz o‘zingiz shu «bulut provayderi» bo‘lasiz: Oracle VM VirtualBox’da virtual mashina yaratasiz, unga protsessor, xotira, disk va tarmoq ajratasiz, uni ishga tushirib, pauza qilib, holatini saqlaysiz, snapshot olib, klonlaysiz. Hammasi avval simulyatorda, so‘ng <code>VBoxManage</code> buyruq satri trenajorida — xuddi bulut provayderlari VM’larni API orqali boshqargani kabi.",
+  "goals": [
+    "VirtualBox’da virtual mashina yaratish bosqichlarini (OT turi, RAM, vCPU, disk, ISO, tarmoq) to‘g‘ri bajara olasiz",
+    "host resurslarini hisobga olib, VM uchun xotira va protsessor miqdorini asoslab tanlay olasiz",
+    "dinamik va qat’iy o‘lchamli disklar, tarmoq rejimlari (NAT, Bridged, Host-only, Internal) farqini tushuntira olasiz",
+    "VM holatlarini (o‘chiq, ishlamoqda, pauza, saqlangan) boshqarib, snapshot va klonlardan foydalana olasiz",
+    "VBoxManage yordamida VM yaratish va boshqarishning asosiy buyruqlarini bajara olasiz",
+    "host sig‘imi, disk hajmi va VM holat o‘tishlarini Python’da modellashtira olasiz"
+  ],
+  "z": "O‘z bulutingiz — noutbukda",
+  "pyto": "Snapshot — eng yaqin do‘stingiz. Xavfli tajribadan (yangi dastur, sozlama, «sudo rm») oldin bitta snapshot oling: biror narsa buzilsa, bir bosishda qaytasiz. Lekin snapshot <b>zaxira nusxa emas</b> — u asosiy disk bilan bitta joyda yashaydi."
+}
+-->
+<style>
+  #a06-vm .a06-host{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+  #a06-vm .a06-host div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:.84rem}
+  #a06-vm .a06-host b{font:700 .95rem var(--f-mono)}
+  #a06-vm .a06-bar{height:8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);overflow:hidden;margin-top:5px}
+  #a06-vm .a06-bar i{display:block;height:100%;width:0;background:#0EA5E9;transition:width .3s}
+  #a06-vm .a06-bar i.hot{background:#DC2626}
+  #a06-vm .a06-wz{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+  #a06-vm label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:3px}
+  #a06-vm input[type=text],#a06-vm input[type=number],#a06-vm select{width:100%}
+  #a06-vm table{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:10px}
+  #a06-vm th,#a06-vm td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  #a06-vm th{color:var(--muted);font-size:.72rem;text-transform:uppercase}
+  #a06-vm td .btn{margin:2px}
+  #a06-vm .a06-st{display:inline-block;padding:2px 8px;border-radius:99px;font:600 .72rem var(--f-mono);background:var(--surface-2)}
+  #a06-vm .a06-st.Running{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a06-vm .a06-st.Paused{background:rgba(234,88,12,.15);color:#C2410C}
+  #a06-vm .a06-st.Saved{background:rgba(14,165,233,.15);color:#0369A1}
+  #a06-vm .a06-log{margin-top:10px;max-height:150px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a06-vm .a06-mis{list-style:none;padding:0;margin:10px 0 0;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px 14px}
+  #a06-vm .a06-mis li{color:var(--text-2)}
+  #a06-vm .a06-mis li.ok{color:var(--ok);font-weight:600}
+  #a06-cli .a06-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a06-cli .a06-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a06-cli .a06-in span{font:600 13px var(--f-mono);color:var(--accent);white-space:nowrap}
+  #a06-cli .a06-in input{flex:1;font-family:var(--f-mono)}
+  #a06-cli .a06-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.84rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:3px 14px}
+  #a06-cli .a06-tasks li{color:var(--text-2)}
+  #a06-cli .a06-tasks li.ok{color:var(--ok);font-weight:600}
+  #a06-cli .a06-tasks code{font-size:.76rem}
+  .a06-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Bitta noutbukda bir vaqtning o‘zida Windows, Ubuntu va Kali Linux ishlashi mumkinmi?</b><p>Ha — va buning uchun kompyuterni bo‘lib tashlash yoki uchta disk o‘rnatish shart emas. Gipervizor (hypervisor) degan dastur bitta jismoniy protsessor, xotira va diskni bir nechta «mehmon» operatsion tizimlarga bo‘lib beradi. Aynan shu texnologiya AWS, Azure va Google Cloud’ning poydevori: siz konsolda «server yaratish» tugmasini bosganingizda, provayder ma’lumotlar markazidagi qaysidir serverda yangi virtual mashina paydo bo‘ladi. Bugun bu jarayonni o‘z kompyuteringizda — VirtualBox’da — qo‘l bilan bajaramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Gipervizor (hypervisor)","d":"Bitta jismoniy kompyuterda bir nechta virtual mashinani ishga tushiruvchi va resurslarni ular o‘rtasida taqsimlovchi dastur. 1-tur (bare-metal): VMware ESXi, Hyper-V, KVM. 2-tur (hosted): VirtualBox, VMware Workstation."},
+   {"t":"Host va guest","d":"Host — gipervizor o‘rnatilgan haqiqiy kompyuter va uning OT’si. Guest (mehmon) — virtual mashina ichida ishlaydigan OT."},
+   {"t":"vCPU","d":"Virtual protsessor yadrosi. VM’ga beriladigan vCPU soni hostdagi mantiqiy protsessorlar (oqimlar) sonidan oshmasligi kerak."},
+   {"t":"VDI, VMDK, VHD","d":"Virtual disk fayl formatlari: VDI — VirtualBox’ning o‘z formati, VMDK — VMware, VHD/VHDX — Microsoft Hyper-V."},
+   {"t":"Dinamik va qat’iy disk","d":"Dinamik (dynamically allocated) disk fayli yozilgan ma’lumot hajmicha o‘sadi; qat’iy (fixed size) disk darhol to‘liq hajmda yaratiladi va biroz tezroq ishlaydi."},
+   {"t":"Snapshot","d":"VM holatining (disk, ixtiyoriy ravishda xotira) ma’lum lahzadagi «surati». Keyinroq shu holatga qaytish mumkin. Zaxira nusxa o‘rnini bosmaydi."},
+   {"t":"Klon (to‘liq va bog‘langan)","d":"VM nusxasi. To‘liq klon — mustaqil disk nusxasi; bog‘langan (linked) klon — asl diskka tayanib, faqat farqlarni saqlaydi, joy tejaydi."},
+   {"t":"Apparat virtualizatsiyasi (VT-x / AMD-V)","d":"Protsessorning virtualizatsiyani tezlashtiruvchi imkoniyati. BIOS/UEFI sozlamalarida yoqilgan bo‘lishi kerak, aks holda 64-bitli mehmon OT ishga tushmaydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <figure class="fig">
+    <svg class="a06-svg" viewBox="0 0 720 220" role="img" aria-label="2-tur gipervizor arxitekturasi">
+      <rect x="20" y="180" width="680" height="30" rx="8" fill="rgba(148,163,184,.2)" stroke="#94A3B8"/><text x="360" y="200" text-anchor="middle" font-size="12.5" fill="currentColor">Jismoniy uskuna: CPU (VT-x/AMD-V), RAM, SSD, tarmoq kartasi</text>
+      <rect x="20" y="142" width="680" height="32" rx="8" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="360" y="163" text-anchor="middle" font-size="12.5" fill="currentColor">Host OT: Windows 11 / macOS / Linux</text>
+      <rect x="20" y="104" width="680" height="32" rx="8" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="360" y="125" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">2-tur gipervizor: Oracle VM VirtualBox</text>
+      <rect x="30" y="20" width="210" height="78" rx="10" fill="rgba(14,165,233,.08)" stroke="#0EA5E9"/><text x="135" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">VM 1: Ubuntu Server</text><text x="135" y="64" text-anchor="middle" font-size="11" fill="currentColor">2 vCPU · 2 GB · 20 GB VDI</text><text x="135" y="82" text-anchor="middle" font-size="11" fill="currentColor">tarmoq: NAT</text>
+      <rect x="255" y="20" width="210" height="78" rx="10" fill="rgba(14,165,233,.08)" stroke="#0EA5E9"/><text x="360" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">VM 2: Windows 10</text><text x="360" y="64" text-anchor="middle" font-size="11" fill="currentColor">2 vCPU · 4 GB · 50 GB VDI</text><text x="360" y="82" text-anchor="middle" font-size="11" fill="currentColor">tarmoq: Bridged</text>
+      <rect x="480" y="20" width="210" height="78" rx="10" fill="rgba(14,165,233,.08)" stroke="#0EA5E9"/><text x="585" y="44" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">VM 3: Debian (test)</text><text x="585" y="64" text-anchor="middle" font-size="11" fill="currentColor">1 vCPU · 1 GB · 10 GB VDI</text><text x="585" y="82" text-anchor="middle" font-size="11" fill="currentColor">tarmoq: Host-only</text>
+    </svg>
+    <figcaption>6.1-rasm. 2-tur gipervizor host OT ustida ishlaydi. Bulut provayderlari esa odatda 1-tur gipervizorlardan (to‘g‘ridan-to‘g‘ri uskunada) foydalanadi — batafsil 5-ma’ruzada.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">6.1-jadval. VirtualBox tarmoq rejimlari</div>
+  <table><thead><tr><th>Rejim</th><th>VM → internet</th><th>Host ↔ VM</th><th>Lokal tarmoqdagi boshqa kompyuterlar ↔ VM</th><th>Qachon</th></tr></thead><tbody>
+    <tr><td><b>NAT</b> (standart)</td><td>Ha</td><td>Faqat port yo‘naltirish (port forwarding) orqali</td><td>Yo‘q</td><td>Oddiy ish, OT o‘rnatish, yangilash</td></tr>
+    <tr><td><b>Bridged</b></td><td>Ha</td><td>Ha</td><td>Ha — VM tarmoqda alohida kompyuterdek</td><td>Server sifatida boshqalarga xizmat ko‘rsatish</td></tr>
+    <tr><td><b>Host-only</b></td><td>Yo‘q</td><td>Ha</td><td>Yo‘q</td><td>Xavfsiz laboratoriya, host bilan aloqa</td></tr>
+    <tr><td><b>Internal</b></td><td>Yo‘q</td><td>Yo‘q</td><td>Faqat bir xil ichki tarmoqdagi VM’lar o‘zaro</td><td>Yopiq tarmoq tajribalari</td></tr>
+    <tr><td><b>NAT Network</b></td><td>Ha</td><td>Port yo‘naltirish orqali</td><td>Bir tarmoqdagi VM’lar o‘zaro ko‘rinadi</td><td>Bir nechta VM ning kichik tarmog‘i</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Resurslarni qancha berish kerak?</span><p>Oltin qoida: host uchun kamida 4 GB RAM va 1–2 yadro qoldiring. Ubuntu Server uchun 1–2 GB RAM va 1–2 vCPU yetadi; grafik interfeysli Ubuntu Desktop uchun 4 GB va 2 vCPU qulay. Disk — dinamik, 20–25 GB. vCPU soni hostdagi mantiqiy protsessorlar sonidan oshmasin.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"VirtualBox — 2-tur (hosted) gipervizor.","a":true,"e":"U host OT ustida oddiy dastur sifatida ishlaydi."},
+   {"s":"Dinamik disk yaratilganda darhol butun hajmni (masalan, 50 GB) egallaydi.","a":false,"e":"Dinamik disk fayli ma’lumot yozilgan sari o‘sadi; qat’iy disk esa darhol to‘liq hajmni oladi."},
+   {"s":"NAT rejimida lokal tarmoqdagi boshqa kompyuter VM’ga to‘g‘ridan-to‘g‘ri ulana oladi.","a":false,"e":"NAT’da VM tashqaridan ko‘rinmaydi; buning uchun Bridged rejim yoki port yo‘naltirish kerak."},
+   {"s":"Snapshot olingan VM’ni keyinroq o‘sha holatga qaytarish mumkin.","a":true,"e":"Snapshot aynan shu uchun: xavfli o‘zgarishdan oldin olinadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="6-laboratoriya">
+  <h2>Virtual mashina yaratish va uni boshqarish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>2-tur gipervizor (Oracle VM VirtualBox) yordamida virtual mashina yaratish, unga hisoblash resurslarini ajratish, virtual disk va tarmoqni sozlash; VM holatlarini boshqarish, snapshot va klonlardan foydalanish; VBoxManage buyruq satri orqali VM boshqaruvini o‘rganish.</p></div>
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><table><thead><tr><th>Vosita</th><th>Talab / izoh</th></tr></thead><tbody>
+    <tr><td>Kompyuter</td><td>64-bitli protsessor, VT-x yoki AMD-V yoqilgan; kamida 8 GB RAM (16 GB qulay); 30+ GB bo‘sh disk</td></tr>
+    <tr><td>Oracle VM VirtualBox</td><td>Rasmiy saytdan (virtualbox.org) eng so‘nggi barqaror versiya; Windows, macOS (Intel va Apple Silicon uchun alohida yo‘l), Linux</td></tr>
+    <tr><td>OT obrazi (ISO)</td><td>Ubuntu Server LTS — rasmiy saytdan (ubuntu.com). OT o‘rnatish 7-laboratoriyada; bugun ISO’ni VM’ga ulaymiz</td></tr>
+    <tr><td>Muqobillar</td><td>VMware Workstation Pro, Windows’dagi Hyper-V Manager, Linux’dagi virt-manager (KVM)</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Diqqat</span><p>VM ishga tushmasa va «VT-x is disabled in the BIOS» kabi xato chiqsa — kompyuterni qayta yuklab, BIOS/UEFI’da <i>Intel Virtualization Technology</i> yoki <i>SVM Mode</i> ni yoqing. Windows’da ba’zan Hyper-V va unga bog‘liq komponentlar VirtualBox’ni sekinlashtiradi — bu holda o‘qituvchi bilan maslahatlashing. Universitet kompyuterlarida BIOS sozlamalarini o‘zgartirmang.</p></div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">O‘rnatish</div><p>VirtualBox’ni o‘rnating va ishga tushiring. Yordam → «VirtualBox haqida» bo‘limida versiyani yozib oling. Host resurslarini aniqlang: Vazifalar dispetcheri (Ctrl+Shift+Esc) → Unumdorlik → CPU (mantiqiy protsessorlar soni, «Virtualizatsiya: yoqilgan») va Xotira.</p></li>
+    <li><div class="st-title">Yangi VM</div><p>«Yaratish» (New): nom <code>ubuntu-lab</code>, papka, ISO obraz, tur — Linux, versiya — Ubuntu (64-bit). Agar «avtomatik o‘rnatish» (unattended) taklif qilinsa, bugun uni o‘chirib qo‘ying.</p></li>
+    <li><div class="st-title">Apparat</div><p>RAM — 2048 MB, protsessorlar — 2. Slayderdagi yashil zonadan chiqmang.</p></li>
+    <li><div class="st-title">Virtual disk</div><p>Yangi disk, format VDI, <b>dinamik</b>, hajmi 20 GB. Disk fayli qayerda saqlanishiga e’tibor bering.</p></li>
+    <li><div class="st-title">Sozlamalarni ko‘rib chiqish</div><p>VM sozlamalari: Tizim (yuklash tartibi), Ekran (video xotira), Saqlash (SATA kontroller, optik diskda ISO), Tarmoq (1-adapter: NAT). NAT → Kengaytirilgan → Port yo‘naltirish: <code>ssh, TCP, host 2222 → guest 22</code>.</p></li>
+    <li><div class="st-title">Ishga tushirish va holatlar</div><p>VM’ni ishga tushiring (o‘rnatish menyusi ochiladi). So‘ng: Pauza → Davom ettirish → «Holatni saqlash» (Save state) bilan yopish → qayta ishga tushirish → «O‘chirish signali» (ACPI) va «Majburiy o‘chirish» farqini kuzating.</p></li>
+    <li><div class="st-title">Snapshot</div><p>VM o‘chiq holatda «Snapshotlar» bo‘limida <code>toza-holat</code> nomli snapshot oling. Sozlamalarda RAM ni o‘zgartiring, so‘ng snapshotni tiklang — RAM qaytganini tekshiring.</p></li>
+    <li><div class="st-title">Klon va eksport</div><p>Bog‘langan klon yarating (<code>ubuntu-lab-klon</code>). Fayl → «Konfiguratsiyani eksport qilish» bilan <code>.ova</code> faylga chiqaring (ixtiyoriy). Keraksiz klonni «Barcha fayllarni o‘chirish» bilan o‘chiring.</p></li>
+    <li><div class="st-title">Buyruq satri</div><p>Terminalda (Windows’da VirtualBox o‘rnatilgan papkadan) <code>VBoxManage list vms</code> va <code>VBoxManage showvminfo ubuntu-lab</code> ni bajaring. Quyidagi trenajorda to‘liq ketma-ketlikni mashq qiling.</p></li>
+  </ol>
+
+  <h3>Simulyator: VM menejeri</h3>
+  <p>Host kompyuter: <b>16 GB RAM</b>, <b>8 ta mantiqiy protsessor</b>, <b>200 GB</b> bo‘sh SSD. Missiyalarni bajaring. Simulyator haqiqiy VirtualBox mantiqiga yaqin: ishlab turgan VM’lar host xotirasini band qiladi, dinamik disk esa sekin «o‘sadi».</p>
+  <div class="card" id="a06-vm">
+    <div class="a06-host">
+      <div>Host RAM (ishlayotgan VM’lar + host OT 4 GB): <b class="a06-hr">4096 / 16384 MB</b><div class="a06-bar"><i class="a06-hrb"></i></div></div>
+      <div>vCPU (ishlayotgan VM’lar): <b class="a06-hc">0 / 8</b><div class="a06-bar"><i class="a06-hcb"></i></div></div>
+      <div>SSD (VM disk fayllari): <b class="a06-hd">0 / 200 GB</b><div class="a06-bar"><i class="a06-hdb"></i></div></div>
+      <div>BIOS: VT-x <select class="a06-vtx" style="max-width:130px"><option value="0">o‘chirilgan</option><option value="1">yoqilgan</option></select></div>
+    </div>
+    <div class="a06-wz">
+      <div><label>Nomi</label><input type="text" class="a06-n" value="ubuntu-lab"></div>
+      <div><label>OT turi</label><select class="a06-os"><option>Ubuntu (64-bit)</option><option>Debian (64-bit)</option><option>Windows 10 (64-bit)</option><option>Other Linux (32-bit)</option></select></div>
+      <div><label>RAM, MB</label><input type="number" class="a06-ram" value="2048" step="256" min="256"></div>
+      <div><label>vCPU</label><input type="number" class="a06-cpu" value="2" min="1" max="16"></div>
+      <div><label>Disk, GB</label><input type="number" class="a06-dsk" value="20" min="1"></div>
+      <div><label>Disk turi</label><select class="a06-dt"><option value="dyn">Dinamik</option><option value="fix">Qat’iy o‘lcham</option></select></div>
+      <div><label>Tarmoq</label><select class="a06-net"><option>NAT</option><option>Bridged</option><option>Host-only</option><option>Internal</option></select></div>
+      <div style="display:flex;align-items:end"><button class="btn sm primary a06-new" type="button">VM yaratish</button></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>VM</th><th>Resurslar</th><th>Holat</th><th>Snapshot</th><th>Amallar</th></tr></thead><tbody class="a06-tb"></tbody></table></div>
+    <ul class="a06-mis"></ul>
+    <div class="a06-log">VirtualBox Manager (simulyator) ishga tushdi.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a06-vm'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var HR=16384, HC=8, HD=200, V=[], done={};
+    var MIS=[['NEW','Ubuntu VM yarating: RAM 2048–4096 MB, 2 vCPU, disk ≥ 20 GB, dinamik'],['RUN','VM’ni ishga tushiring (kerak bo‘lsa BIOS’da VT-x ni yoqing)'],['PAU','Pauza qiling va davom ettiring'],['SAV','Holatni saqlang (Save state), keyin qayta ishga tushiring'],['SNP','Snapshot oling'],['OFF','VM’ni ACPI signali bilan to‘g‘ri o‘chiring'],['CLN','VM’ni klonlang'],['BIG','Host xotirasi yetmaydigan VM’ni ishga tushirib ko‘ring va ogohlantirishni o‘qing']];
+    function log(t){var l=q('.a06-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
+    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function mis(){ var ul=q('.a06-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++; }); if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi!'; ul.appendChild(li);} }
+    function used(){ var r=4096,c=0,d=0; V.forEach(function(v){ if(v.st==='Running'||v.st==='Paused'){r+=v.ram;c+=v.cpu;} d+=v.dt==='fix'?v.dsk:v.use; }); return {r:r,c:c,d:d}; }
+    function host(){ var u=used(); q('.a06-hr').textContent=u.r+' / '+HR+' MB'; q('.a06-hc').textContent=u.c+' / '+HC; q('.a06-hd').textContent=u.d.toFixed(1)+' / '+HD+' GB';
+      function bar(s,x,m){ var b=q(s); b.style.width=Math.min(100,x/m*100)+'%'; b.className=(x/m>0.85?'hot':'')+' '+s.slice(1); } bar('.a06-hrb',u.r,HR); bar('.a06-hcb',u.c,HC); bar('.a06-hdb',u.d,HD); }
+    function row(v,i){ var b=function(a,t){return '<button class="btn sm" type="button" data-a="'+a+'" data-i="'+i+'">'+t+'</button>';};
+      var acts=''; if(v.st==='PoweredOff') acts=b('start','Start')+b('snap','Snapshot')+(v.snaps.length?b('restore','Tiklash'):'')+b('clone','Klon')+b('del','O‘chirish');
+      else if(v.st==='Running') acts=b('pause','Pauza')+b('save','Save state')+b('acpi','ACPI o‘chirish')+b('off','Majburiy o‘chirish')+b('snap','Snapshot');
+      else if(v.st==='Paused') acts=b('resume','Davom')+b('off','Majburiy o‘chirish');
+      else if(v.st==='Saved') acts=b('start','Start')+b('discard','Holatni bekor qilish');
+      return '<td><b>'+v.n+'</b><br><small>'+v.os+'</small></td><td><small>'+v.ram+' MB · '+v.cpu+' vCPU · '+v.dsk+' GB '+(v.dt==='fix'?'qat’iy':'dinamik ('+v.use.toFixed(1)+' GB band)')+' · '+v.net+'</small></td><td><span class="a06-st '+v.st+'">'+v.st+'</span></td><td><small>'+(v.snaps.length?v.snaps.join(', '):'—')+'</small></td><td>'+acts+'</td>'; }
+    function draw(){ var tb=q('.a06-tb'); tb.innerHTML=''; V.forEach(function(v,i){ var tr=document.createElement('tr'); tr.innerHTML=row(v,i); tb.appendChild(tr); }); host(); }
+    q('.a06-new').addEventListener('click',function(){ var n=q('.a06-n').value.trim(), os=q('.a06-os').value, ram=parseInt(q('.a06-ram').value,10), cpu=parseInt(q('.a06-cpu').value,10), dsk=parseInt(q('.a06-dsk').value,10), dt=q('.a06-dt').value, net=q('.a06-net').value;
+      if(!/^[A-Za-z0-9._-]{2,40}$/.test(n)){ log('Nom: 2–40 belgi, lotin harflari, raqam, nuqta, chiziqcha.'); return; }
+      if(V.some(function(v){return v.n===n;})){ log('Bunday nomli VM allaqachon bor.'); return; }
+      if(!(ram>=256)||!(cpu>=1)||!(dsk>=1)){ log('RAM, vCPU va disk musbat bo‘lishi kerak.'); return; }
+      if(cpu>HC){ log('XATO: '+cpu+' vCPU berib bo‘lmaydi — hostda faqat '+HC+' ta mantiqiy protsessor bor.'); return; }
+      var u=used(), need=dt==='fix'?dsk:0.5; if(u.d+need>HD){ log('XATO: SSD’da joy yetmaydi.'); return; }
+      if(ram>HR/2) log('Ogohlantirish: '+ram+' MB — host RAM ning yarmidan ko‘p. Slayderning qizil zonasi!');
+      if(cpu>HC/2) log('Ogohlantirish: vCPU soni host protsessorlarining yarmidan ko‘p — host sekinlashishi mumkin.');
+      if(/32-bit/.test(os)&&ram>3072) log('Eslatma: 32-bitli OT odatda 4 GB dan ko‘p xotirani ishlata olmaydi.');
+      V.push({n:n,os:os,ram:ram,cpu:cpu,dsk:dsk,dt:dt,net:net,st:'PoweredOff',snaps:[],use:dt==='fix'?dsk:0.5});
+      log('VM «'+n+'» yaratildi. Disk: '+n+'.vdi ('+(dt==='fix'?dsk+' GB darhol ajratildi':'dinamik, hozir ~0.5 GB')+').');
+      if(/Ubuntu/.test(os)&&ram>=2048&&ram<=4096&&cpu===2&&dsk>=20&&dt==='dyn') ok('NEW'); draw(); });
+    q('.a06-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var i=+b.getAttribute('data-i'), a=b.getAttribute('data-a'), v=V[i]; if(!v) return;
+      if(a==='start'){ if(q('.a06-vtx').value!=='1' && !/32-bit/.test(v.os)){ log('XATO: VT-x/AMD-V is disabled in the BIOS. 64-bitli mehmon OT ishga tushmaydi. BIOS sozlamasini yoqing.'); return; }
+        var u=used(); if(u.r+v.ram>HR){ log('XATO: host xotirasi yetmaydi: kerak '+v.ram+' MB, bo‘sh '+(HR-u.r)+' MB. Boshqa VM’ni o‘chiring yoki RAM ni kamaytiring.'); ok('BIG'); return; }
+        var was=v.st; v.st='Running'; v.use=Math.min(v.dsk,v.use+(v.dt==='dyn'?1.8:0)); log(v.n+(was==='Saved'?' saqlangan holatdan tiklandi — dasturlar aynan qolgan joyidan davom etadi.':' ishga tushdi.')); ok('RUN'); if(was==='Saved'&&done.SAVX) ok('SAV'); }
+      if(a==='pause'){ v.st='Paused'; v.pz=true; log(v.n+' pauzada: protsessor to‘xtadi, lekin RAM band.'); }
+      if(a==='resume'){ v.st='Running'; log(v.n+' davom etmoqda.'); if(v.pz) ok('PAU'); }
+      if(a==='save'){ v.st='Saved'; done.SAVX=true; log(v.n+': xotira holati diskka yozildi, VM yopildi. RAM bo‘shadi.'); }
+      if(a==='discard'){ v.st='PoweredOff'; log(v.n+': saqlangan holat bekor qilindi (keyingi start — noldan yuklanish).'); }
+      if(a==='acpi'){ v.st='PoweredOff'; log(v.n+': ACPI signali yuborildi — mehmon OT to‘g‘ri yopildi.'); ok('OFF'); }
+      if(a==='off'){ v.st='PoweredOff'; log(v.n+': majburiy o‘chirildi (elektr vilkasini sug‘urgandek). Saqlanmagan ma’lumotlar yo‘qolishi mumkin!'); }
+      if(a==='snap'){ var sn='snapshot-'+(v.snaps.length+1); v.snaps.push(sn); v.snapRam=v.ram; v.use+=v.dt==='dyn'?0.3:0.3; log(v.n+': «'+sn+'» olindi'+(v.st==='Running'?' (ishlab turgan holatda — xotira ham saqlandi)':'')+'.'); ok('SNP'); }
+      if(a==='restore'){ log(v.n+': «'+v.snaps[v.snaps.length-1]+'» holatiga qaytildi. Snapshotdan keyingi o‘zgarishlar bekor qilindi.'); if(v.snapRam) v.ram=v.snapRam; }
+      if(a==='clone'){ var cn=v.n+'-klon'; if(V.some(function(x){return x.n===cn;})){log(cn+' allaqachon bor.');return;} V.push({n:cn,os:v.os,ram:v.ram,cpu:v.cpu,dsk:v.dsk,dt:v.dt,net:v.net,st:'PoweredOff',snaps:[],use:0.2}); log(cn+' yaratildi (bog‘langan klon: faqat farqlar saqlanadi, ~0.2 GB). Diqqat: klon tarmoq kartasiga yangi MAC manzil bering!'); ok('CLN'); }
+      if(a==='del'){ log(v.n+' va uning disk fayllari o‘chirildi.'); V.splice(i,1); }
+      draw(); });
+    q('.a06-vtx').addEventListener('change',function(){ log('BIOS: VT-x '+(this.value==='1'?'yoqildi':'o‘chirildi')+'. (Haqiqiy kompyuterda bu qayta yuklashni talab qiladi.)'); });
+    draw(); mis();
+  })();
+  </script>
+
+  <h3>Terminal trenajori: VBoxManage</h3>
+  <p>Bulut provayderlari VM’larni tugma bilan emas, API orqali yaratadi. VirtualBox’da bunga eng yaqin narsa — <code>VBoxManage</code>. Topshiriqlarni tartib bilan bajaring. Nomlar: VM — <code>srv1</code>, disk — <code>srv1.vdi</code>, snapshot — <code>toza</code>. <code>help</code> — namuna buyruqlar.</p>
+  <div class="card" id="a06-cli">
+    <ul class="a06-tasks"></ul>
+    <div class="a06-scr"></div>
+    <div class="a06-in"><span>PS C:\lab&gt;</span><input type="text" class="a06-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a06-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a06-cli'); if(!w) return;
+    var scr=w.querySelector('.a06-scr'), inp=w.querySelector('.a06-cmd');
+    var T=[['cr','<code>createvm --name srv1 --ostype Ubuntu_64 --register</code>'],['mo','<code>modifyvm srv1 --memory 2048 --cpus 2</code>'],['md','<code>createmedium disk --filename srv1.vdi --size 20480</code>'],['sc','<code>storagectl srv1 --name SATA --add sata</code>'],['sa','<code>storageattach srv1 --storagectl SATA --port 0 --device 0 --type hdd --medium srv1.vdi</code>'],['pf','<code>modifyvm srv1 --natpf1 "ssh,tcp,,2222,,22"</code>'],['st','<code>startvm srv1 --type headless</code>'],['rv','<code>list runningvms</code>'],['sn','<code>snapshot srv1 take toza</code>'],['of','<code>controlvm srv1 acpipowerbutton</code> yoki <code>poweroff</code>']];
+    var done={}, VM={}, DISK={};
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){ var ul=w.querySelector('.a06-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+'VBoxManage '+t[1]; ul.appendChild(li); if(done[t[0]])c++; }); if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Siz VM’ni to‘liq buyruq satridan yaratib, boshqardingiz!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    function uid(){ var h='0123456789abcdef', s=''; for(var i=0;i<32;i++) s+=h[Math.floor(Math.random()*16)]; return s.slice(0,8)+'-'+s.slice(8,12)+'-'+s.slice(12,16)+'-'+s.slice(16,20)+'-'+s.slice(20); }
+    function arg(a,k){ var i=a.indexOf(k); return i>=0?a[i+1]:null; }
+    function need(n){ if(!VM[n]){ out('VBoxManage: error: Could not find a registered machine named \''+n+'\''); return null;} return VM[n]; }
+    function run(c){
+      out('PS C:\\lab> '+c); var s=c.trim(); if(!s) return; if(s==='clear'||s==='cls'){scr.textContent='';return;}
+      if(s==='help'){ out('Namuna: VBoxManage list vms | VBoxManage showvminfo srv1 | VBoxManage controlvm srv1 pause|resume|savestate|poweroff|acpipowerbutton | VBoxManage snapshot srv1 list | VBoxManage --version'); return; }
+      var a=s.match(/"[^"]*"|\S+/g).map(function(x){return x.replace(/^"|"$/g,'');});
+      if(!/^vboxmanage(\.exe)?$/i.test(a[0])){ out(a[0]+' : The term \''+a[0]+'\' is not recognized as a cmdlet or program. (trenajor: buyruq VBoxManage bilan boshlanadi)'); return; }
+      var cmd=a[1];
+      if(cmd==='--version'){ out('7.x.x (trenajor)'); return; }
+      if(cmd==='list'){ if(a[2]==='vms'){ var k=Object.keys(VM); out(k.length?k.map(function(n){return '"'+n+'" {'+VM[n].id+'}';}).join('\n'):'(bo‘sh)'); return; }
+        if(a[2]==='runningvms'){ var r=Object.keys(VM).filter(function(n){return VM[n].st==='running';}); out(r.length?r.map(function(n){return '"'+n+'" {'+VM[n].id+'}';}).join('\n'):''); if(r.indexOf('srv1')>=0) ok('rv'); return; }
+        if(a[2]==='ostypes'){ out('ID: Ubuntu_64   Description: Ubuntu (64-bit)\nID: Debian_64   Description: Debian (64-bit)\nID: Windows10_64 Description: Windows 10 (64-bit)\n... (qisqartirilgan)'); return; } }
+      if(cmd==='createvm'){ var n=arg(a,'--name'), os=arg(a,'--ostype'); if(!n){out('VBoxManage: error: --name talab qilinadi');return;} if(VM[n]){out('VBoxManage: error: Machine settings file already exists');return;}
+        if(a.indexOf('--register')<0) out('(trenajor) --register qo‘shilmadi: VM fayli yaratildi, lekin ro‘yxatga olinmadi. Odatda --register yoziladi.');
+        else { VM[n]={id:uid(),os:os||'Other',mem:128,cpus:1,st:'poweroff',ctl:{},hdd:null,pf:[],snaps:[]}; out('Virtual machine \''+n+'\' is created and registered.\nUUID: '+VM[n].id+'\nSettings file: \'C:\\Users\\talaba\\VirtualBox VMs\\'+n+'\\'+n+'.vbox\''); if(n==='srv1'&&os==='Ubuntu_64') ok('cr'); else if(n==='srv1') out('(trenajor) --ostype Ubuntu_64 bo‘lishi kerak edi.'); }
+        return; }
+      if(cmd==='modifyvm'){ var v=need(a[2]); if(!v) return; if(v.st==='running'){ out('VBoxManage: error: The machine \''+a[2]+'\' is already locked for a session (or being unlocked)\n(trenajor) Ishlab turgan VM sozlamasini o‘zgartirib bo‘lmaydi — avval o‘chiring.'); return; }
+        var m=arg(a,'--memory'), cp=arg(a,'--cpus'), pf=arg(a,'--natpf1'), ch=false;
+        if(m){ if(!/^\d+$/.test(m)){out('VBoxManage: error: --memory MB da butun son');return;} v.mem=+m; ch=true; }
+        if(cp){ if(!/^\d+$/.test(cp)||+cp<1){out('VBoxManage: error: --cpus musbat butun son');return;} v.cpus=+cp; ch=true; }
+        if(pf){ var p=pf.split(','); if(p.length!==6||['tcp','udp'].indexOf(p[1])<0){ out('VBoxManage: error: format: "nom,tcp,hostIP,hostPort,guestIP,guestPort", masalan "ssh,tcp,,2222,,22"'); return; } v.pf.push(pf); ch=true; if(p[1]==='tcp'&&p[3]==='2222'&&p[5]==='22') ok('pf'); }
+        if(!ch){ out('(trenajor) Hech narsa o‘zgarmadi. --memory, --cpus yoki --natpf1 kalitlaridan foydalaning.'); return; }
+        if(a[2]==='srv1'&&v.mem===2048&&v.cpus===2) ok('mo'); return; }
+      if(cmd==='createmedium'||cmd==='createhd'){ var f=arg(a,'--filename'), sz=arg(a,'--size'); if(!f||!sz){out('VBoxManage: error: --filename va --size (MB) talab qilinadi');return;} if(!/^\d+$/.test(sz)){out('VBoxManage: error: --size MB da butun son');return;}
+        DISK[f]=+sz; out('0%...10%...20%...30%...40%...50%...60%...70%...80%...90%...100%\nMedium created. UUID: '+uid()); if(+sz<1024) out('(trenajor) Diqqat: --size megabaytda! '+sz+' MB juda kichik.'); if(f==='srv1.vdi'&&+sz===20480) ok('md'); return; }
+      if(cmd==='storagectl'){ var v2=need(a[2]); if(!v2) return; var nm=arg(a,'--name'), ad=arg(a,'--add'); if(!nm||!ad){out('VBoxManage: error: --name va --add talab qilinadi');return;} v2.ctl[nm]=ad; if(a[2]==='srv1'&&ad==='sata') ok('sc'); return; }
+      if(cmd==='storageattach'){ var v3=need(a[2]); if(!v3) return; var ct=arg(a,'--storagectl'), md=arg(a,'--medium'), ty=arg(a,'--type'); if(!v3.ctl[ct]){ out('VBoxManage: error: Could not find a controller named \''+ct+'\''); return; } if(md && DISK[md]===undefined){ out('VBoxManage: error: Could not find file for the medium \''+md+'\''); return; }
+        if(ty==='hdd'){ v3.hdd=md; if(a[2]==='srv1') ok('sa'); } return; }
+      if(cmd==='startvm'){ var v4=need(a[2]); if(!v4) return; if(v4.st==='running'){out('VBoxManage: error: The machine \''+a[2]+'\' is already locked by a session');return;} var ty2=arg(a,'--type')||'gui';
+        out('Waiting for VM "'+a[2]+'" to power on...\nVM "'+a[2]+'" has been successfully started.'); if(!v4.hdd) out('(trenajor) VM’da disk yo‘q — mehmon OT yuklanmaydi, faqat «No bootable medium» ko‘rinadi.'); v4.st='running'; if(a[2]==='srv1'&&ty2==='headless') ok('st'); else if(a[2]==='srv1') out('(trenajor) Serverlar odatda --type headless (oynasiz) ishga tushiriladi.'); return; }
+      if(cmd==='controlvm'){ var v5=need(a[2]); if(!v5) return; var op=a[3];
+        if(v5.st==='poweroff'||v5.st==='saved'){ out('VBoxManage: error: Machine \''+a[2]+'\' is not currently running'); return; }
+        if(op==='pause'){v5.st='paused'; return;} if(op==='resume'){ if(v5.st!=='paused'){out('VBoxManage: error: VM is not paused');return;} v5.st='running'; return;}
+        if(op==='savestate'){v5.st='saved'; out('0%...100%'); return;} if(op==='poweroff'||op==='acpipowerbutton'){ v5.st='poweroff'; if(op==='poweroff') out('0%...100%'); if(a[2]==='srv1') ok('of'); return; }
+        out('VBoxManage: error: noma’lum amal. pause | resume | savestate | poweroff | acpipowerbutton'); return; }
+      if(cmd==='snapshot'){ var v6=need(a[2]); if(!v6) return; var sop=a[3];
+        if(sop==='take'){ if(!a[4]){out('VBoxManage: error: snapshot nomi kerak');return;} v6.snaps.push(a[4]); out('0%...10%...20%...30%...40%...50%...60%...70%...80%...90%...100%\nSnapshot taken. UUID: '+uid()); if(a[2]==='srv1'&&a[4]==='toza') ok('sn'); return; }
+        if(sop==='list'){ out(v6.snaps.length?v6.snaps.map(function(x,i){return '   Name: '+x+(i===v6.snaps.length-1?' *':'');}).join('\n'):'This machine does not have any snapshots'); return; }
+        if(sop==='restore'){ if(v6.st==='running'){out('VBoxManage: error: Cannot restore a snapshot while the machine is running');return;} if(v6.snaps.indexOf(a[4])<0){out('VBoxManage: error: Could not find a snapshot named \''+a[4]+'\'');return;} out('Restoring snapshot \''+a[4]+'\'\n0%...100%'); return; } }
+      if(cmd==='showvminfo'){ var v7=need(a[2]); if(!v7) return; out('Name:            '+a[2]+'\nGuest OS:        '+v7.os+'\nUUID:            '+v7.id+'\nMemory size:     '+v7.mem+'MB\nNumber of CPUs:  '+v7.cpus+'\nState:           '+({running:'running',poweroff:'powered off',paused:'paused',saved:'saved'})[v7.st]+'\nStorage Controllers: '+(Object.keys(v7.ctl).join(', ')||'—')+'\nHDD:             '+(v7.hdd||'—')+'\nNIC 1 Rule(s):   '+(v7.pf.join('; ')||'—')+'\nSnapshots:       '+(v7.snaps.join(', ')||'—')); return; }
+      if(cmd==='unregistervm'){ var v8=need(a[2]); if(!v8) return; if(v8.st==='running'){out('VBoxManage: error: Cannot unregister the machine \''+a[2]+'\' while it is locked');return;} delete VM[a[2]]; out(a.indexOf('--delete')>=0?'0%...100% (VM va fayllari o‘chirildi)':'VM ro‘yxatdan chiqarildi (fayllar diskda qoldi)'); return; }
+      out('VBoxManage: error: Unknown command \''+(cmd||'')+'\' (trenajor: help)');
+    }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+    w.querySelector('.a06-run').addEventListener('click',go);
+    out('Windows PowerShell (trenajor). VirtualBox papkasi PATH’ga qo‘shilgan.'); tasks();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Dinamik disk","task":"<p>Dinamik 50 GB disk yaratildi va unga 7 GB hajmli OT o‘rnatildi.</p>","predict":{"q":"Host SSD’da disk fayli taxminan qancha joy egallaydi?","o":["≈ 7 GB","50 GB","0 GB","100 GB"],"a":0},"result":"≈ 7 GB (biroz ko‘proq)","why":"Dinamik disk faqat yozilgan ma’lumot hajmicha o‘sadi.","more":"Lekin fayl o‘chirilsa ham disk fayli avtomatik kichraymaydi — buning uchun alohida siqish (compact) amali bor."},
+   {"t":"Ishlab turgan VM sozlamasi","task":"<p>VM ishlab turganida <code>VBoxManage modifyvm srv1 --memory 4096</code> bajarildi.</p>","predict":{"q":"Nima bo‘ladi?","o":["RAM darhol 4 GB bo‘ladi","Xato: mashina sessiya bilan band (locked)","VM qayta yuklanadi","Disk kattalashadi"],"a":1},"result":"Xato — VM band","why":"Ko‘pchilik apparat sozlamalari faqat o‘chiq VM’da o‘zgartiriladi.","more":"Ishlab turgan VM uchun <code>controlvm</code> buyrug‘i bilan faqat ayrim narsalarni o‘zgartirish mumkin."},
+   {"t":"Save state","task":"<p>Talaba VM’da matn yozayotib, faylni saqlamasdan «Save state» bilan yopdi. Ertasi kuni VM’ni yoqdi.</p>","predict":{"q":"Matn bilan nima bo‘ladi?","o":["Yo‘qolgan","Aynan qolgan joyida, ochiq oynada turadi","Faqat sarlavha qoladi","VM qayta o‘rnatiladi"],"a":1},"result":"Hammasi joyida","why":"Save state butun xotira holatini diskka yozadi — xuddi noutbukni «uxlatish» kabi.","more":"Majburiy o‘chirishda (Power off) esa saqlanmagan matn yo‘qolardi."},
+   {"t":"Klon va tarmoq","task":"<p>Bridged rejimdagi VM to‘liq klonlandi, lekin «MAC manzillarni yangilash» tanlanmadi. Ikkala VM bir vaqtda yoqildi.</p>","predict":{"q":"Ehtimoliy muammo?","o":["Hech qanday","Ikki qurilma bir xil MAC bilan — tarmoqda IP to‘qnashuvi va uzilishlar","Klon ishga tushmaydi","Disk o‘chadi"],"a":1},"result":"MAC/IP to‘qnashuvi","why":"Bir tarmoqda bir xil MAC manzil ikki qurilmada bo‘lmasligi kerak.","more":"Klonlashda «Barcha tarmoq adapterlari uchun yangi MAC manzil» variantini tanlang."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq. Python topshiriqlarida natijani aynan namunadagidek chiqaring.</p>
+
+  <h3>1. Tarmoq rejimi ↔ vazifa</h3>
+  <div class="w-match" data-title="VirtualBox tarmoq rejimlari"><script type="application/json">
+  [["NAT","VM internetga chiqadi, tashqaridan esa faqat port yo‘naltirish orqali ko‘rinadi"],["Bridged","VM lokal tarmoqda alohida kompyuterdek o‘z IP manziliga ega"],["Host-only","Faqat host va VM’lar o‘zaro bog‘lanadi, internet yo‘q"],["Internal","Faqat bir xil ichki tarmoqdagi VM’lar o‘zaro bog‘lanadi"],["Port forwarding 2222 → 22","Host’ning 2222-portiga ulanish VM’dagi SSH’ga yo‘naltiriladi"],["NAT Network","Bir nechta VM umumiy NAT tarmog‘ida bir-birini ko‘radi va internetga chiqadi"]]
+  </script></div>
+
+  <h3>2. VM yaratish tartibi</h3>
+  <div class="w-order" data-title="VirtualBox’da yangi VM yaratish"><script type="application/json">
+  ["BIOS/UEFI’da apparat virtualizatsiyasi yoqilganini tekshirish","VirtualBox’da «Yaratish»: nom, papka, OT turi va versiyasi","RAM va vCPU miqdorini tanlash","Virtual disk yaratish: VDI, dinamik, hajmi","Saqlash bo‘limida optik diskka OT ISO obrazini ulash","Tarmoq adapteri rejimini (NAT) va kerak bo‘lsa port yo‘naltirishni sozlash","VM’ni ishga tushirib, o‘rnatish menyusi ochilganini tekshirish","Toza holat uchun snapshot olish"]
+  </script></div>
+
+  <h3>3. Host xotirasi yetadimi?</h3>
+  <div class="w-py" data-title="3. Host sig‘imi" data-desc="Host RAM (MB) kiritiladi; host OT uchun 4096 MB qoldiriladi. So‘ng VM’lar soni n va n qatorda «nom RAM_MB». «VM’lar uchun: X MB / Y MB» va keyingi qatorda «Hammasi sig‘adi» yoki «Yetmaydi: Z MB ortiqcha» chiqaring." data-stdin="16384\n3\nubuntu 2048\nwin 4096\ndebian 1024">
+  <script type="text/plain" class="kod">
+host = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"16384\n3\nubuntu 2048\nwin 4096\ndebian 1024","out":"VM’lar uchun: 7168 MB / 12288 MB\nHammasi sig‘adi"},{"in":"8192\n2\na 4096\nb 2048","out":"VM’lar uchun: 6144 MB / 4096 MB\nYetmaydi: 2048 MB ortiqcha"},{"in":"8192\n1\nx 4096","out":"VM’lar uchun: 4096 MB / 4096 MB\nHammasi sig‘adi","nom":"aynan chegara"}]</script>
+  <script type="text/plain" class="yechim">
+host = int(input())
+n = int(input())
+jami = 0
+for i in range(n):
+    nom, ram = input().split()
+    jami += int(ram)
+bosh = host - 4096
+print(f"VM’lar uchun: {jami} MB / {bosh} MB")
+if jami <= bosh:
+    print("Hammasi sig‘adi")
+else:
+    print(f"Yetmaydi: {jami - bosh} MB ortiqcha")
+  </script></div>
+
+  <h3>4. Dinamik va qat’iy disk</h3>
+  <div class="w-py" data-title="4. Disk joyi" data-desc="Virtual disk hajmi (GB) va VM ichida haqiqatda yozilgan ma’lumot (GB) kiritiladi (kasr bo‘lishi mumkin). Uch qator chiqaring: «Qat’iy: X.X GB», «Dinamik: Y.Y GB», «Tejaldi: Z.Z GB». Dinamik disk egallagan joy — yozilgan ma’lumot, lekin disk hajmidan oshmaydi." data-stdin="50\n7.5">
+  <script type="text/plain" class="kod">
+hajm = float(input())
+yozilgan = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"50\n7.5","out":"Qat’iy: 50.0 GB\nDinamik: 7.5 GB\nTejaldi: 42.5 GB"},{"in":"20\n20","out":"Qat’iy: 20.0 GB\nDinamik: 20.0 GB\nTejaldi: 0.0 GB"},{"in":"25\n0.8","out":"Qat’iy: 25.0 GB\nDinamik: 0.8 GB\nTejaldi: 24.2 GB"},{"in":"10\n12","out":"Qat’iy: 10.0 GB\nDinamik: 10.0 GB\nTejaldi: 0.0 GB","nom":"hajmdan oshmaydi"}]</script>
+  <script type="text/plain" class="yechim">
+hajm = float(input())
+yozilgan = float(input())
+dinamik = min(hajm, yozilgan)
+print(f"Qat’iy: {hajm:.1f} GB")
+print(f"Dinamik: {dinamik:.1f} GB")
+print(f"Tejaldi: {hajm - dinamik:.1f} GB")
+  </script></div>
+
+  <h3>5. Snapshotlar zanjiri</h3>
+  <div class="w-py" data-title="5. Snapshotlar hajmi" data-desc="Asosiy disk hajmi (GB), snapshotlar soni n va har bir snapshotdan keyingi o‘zgarishlar hajmi (GB, har biri alohida qatorda) kiritiladi. «Jami disk: X.X GB» va «Snapshotlar ulushi: Y.Y%» chiqaring." data-stdin="10\n3\n1.5\n0.8\n2.2">
+  <script type="text/plain" class="kod">
+baza = float(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n3\n1.5\n0.8\n2.2","out":"Jami disk: 14.5 GB\nSnapshotlar ulushi: 31.0%"},{"in":"20\n0","out":"Jami disk: 20.0 GB\nSnapshotlar ulushi: 0.0%","nom":"snapshot yo‘q"},{"in":"8\n2\n2\n2","out":"Jami disk: 12.0 GB\nSnapshotlar ulushi: 33.3%"}]</script>
+  <script type="text/plain" class="yechim">
+baza = float(input())
+n = int(input())
+jami = baza
+for i in range(n):
+    jami += float(input())
+print(f"Jami disk: {jami:.1f} GB")
+print(f"Snapshotlar ulushi: {(jami - baza) / jami * 100:.1f}%")
+  </script></div>
+
+  <h3>6. VM holatlari mashinasi</h3>
+  <div class="w-py" data-title="6. Holat o‘tishlari" data-desc="VM «PoweredOff» holatidan boshlanadi. Buyruqlar (start, pause, resume, savestate, poweroff, discardstate) «tamom» gacha har qatorda kiritiladi. Ruxsat etilgan o‘tishlar: PoweredOff–start→Running, Running–pause→Paused, Paused–resume→Running, Running–savestate→Saved, Saved–start→Running, Running–poweroff→PoweredOff, Paused–poweroff→PoweredOff, Saved–discardstate→PoweredOff. Noto‘g‘ri buyruqda «Xato: buyruq — Holat holatida bajarilmaydi» chiqarib, holatni o‘zgartirmang. Oxirida «Yakuniy holat: …»." data-stdin="start\npause\nresume\nsavestate\nstart\npoweroff\ntamom">
+  <script type="text/plain" class="kod">
+holat = "PoweredOff"
+  </script>
+  <script type="application/json" class="testlar">[{"in":"start\npause\nresume\nsavestate\nstart\npoweroff\ntamom","out":"Yakuniy holat: PoweredOff"},{"in":"pause\nstart\nresume\ntamom","out":"Xato: pause — PoweredOff holatida bajarilmaydi\nXato: resume — Running holatida bajarilmaydi\nYakuniy holat: Running"},{"in":"start\nsavestate\ndiscardstate\ntamom","out":"Yakuniy holat: PoweredOff"},{"in":"tamom","out":"Yakuniy holat: PoweredOff"}]</script>
+  <script type="text/plain" class="yechim">
+otish = {("PoweredOff", "start"): "Running", ("Running", "pause"): "Paused",
+         ("Paused", "resume"): "Running", ("Running", "savestate"): "Saved",
+         ("Saved", "start"): "Running", ("Running", "poweroff"): "PoweredOff",
+         ("Paused", "poweroff"): "PoweredOff", ("Saved", "discardstate"): "PoweredOff"}
+holat = "PoweredOff"
+while True:
+    c = input().strip()
+    if c == "tamom":
+        break
+    if (holat, c) in otish:
+        holat = otish[(holat, c)]
+    else:
+        print(f"Xato: {c} — {holat} holatida bajarilmaydi")
+print("Yakuniy holat:", holat)
+  </script></div>
+
+  <h3>7. Birliklarni VBoxManage’ga moslash</h3>
+  <div class="w-py" data-title="7. MB kalitlari" data-desc="Birinchi qatorda tur (ram yoki disk), ikkinchisida hajm «son birlik» (birlik GB yoki MB). VBoxManage MB kutadi: ram uchun «--memory X», disk uchun «--size X» chiqaring (X — butun MB, 1 GB = 1024 MB). Boshqa tur — «Xato»." data-stdin="ram\n4 GB">
+  <script type="text/plain" class="kod">
+tur = input().strip()
+son, birlik = input().split()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"ram\n4 GB","out":"--memory 4096"},{"in":"disk\n20 GB","out":"--size 20480"},{"in":"ram\n512 MB","out":"--memory 512"},{"in":"disk\n1.5 GB","out":"--size 1536"},{"in":"cpu\n2 GB","out":"Xato"}]</script>
+  <script type="text/plain" class="yechim">
+tur = input().strip()
+son, birlik = input().split()
+mb = float(son) * (1024 if birlik == "GB" else 1)
+if tur == "ram":
+    print(f"--memory {int(mb)}")
+elif tur == "disk":
+    print(f"--size {int(mb)}")
+else:
+    print("Xato")
+  </script></div>
+
+  <h3>8. Port yo‘naltirish buyrug‘i</h3>
+  <div class="w-py" data-title="8. --natpf1 generatori" data-desc="Kiritiladi: VM nomi, qoida nomi, protokol, host porti, guest porti. Protokol tcp yoki udp bo‘lmasa — «Xato: protokol tcp yoki udp»; port 1–65535 oralig‘ida bo‘lmasa — «Xato: port 1–65535 oralig‘ida». Aks holda buyruqni chiqaring: VBoxManage modifyvm &quot;VM&quot; --natpf1 &quot;qoida,tcp,,host,,guest&quot;" data-stdin="ubuntu-lab\nssh\ntcp\n2222\n22">
+  <script type="text/plain" class="kod">
+vm = input().strip()
+qoida = input().strip()
+prot = input().strip()
+hp = int(input())
+gp = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"ubuntu-lab\nssh\ntcp\n2222\n22","out":"VBoxManage modifyvm \"ubuntu-lab\" --natpf1 \"ssh,tcp,,2222,,22\""},{"in":"web1\nhttp\ntcp\n8080\n80","out":"VBoxManage modifyvm \"web1\" --natpf1 \"http,tcp,,8080,,80\""},{"in":"dns1\ndns\nicmp\n5353\n53","out":"Xato: protokol tcp yoki udp"},{"in":"web1\nx\ntcp\n70000\n80","out":"Xato: port 1–65535 oralig‘ida"}]</script>
+  <script type="text/plain" class="yechim">
+vm = input().strip()
+qoida = input().strip()
+prot = input().strip()
+hp = int(input())
+gp = int(input())
+if prot not in ("tcp", "udp"):
+    print("Xato: protokol tcp yoki udp")
+elif not (1 <= hp <= 65535 and 1 <= gp <= 65535):
+    print("Xato: port 1–65535 oralig‘ida")
+else:
+    print(f'VBoxManage modifyvm "{vm}" --natpf1 "{qoida},{prot},,{hp},,{gp}"')
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>VT-x/AMD-V o‘chiq</td><td>Faqat 32-bitli OT tanlanadi yoki VM ishga tushmaydi</td><td>BIOS/UEFI’da virtualizatsiyani yoqish</td></tr>
+    <tr><td>VM’ga host RAM ning ko‘p qismini berish</td><td>Host ham, VM ham sekinlashadi, «qotadi»</td><td>Host uchun kamida 4 GB qoldirish; slayderning yashil zonasi</td></tr>
+    <tr><td>Disk hajmini MB o‘rniga GB deb yozish (<code>--size 20</code>)</td><td>20 MB lik «disk» — OT o‘rnatilmaydi</td><td><code>--size 20480</code> (MB)</td></tr>
+    <tr><td>VM’ni doim «Majburiy o‘chirish» bilan yopish</td><td>Fayl tizimi buzilishi, saqlanmagan ma’lumot yo‘qolishi</td><td>Mehmon OT ichidan yoki ACPI signali bilan o‘chirish</td></tr>
+    <tr><td>Snapshotni zaxira nusxa deb hisoblash</td><td>Asosiy disk buzilsa yoki o‘chirilsa, snapshotlar ham yaroqsiz</td><td>Muhim VM’ni <code>.ova</code> ga eksport qilish yoki alohida diskka nusxalash</td></tr>
+    <tr><td>Snapshotlarni cheksiz to‘plash</td><td>Disk joyi tugaydi, VM sekinlashadi</td><td>Keraksiz snapshotlarni o‘chirish (birlashtirish)</td></tr>
+    <tr><td>Klonda MAC manzilni yangilamaslik</td><td>Bridged tarmoqda ikki VM to‘qnashadi</td><td>Klonlashda «yangi MAC manzillar» opsiyasi</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: VBoxManage buyruq generatori" data-desc="Dastur VM nomi, RAM (GB, butun) va vCPU sonini o‘qib, «VBoxManage modifyvm nom --memory MB --cpus N» buyrug‘ini chiqarishi kerak. 3 ta xato bor." data-stdin="srv1\n2\n2">
+  <script type="text/plain" class="kod">
+nom = input()
+gb = input()
+cpu = int(input())
+mb = gb * 1000
+print(f"VBoxManage modifyvm {nom} --memory {mb} --cpu {cpu}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"srv1\n2\n2","out":"VBoxManage modifyvm srv1 --memory 2048 --cpus 2"},{"in":"web\n4\n1","out":"VBoxManage modifyvm web --memory 4096 --cpus 1"},{"in":"db\n1\n4","out":"VBoxManage modifyvm db --memory 1024 --cpus 4"}]</script>
+  <script type="text/plain" class="yechim">
+nom = input()
+gb = int(input())
+cpu = int(input())
+mb = gb * 1024
+print(f"VBoxManage modifyvm {nom} --memory {mb} --cpus {cpu}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: laboratoriya rejalashtiruvchisi <span class="xp">+60 XP</span></h3>
+    <p>Kafedra laboranti bitta kompyuterda bir nechta VM ishga tushirmoqchi. Kiritiladi: host RAM (MB), host mantiqiy protsessorlari (oqimlar) soni, so‘ng «<code>nom RAM_MB vCPU</code>» qatorlari va <code>tamom</code>. Host OT uchun 4096 MB qoldiriladi.</p>
+    <ul class="checklist">
+      <li data-pts="1">Har bir VM: vCPU oqimlardan ko‘p — «<code>nom: XATO — vCPU hostdagidan ko‘p</code>»; aks holda RAM (host − 4096) dan ko‘p — «<code>nom: XATO — RAM hostga sig‘maydi</code>»; aks holda «<code>nom: OK</code>».</li>
+      <li data-pts="1">«<code>Jami RAM (OK): X MB / Y MB</code>» — faqat OK VM’lar; keyin «<code>Hammasi bir vaqtda ishlay oladi</code>» yoki «<code>Bir vaqtda ishlatib bo‘lmaydi: Z MB ortiqcha</code>».</li>
+      <li data-pts="1">OK VM’lar vCPU yig‘indisi oqimlardan ko‘p bo‘lsa, oxirida «<code>Diqqat: jami S vCPU — N ta oqimdan ko‘p</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Laboratoriya rejalashtiruvchisi" data-stdin="16384\n8\nweb 2048 2\ndb 4096 2\ntest 1024 1\ntamom" data-rows="18">
+    <script type="text/plain" class="kod">
+host = int(input())
+oqim = int(input())
+    </script>
+    <script type="application/json" class="testlar">[{"in":"16384\n8\nweb 2048 2\ndb 4096 2\ntest 1024 1\ntamom","out":"web: OK\ndb: OK\ntest: OK\nJami RAM (OK): 7168 MB / 12288 MB\nHammasi bir vaqtda ishlay oladi"},{"in":"8192\n4\nwin 4096 2\nubuntu 2048 2\nbig 8192 2\nmonster 1024 8\ntamom","out":"win: OK\nubuntu: OK\nbig: XATO — RAM hostga sig‘maydi\nmonster: XATO — vCPU hostdagidan ko‘p\nJami RAM (OK): 6144 MB / 4096 MB\nBir vaqtda ishlatib bo‘lmaydi: 2048 MB ortiqcha"},{"in":"16384\n4\na 4096 2\nb 4096 2\nc 4096 2\ntamom","out":"a: OK\nb: OK\nc: OK\nJami RAM (OK): 12288 MB / 12288 MB\nHammasi bir vaqtda ishlay oladi\nDiqqat: jami 6 vCPU — 4 ta oqimdan ko‘p","nom":"vCPU ortiqcha band"},{"in":"8192\n8\ntamom","out":"Jami RAM (OK): 0 MB / 4096 MB\nHammasi bir vaqtda ishlay oladi","nom":"bo‘sh ro‘yxat"}]</script>
+    <script type="text/plain" class="yechim">
+host = int(input())
+oqim = int(input())
+bosh = host - 4096
+ram_ok = 0
+cpu_ok = 0
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    nom, ram, cpu = s.split()
+    ram, cpu = int(ram), int(cpu)
+    if cpu > oqim:
+        print(f"{nom}: XATO — vCPU hostdagidan ko‘p")
+    elif ram > bosh:
+        print(f"{nom}: XATO — RAM hostga sig‘maydi")
+    else:
+        print(f"{nom}: OK")
+        ram_ok += ram
+        cpu_ok += cpu
+print(f"Jami RAM (OK): {ram_ok} MB / {bosh} MB")
+if ram_ok <= bosh:
+    print("Hammasi bir vaqtda ishlay oladi")
+else:
+    print(f"Bir vaqtda ishlatib bo‘lmaydi: {ram_ok - bosh} MB ortiqcha")
+if cpu_ok > oqim:
+    print(f"Diqqat: jami {cpu_ok} vCPU — {oqim} ta oqimdan ko‘p")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>VM yaratish: OT turi → RAM/vCPU → disk (VDI, dinamik) → ISO → tarmoq → snapshot.</li>
+    <li>Host uchun ≥ 4 GB RAM qoldiring; vCPU ≤ host oqimlari.</li>
+    <li>Holatlar: PoweredOff, Running, Paused, Saved; to‘g‘ri o‘chirish — ACPI.</li>
+    <li>NAT — internetga chiqish; Bridged — tarmoqda alohida kompyuter; Host-only — faqat host bilan.</li>
+    <li>VBoxManage hajmlarni MB da qabul qiladi: 20 GB = <code>--size 20480</code>.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-kompyuter:</span><b>Kiberxavfsizlik mashqlari</b>Shubhali faylni asosiy tizimda emas, snapshot olingan VM ichida ochish — xavfsiz «qum qutisi».</div>
+    <div><span class="e">:ik-server:</span><b>Bulut provayderi</b>AWS’dagi har bir EC2 instansiyasi — ma’lumotlar markazidagi serverda gipervizor yaratgan VM.</div>
+    <div><span class="e">:ik-talaba:</span><b>Kurs ishi</b>Linux, Windows va test serverini bitta noutbukda yonma-yon yuritish — qo‘shimcha kompyuter sotib olmasdan.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"VirtualBox qaysi turdagi gipervizor?","o":["2-tur (hosted)","1-tur (bare-metal)","Konteyner dvigateli","Emulyator emas, OT"],"a":0,"e":"U host OT ustida dastur sifatida ishlaydi."},
+   {"q":"VM’ni lokal tarmoqdagi boshqa kompyuterlar alohida qurilma sifatida ko‘rishi uchun qaysi rejim kerak?","o":["Bridged","NAT","Internal","Host-only"],"a":0,"e":"Bridged rejimda VM router’dan o‘z IP manzilini oladi."},
+   {"q":"«Save state» va «Power off» farqi?","o":["Save state xotira holatini saqlaydi, Power off esa majburiy o‘chiradi","Hech qanday farq yo‘q","Power off snapshot oladi","Save state VM’ni o‘chirib yuboradi"],"a":0,"e":"Save state — uxlatish, Power off — vilkani sug‘urish."},
+   {"q":"<code>VBoxManage createmedium disk --filename a.vdi --size 30720</code> qanday disk yaratadi?","o":["30 GB","30 MB","30 TB","3 GB"],"a":0,"e":"--size megabaytda: 30720 / 1024 = 30 GB."},
+   {"q":"Snapshot haqida qaysi fikr to‘g‘ri?","o":["Tez qaytish uchun qulay, lekin zaxira nusxa o‘rnini bosmaydi","U asosiy diskdan mustaqil zaxira","Faqat ishlab turgan VM’da olinadi","Disk joyini bo‘shatadi"],"a":0,"e":"Snapshot asosiy diskka bog‘liq; to‘liq zaxira — eksport yoki alohida nusxa."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Gipervizor nima? 1-tur va 2-tur gipervizorlarga misollar keltiring.</summary><p>VM’larni yaratuvchi va resurslarni taqsimlovchi dastur. 1-tur (uskunada): VMware ESXi, Microsoft Hyper-V, KVM, Xen. 2-tur (host OT ustida): VirtualBox, VMware Workstation, Parallels Desktop.</p></details>
+    <details class="qa"><summary>VM yaratishda RAM va vCPU miqdori qanday tanlanadi?</summary><p>Mehmon OT talabi va vazifaga ko‘ra, host uchun yetarli zaxira qoldirib (≥ 4 GB RAM, 1–2 yadro); vCPU host oqimlaridan oshmasligi kerak.</p></details>
+    <details class="qa"><summary>Dinamik va qat’iy o‘lchamli disk farqi?</summary><p>Dinamik — joyni tejaydi, ma’lumot yozilgan sari o‘sadi; qat’iy — darhol to‘liq joy oladi, biroz tezroq va fragmentatsiyaga chidamliroq.</p></details>
+    <details class="qa"><summary>VirtualBox’da qanday tarmoq rejimlari bor va ular qanday farqlanadi?</summary><p>NAT (internetga chiqish, tashqaridan ko‘rinmaydi), Bridged (tarmoqda alohida qurilma), Host-only (faqat host bilan), Internal (faqat VM’lar o‘zaro), NAT Network (VM’lar guruhi + internet).</p></details>
+    <details class="qa"><summary>Port yo‘naltirish nima uchun kerak? Misol keltiring.</summary><p>NAT rejimidagi VM xizmatiga hostdan kirish uchun: host 2222-port → VM 22-port (SSH). Keyin <code>ssh -p 2222 user@127.0.0.1</code>.</p></details>
+    <details class="qa"><summary>VM qanday holatlarda bo‘lishi mumkin va ular o‘rtasida qanday o‘tiladi?</summary><p>PoweredOff, Running, Paused, Saved. start, pause/resume, savestate, poweroff/acpipowerbutton, discardstate buyruqlari bilan.</p></details>
+    <details class="qa"><summary>Snapshot va klon farqi nimada?</summary><p>Snapshot — shu VM’ning oldingi holatiga qaytish nuqtasi. Klon — alohida yangi VM (to‘liq yoki asl diskka bog‘langan).</p></details>
+    <details class="qa"><summary>VBoxManage yordamida VM yaratishning asosiy buyruqlarini ketma-ket ayting.</summary><p>createvm --register → modifyvm (--memory, --cpus, tarmoq) → createmedium disk → storagectl → storageattach → startvm --type headless.</p></details>
+    <details class="qa"><summary>Laboratoriyadagi VM va bulutdagi virtual server o‘rtasida qanday o‘xshashlik va farq bor?</summary><p>O‘xshash: ikkalasi gipervizor yaratgan VM, resurslar, disk, tarmoq bir xil tushunchalar. Farq: bulutda 1-tur gipervizor, minglab serverlar, API orqali o‘z-o‘ziga xizmat, soatbay to‘lov va provayder boshqaradigan pastki qatlamlar.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <ul class="checklist">
+    <li data-pts="1">Titul, maqsad, host kompyuter xususiyatlari (CPU, oqimlar, RAM, virtualizatsiya yoqilganligi) skrinshoti.</li>
+    <li data-pts="1">VirtualBox’da yaratilgan VM sozlamalari: Tizim, Saqlash, Tarmoq (port yo‘naltirish bilan) skrinshotlari.</li>
+    <li data-pts="1">VM holatlari: ishlamoqda, pauza, saqlangan holat — har biri uchun bittadan skrinshot va qisqa izoh.</li>
+    <li data-pts="1">Snapshot olish va tiklash tajribasi (RAM o‘zgarishi bilan) tavsifi.</li>
+    <li data-pts="1">Klon yaratish va to‘liq/bog‘langan klon farqi.</li>
+    <li data-pts="1">VM menejeri simulyatoridagi 8 missiya va VBoxManage trenajoridagi 10 topshiriq bajarilgani.</li>
+    <li data-pts="1">3–8-topshiriqlar va Boss level kodi, Tekshirish natijalari.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Virtualizatsiya texnologiyalari: virtual mashinalar, hypervisorlar va konteynerlarni taqqoslash»</b> (6 soat). Variantingizdagi vazifa uchun: 1) mos gipervizorni (1- yoki 2-tur) tanlang va asoslang; 2) VM konfiguratsiyasini (OT, RAM, vCPU, disk, tarmoq rejimi) jadvalda bering; 3) VBoxManage (yoki tanlangan gipervizor CLI) buyruqlari ketma-ketligini yozing; 4) xuddi shu vazifani konteyner bilan bajarish mumkinmi — VM va konteynerni 5 mezon bo‘yicha taqqoslang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kafedra uchun Moodle o‘quv platformasining sinov serveri.","Kiberxavfsizlik mashg‘uloti: hujumchi (Kali) va nishon (Ubuntu) VM’lari yopiq tarmoqda.","Windows uchun eski hisob-kitob dasturini zamonaviy kompyuterda ishlatish.","Talabalar uchun bir xil «toza» Python muhitli VM shablonini tarqatish.","Kichik ofis uchun fayl serveri (Samba) va printer serveri.","Veb-dasturchi uchun LAMP (Linux, Apache, MySQL, PHP) muhiti.","Ikki VM: web server va ma’lumotlar bazasi, faqat ular o‘zaro ko‘rinadi.","Telegram-bot backend’ini 24/7 ishlatuvchi kichik server (uyda).","Tarmoq kursi uchun router vazifasini bajaruvchi Linux VM.","Ma’lumotlar tahlili uchun Jupyter Notebook o‘rnatilgan VM.","Yangi OT versiyasini asosiy tizimga o‘rnatishdan oldin sinab ko‘rish.","Dasturiy ta’minotni bir nechta OT’da (Windows, Ubuntu, Debian) test qilish stendi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Gipervizor tanlovi asoslangan</td><td>1</td></tr>
+    <tr><td>VM konfiguratsiyasi vazifa va host resurslariga mos</td><td>1</td></tr>
+    <tr><td>CLI buyruqlari to‘g‘ri va to‘liq</td><td>1</td></tr>
+    <tr><td>VM va konteyner taqqoslanishi (5 mezon)</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, skrinshot yoki sxemalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Gipervizor</b>Bitta uskunani bir nechta mustaqil «kompyuter»ga bo‘ladi — bulutning poydevori.</div>
+    <div><b>Resurs rejasi</b>Host uchun zaxira qoldiring: RAM ≥ 4 GB, vCPU ≤ oqimlar.</div>
+    <div><b>Disk</b>Dinamik — joy tejaydi; qat’iy — darhol to‘liq hajm. VBoxManage — MB da.</div>
+    <div><b>Tarmoq</b>NAT, Bridged, Host-only, Internal — vazifaga qarab; NAT’da port yo‘naltirish.</div>
+    <div><b>Holatlar</b>To‘g‘ri o‘chirish — ACPI; Save state — uxlatish; Power off — favqulodda.</div>
+    <div><b>Snapshot ≠ zaxira</b>Tez qaytish nuqtasi, lekin asosiy diskka bog‘liq.</div>
+    <div><b>Buyruq satri</b>VBoxManage — bulut API’larining kichik «uydagi» o‘xshashi.</div>
+  </div>
+</section>

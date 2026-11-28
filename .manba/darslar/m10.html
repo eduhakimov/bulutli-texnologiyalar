@@ -1,0 +1,527 @@
+<!--meta
+{
+  "lead": "AWS, Microsoft Azure, Google Cloud — bu nomlarni IT vakansiyalarida, startap taqdimotlarida va IT Park tadbirlarida tez-tez eshitasiz. Ularning har biri yuzlab xizmatga ega, lekin asosi bir xil: hisoblash, saqlash, tarmoq, baza, xavfsizlik va sun’iy intellekt. Bu darsda zamonaviy bulutli platformalarga umumiy tavsif berasiz, uch yetakchi provayderning asosiy xizmatlarini va o‘ziga xosliklarini o‘rganasiz, ularni taqqoslaysiz. Mini bulut konsolida virtual server «ishga tushirasiz» va terminal trenajorida aws, az va gcloud buyruqlarini mashq qilasiz.",
+  "goals": [
+    "zamonaviy bulutli platformalarning umumiy tuzilishini, xizmat toifalarini va narxlash modellarini tushuntira olasiz",
+    "Amazon Web Services’ning asosiy xizmatlarini (EC2, S3, Lambda, RDS, DynamoDB, VPC, IAM, CloudWatch) va imkoniyatlarini tavsiflay olasiz",
+    "Microsoft Azure’ning asosiy xizmatlari, resurs guruhlari va Microsoft ekotizimi bilan integratsiyasini izohlay olasiz",
+    "Google Cloud’ning asosiy xizmatlari (Compute Engine, Cloud Run, GKE, BigQuery, Vertex AI) va kuchli tomonlarini ayta olasiz",
+    "uch platformaning ekvivalent xizmatlarini moslashtira va vazifaga qarab platforma tanlash mezonlarini qo‘llay olasiz",
+    "konsol va CLI (aws, az, gcloud) orqali resurs yaratishning asosiy buyruqlarini yoza olasiz"
+  ],
+  "z": "Uch gigant — bitta mantiq",
+  "pyto": "Provayderlar xizmatlarini turlicha nomlaydi, lekin g‘oyalar bir xil: EC2, Virtual Machines va Compute Engine — uchalasi ham «ijaraga olingan server». Bir platformani chuqur o‘rgansangiz, qolganlariga o‘tish ancha oson bo‘ladi."
+}
+-->
+<div class="hook"><b class="q">Startapingiz uchun bulut tanlash kerak: AWS, Azure, Google Cloud yoki mahalliy provayder?</b><p>Do‘stingiz «AWS — eng kattasi», boshqasi «Azure — Microsoft bilan qulay», uchinchisi «Google — AI va ma’lumotlar uchun zo‘r» deydi. Hammasi qisman to‘g‘ri. To‘g‘ri tanlov reklama bilan emas, <b>mezonlar</b> bilan qilinadi: qaysi xizmatlar kerak, foydalanuvchilar qayerda, ma’lumot qayerda saqlanishi shart, jamoa nimani biladi va qancha byudjet bor. Bugun shu mezonlarni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Bulutli platforma","d":"Hisoblash, saqlash, tarmoq, baza, xavfsizlik, tahlil va AI xizmatlarini yagona hisob, konsol, API va to‘lov tizimi orqali taqdim etuvchi provayder ekotizimi."},
+   {"t":"Hyperscaler (giperskeyler)","d":"Butun dunyoda o‘nlab regionlarga ega ulkan provayderlar: AWS, Microsoft Azure, Google Cloud."},
+   {"t":"Instansiya turi","d":"Virtual serverning «o‘lchami»: vCPU soni, RAM hajmi, tarmoq va disk imkoniyatlari. Masalan, <code>t3.micro</code>, <code>Standard_B1s</code>, <code>e2-micro</code>."},
+   {"t":"On-demand narx","d":"Soatlik (yoki soniyalik) to‘lov, majburiyatsiz. Eng moslashuvchan, lekin eng qimmat variant."},
+   {"t":"Rezerv / majburiyatli chegirma","d":"1 yoki 3 yilga foydalanish majburiyati evaziga sezilarli chegirma (Reserved Instances, Savings Plans, Committed Use Discounts)."},
+   {"t":"Spot / preemptible","d":"Provayderning bo‘sh quvvatlari katta chegirma bilan, lekin istalgan payt qaytarib olinishi mumkin. Qayta ishga tushsa ham bo‘ladigan ishlar uchun."},
+   {"t":"Free tier (bepul daraja)","d":"Yangi mijozlar yoki kichik hajmlar uchun ma’lum xizmatlarning bepul limiti yoki boshlang‘ich krediti; shartlari provayderga qarab farq qiladi."},
+   {"t":"CLI","d":"Command Line Interface — buyruq qatori vositasi: <code>aws</code>, <code>az</code>, <code>gcloud</code>. Konsolda bosiladigan har bir amalni buyruq bilan bajarish mumkin."},
+   {"t":"IaC (infratuzilma kod sifatida)","d":"Resurslarni kod (Terraform, CloudFormation, Bicep) bilan tavsiflab, avtomatik yaratish. Takrorlanuvchan va tekshiriladigan."},
+   {"t":"Vendor lock-in","d":"Bitta provayderning o‘ziga xos xizmatlariga shunchalik bog‘lanib qolishki, boshqasiga o‘tish juda qimmat va murakkab bo‘ladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Platformalarga tavsif" data-sub="10.1-mavzu">
+  <h2>Zamonaviy bulutli platformalarga umumiy tavsif</h2>
+  <p class="lead-p">Oldingi to‘qqiz darsda biz bulutning «g‘ishtlari»ni alohida o‘rgandik: virtual mashinalar, saqlash, tarmoq, xavfsizlik, bazalar. Bulutli platforma — shu g‘ishtlarning barchasi bitta «do‘kon»da: bitta hisob, bitta konsol, bitta hisob-faktura va bir-biri bilan tayyor integratsiya.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli platforma</strong> — provayder tomonidan global ma’lumotlar markazlari tarmog‘i asosida taqdim etiladigan va yagona boshqaruv interfeysi (veb-konsol, CLI, API, SDK), identifikatsiya tizimi hamda hisob-kitob mexanizmiga ega bo‘lgan IaaS, PaaS va SaaS xizmatlari majmui.</p></div>
+
+  <h3>Bozor manzarasi</h3>
+  <p>Jahon bulut infratuzilmasi bozorida bir necha yildan beri uchta yetakchi bor: <b>Amazon Web Services</b> (eng katta ulush), <b>Microsoft Azure</b> (ikkinchi) va <b>Google Cloud</b> (uchinchi). Ulardan keyin Alibaba Cloud, Oracle Cloud, IBM Cloud kabi provayderlar turadi. Mintaqamizda Yandex Cloud kabi provayderlar ham ishlaydi, O‘zbekistonning o‘zida esa mahalliy ma’lumotlar markazlari va bulut xizmatlari (masalan, UZCLOUD) rivojlanmoqda — ular shaxsga doir ma’lumotlarni mamlakat ichida saqlash talabi tufayli davlat va moliya sektori uchun ayniqsa muhim.</p>
+  <div class="table-wrap"><div class="cap">10.1-jadval. Uch yetakchi platforma: qisqa tarix va o‘ziga xoslik</div>
+  <table><thead><tr><th>Platforma</th><th>Boshlanishi</th><th>Kuchli tomoni (umumiy qabul qilingan)</th><th>Kim ko‘p tanlaydi</th></tr></thead><tbody>
+    <tr><td><b>AWS</b></td><td>2006 (S3, keyin EC2)</td><td>Eng keng xizmatlar katalogi, eng katta hamjamiyat va tajriba</td><td>Startaplar, internet kompaniyalar, yirik korxonalar</td></tr>
+    <tr><td><b>Microsoft Azure</b></td><td>2010 (Windows Azure nomi bilan)</td><td>Microsoft ekotizimi (Windows Server, SQL Server, Microsoft 365, Entra ID), gibrid bulut</td><td>Korporativ sektor, Microsoft mahsulotlaridan foydalanuvchilar</td></tr>
+    <tr><td><b>Google Cloud</b></td><td>2008 (App Engine)</td><td>Ma’lumotlar tahlili (BigQuery), Kubernetes, AI, global tarmoq</td><td>Data va AI jamoalari, konteynerli ilovalar</td></tr>
+  </tbody></table></div>
+
+  <h3>Har bir platformada bor bo‘lgan xizmat toifalari</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">:ik-server:</div><h4>Hisoblash</h4><p>Virtual mashinalar, konteynerlar, Kubernetes, serverless funksiyalar.</p></div>
+    <div class="feature"><div class="ic">:ik-saqlash:</div><h4>Saqlash</h4><p>Object, block, file storage, arxiv (6-ma’ruza).</p></div>
+    <div class="feature"><div class="ic">:ik-tarmoq:</div><h4>Tarmoq</h4><p>VPC/VNet, balanslagichlar, DNS, CDN, VPN (7-ma’ruza).</p></div>
+    <div class="feature"><div class="ic">:ik-baza:</div><h4>Ma’lumotlar bazalari</h4><p>Boshqariladigan SQL, NoSQL, kesh, analitik omborlar (9-ma’ruza).</p></div>
+    <div class="feature"><div class="ic">:ik-qalqon:</div><h4>Xavfsizlik va identifikatsiya</h4><p>IAM, KMS, sertifikatlar, WAF, audit (8-ma’ruza).</p></div>
+    <div class="feature"><div class="ic">:ik-robot:</div><h4>AI va tahlil</h4><p>ML platformalari, tayyor AI API’lar, generativ modellar (14-ma’ruza).</p></div>
+  </div>
+
+  <h3>Narxlash modellari</h3>
+  <div class="table-wrap"><div class="cap">10.2-jadval. Hisoblash resurslari uchun to‘lov modellari (chegirma darajalari umumiy, aniq foiz provayder va muddatga bog‘liq)</div>
+  <table><thead><tr><th>Model</th><th>AWS</th><th>Azure</th><th>Google Cloud</th><th>Qachon</th></tr></thead><tbody>
+    <tr><td><b>Talab bo‘yicha</b></td><td>On-Demand</td><td>Pay-as-you-go</td><td>On-demand</td><td>Yangi loyiha, notekis yuklama</td></tr>
+    <tr><td><b>Majburiyatli</b> (1–3 yil)</td><td>Reserved Instances, Savings Plans</td><td>Reservations, Savings Plan</td><td>Committed Use Discounts</td><td>Doimiy, oldindan ma’lum yuklama</td></tr>
+    <tr><td><b>Bo‘sh quvvat</b></td><td>Spot Instances</td><td>Spot VMs</td><td>Spot VMs (oldin preemptible)</td><td>To‘xtab qolishga chidamli ishlar: render, test, tahlil</td></tr>
+    <tr><td><b>Avtomatik chegirma</b></td><td>—</td><td>—</td><td>Sustained Use Discounts (ayrim mashina turlari)</td><td>Oy davomida uzoq ishlaydigan VM</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Bepul daraja — ehtiyot bo‘ling</span><p>Har uch provayderda bepul daraja yoki yangi mijozlar uchun boshlang‘ich kredit bor; Azure’da talabalar uchun maxsus taklif ham mavjud. Lekin shartlar (qaysi xizmat, qancha hajm, qancha muddat) vaqti-vaqti bilan o‘zgaradi — ro‘yxatdan o‘tishdan oldin rasmiy sahifani o‘qing, <b>byudjet ogohlantirishini</b> (budget alert) albatta sozlang va tajribadan keyin resurslarni o‘chiring. Ochiq qolgan bitta katta VM oyiga kutilmagan hisob keltirishi mumkin.</p></div>
+
+  <h3>Platforma bilan ishlash usullari</h3>
+  <div class="table-wrap"><div class="cap">10.3-jadval. Boshqaruv interfeyslari</div>
+  <table><thead><tr><th>Usul</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Veb-konsol</td><td>AWS Management Console</td><td>Azure Portal</td><td>Google Cloud Console</td></tr>
+    <tr><td>CLI</td><td><code>aws</code></td><td><code>az</code></td><td><code>gcloud</code></td></tr>
+    <tr><td>Brauzerdagi terminal</td><td>AWS CloudShell</td><td>Azure Cloud Shell</td><td>Cloud Shell</td></tr>
+    <tr><td>Infratuzilma kod sifatida</td><td>CloudFormation, CDK</td><td>ARM shablonlari, Bicep</td><td>Infrastructure Manager (Terraform asosida)</td></tr>
+    <tr><td>Ko‘p bulutli IaC</td><td colspan="3">Terraform / OpenTofu, Pulumi — uchala provayder bilan ishlaydi</td></tr>
+  </tbody></table></div>
+
+  <h3>Mini bulut konsoli: virtual server ishga tushiring</h3>
+  <p>Provayderni, regionni, instansiya turini va obrazni tanlang — konsol taxminiy narxni (shartli model asosida) va <b>xuddi shu amalni bajaradigan CLI buyrug‘ini</b> ko‘rsatadi. E’tibor bering: provayder almashsa, nomlar o‘zgaradi, mantiq esa o‘zgarmaydi.</p>
+  <div class="card" id="m10-con">
+    <style>
+      #m10-con .m10-top{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+      #m10-con .m10-top button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+      #m10-con .m10-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+      #m10-con label{display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--text-2)}
+      #m10-con select,#m10-con input{padding:7px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .88rem var(--f-body)}
+      #m10-con .m10-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+      @media (max-width:640px){#m10-con .m10-sum{grid-template-columns:1fr}}
+      #m10-con .m10-sum div{background:var(--surface-2);border-radius:12px;padding:8px 12px}
+      #m10-con .m10-sum b{display:block;font:700 1.15rem var(--f-mono);color:var(--accent)}
+      #m10-con .m10-sum small{color:var(--muted)}
+      #m10-con .m10-cli{margin-top:10px;padding:10px 12px;border-radius:10px;background:#0F172A;color:#CFFFE3;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-all}
+      #m10-con table{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:8px}
+      #m10-con td,#m10-con th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+      #m10-con .st-run{color:var(--ok);font-weight:700} #m10-con .st-stop{color:var(--warn);font-weight:700}
+      #m10-con .m10-bill{margin-top:8px;font-size:.93rem}
+    </style>
+    <h4 style="margin-top:0">:ik-bulut: Bulut konsoli · Hisoblash · Virtual server yaratish</h4>
+    <div class="m10-top"></div>
+    <div class="m10-g">
+      <label>Xizmat nomi<input class="m10-svc" type="text" readonly></label>
+      <label>Region<select class="m10-reg"></select></label>
+      <label>Instansiya turi<select class="m10-typ"></select></label>
+      <label>Obraz (OS)<select class="m10-img"><option value="ubuntu">Ubuntu 22.04 LTS</option><option value="debian">Debian 12</option><option value="win">Windows Server 2022</option></select></label>
+      <label>Disk hajmi (GB)<input class="m10-disk" type="number" min="10" max="2000" value="30"></label>
+      <label>To‘lov modeli<select class="m10-pay"><option value="od">Talab bo‘yicha (on-demand)</option><option value="res">1 yillik majburiyat (shartli −35%)</option><option value="spot">Spot (shartli −70%, uzilishi mumkin)</option></select></label>
+      <label>Nechta server<input class="m10-cnt" type="number" min="1" max="20" value="1"></label>
+      <label>Nomi<input class="m10-nm" type="text" value="adu-web-1" maxlength="30"></label>
+    </div>
+    <div class="m10-sum">
+      <div><small>Konfiguratsiya</small><b class="m10-cfg"></b></div>
+      <div><small>Narx (shartli), 1 soat</small><b class="m10-ph"></b></div>
+      <div><small>Narx (shartli), oyiga ~730 soat</small><b class="m10-pm"></b></div>
+    </div>
+    <div class="m10-cli"></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary m10-go" type="button">Ishga tushirish</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Nomi</th><th>Provayder / turi</th><th>Region</th><th>Holat</th><th>Amallar</th></tr></thead><tbody class="m10-tb"></tbody></table></div>
+    <p class="m10-bill"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m10-con'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+    var PR={
+      aws:{n:'AWS',svc:'Amazon EC2',reg:[['eu-central-1','Yevropa (Frankfurt)',1.0],['me-central-1','Yaqin Sharq (BAA)',1.08],['ap-south-1','Osiyo (Mumbay)',0.95],['us-east-1','AQSh (Shimoliy Virjiniya)',0.9]],
+        typ:[['t3.micro',2,1],['t3.small',2,2],['t3.medium',2,4],['m5.large',2,8],['c5.xlarge',4,8]]},
+      az:{n:'Azure',svc:'Azure Virtual Machines',reg:[['westeurope','Yevropa (Niderlandiya)',1.0],['germanywestcentral','Germaniya (Frankfurt)',1.05],['uaenorth','BAA (Dubay)',1.08],['centralindia','Hindiston (Pune)',0.95]],
+        typ:[['Standard_B1s',1,1],['Standard_B2s',2,4],['Standard_D2s_v5',2,8],['Standard_F4s_v2',4,8]]},
+      gcp:{n:'Google Cloud',svc:'Compute Engine',reg:[['europe-west1','Yevropa (Belgiya)',0.97],['europe-west3','Yevropa (Frankfurt)',1.05],['me-central1','Yaqin Sharq (Doha)',1.08],['asia-south1','Osiyo (Mumbay)',0.95]],
+        typ:[['e2-micro',2,1],['e2-small',2,2],['e2-medium',2,4],['n2-standard-2',2,8],['c2-standard-4',4,16]]}
+    };
+    var cur='aws', VMs=[], seq=0;
+    var top=$('.m10-top');
+    Object.keys(PR).forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent=PR[k].n; b.setAttribute('data-k',k); b.addEventListener('click',function(){ cur=k; fill(); }); top.appendChild(b); });
+    function fill(){
+      [].forEach.call(top.children,function(b){ b.classList.toggle('on',b.getAttribute('data-k')===cur); });
+      var p=PR[cur]; $('.m10-svc').value=p.svc;
+      $('.m10-reg').innerHTML=p.reg.map(function(r,i){ return '<option value="'+i+'">'+r[0]+' — '+r[1]+'</option>'; }).join('');
+      $('.m10-typ').innerHTML=p.typ.map(function(t,i){ return '<option value="'+i+'">'+t[0]+' ('+t[1]+' vCPU, '+t[2]+' GB RAM)</option>'; }).join('');
+      upd();
+    }
+    function price(t,img,reg,pay){ var h=(0.0125*t[1]+0.006*t[2]+(img==='win'?0.02*t[1]:0))*reg[2]; return h*(pay==='res'?0.65:pay==='spot'?0.3:1); }
+    function cli(){
+      var p=PR[cur], r=p.reg[+$('.m10-reg').value][0], t=p.typ[+$('.m10-typ').value][0], img=$('.m10-img').value, pay=$('.m10-pay').value, n=Math.max(1,Math.min(20,+$('.m10-cnt').value||1)), nm=($('.m10-nm').value||'vm1').replace(/[^a-z0-9-]/gi,'').toLowerCase()||'vm1', d=Math.max(10,+$('.m10-disk').value||30);
+      if(cur==='aws') return '$ aws ec2 run-instances \\\n    --region '+r+' \\\n    --image-id ami-0123456789abcdef0 \\\n    --instance-type '+t+' \\\n    --count '+n+' \\\n    --block-device-mappings "DeviceName=/dev/sda1,Ebs={VolumeSize='+d+'}" \\\n    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value='+nm+'}]"'+(pay==='spot'?' \\\n    --instance-market-options MarketType=spot':'')+'\n# ami-… — '+({ubuntu:'Ubuntu 22.04',debian:'Debian 12',win:'Windows Server 2022'})[img]+' obrazining ID’si (har regionda boshqacha)';
+      if(cur==='az') return '$ az group create --name adu-rg --location '+r+'\n$ az vm create \\\n    --resource-group adu-rg \\\n    --name '+nm+' \\\n    --image '+({ubuntu:'Ubuntu2204',debian:'Debian:debian-12:12:latest',win:'Win2022Datacenter'})[img]+' \\\n    --size '+t+' \\\n    --os-disk-size-gb '+d+(n>1?' \\\n    --count '+n:'')+(pay==='spot'?' \\\n    --priority Spot':'')+(img==='win'?' \\\n    --admin-username azureuser   # parol so‘raladi':' \\\n    --generate-ssh-keys');
+      return '$ gcloud compute instances create '+nm+(n>1?' # (bir nechta uchun: bulk create yoki instance group)':'')+' \\\n    --zone='+r+'-b \\\n    --machine-type='+t+' \\\n    --image-family='+({ubuntu:'ubuntu-2204-lts',debian:'debian-12',win:'windows-2022'})[img]+' \\\n    --image-project='+({ubuntu:'ubuntu-os-cloud',debian:'debian-cloud',win:'windows-cloud'})[img]+' \\\n    --boot-disk-size='+d+'GB'+(pay==='spot'?' \\\n    --provisioning-model=SPOT':'');
+    }
+    function upd(){
+      var p=PR[cur], t=p.typ[+$('.m10-typ').value], reg=p.reg[+$('.m10-reg').value], img=$('.m10-img').value, pay=$('.m10-pay').value, n=Math.max(1,Math.min(20,+$('.m10-cnt').value||1)), d=Math.max(10,+$('.m10-disk').value||30);
+      var ph=price(t,img,reg,pay)*n, disk=d*0.08/730*n;
+      $('.m10-cfg').textContent=n+' × '+t[0];
+      $('.m10-ph').textContent=(ph+disk).toFixed(4)+' $';
+      $('.m10-pm').textContent=((ph+disk)*730).toFixed(2)+' $';
+      $('.m10-cli').textContent=cli();
+    }
+    ['.m10-reg','.m10-typ','.m10-img','.m10-pay','.m10-cnt','.m10-disk','.m10-nm'].forEach(function(c){ $(c).addEventListener('input',upd); $(c).addEventListener('change',upd); });
+    $('.m10-go').addEventListener('click',function(){
+      var p=PR[cur], t=p.typ[+$('.m10-typ').value], reg=p.reg[+$('.m10-reg').value], img=$('.m10-img').value, pay=$('.m10-pay').value, n=Math.max(1,Math.min(20,+$('.m10-cnt').value||1)), d=Math.max(10,+$('.m10-disk').value||30);
+      var base=($('.m10-nm').value||'vm').trim()||'vm';
+      for(var i=0;i<n;i++){ seq++; VMs.push({nm:n>1?base+'-'+(i+1):base,p:p.n,t:t[0],r:reg[0],run:true,ch:price(t,img,reg,pay),dk:d*0.08/730,ip:'10.0.'+(1+seq%4)+'.'+(10+seq)}); }
+      draw();
+    });
+    function draw(){
+      var tb=$('.m10-tb'); tb.innerHTML='';
+      VMs.forEach(function(v,i){ var tr=document.createElement('tr');
+        tr.innerHTML='<td><code>'+esc(v.nm)+'</code><br><small style="color:var(--muted)">'+v.ip+'</small></td><td>'+v.p+' / '+v.t+'</td><td>'+v.r+'</td><td class="'+(v.run?'st-run':'st-stop')+'">'+(v.run?'ishlamoqda':'to‘xtatilgan')+'</td><td></td>';
+        var td=tr.lastChild;
+        function bt(t,f){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.style.margin='2px'; b.textContent=t; b.addEventListener('click',f); td.appendChild(b); }
+        bt(v.run?'To‘xtatish':'Ishga tushirish',function(){ v.run=!v.run; draw(); });
+        bt('O‘chirish (terminate)',function(){ VMs.splice(i,1); draw(); });
+        tb.appendChild(tr); });
+      if(!VMs.length) tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Hali server yo‘q.</td></tr>';
+      var h=0; VMs.forEach(function(v){ h+=(v.run?v.ch:0)+v.dk; });
+      var st=VMs.filter(function(v){return !v.run;}).length;
+      $('.m10-bill').innerHTML='Joriy xarajat sur’ati (shartli): <b>'+h.toFixed(4)+' $/soat</b> ≈ <b>'+(h*730).toFixed(2)+' $/oy</b>.'+(st?' To‘xtatilgan serverlar uchun ham disk haqi olinadi — keraksizini «O‘chirish (terminate)» qiling.':'');
+    }
+    fill(); draw();
+  })();
+  </script>
+  <p class="cap" style="color:var(--muted);font-size:.88rem">Narxlar real tariflar emas — vCPU, RAM, OS va regionga bog‘liq shartli o‘quv modeli. Instansiya turlari va region nomlari real. Haqiqiy narxni provayderlarning rasmiy narx kalkulyatorlarida hisoblang.</p>
+
+  <div class="w-py" data-title="Topshiriq: on-demand va majburiyatli narx" data-desc="Uch qiymat kiritiladi: soatlik narx ($), oyiga ishlash soatlari, majburiyat chegirmasi (%). Ikki qator chiqaring: «On-demand: X $» va «Rezerv: Y $» (ikki xona aniqlikda)." data-stdin="0.05\n730\n40">
+  <script type="text/plain" class="kod">
+narx = float(input())
+soat = int(input())
+chegirma = float(input())
+# hisoblang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.05\n730\n40","out":"On-demand: 36.50 $\nRezerv: 21.90 $","nom":"to‘liq oy, 40%"},{"in":"0.1\n730\n30","out":"On-demand: 73.00 $\nRezerv: 51.10 $","nom":"to‘liq oy, 30%"},{"in":"0.2\n100\n0","out":"On-demand: 20.00 $\nRezerv: 20.00 $","nom":"chegirmasiz"}]</script>
+  <script type="text/plain" class="yechim">
+narx = float(input())
+soat = int(input())
+chegirma = float(input())
+od = narx * soat
+rez = od * (1 - chegirma / 100)
+print(f"On-demand: {od:.2f} $")
+print(f"Rezerv: {rez:.2f} $")
+  </script></div>
+  <div class="callout tip"><span class="ct">Qaysi biri foydali?</span><p>Majburiyatli narx server <b>butun yil davomida</b> ishlasa foydali. Agar server kuniga 8 soat (faqat ish vaqtida) kerak bo‘lsa, on-demand’da ishlatib, qolgan vaqtda to‘xtatib qo‘yish arzonroq chiqishi mumkin. Shuni yuqoridagi topshiriqda soatlarni 176 (22 kun × 8 soat) qilib sinab ko‘ring.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 10.1-mavzu"><script type="application/json">
+  [{"s":"Spot instansiyalar eng arzon, lekin provayder ularni istalgan payt qaytarib olishi mumkin.","a":true,"e":"Shuning uchun ular to‘xtab qolishga chidamli ishlar uchun."},
+   {"s":"Bulutli platformalarning bepul darajasi shartlari hech qachon o‘zgarmaydi.","a":false,"e":"Shartlar vaqti-vaqti bilan o‘zgaradi — rasmiy sahifani tekshiring va byudjet ogohlantirishini sozlang."},
+   {"s":"Terraform bir nechta bulut provayderi bilan ishlay oladi.","a":true,"e":"Har bir provayder uchun alohida «provider» plaginlari bor."},
+   {"s":"To‘xtatilgan (stopped) VM uchun hech qanday to‘lov olinmaydi.","a":false,"e":"Hisoblash haqi to‘xtaydi, lekin unga ulangan disk uchun to‘lov davom etadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Amazon Web Services" data-sub="10.2-mavzu">
+  <h2>Amazon Web Services xizmatlari va imkoniyatlari</h2>
+  <p class="lead-p">AWS 2006-yilda Amazon o‘z onlayn do‘koni uchun qurgan infratuzilmani boshqa kompaniyalarga «ijaraga» berishdan boshlangan. Birinchi xizmatlar — <b>S3</b> (saqlash) va <b>EC2</b> (virtual serverlar) — hozirgi bulut sanoatining andozasiga aylandi: ko‘p atamalar (bucket, instance, region, availability zone) aynan AWS’dan keng tarqalgan.</p>
+
+  <div class="table-wrap"><div class="cap">10.4-jadval. AWS’ning asosiy xizmatlari</div>
+  <table><thead><tr><th>Toifa</th><th>Xizmat</th><th>Vazifasi</th></tr></thead><tbody>
+    <tr><td rowspan="3">Hisoblash</td><td><b>Amazon EC2</b></td><td>Virtual serverlar (instansiyalar)</td></tr>
+    <tr><td><b>AWS Lambda</b></td><td>Serverless funksiyalar — kod hodisaga javoban ishlaydi (12-ma’ruza)</td></tr>
+    <tr><td><b>Amazon ECS, EKS</b></td><td>Konteynerlar va boshqariladigan Kubernetes (11-ma’ruza)</td></tr>
+    <tr><td rowspan="2">Saqlash</td><td><b>Amazon S3</b></td><td>Object storage, saqlash sinflari, Glacier arxivi</td></tr>
+    <tr><td><b>Amazon EBS, EFS</b></td><td>Block storage (VM disklari) va file storage (NFS)</td></tr>
+    <tr><td rowspan="2">Bazalar</td><td><b>Amazon RDS, Aurora</b></td><td>Boshqariladigan relatsion bazalar (PostgreSQL, MySQL va boshq.)</td></tr>
+    <tr><td><b>Amazon DynamoDB</b></td><td>Serverless key-value / document NoSQL baza</td></tr>
+    <tr><td rowspan="2">Tarmoq</td><td><b>Amazon VPC, ELB</b></td><td>Virtual tarmoq, yuklama balanslagichlar</td></tr>
+    <tr><td><b>CloudFront, Route 53</b></td><td>CDN va DNS</td></tr>
+    <tr><td rowspan="2">Xavfsizlik</td><td><b>AWS IAM</b></td><td>Foydalanuvchilar, rollar, siyosatlar</td></tr>
+    <tr><td><b>AWS KMS, Shield, WAF</b></td><td>Kalitlar, DDoS himoyasi, veb-firewall</td></tr>
+    <tr><td>Monitoring</td><td><b>CloudWatch, CloudTrail</b></td><td>Metrikalar, loglar, ogohlantirishlar; API chaqiruvlari auditi</td></tr>
+    <tr><td>AI</td><td><b>Amazon SageMaker, Amazon Bedrock</b></td><td>ML modellarni o‘qitish va joylash; generativ AI modellariga API orqali kirish</td></tr>
+  </tbody></table></div>
+
+  <h3>AWS Well-Architected: «yaxshi arxitektura»ning 6 ustuni</h3>
+  <p>AWS o‘z tajribasini <b>Well-Architected Framework</b> deb nomlangan tavsiyalar to‘plamiga jamlagan. Uning ustunlari faqat AWS uchun emas — istalgan bulutli tizimni baholashda foydali:</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Operatsion mukammallik</h4><p>Avtomatlashtirish, monitoring, kichik va qaytariladigan o‘zgarishlar.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Xavfsizlik</h4><p>Eng kam huquq, shifrlash, audit, har qatlamda himoya.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Ishonchlilik</h4><p>Ko‘p zona, avtomatik tiklanish, zaxira va sinovlar.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Samaradorlik</h4><p>Vazifaga mos resurs turi, kesh, CDN, serverless.</p></div>
+    <div class="feature"><div class="ic">5</div><h4>Xarajatni optimallash</h4><p>Keraksizini o‘chirish, to‘g‘ri o‘lcham, chegirma modellari.</p></div>
+    <div class="feature"><div class="ic">6</div><h4>Barqarorlik</h4><p>Energiya va resurs sarfini kamaytirish (sustainability).</p></div>
+  </div>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>AWS CLI — tipik buyruqlar</span></div><pre>$ aws configure                          # kirish kaliti, region va format
+$ aws s3 mb s3://adu-lab-2026            # bucket yaratish
+make_bucket: adu-lab-2026
+$ aws s3 cp hisobot.pdf s3://adu-lab-2026/hisobotlar/
+upload: ./hisobot.pdf to s3://adu-lab-2026/hisobotlar/hisobot.pdf
+$ aws ec2 describe-instances --query "Reservations[].Instances[].[InstanceId,State.Name]" --output table</pre></div>
+</section>
+
+<section class="sec" data-toc="Microsoft Azure" data-sub="10.3-mavzu">
+  <h2>Microsoft Azure xizmatlari va imkoniyatlari</h2>
+  <p class="lead-p">Agar tashkilotda Windows, Microsoft 365 (Outlook, Teams, Word) va korporativ katalog ishlatilsa, Azure tabiiy davom bo‘lib ko‘rinadi: xodimlar bitta hisob bilan ham ofis dasturlariga, ham bulut resurslariga kiradi. Shu sabab Azure korporativ va gibrid (qisman o‘z serverxonasi, qisman bulut) yechimlarda kuchli.</p>
+
+  <h3>Azure’ning tashkiliy tuzilishi</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 690 170" role="img" aria-label="Azure ierarxiyasi">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+        <rect x="10" y="60" width="140" height="50" rx="12" fill="#E0F2FE" stroke="#0284C7"/><text x="80" y="82" text-anchor="middle" fill="#0C4A6E" font-weight="700">Entra ID tenant</text><text x="80" y="99" text-anchor="middle" fill="#0C4A6E">tashkilot</text>
+        <rect x="185" y="60" width="140" height="50" rx="12" fill="#E0F2FE" stroke="#0284C7"/><text x="255" y="82" text-anchor="middle" fill="#0C4A6E" font-weight="700">Management group</text><text x="255" y="99" text-anchor="middle" fill="#0C4A6E">siyosatlar guruhi</text>
+        <rect x="360" y="60" width="140" height="50" rx="12" fill="#FFEDD5" stroke="#EA580C"/><text x="430" y="82" text-anchor="middle" fill="#7C2D12" font-weight="700">Subscription</text><text x="430" y="99" text-anchor="middle" fill="#7C2D12">hisob-kitob birligi</text>
+        <rect x="535" y="20" width="145" height="40" rx="10" fill="#DCFCE7" stroke="#059669"/><text x="607" y="45" text-anchor="middle" fill="#064E3B" font-weight="700">Resource group: lms-prod</text>
+        <rect x="535" y="110" width="145" height="40" rx="10" fill="#DCFCE7" stroke="#059669"/><text x="607" y="135" text-anchor="middle" fill="#064E3B" font-weight="700">Resource group: lms-test</text>
+        <line x1="150" y1="85" x2="185" y2="85" stroke="#64748B" stroke-width="2"/><line x1="325" y1="85" x2="360" y2="85" stroke="#64748B" stroke-width="2"/>
+        <line x1="500" y1="80" x2="535" y2="40" stroke="#64748B" stroke-width="2"/><line x1="500" y1="90" x2="535" y2="130" stroke="#64748B" stroke-width="2"/>
+        <text x="607" y="80" text-anchor="middle" fill="#64748B">VM, baza, VNet…</text>
+      </g>
+    </svg>
+    <figcaption><b>10.1-rasm.</b> Azure ierarxiyasi: har bir resurs albatta bitta <b>resource group</b>’ga tegishli; guruhni o‘chirsangiz — ichidagi barcha resurslar ham o‘chadi (test muhitini tozalashda qulay)</figcaption>
+  </figure>
+
+  <div class="table-wrap"><div class="cap">10.5-jadval. Azure’ning asosiy xizmatlari</div>
+  <table><thead><tr><th>Toifa</th><th>Xizmat</th><th>Vazifasi</th></tr></thead><tbody>
+    <tr><td rowspan="3">Hisoblash</td><td><b>Azure Virtual Machines</b></td><td>Windows va Linux virtual serverlar</td></tr>
+    <tr><td><b>Azure App Service, Azure Functions</b></td><td>Veb-ilovalar uchun PaaS; serverless funksiyalar</td></tr>
+    <tr><td><b>Azure Kubernetes Service (AKS)</b></td><td>Boshqariladigan Kubernetes</td></tr>
+    <tr><td>Saqlash</td><td><b>Azure Blob Storage, Azure Files, Managed Disks</b></td><td>Object, file va block storage</td></tr>
+    <tr><td>Bazalar</td><td><b>Azure SQL Database, Azure Cosmos DB</b></td><td>Boshqariladigan SQL Server; ko‘p modelli global NoSQL</td></tr>
+    <tr><td>Tarmoq</td><td><b>Virtual Network, Azure Front Door, Load Balancer</b></td><td>VNet, global CDN va L7 kirish nuqtasi, balanslagich</td></tr>
+    <tr><td>Identifikatsiya</td><td><b>Microsoft Entra ID</b> (avvalgi nomi Azure Active Directory)</td><td>Yagona kirish (SSO), MFA, shartli kirish; Microsoft 365 bilan umumiy</td></tr>
+    <tr><td>Xavfsizlik</td><td><b>Azure Key Vault, Microsoft Defender for Cloud</b></td><td>Kalit va sirlar; xavfsizlik holatini baholash</td></tr>
+    <tr><td>Monitoring</td><td><b>Azure Monitor, Log Analytics</b></td><td>Metrikalar, loglar, ogohlantirishlar</td></tr>
+    <tr><td>Gibrid</td><td><b>Azure Arc</b></td><td>O‘z serverxonangiz va boshqa bulutlardagi resurslarni Azure’dan boshqarish</td></tr>
+    <tr><td>AI</td><td><b>Azure Machine Learning, Azure OpenAI</b> (Microsoft’ning AI Foundry platformasi)</td><td>ML platformasi; generativ AI modellariga korporativ kirish</td></tr>
+  </tbody></table></div>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>Azure CLI — tipik buyruqlar</span></div><pre>$ az login
+$ az group create --name adu-rg --location westeurope
+$ az vm create --resource-group adu-rg --name vm1 --image Ubuntu2204 --size Standard_B1s --generate-ssh-keys
+$ az storage account create --name adulab2026 --resource-group adu-rg --sku Standard_LRS
+$ az group delete --name adu-rg      # tajribadan keyin hammasini bitta buyruq bilan tozalash</pre></div>
+  <div class="callout info"><span class="ct">Talabalar uchun</span><p>Microsoft talabalar uchun maxsus taklif (Azure for Students) va o‘quv platformasi (Microsoft Learn) taqdim etadi. Taklif shartlari va mamlakatlar ro‘yxati o‘zgarishi mumkin — rasmiy sahifadan tekshiring. Microsoft Learn’dagi bepul modullar AZ-900 (Azure Fundamentals) sertifikatiga tayyorlanish uchun yaxshi boshlanish.</p></div>
+</section>
+
+<section class="sec" data-toc="Google Cloud va taqqoslash" data-sub="10.4-mavzu">
+  <h2>Google Cloud xizmatlari va bulutli platformalarni taqqoslash</h2>
+  <p class="lead-p">Google o‘z qidiruv tizimi, YouTube va Gmail uchun yaratgan texnologiyalarning ko‘pini bulut xizmatiga aylantirgan. Masalan, <b>Kubernetes</b> Google’ning ichki konteyner boshqaruv tajribasidan kelib chiqqan va 2014-yilda ochiq kodli loyiha sifatida e’lon qilingan; <b>BigQuery</b> esa terabaytlab ma’lumotni SQL bilan soniyalarda tahlil qilish imkonini beradi.</p>
+
+  <div class="table-wrap"><div class="cap">10.6-jadval. Google Cloud’ning asosiy xizmatlari</div>
+  <table><thead><tr><th>Toifa</th><th>Xizmat</th><th>Vazifasi</th></tr></thead><tbody>
+    <tr><td rowspan="3">Hisoblash</td><td><b>Compute Engine</b></td><td>Virtual serverlar</td></tr>
+    <tr><td><b>Cloud Run, Cloud Run functions</b></td><td>Konteyner va funksiyalarni serverless ishga tushirish</td></tr>
+    <tr><td><b>Google Kubernetes Engine (GKE)</b></td><td>Boshqariladigan Kubernetes</td></tr>
+    <tr><td>Saqlash</td><td><b>Cloud Storage, Persistent Disk, Filestore</b></td><td>Object, block va file storage</td></tr>
+    <tr><td>Bazalar</td><td><b>Cloud SQL, AlloyDB, Spanner, Firestore, Bigtable</b></td><td>Relatsion, global taqsimlangan SQL, document va wide-column NoSQL</td></tr>
+    <tr><td>Tahlil</td><td><b>BigQuery</b></td><td>Serverless analitik ma’lumotlar ombori</td></tr>
+    <tr><td>Tarmoq</td><td><b>VPC (global), Cloud Load Balancing, Cloud CDN</b></td><td>Global virtual tarmoq, balanslagich, CDN</td></tr>
+    <tr><td>Xavfsizlik</td><td><b>Cloud IAM, Cloud KMS, Security Command Center</b></td><td>Huquqlar, kalitlar, xavfsizlik markazi</td></tr>
+    <tr><td>Monitoring</td><td><b>Cloud Monitoring, Cloud Logging</b></td><td>Metrikalar va loglar</td></tr>
+    <tr><td>AI</td><td><b>Vertex AI</b> (Gemini modellari bilan)</td><td>ML platformasi va generativ AI</td></tr>
+  </tbody></table></div>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>Google Cloud CLI — tipik buyruqlar</span></div><pre>$ gcloud init                                   # hisob va loyiha (project) tanlash
+$ gcloud compute instances create vm1 --zone=europe-west1-b --machine-type=e2-micro
+$ gcloud storage buckets create gs://adu-lab-2026 --location=europe-west1
+$ gcloud compute instances list
+$ bq query --use_legacy_sql=false "SELECT COUNT(*) FROM `bigquery-public-data.samples.shakespeare`"</pre></div>
+
+  <h3>Uch platformani taqqoslash: ekvivalent xizmatlar</h3>
+  <div class="table-wrap"><div class="cap">10.7-jadval. Bir xil vazifa — uch xil nom</div>
+  <table><thead><tr><th>Vazifa</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Virtual server</td><td>EC2</td><td>Virtual Machines</td><td>Compute Engine</td></tr>
+    <tr><td>Serverless funksiya</td><td>Lambda</td><td>Functions</td><td>Cloud Run functions</td></tr>
+    <tr><td>Kubernetes</td><td>EKS</td><td>AKS</td><td>GKE</td></tr>
+    <tr><td>Object storage</td><td>S3</td><td>Blob Storage</td><td>Cloud Storage</td></tr>
+    <tr><td>Boshqariladigan SQL</td><td>RDS, Aurora</td><td>Azure SQL Database</td><td>Cloud SQL, AlloyDB</td></tr>
+    <tr><td>NoSQL</td><td>DynamoDB</td><td>Cosmos DB</td><td>Firestore, Bigtable</td></tr>
+    <tr><td>Analitik ombor</td><td>Redshift</td><td>Synapse Analytics</td><td>BigQuery</td></tr>
+    <tr><td>Virtual tarmoq</td><td>VPC</td><td>Virtual Network</td><td>VPC</td></tr>
+    <tr><td>CDN</td><td>CloudFront</td><td>Front Door / CDN</td><td>Cloud CDN</td></tr>
+    <tr><td>Identifikatsiya</td><td>IAM, IAM Identity Center</td><td>Entra ID</td><td>Cloud IAM, Cloud Identity</td></tr>
+    <tr><td>Kalitlar</td><td>KMS</td><td>Key Vault</td><td>Cloud KMS</td></tr>
+    <tr><td>Monitoring</td><td>CloudWatch</td><td>Azure Monitor</td><td>Cloud Monitoring</td></tr>
+    <tr><td>Resurslarni guruhlash</td><td>Account, Organizations</td><td>Subscription, Resource group</td><td>Project, Folder, Organization</td></tr>
+  </tbody></table></div>
+
+  <h3>Platforma tanlash mezonlari</h3>
+  <div class="table-wrap"><div class="cap">10.8-jadval. Tanlovda beriladigan savollar</div>
+  <table><thead><tr><th>Mezon</th><th>Savol</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>Xizmatlar</td><td>Bizga kerakli xizmat (masalan, ma’lum AI modeli, baza turi) bormi?</td><td>Analitika markazida — BigQuery kuchli argument</td></tr>
+    <tr><td>Geografiya va kechikish</td><td>Foydalanuvchilarga eng yaqin region qayerda?</td><td>Markaziy Osiyo uchun Yevropa va Yaqin Sharq regionlari</td></tr>
+    <tr><td>Qonunchilik</td><td>Ma’lumot qaysi mamlakatda saqlanishi shart?</td><td>Shaxsga doir ma’lumot — mahalliy ma’lumotlar markazi yoki gibrid yechim</td></tr>
+    <tr><td>Ekotizim va jamoa</td><td>Jamoa qaysi texnologiyalarni biladi?</td><td>Windows/.NET jamoasi — Azure’da tezroq ishlaydi</td></tr>
+    <tr><td>Narx</td><td>Umumiy egalik qiymati (TCO), chegirmalar, chiqish trafigi</td><td>Kalkulyatorlarda bir xil arxitekturani solishtirish</td></tr>
+    <tr><td>Ko‘chirish erkinligi</td><td>Keyinchalik boshqa provayderga o‘tish qanchalik oson?</td><td>Kubernetes, PostgreSQL, Terraform — ko‘chiriladigan texnologiyalar</td></tr>
+    <tr><td>Qo‘llab-quvvatlash</td><td>Texnik yordam, hujjatlar, hamjamiyat, sertifikatlar</td><td>Ish bozorida qaysi sertifikatlar so‘raladi</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Multi-cloud haqida</span><p>Ko‘p yirik kompaniyalar bir nechta platformani birga ishlatadi (masalan, asosiy ilova — AWS’da, tahlil — BigQuery’da, xodimlar hisoblari — Entra ID’da). Bu imkoniyat beradi, lekin murakkablik va xarajatni ham oshiradi. Multi-cloud va boshqa tendensiyalarni 15-ma’ruzada ko‘ramiz.</p></div>
+
+  <div class="w-match" data-title="Ekvivalent xizmatlarni moslang"><script type="application/json">
+  [["Amazon EC2","Azure Virtual Machines"],["Amazon S3","Google Cloud Storage"],["AWS Lambda","Azure Functions"],["Amazon EKS","Google Kubernetes Engine"],["Amazon DynamoDB","Azure Cosmos DB"],["Amazon Redshift","Google BigQuery"]]
+  </script></div>
+
+  <h3>Terminal trenajori: aws, az va gcloud</h3>
+  <p>Endi buyruqlarni qo‘lda yozib mashq qilamiz. Har bir topshiriqni o‘qing, buyruqni yozing va Enter bosing. Trenajor buyruq tuzilishini tekshiradi (kalitlar tartibi muhim emas). Yordam uchun <code>help</code>, tozalash uchun <code>clear</code> yozing.</p>
+  <div class="card" id="m10-cli">
+    <style>
+      #m10-cli .m10-task{padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.94rem;margin-bottom:8px}
+      #m10-cli .m10-prog{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+      #m10-cli .m10-prog i{width:26px;height:8px;border-radius:4px;background:var(--line);display:block}
+      #m10-cli .m10-prog i.ok{background:var(--ok)} #m10-cli .m10-prog i.cur{background:var(--accent)}
+      #m10-cli .m10-scr{background:#05080F;border-radius:12px;border:1px solid #1B2440;padding:10px 12px;font:13px/1.5 var(--f-mono);color:#CFFFE3;min-height:180px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+      #m10-cli .m10-scr .er{color:#FCA5A5} #m10-cli .m10-scr .ok{color:#86EFAC} #m10-cli .m10-scr .hi{color:#FDE68A}
+      #m10-cli .m10-in{display:flex;align-items:center;gap:6px;background:#05080F;border:1px solid #1B2440;border-radius:12px;padding:6px 10px;margin-top:6px}
+      #m10-cli .m10-in span{font:700 13px var(--f-mono);color:#38BDF8}
+      #m10-cli .m10-in input{flex:1;background:transparent;border:0;outline:0;color:#E2E8F0;font:13px var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">:ik-terminal: Cloud Shell trenajori (8 ta topshiriq)</h4>
+    <div class="m10-prog"></div>
+    <div class="m10-task"></div>
+    <div class="m10-scr" aria-live="polite"></div>
+    <div class="m10-in"><span>talaba@cloudshell:~$</span><input type="text" class="m10-inp" aria-label="Buyruq" autocomplete="off" spellcheck="false"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm m10-skip" type="button">Keyingi topshiriq</button><button class="btn sm m10-hint" type="button">Maslahat</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m10-cli'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    function esc(s){ return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
+    function has(c,re){ return re.test(' '+c+' '); }
+    var T=[
+      {d:'<b>AWS.</b> <code>adu-lab-2026</code> nomli S3 bucket yarating.',h:'aws s3 mb s3://adu-lab-2026',
+       c:function(x){ return /^aws\s+s3\s+mb\s+s3:\/\/adu-lab-2026\/?$/.test(x); },o:'make_bucket: adu-lab-2026'},
+      {d:'<b>AWS.</b> Hisobingizdagi barcha S3 bucket’lar ro‘yxatini chiqaring.',h:'aws s3 ls',
+       c:function(x){ return /^aws\s+s3\s+ls$/.test(x); },o:'2026-11-28 10:15:02 adu-lab-2026\n2026-10-02 09:01:44 adu-backup-2026'},
+      {d:'<b>AWS.</b> <code>t3.micro</code> turidagi bitta EC2 instansiya ishga tushiring (obraz ID’si: <code>ami-0123456789abcdef0</code>).',h:'aws ec2 run-instances --image-id ami-0123456789abcdef0 --instance-type t3.micro --count 1',
+       c:function(x){ return /^aws\s+ec2\s+run-instances\b/.test(x)&&has(x,/\s--image-id[\s=]ami-[0-9a-f]+\s/)&&has(x,/\s--instance-type[\s=]t3\.micro\s/); },o:'{\n  "Instances": [ { "InstanceId": "i-0a1b2c3d4e5f67890", "InstanceType": "t3.micro", "State": { "Name": "pending" } } ]\n}'},
+      {d:'<b>Azure.</b> <code>westeurope</code> regionida <code>adu-rg</code> nomli resurs guruhi yarating.',h:'az group create --name adu-rg --location westeurope',
+       c:function(x){ return /^az\s+group\s+create\b/.test(x)&&has(x,/\s(--name|-n)[\s=]adu-rg\s/)&&has(x,/\s(--location|-l)[\s=]westeurope\s/); },o:'{\n  "id": "/subscriptions/…/resourceGroups/adu-rg",\n  "location": "westeurope",\n  "properties": { "provisioningState": "Succeeded" }\n}'},
+      {d:'<b>Azure.</b> <code>adu-rg</code> guruhida <code>vm1</code> nomli VM yarating: obraz <code>Ubuntu2204</code>, o‘lcham <code>Standard_B1s</code>.',h:'az vm create --resource-group adu-rg --name vm1 --image Ubuntu2204 --size Standard_B1s --generate-ssh-keys',
+       c:function(x){ return /^az\s+vm\s+create\b/.test(x)&&has(x,/\s(--resource-group|-g)[\s=]adu-rg\s/)&&has(x,/\s(--name|-n)[\s=]vm1\s/)&&has(x,/\s--image[\s=]Ubuntu2204\s/i)&&has(x,/\s--size[\s=]Standard_B1s\s/i); },o:'{\n  "powerState": "VM running",\n  "privateIpAddress": "10.0.0.4",\n  "resourceGroup": "adu-rg"\n}'},
+      {d:'<b>Google Cloud.</b> <code>europe-west1-b</code> zonasida <code>e2-micro</code> turidagi <code>vm1</code> nomli VM yarating.',h:'gcloud compute instances create vm1 --zone=europe-west1-b --machine-type=e2-micro',
+       c:function(x){ return /^gcloud\s+compute\s+instances\s+create\s+vm1\b/.test(x)&&has(x,/\s--zone[\s=]europe-west1-b\s/)&&has(x,/\s--machine-type[\s=]e2-micro\s/); },o:'Created [https://www.googleapis.com/compute/v1/projects/adu-lab/zones/europe-west1-b/instances/vm1].\nNAME  ZONE            MACHINE_TYPE  STATUS\nvm1   europe-west1-b  e2-micro      RUNNING'},
+      {d:'<b>Google Cloud.</b> <code>adu-lab-2026</code> nomli Cloud Storage bucket yarating (<code>gcloud storage</code> buyrug‘i bilan).',h:'gcloud storage buckets create gs://adu-lab-2026',
+       c:function(x){ return /^gcloud\s+storage\s+buckets\s+create\s+gs:\/\/adu-lab-2026\/?(\s|$)/.test(x)||/^gsutil\s+mb\s+gs:\/\/adu-lab-2026\/?$/.test(x); },o:'Creating gs://adu-lab-2026/...'},
+      {d:'<b>Google Cloud.</b> Loyihadagi barcha VM’lar ro‘yxatini chiqaring.',h:'gcloud compute instances list',
+       c:function(x){ return /^gcloud\s+compute\s+instances\s+list\b/.test(x); },o:'NAME  ZONE            MACHINE_TYPE  INTERNAL_IP  STATUS\nvm1   europe-west1-b  e2-micro      10.132.0.2   RUNNING'}
+    ];
+    var i=0, done={}, scr=$('.m10-scr'), inp=$('.m10-inp');
+    function out(h){ scr.innerHTML+=h+'\n'; scr.scrollTop=scr.scrollHeight; }
+    function prog(){ var p=$('.m10-prog'); p.innerHTML=''; T.forEach(function(_,k){ var e=document.createElement('i'); if(done[k]) e.className='ok'; else if(k===i) e.className='cur'; p.appendChild(e); }); }
+    function task(){ if(i>=T.length){ $('.m10-task').innerHTML='<b>Barcha topshiriqlar bajarildi!</b> Bajarilgan: '+Object.keys(done).length+' / '+T.length+'. Endi xuddi shu buyruqlarni provayderlarning Cloud Shell’ida sinab ko‘rishingiz mumkin.'; prog(); return; } $('.m10-task').innerHTML=(i+1)+'/'+T.length+'. '+T[i].d; prog(); }
+    function run(raw){
+      var x=raw.trim().replace(/\s+/g,' '); out('<span class="hi">$ '+esc(raw)+'</span>'); if(!x) return;
+      if(x==='clear'){ scr.innerHTML=''; return; }
+      if(x==='help'){ out('Topshiriq matnini diqqat bilan o‘qing. Tuzilma: <b>vosita</b> (aws/az/gcloud) <b>xizmat</b> <b>amal</b> <b>--kalitlar</b>. Maslahat tugmasi namunani ko‘rsatadi.'); return; }
+      if(i>=T.length){ out('Barcha topshiriqlar bajarilgan. «clear» yozing yoki sahifani yangilang.'); return; }
+      var t=T[i], tool=x.split(' ')[0];
+      if(t.c(x)){ out('<span class="ok">'+esc(t.o)+'</span>'); out('<span class="ok">To‘g‘ri!</span>'); done[i]=1; i++; task(); return; }
+      if(['aws','az','gcloud','gsutil'].indexOf(tool)<0){ out('<span class="er">'+esc(tool)+': command not found</span>'); return; }
+      var need=t.h.split(' ')[0];
+      if(tool!==need&&!(need==='gcloud'&&tool==='gsutil')){ out('<span class="er">Bu topshiriq uchun «'+need+'» vositasi kerak (siz «'+esc(tool)+'» yozdingiz).</span>'); return; }
+      var xn=(' '+x+' ').replace(/ -g /g,' --resource-group ').replace(/ -n /g,' --name ').replace(/ -l /g,' --location ');
+      var miss=t.h.split(' ').filter(function(p){ return p.indexOf('--')===0&&p!=='--generate-ssh-keys'&&p!=='--count'; }).filter(function(p){ return xn.indexOf(' '+p.split('=')[0])<0; });
+      out('<span class="er">Xato: buyruq topshiriqqa mos emas.'+(miss.length?' Yetishmayotgan yoki noto‘g‘ri kalit(lar): '+esc(miss.map(function(p){return p.split('=')[0];}).join(', ')):' Xizmat, amal yoki qiymatlarni tekshiring.')+'</span>');
+    }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ run(inp.value); inp.value=''; } });
+    $('.m10-skip').addEventListener('click',function(){ if(i<T.length){ out('<span class="hi">(topshiriq o‘tkazib yuborildi)</span>'); i++; task(); } });
+    $('.m10-hint').addEventListener('click',function(){ if(i<T.length) out('<span class="hi">Maslahat: '+esc(T[i].h)+'</span>'); });
+    out('Cloud Shell trenajoriga xush kelibsiz. Topshiriqni o‘qing va buyruqni yozing.'); task();
+  })();
+  </script>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Byudjet ogohlantirishisiz bepul daraja bilan tajriba qilish</td><td>Unutilgan resurs kutilmagan hisob keltiradi</td><td>Budget alert, tajribadan keyin resurslarni o‘chirish (Azure’da — resource group’ni)</td></tr>
+    <tr><td>Platformani faqat «mashhurligi» bo‘yicha tanlash</td><td>Kerakli xizmat, region yoki qonun talabi mos kelmaydi</td><td>Mezonlar jadvali bo‘yicha baholash</td></tr>
+    <tr><td>Bir platformadagi nomni boshqasiga to‘g‘ridan-to‘g‘ri ko‘chirish</td><td>Masalan, Google VPC global, AWS VPC esa regional — loyihada xato</td><td>Har platforma hujjatini alohida o‘qish</td></tr>
+    <tr><td>Hamma narsani bitta provayderning o‘ziga xos xizmatlarida qurish</td><td>Keyin ko‘chish juda qimmat (vendor lock-in)</td><td>Muhim qismlarda ochiq standartlar: Kubernetes, PostgreSQL, Terraform</td></tr>
+    <tr><td>Kirish kalitlarini <code>aws configure</code>’dan keyin repozitoriyga qo‘shib yuborish</td><td>Hisob egallanadi</td><td>Vaqtinchalik kirish, SSO, sirlarni maxfiy saqlash (8-ma’ruza)</td></tr>
+    <tr><td>Narxni faqat VM soatlik narxi bilan hisoblash</td><td>Disk, trafik, IP, snapshot to‘lovlari unutiladi</td><td>Rasmiy kalkulyatorda to‘liq arxitekturani hisoblash</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Bulutli platforma — hisoblash, saqlash, tarmoq, baza, xavfsizlik, AI xizmatlari + yagona konsol, CLI, API, hisob.</li>
+    <li>Yetakchilar: AWS (eng keng katalog), Azure (Microsoft ekotizimi, gibrid), Google Cloud (data, Kubernetes, AI).</li>
+    <li>Narx modellari: on-demand, majburiyatli chegirma, spot; bepul daraja — byudjet ogohlantirishi bilan.</li>
+    <li>Ekvivalentlar: EC2 / Virtual Machines / Compute Engine; S3 / Blob / Cloud Storage; Lambda / Functions / Cloud Run functions.</li>
+    <li>CLI: <code>aws</code>, <code>az</code>, <code>gcloud</code>; IaC: CloudFormation, Bicep, Terraform.</li>
+    <li>Tanlov mezonlari: xizmatlar, region, qonunchilik, jamoa bilimi, narx (TCO), ko‘chirish erkinligi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-raketa:</span><b>IT Park startapi</b>Boshlang‘ich kreditlar va bepul daraja bilan prototip, keyin yuklama aniq bo‘lgach majburiyatli chegirma.</div>
+    <div><span class="e">:ik-bino:</span><b>Korporativ tashkilot</b>Xodimlar Microsoft 365’da ishlaydi — Entra ID orqali Azure resurslariga ham yagona kirish.</div>
+    <div><span class="e">:ik-grafik:</span><b>Data jamoasi</b>Savdo ma’lumotlarini BigQuery’da tahlil qilish, ilovaning o‘zi esa boshqa platformada bo‘lishi mumkin.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Azure’da har bir resurs biror resource group’ga tegishli bo‘ladi.","a":true,"e":"Guruhni o‘chirish ichidagi barcha resurslarni o‘chiradi."},
+   {"s":"Microsoft Entra ID — Azure Active Directory’ning yangi nomi.","a":true,"e":"Microsoft identifikatsiya xizmatini Entra ID deb qayta nomlagan."},
+   {"s":"BigQuery — AWS’ning analitik ombori.","a":false,"e":"BigQuery — Google Cloud xizmati; AWS’da Redshift."},
+   {"s":"Kubernetes faqat Google Cloud’da ishlaydi.","a":false,"e":"Ochiq kodli; AWS’da EKS, Azure’da AKS, o‘z serverlaringizda ham ishlaydi."},
+   {"s":"AWS’ning birinchi ommaviy xizmatlari orasida S3 va EC2 bor edi.","a":true,"e":"Ikkalasi ham 2006-yilda ishga tushgan."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="10-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"AWS’da virtual serverlar xizmati qanday nomlanadi?","o":["Amazon EC2","Amazon S3","AWS Lambda","Amazon RDS"],"a":0,"e":"S3 — saqlash, Lambda — serverless, RDS — baza."},
+   {"q":"Azure’da resurslarni mantiqiy guruhlash va birga o‘chirish uchun nima ishlatiladi?","o":["Resource group","Bucket","Project","Availability zone"],"a":0,"e":"Google Cloud’da bunga Project yaqinroq."},
+   {"q":"Google Cloud’ning serverless analitik ma’lumotlar ombori?","o":["BigQuery","Bigtable","Firestore","Cloud SQL"],"a":0,"e":"Terabaytlab ma’lumotni SQL bilan tahlil qilish uchun."},
+   {"q":"Amazon S3’ning Azure’dagi ekvivalenti?","o":["Azure Blob Storage","Azure Files","Azure SQL Database","Azure Functions"],"a":0,"e":"Ikkalasi ham object storage."},
+   {"q":"Qaysi to‘lov modeli to‘xtab qolishga chidamli ishlar uchun eng arzon?","o":["Spot","On-demand","Majburiyatli (rezerv)","Dedicated host"],"a":0,"e":"Spot — bo‘sh quvvat, katta chegirma, lekin qaytarib olinishi mumkin."},
+   {"q":"Server faqat kuniga 8 soat, ish kunlari kerak. Qaysi yondashuv ko‘pincha tejamliroq?","o":["On-demand va ishdan tashqari to‘xtatish","3 yillik majburiyat","Spot’da doimiy ma’lumotlar bazasi","Kattaroq instansiya"],"a":0,"e":"Majburiyatli chegirma doimiy (24/7) yuklama uchun foydali."},
+   {"q":"Microsoft’ning identifikatsiya va SSO xizmati qaysi?","o":["Microsoft Entra ID","Azure Arc","Azure Monitor","Cosmos DB"],"a":0,"e":"Avvalgi nomi Azure Active Directory."},
+   {"q":"Google Cloud’da VM yaratish buyrug‘i qaysi?","o":["gcloud compute instances create","aws ec2 run-instances","az vm create","kubectl run"],"a":0,"e":"aws — AWS, az — Azure, kubectl — Kubernetes."},
+   {"q":"Vendor lock-in xavfini kamaytirishga qaysi tanlov yordam beradi?","o":["Kubernetes, PostgreSQL, Terraform kabi ochiq texnologiyalar","Faqat bitta provayderning o‘ziga xos xizmatlari","Hamma narsani qo‘lda sozlash","Bepul darajadan foydalanish"],"a":0,"e":"Ochiq standartlar ko‘chirishni osonlashtiradi."},
+   {"q":"Fuqarolarning shaxsga doir ma’lumotlari bilan ishlovchi davlat tizimi uchun platforma tanlashda qaysi mezon hal qiluvchi bo‘lishi mumkin?","o":["Ma’lumotni mamlakat hududida saqlash talabi (qonunchilik)","Konsol dizayni","Provayder logotipi rangi","CLI buyruqlari uzunligi"],"a":0,"e":"Qonun talabi bajarilmasa, boshqa afzalliklar ahamiyatsiz."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli platforma deganda nima tushuniladi?</summary><p>Global ma’lumotlar markazlari asosida yagona konsol, CLI/API, identifikatsiya va hisob-kitob tizimi orqali taqdim etiladigan IaaS, PaaS va SaaS xizmatlari majmui.</p></details>
+    <details class="qa"><summary>Bulut bozoridagi uch yetakchi provayderni va ularning kuchli tomonlarini ayting.</summary><p>AWS — eng keng katalog va tajriba; Azure — Microsoft ekotizimi va gibrid yechimlar; Google Cloud — ma’lumotlar tahlili, Kubernetes va AI.</p></details>
+    <details class="qa"><summary>Hisoblash resurslari uchun qanday to‘lov modellari bor?</summary><p>On-demand (majburiyatsiz), majburiyatli chegirmalar (1–3 yil), spot (bo‘sh quvvat, uzilishi mumkin), ba’zi platformalarda avtomatik uzoq foydalanish chegirmalari.</p></details>
+    <details class="qa"><summary>AWS’ning asosiy xizmatlarini toifalar bo‘yicha sanang.</summary><p>Hisoblash: EC2, Lambda, EKS; saqlash: S3, EBS, EFS; baza: RDS, Aurora, DynamoDB; tarmoq: VPC, ELB, CloudFront, Route 53; xavfsizlik: IAM, KMS; monitoring: CloudWatch, CloudTrail; AI: SageMaker, Bedrock.</p></details>
+    <details class="qa"><summary>Well-Architected Framework’ning ustunlari qaysilar?</summary><p>Operatsion mukammallik, xavfsizlik, ishonchlilik, samaradorlik, xarajatni optimallashtirish, barqarorlik.</p></details>
+    <details class="qa"><summary>Azure’ning tashkiliy ierarxiyasini tushuntiring.</summary><p>Entra ID tenant › management group › subscription (hisob-kitob) › resource group › resurslar.</p></details>
+    <details class="qa"><summary>Azure qaysi holatlarda ayniqsa qulay?</summary><p>Tashkilot Windows Server, SQL Server, Microsoft 365 va Entra ID’dan foydalansa, gibrid (o‘z serverxonasi + bulut) yechim kerak bo‘lsa.</p></details>
+    <details class="qa"><summary>Google Cloud’ning asosiy xizmatlari va kuchli tomonlari qaysilar?</summary><p>Compute Engine, Cloud Run, GKE, Cloud Storage, Cloud SQL, Spanner, Firestore, BigQuery, Vertex AI; kuchli tomonlari — data va AI, Kubernetes, global tarmoq.</p></details>
+    <details class="qa"><summary>Uch platformadagi ekvivalent xizmatlarga 4 ta misol keltiring.</summary><p>EC2 / Virtual Machines / Compute Engine; S3 / Blob Storage / Cloud Storage; Lambda / Functions / Cloud Run functions; EKS / AKS / GKE.</p></details>
+    <details class="qa"><summary>Platforma tanlashda qaysi mezonlarga e’tibor beriladi?</summary><p>Kerakli xizmatlar, regionlar va kechikish, qonunchilik talablari, jamoa bilimi, umumiy narx (TCO), ko‘chirish erkinligi, texnik yordam va hamjamiyat.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«AWS, Microsoft Azure va Google Cloud platformalarining xizmatlarini qiyosiy tahlil qilish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Individual variantingizdagi ilova uchun kerakli xizmatlar ro‘yxatini tuzing (hisoblash, saqlash, baza, tarmoq, xavfsizlik, monitoring) va har birining AWS, Azure va Google Cloud’dagi ekvivalentini jadvalga yozing.</li>
+    <li>Provayderlarning rasmiy narx kalkulyatorlarida bir xil konfiguratsiyani hisoblang (yoki narxlarni aniqlay olmasangiz — shartli model bilan) va natijalarni taqqoslang; chiqish trafigi va disklarni unutmang.</li>
+    <li>Tanlov mezonlari jadvali (10.8) bo‘yicha har bir platformaga 1–5 ball qo‘yib, yakuniy tavsiya yozing. Mahalliy provayder (shaxsga doir ma’lumotlar bo‘lsa) variantini ham ko‘rib chiqing.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet LMS: 15 000 talaba, video darslar, imtihon kunlari pik yuklama.","Telegram bot orqali taom yetkazish xizmati: 3 shahar, kuniga 5 000 buyurtma.","Onlayn do‘kon: 200 000 mahsulot, mobil ilova, to‘lov tizimlari bilan integratsiya.","Mobil bank ilovasi: qat’iy xavfsizlik va ma’lumotlarni mahalliy saqlash talabi.","Video striming platformasi: 50 TB kontent, MDH mamlakatlaridagi foydalanuvchilar.","IT Park startapi: AI yordamchi (chatbot), generativ model API’lari kerak.","Logistika kompaniyasi: 2 000 ta IoT GPS treker, real vaqt xaritasi.","Ilmiy markaz: katta hajmdagi ma’lumotlar tahlili va ML modellarni o‘qitish.","Korporativ tashkilot: 800 xodim, Microsoft 365, ichki portal va hujjat aylanishi.","Onlayn o‘yin: Yevropa va Osiyodagi o‘yinchilar, past kechikish talab etiladi.","Davlat xizmatlari portali: OneID integratsiyasi, yuqori mavjudlik, mahalliy saqlash.","Maktablar uchun elektron kundalik: 500 maktab, ota-onalar uchun mobil ilova."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Kerakli xizmatlar to‘liq aniqlangan</td><td>1</td></tr>
+    <tr><td>Uch platformadagi ekvivalentlar to‘g‘ri moslashtirilgan</td><td>1</td></tr>
+    <tr><td>Narx hisobi (yoki shartli model) to‘liq: VM, disk, baza, trafik</td><td>1</td></tr>
+    <tr><td>Mezonlar bo‘yicha baholash asosli, qonunchilik va region hisobga olingan</td><td>1</td></tr>
+    <tr><td>Yakuniy tavsiya aniq va dalillangan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bulutli platforma</b>Xizmatlar ekotizimi + yagona konsol, CLI, API, IAM va hisob-kitob.</div>
+    <div><b>Bozor</b>AWS, Azure, Google Cloud yetakchi; mintaqaviy va mahalliy provayderlar ham muhim.</div>
+    <div><b>Narx</b>On-demand, majburiyatli chegirma, spot; bepul daraja va byudjet ogohlantirishi.</div>
+    <div><b>AWS</b>EC2, S3, Lambda, RDS, DynamoDB, VPC, IAM, CloudWatch; Well-Architected.</div>
+    <div><b>Azure</b>Resource group, Entra ID, App Service, AKS, Azure SQL, Cosmos DB, gibrid Arc.</div>
+    <div><b>Google Cloud</b>Compute Engine, Cloud Run, GKE, BigQuery, Spanner, Vertex AI.</div>
+    <div><b>Ekvivalentlar</b>Nomlar har xil, mantiq bir xil — bir platformadan boshqasiga o‘tish mumkin.</div>
+    <div><b>Tanlov</b>Mezonlar: xizmatlar, region, qonun, jamoa, TCO, ko‘chirish erkinligi.</div>
+  </div>
+</section>

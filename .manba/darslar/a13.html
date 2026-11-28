@@ -1,0 +1,691 @@
+<!--meta
+{
+  "lead": "1-laboratoriyada hisobni MFA bilan qulfladingiz va bitta administrator yaratdingiz. Endi jamoa kattalashdi: dasturchilar, tahlilchi, CI/CD robot, tashqi auditor… Kim <b>kimligini isbotlaydi</b> (autentifikatsiya) va kim <b>nima qila oladi</b> (avtorizatsiya)? Bugun IAM siyosati tekshirgichida JSON siyosatlar yozasiz, «aniq taqiq har doim yutadi» qoidasini amalda ko‘rasiz, terminalda guruh, rol va vaqtinchalik kalitlar yaratasiz, Python’da TOTP kodi va JWT tokenni o‘zingiz hisoblaysiz.",
+  "goals": [
+    "autentifikatsiya va avtorizatsiyani farqlab, har biriga bulutdagi mexanizmlarni (parol, MFA, SSO, token; siyosat, rol, guruh) misol keltira olasiz",
+    "IAM foydalanuvchi, guruh, rol va siyosat tushunchalarini bog‘lab, jamoa uchun kirish sxemasini loyihalay olasiz",
+    "Effect, Action, Resource, Condition elementlaridan iborat JSON siyosatni eng kam imtiyoz tamoyili asosida yoza olasiz",
+    "siyosatni baholash mantig‘ini (standart rad etish, aniq ruxsat, aniq taqiq ustunligi) qo‘lda va dasturda qo‘llay olasiz",
+    "AWS CLI orqali guruh, foydalanuvchi, rol yaratib, sts assume-role bilan vaqtinchalik kalit ola olasiz",
+    "TOTP (MFA kodi) va JWT token tuzilishini tushunib, ularni Python’da hisoblay va tekshira olasiz"
+  ],
+  "z": "Kim? Nima? Qayerda? Qachon?",
+  "pyto": "Har bir ruxsat so‘rovida to‘rt savol beriladi: <b>kim</b> (principal), <b>nima qilmoqchi</b> (action), <b>nimaga</b> (resource), <b>qanday sharoitda</b> (condition). Agar biror siyosat aniq «ruxsat» demasa — javob avtomatik «yo‘q». Bu laboratoriyada hamma narsa simulyatorda: haqiqiy kalitlar va hisoblar kerak emas."
+}
+-->
+<style>
+  #a13-pol .a13-g{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+  @media (max-width:820px){#a13-pol .a13-g{grid-template-columns:1fr}}
+  #a13-pol textarea{width:100%;min-height:300px;font:12.5px/1.5 var(--f-mono);border-radius:12px;border:1px solid var(--line);background:#0B1220;color:#D6E9FF;padding:10px 12px;resize:vertical}
+  #a13-pol label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a13-pol input[type=text],#a13-pol select{width:100%}
+  #a13-pol .a13-res{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font:600 .9rem var(--f-mono);white-space:pre-wrap}
+  #a13-pol .a13-res.al{border-color:#059669;color:var(--ok)}
+  #a13-pol .a13-res.de{border-color:#DC2626;color:#DC2626}
+  #a13-pol .a13-pre{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  #a13-pol table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:8px}
+  #a13-pol th,#a13-pol td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #a13-pol td.ok{color:var(--ok);font-weight:700}
+  #a13-pol td.no{color:#DC2626;font-weight:700}
+  #a13-pol .a13-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:9px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a13-cli .a13-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a13-cli .a13-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a13-cli .a13-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a13-cli .a13-in input{flex:1;font-family:var(--f-mono)}
+  #a13-cli .a13-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px 14px}
+  #a13-cli .a13-tasks li{color:var(--text-2)}
+  #a13-cli .a13-tasks li.ok{color:var(--ok);font-weight:600}
+  #a13-cli .a13-tasks code{font-size:.76rem}
+  #a13-jwt textarea{width:100%;min-height:90px;font:12.5px/1.5 var(--f-mono);word-break:break-all;border-radius:12px;border:1px solid var(--line);padding:8px 10px}
+  #a13-jwt .a13-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+  #a13-jwt .a13-parts div{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)}
+  #a13-jwt .a13-parts pre{margin:4px 0 0;font:12px/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-all}
+  #a13-jwt .a13-h{color:#DC2626} #a13-jwt .a13-p{color:#7C3AED} #a13-jwt .a13-s{color:#0EA5E9}
+  #a13-jwt .a13-tok{font:12.5px/1.6 var(--f-mono);word-break:break-all;margin-top:8px}
+  .a13-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Stajyorga «hamma narsaga ruxsat» berildi. Ertasi kuni ishlab chiqarish bazasi o‘chib ketdi. Kim aybdor?</b><p>IT Park’dagi kichik startapda yangi stajyor keldi. Vaqt yo‘q edi — jamoa rahbari unga administrator huquqini berib qo‘ya qoldi. Stajyor «test» bazasini tozalamoqchi bo‘lib, terminalda boshqa profil tanlanganini sezmadi… Aslida aybdor — stajyor emas, <b>kirish sxemasi</b>. To‘g‘ri sozlangan bulutda stajyor faqat test muhitidagi resurslarni o‘qiy oladi, o‘chirish esa MFA bilan va faqat ma’lum rol orqali mumkin. Bugun aynan shunday sxemani quramiz: kim kimligini isbotlaydi, kim nima qila oladi — va «yo‘q» qachon «ha»dan kuchli bo‘ladi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz ayting. Bu atamalar 8-ma’ruza (8.2-mavzu) va keyingi laboratoriyalarda ham kerak bo‘ladi.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Autentifikatsiya (authentication, AuthN)","d":"«Sen kimsan?» savoliga javob: foydalanuvchi yoki dastur o‘z shaxsini isbotlaydi — parol, MFA kodi, sertifikat, kalit yoki token orqali."},
+   {"t":"Avtorizatsiya (authorization, AuthZ)","d":"«Senga nima mumkin?» savoliga javob: shaxsi tasdiqlangan subyektga qaysi resursda qaysi amal ruxsat etilishini siyosatlar asosida hal qilish."},
+   {"t":"IAM (Identity and Access Management)","d":"Bulutdagi shaxslar (foydalanuvchi, guruh, rol, servis hisobi) va ularning ruxsatlarini (siyosatlar) markazlashgan holda boshqarish xizmati."},
+   {"t":"Siyosat (policy)","d":"Ruxsatlarni tavsiflovchi hujjat. AWS’da JSON: Effect (Allow/Deny), Action (amal), Resource (resurs ARN), ixtiyoriy Condition (shart)."},
+   {"t":"Rol (role)","d":"Doimiy paroli yoki kaliti yo‘q «kiyiladigan» shaxs. Uni ishonchli subyekt (foydalanuvchi, servis, boshqa hisob) vaqtincha o‘z zimmasiga oladi va vaqtinchalik kalit oladi."},
+   {"t":"Eng kam imtiyoz (least privilege)","d":"Har bir subyektga faqat ishini bajarish uchun zarur bo‘lgan minimal ruxsatlarni, kerakli muddatga berish tamoyili."},
+   {"t":"TOTP (Time-based One-Time Password)","d":"Vaqtga bog‘liq bir martalik parol: umumiy maxfiy kalit va joriy vaqt (odatda 30 soniyalik oraliq) asosida HMAC orqali hisoblanadigan 6 xonali kod (RFC 6238)."},
+   {"t":"Token (JWT)","d":"JSON Web Token — header.payload.signature ko‘rinishidagi, imzolangan «raqamli ruxsatnoma». Ichida kim (sub), kim berdi (iss), qachongacha (exp) kabi da’volar bo‘ladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>Hayotiy misol: my.gov.uz portaliga <b>OneID</b> orqali kirasiz — bu <b>autentifikatsiya</b> (siz kimligingizni isbotladingiz). Lekin kirganingizdan keyin boshqa birovning arizalarini ko‘ra olmaysiz — bu <b>avtorizatsiya</b>. HEMIS’da ham xuddi shunday: talaba, o‘qituvchi va dekanat xodimi bir xil login sahifasidan kiradi, lekin har biri faqat o‘z roliga mos menyuni ko‘radi.</p>
+  <div class="table-wrap"><div class="cap">13.1-jadval. IAM tarkibiy qismlari (AWS atamalari, boshqa provayderlarda yaqin muqobillari bor)</div>
+  <table><thead><tr><th>Element</th><th>Nima</th><th>Misol</th><th>Azure / Google Cloud’da</th></tr></thead><tbody>
+    <tr><td><b>Foydalanuvchi</b> (user)</td><td>Aniq odam yoki dastur; doimiy parol va/yoki kalitga ega bo‘lishi mumkin</td><td><code>ali</code>, <code>nodira</code></td><td>Microsoft Entra ID foydalanuvchisi; Google hisobi</td></tr>
+    <tr><td><b>Guruh</b> (group)</td><td>Foydalanuvchilar to‘plami; siyosat guruhga biriktiriladi</td><td><code>dasturchilar</code>, <code>tahlilchilar</code></td><td>Entra ID guruhi; Google guruhi</td></tr>
+    <tr><td><b>Rol</b> (role)</td><td>Vaqtincha «kiyiladigan» ruxsatlar to‘plami, doimiy kalitsiz</td><td>CI/CD uchun <code>deploy-role</code>, server uchun rol</td><td>Managed identity; servis hisobi (service account)</td></tr>
+    <tr><td><b>Siyosat</b> (policy)</td><td>Ruxsat/taqiq qoidalari hujjati</td><td><code>ReadOnlyAccess</code>, o‘zingiz yozgan JSON</td><td>Azure RBAC rol ta’rifi; GCP IAM roli (masalan, Viewer, Editor)</td></tr>
+    <tr><td><b>Shart</b> (condition)</td><td>Qoida qachon amal qilishi: MFA bor, IP oralig‘i, vaqt, teg</td><td><code>aws:MultiFactorAuthPresent</code></td><td>Conditional Access; IAM Conditions</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a13-svg" viewBox="0 0 720 250" role="img" aria-label="So‘rov avval autentifikatsiyadan, keyin siyosat baholashdan o‘tadi">
+      <defs><marker id="a13-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="90" width="120" height="60" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="70" y="116" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">So‘rov</text><text x="70" y="134" text-anchor="middle" font-size="11" fill="currentColor">kim + nima + nimaga</text>
+      <path d="M130 120 L170 120" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a13-ar)"/>
+      <rect x="175" y="80" width="150" height="80" rx="12" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="250" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">1. AuthN</text><text x="250" y="126" text-anchor="middle" font-size="11" fill="currentColor">parol + MFA, kalit,</text><text x="250" y="142" text-anchor="middle" font-size="11" fill="currentColor">token imzosi</text>
+      <path d="M250 160 L250 205" stroke="#DC2626" stroke-width="1.6" marker-end="url(#a13-ar)"/><text x="262" y="196" font-size="11" fill="#DC2626">yolg‘on → 401</text>
+      <path d="M325 120 L365 120" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a13-ar)"/>
+      <rect x="370" y="30" width="190" height="180" rx="12" fill="rgba(14,165,233,.08)" stroke="#0EA5E9" stroke-dasharray="5 4"/>
+      <text x="465" y="52" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">2. AuthZ: siyosatlar</text>
+      <rect x="385" y="64" width="160" height="34" rx="8" fill="rgba(220,38,38,.12)" stroke="#DC2626"/><text x="465" y="86" text-anchor="middle" font-size="11.5" fill="currentColor">Mos Deny bormi? → RAD</text>
+      <rect x="385" y="108" width="160" height="34" rx="8" fill="rgba(5,150,105,.12)" stroke="#059669"/><text x="465" y="130" text-anchor="middle" font-size="11.5" fill="currentColor">Mos Allow bormi? → RUXSAT</text>
+      <rect x="385" y="152" width="160" height="34" rx="8" fill="rgba(148,163,184,.15)" stroke="#94A3B8"/><text x="465" y="174" text-anchor="middle" font-size="11.5" fill="currentColor">Hech biri → standart RAD</text>
+      <path d="M560 120 L600 120" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a13-ar)"/>
+      <rect x="605" y="90" width="105" height="60" rx="12" fill="rgba(5,150,105,.12)" stroke="#059669"/><text x="657" y="116" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Resurs</text><text x="657" y="134" text-anchor="middle" font-size="11" fill="currentColor">yoki 403</text>
+    </svg>
+    <figcaption>13.1-rasm. Har bir so‘rov ikki darvozadan o‘tadi. Avtorizatsiyada tartib muhim: <b>aniq taqiq (Deny)</b> → <b>aniq ruxsat (Allow)</b> → <b>standart rad etish</b>. HTTP tilida: 401 — «kimligingni bilmayman», 403 — «bilaman, lekin mumkin emas».</figcaption>
+  </figure>
+  <p>Siyosat namunasi — HEMIS hisobotlari saqlanadigan bucket’dan faqat o‘qishga ruxsat, o‘chirishni esa hamma uchun taqiqlash:</p>
+  <pre class="code"><span class="code-cap">siyosat.json</span>{
+  <span class="ts">"Version"</span>: <span class="ts">"2012-10-17"</span>,
+  <span class="ts">"Statement"</span>: [
+    { <span class="ts">"Sid"</span>: <span class="ts">"Oqish"</span>, <span class="ts">"Effect"</span>: <span class="ts">"Allow"</span>,
+      <span class="ts">"Action"</span>: [<span class="ts">"s3:GetObject"</span>, <span class="ts">"s3:ListBucket"</span>],
+      <span class="ts">"Resource"</span>: [<span class="ts">"arn:aws:s3:::hemis-hisobot"</span>, <span class="ts">"arn:aws:s3:::hemis-hisobot/*"</span>] },
+    { <span class="ts">"Sid"</span>: <span class="ts">"OchirishTaqiq"</span>, <span class="ts">"Effect"</span>: <span class="ts">"Deny"</span>,
+      <span class="ts">"Action"</span>: <span class="ts">"s3:Delete*"</span>, <span class="ts">"Resource"</span>: <span class="ts">"*"</span> }
+  ]
+}</pre>
+  <div class="callout info"><span class="ct">Version qatori haqida</span><p><code>"2012-10-17"</code> — bu siyosat <b>tili versiyasi</b>, yozilgan sana emas. Uni o‘zgartirmang: AWS siyosatlarida hozirgi til versiyasi aynan shu. Azure’da ruxsatlar RBAC rollari (Owner, Contributor, Reader va maxsus rollar) orqali, Google Cloud’da esa «kimga + qaysi rol + qaysi resursda» bog‘lanishlari (binding) orqali beriladi — mantiq o‘xshash.</p></div>
+  <div class="callout tip"><span class="ct">Autentifikatsiya omillari</span><p>Biladigan narsa (parol, PIN), ega bo‘lgan narsa (telefon, apparat kalit), o‘zingizdagi narsa (barmoq izi, yuz). <b>MFA</b> — kamida ikki <b>turli</b> omil. Payme yoki Click’da parol + SMS-kod — shu. SMS eng zaif ikkinchi omil hisoblanadi (SIM-kartani almashtirish hujumlari), shuning uchun bulut hisoblarida autentifikator ilova (TOTP) yoki apparat kalit tavsiya etiladi.</p></div>
+  <div class="w-tf" data-title="Isinish: 5 ta fikr"><script type="application/json">
+  [{"s":"OneID orqali my.gov.uz’ga kirish — avtorizatsiya jarayoni.","a":false,"e":"Kirish — shaxsni isbotlash, ya’ni autentifikatsiya. Kirgandan keyin nimalarni ko‘rishingizni hal qilish — avtorizatsiya."},
+   {"s":"Hech qanday siyosat ruxsat bermagan amal standart bo‘yicha rad etiladi.","a":true,"e":"IAM’da standart javob — «yo‘q» (implicit deny)."},
+   {"s":"Bir siyosat Allow, boshqasi Deny desa, Allow yutadi, chunki u birinchi yozilgan.","a":false,"e":"Tartib ahamiyatsiz: mos keluvchi aniq Deny har doim yutadi."},
+   {"s":"Rolning doimiy paroli yo‘q — uni olgan subyekt vaqtinchalik kalitlar oladi.","a":true,"e":"Rol STS orqali muddati cheklangan kalit (va sessiya tokeni) beradi."},
+   {"s":"Parol va xavfsizlik savoli birgalikda MFA hisoblanadi.","a":false,"e":"Ikkalasi ham «biladigan narsa» — bitta omil. MFA uchun turli toifadagi omillar kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="13-laboratoriya">
+  <h2>Bulutli muhitda foydalanuvchilarni autentifikatsiya va avtorizatsiya qilish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulut IAM xizmatida foydalanuvchi, guruh, rol va siyosatlar orqali kirishni boshqarishni o‘rganish; eng kam imtiyoz tamoyili asosida JSON siyosat yozish va uni baholash mantig‘ini tekshirish; MFA (TOTP), vaqtinchalik kalitlar (STS) va tokenlarga (JWT) asoslangan autentifikatsiya mexanizmlarini amalda qo‘llash.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">13.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer</td><td>Darslikdagi siyosat tekshirgichi, terminal trenajori, JWT dekoderi</td><td>Ha</td></tr>
+    <tr><td>Smartfon + autentifikator ilova</td><td>TOTP kodlarini kuzatish (haqiqiy hisobda MFA)</td><td>Haqiqiy hisob uchun — ha</td></tr>
+    <tr><td>AWS CLI (yoki <code>az</code>, <code>gcloud</code>)</td><td>IAM buyruqlarini haqiqiy muhitda bajarish</td><td>Uy vazifasi uchun ixtiyoriy</td></tr>
+    <tr><td>AWS IAM Policy Simulator (provayder veb-vositasi)</td><td>Siyosatni haqiqiy hisobda sinash</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Bulut hisobi (bepul daraja yoki talaba dasturi)</td><td>Haqiqiy foydalanuvchi va guruh yaratish (IAM odatda alohida to‘lovsiz)</td><td>Ixtiyoriy — simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Xavfsizlik qoidalari</span><p>1) Haqiqiy kirish kalitlari, parollar va tokenlarni hisobotga, chatga, Git’ga qo‘ymang — faqat <code>AKIAEXAMPLE…</code> kabi namunalar. 2) Mashq uchun yaratilgan foydalanuvchi va kalitlarni ish oxirida o‘chiring. 3) Haqiqiy JWT tokenni (masalan, saytdagi sessiya tokenini) begona onlayn dekoderlarga joylashtirmang — token ichidagi ma’lumot ochiq o‘qiladi, imzo esa uni faqat soxtalashtirishdan himoya qiladi.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Rollarni xaritalash</div><p>Jamoani tasavvur qiling (masalan, IT Park startapi: 2 dasturchi, 1 tahlilchi, 1 stajyor, CI/CD robot). Har biri uchun «qaysi resursda qaysi amal kerak?» jadvalini tuzing. Bu — kirish matritsasi.</p></li>
+    <li><div class="st-title">Guruhlar yaratish</div><p>Ruxsatlarni odamlarga emas, <b>guruhlarga</b> bering: <code>dasturchilar</code>, <code>tahlilchilar</code>, <code>stajyorlar</code>. Yangi xodim kelsa — guruhga qo‘shiladi, ketsa — chiqariladi.</p></li>
+    <li><div class="st-title">Siyosat yozish</div><p>Har bir guruh uchun JSON siyosat: avval tayyor (managed) siyosat bilan boshlang (masalan, <code>ReadOnlyAccess</code>), so‘ng uni aniq resurs va amallar bilan toraytiring. <code>"Action": "*"</code> va <code>"Resource": "*"</code> — faqat jiddiy sabab bilan.</p></li>
+    <li><div class="st-title">Aniq taqiqlar va shartlar</div><p>Xavfli amallarni (o‘chirish, IAM o‘zgartirish) <code>Deny</code> bilan to‘sing yoki ularni faqat MFA bo‘lganda ruxsat eting: <code>"Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}</code>.</p></li>
+    <li><div class="st-title">Siyosatni sinash</div><p>Simulyatorda (va haqiqiy hisobda Policy Simulator yoki <code>aws iam simulate-principal-policy</code> bilan) kutilgan «ruxsat/rad» natijalarini tekshiring. Siyosatni sinovsiz ishlab chiqarishga qo‘ymang.</p></li>
+    <li><div class="st-title">Foydalanuvchilar va MFA</div><p>Foydalanuvchilarni yarating, guruhga qo‘shing va har biriga MFA yoqishni majburiy qiling. Parol siyosatini sozlang: uzunlik, murakkablik, qayta ishlatmaslik.</p></li>
+    <li><div class="st-title">Robotlar uchun rol</div><p>CI/CD yoki server uchun doimiy kalit o‘rniga <b>rol</b> yarating: ishonch siyosati (trust policy) kim rolni «kiya olishini» belgilaydi, ruxsat siyosati — rol nima qila olishini.</p></li>
+    <li><div class="st-title">Vaqtinchalik kalitlar</div><p><code>aws sts assume-role</code> bilan rolni oling: javobda muddati cheklangan AccessKeyId, SecretAccessKey va SessionToken keladi. Muddat tugagach, ular o‘z-o‘zidan yaroqsiz bo‘ladi.</p></li>
+    <li><div class="st-title">Audit va tozalash</div><p>Kim nima qilganini audit jurnalida (AWS CloudTrail, Azure Activity Log, Google Cloud Audit Logs) ko‘ring. Ishlatilmayotgan foydalanuvchi, kalit va ruxsatlarni o‘chiring — bu ham eng kam imtiyozning bir qismi.</p></li>
+  </ol>
+
+  <h3>Simulyator 1: IAM siyosat tekshirgichi</h3>
+  <p>Chapda — JSON siyosat (tahrirlash mumkin), o‘ngda — so‘rov. «Baholash» tugmasi siyosatni xuddi bulutdagi kabi baholaydi: <code>*</code> va <code>?</code> belgilari shablon sifatida ishlaydi, <code>Condition</code> qismida <code>Bool aws:MultiFactorAuthPresent</code> va <code>IpAddress aws:SourceIp</code> qo‘llab-quvvatlanadi. So‘ng <b>«Sinov rejimi»</b>da eng kam imtiyozli siyosatni o‘zingiz yozing — 8 ta so‘rov avtomatik tekshiriladi.</p>
+  <div class="card" id="a13-pol">
+    <div class="a13-top"><b>:ik-qalqon: BulutKonsol · IAM · Policy checker</b><span class="a13-sc" style="font:600 .82rem var(--f-mono)">sinov: —</span></div>
+    <div class="a13-pre">
+      <button class="btn sm" type="button" data-p="0">Namuna: hemis o‘qish</button>
+      <button class="btn sm" type="button" data-p="1">Namuna: o‘chirish faqat MFA bilan</button>
+      <button class="btn sm" type="button" data-p="2">Namuna: faqat universitet IP</button>
+      <button class="btn sm" type="button" data-p="3">Xavfli: hammasi mumkin</button>
+      <button class="btn sm" type="button" data-p="4">Sinov rejimi uchun bo‘sh shablon</button>
+    </div>
+    <div class="a13-g">
+      <div><textarea class="a13-txt" spellcheck="false" aria-label="JSON siyosat"></textarea></div>
+      <div>
+        <label>Amal (Action)</label>
+        <select class="a13-act"><option>s3:GetObject</option><option>s3:ListBucket</option><option>s3:PutObject</option><option>s3:DeleteObject</option><option>ec2:DescribeInstances</option><option>ec2:TerminateInstances</option><option>iam:CreateUser</option><option>dynamodb:GetItem</option></select>
+        <label>Resurs (Resource ARN)</label>
+        <select class="a13-res-in"><option>arn:aws:s3:::hemis-hisobot/2026/bahor.pdf</option><option>arn:aws:s3:::hemis-hisobot</option><option>arn:aws:s3:::moliya-maxfiy/byudjet.xlsx</option><option>arn:aws:ec2:eu-central-1:123456789012:instance/i-0abc123</option><option>arn:aws:iam::123456789012:user/stajyor</option><option>arn:aws:dynamodb:eu-central-1:123456789012:table/talabalar</option></select>
+        <label>Manba IP (aws:SourceIp)</label>
+        <input type="text" class="a13-ip" value="195.158.10.25" spellcheck="false">
+        <label><input type="checkbox" class="a13-mfa"> MFA bilan kirilgan (aws:MultiFactorAuthPresent = true)</label>
+        <div class="row" style="margin-top:8px"><button class="btn sm primary a13-ev" type="button">Baholash</button><button class="btn sm a13-chk" type="button">Sinov rejimini tekshirish</button></div>
+        <div class="a13-res">Siyosatni tanlang yoki yozing, so‘ng «Baholash»ni bosing.</div>
+      </div>
+    </div>
+    <div class="a13-ch" style="margin-top:12px">
+      <b>Sinov rejimi — topshiriq.</b> Talabalar guruhi uchun siyosat yozing: <code>hemis-hisobot</code> bucket’idagi fayllarni o‘qish va ro‘yxatini ko‘rish mumkin; yuklash (PutObject) faqat MFA bilan; o‘chirish hech qachon mumkin emas; boshqa bucket va xizmatlarga — yo‘q. <code>"Action": "*"</code> yoki <code>"s3:*"</code> ishlatmang.
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>So‘rov</th><th>Kutilgan</th><th>Sizda</th></tr></thead><tbody class="a13-tb"></tbody></table></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a13-pol'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var P=[
+'{\n  "Version": "2012-10-17",\n  "Statement": [\n    {\n      "Sid": "HemisOqish",\n      "Effect": "Allow",\n      "Action": ["s3:GetObject", "s3:ListBucket"],\n      "Resource": ["arn:aws:s3:::hemis-hisobot", "arn:aws:s3:::hemis-hisobot/*"]\n    }\n  ]\n}',
+'{\n  "Version": "2012-10-17",\n  "Statement": [\n    {\n      "Sid": "S3Ishlash",\n      "Effect": "Allow",\n      "Action": "s3:*",\n      "Resource": "*"\n    },\n    {\n      "Sid": "MFAsizOchirishYoq",\n      "Effect": "Deny",\n      "Action": "s3:Delete*",\n      "Resource": "*",\n      "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "false"}}\n    }\n  ]\n}',
+'{\n  "Version": "2012-10-17",\n  "Statement": [\n    {\n      "Sid": "FaqatUniversitetdan",\n      "Effect": "Allow",\n      "Action": ["ec2:Describe*", "s3:Get*", "s3:List*"],\n      "Resource": "*",\n      "Condition": {"IpAddress": {"aws:SourceIp": "195.158.10.0/24"}}\n    }\n  ]\n}',
+'{\n  "Version": "2012-10-17",\n  "Statement": [\n    {\n      "Effect": "Allow",\n      "Action": "*",\n      "Resource": "*"\n    }\n  ]\n}',
+'{\n  "Version": "2012-10-17",\n  "Statement": [\n    {\n      "Sid": "Oqish",\n      "Effect": "Allow",\n      "Action": [],\n      "Resource": []\n    }\n  ]\n}'];
+    var TESTS=[
+      ['s3:GetObject','arn:aws:s3:::hemis-hisobot/2026/bahor.pdf',false,'Allow'],
+      ['s3:ListBucket','arn:aws:s3:::hemis-hisobot',false,'Allow'],
+      ['s3:PutObject','arn:aws:s3:::hemis-hisobot/yangi.pdf',false,'Deny'],
+      ['s3:PutObject','arn:aws:s3:::hemis-hisobot/yangi.pdf',true,'Allow'],
+      ['s3:DeleteObject','arn:aws:s3:::hemis-hisobot/2026/bahor.pdf',true,'Deny'],
+      ['s3:GetObject','arn:aws:s3:::moliya-maxfiy/byudjet.xlsx',false,'Deny'],
+      ['ec2:TerminateInstances','arn:aws:ec2:eu-central-1:123456789012:instance/i-0abc123',true,'Deny'],
+      ['iam:CreateUser','arn:aws:iam::123456789012:user/stajyor',true,'Deny']];
+    function arr(x){ return x===undefined?[]:(Array.isArray(x)?x:[x]); }
+    function wild(p,s,ci){ var r='^'+String(p).replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$'; return new RegExp(r,ci?'i':'').test(s); }
+    function ip2n(ip){ var p=ip.split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ var v=+p[i]; if(!(v>=0&&v<=255)||p[i]==='') return null; n=n*256+v; } return n; }
+    function inCidr(ip,c){ var pr=c.split('/'), a=ip2n(ip), b=ip2n(pr[0]), m=pr.length>1?+pr[1]:32; if(a===null||b===null) return false; if(m===0) return true; var d=Math.pow(2,32-m); return Math.floor(a/d)===Math.floor(b/d); }
+    function cond(c,req){ if(!c) return [true,'']; var why=[];
+      for(var op in c){ for(var k in c[op]){ var vals=arr(c[op][k]), got;
+        if(k==='aws:MultiFactorAuthPresent'){ got=req.mfa?'true':'false'; }
+        else if(k==='aws:SourceIp'){ got=req.ip; }
+        else return [false,'noma’lum kalit '+k];
+        var ok=false;
+        if(op==='Bool'){ ok=vals.some(function(v){return String(v).toLowerCase()===got;}); }
+        else if(op==='IpAddress'){ ok=vals.some(function(v){return inCidr(got,String(v));}); }
+        else if(op==='NotIpAddress'){ ok=!vals.some(function(v){return inCidr(got,String(v));}); }
+        else if(op==='StringEquals'){ ok=vals.some(function(v){return String(v)===got;}); }
+        else return [false,'trenajorda '+op+' operatori yo‘q'];
+        if(!ok) return [false,op+' '+k+' sharti bajarilmadi ('+got+')'];
+        why.push(op+' '+k+' = '+got); } }
+      return [true,why.join(', ')]; }
+    function evaluate(pol,req){
+      var st=arr(pol.Statement), allow=null, deny=null;
+      st.forEach(function(s,i){ var name=s.Sid?'«'+s.Sid+'»':'#'+(i+1);
+        var am=arr(s.Action).some(function(a){return wild(a,req.act,true);});
+        if(s.NotAction) am=!arr(s.NotAction).some(function(a){return wild(a,req.act,true);});
+        var rm=arr(s.Resource).some(function(r){return wild(r,req.res,false);});
+        if(!am||!rm) return;
+        var c=cond(s.Condition,req); if(!c[0]) return;
+        if(s.Effect==='Deny' && !deny) deny=name+(c[1]?' ['+c[1]+']':'');
+        if(s.Effect==='Allow' && !allow) allow=name+(c[1]?' ['+c[1]+']':''); });
+      if(deny) return ['Deny','ANIQ TAQIQ: '+deny+' bayonoti mos keldi. Deny har doim yutadi'+(allow?' (garchi '+allow+' ruxsat bergan bo‘lsa ham).':'.')];
+      if(allow) return ['Allow','RUXSAT: '+allow+' bayonoti mos keldi, mos Deny yo‘q.'];
+      return ['Deny','STANDART RAD: hech bir bayonot bu amal + resursga ruxsat bermadi (implicit deny).']; }
+    function parse(){ try{ var p=JSON.parse(q('.a13-txt').value); if(!p.Statement) throw new Error('Statement elementi yo‘q'); return p; }catch(e){ var r=q('.a13-res'); r.className='a13-res de'; r.textContent='JSON xatosi: '+e.message+'\nQavslar, vergullar va qo‘shtirnoqlarni tekshiring.'; return null; } }
+    w.querySelectorAll('.a13-pre button').forEach(function(b){ b.addEventListener('click',function(){ q('.a13-txt').value=P[+b.getAttribute('data-p')]; q('.a13-res').className='a13-res'; q('.a13-res').textContent='Siyosat yuklandi. So‘rovni tanlab «Baholash»ni bosing.'; }); });
+    q('.a13-ev').addEventListener('click',function(){ var p=parse(); if(!p) return;
+      var req={act:q('.a13-act').value,res:q('.a13-res-in').value,ip:q('.a13-ip').value.trim(),mfa:q('.a13-mfa').checked};
+      var r=evaluate(p,req), el=q('.a13-res'); el.className='a13-res '+(r[0]==='Allow'?'al':'de');
+      el.textContent=(r[0]==='Allow'?'✓ ALLOW':'✗ DENY')+'\n'+req.act+' → '+req.res+'\nMFA: '+(req.mfa?'ha':'yo‘q')+', IP: '+req.ip+'\n'+r[1];
+      var bad=arr(p.Statement).some(function(s){return s.Effect==='Allow'&&arr(s.Action).indexOf('*')>=0&&arr(s.Resource).indexOf('*')>=0;});
+      if(bad) el.textContent+='\n\nDIQQAT: "Action":"*" + "Resource":"*" — bu administrator huquqi. Eng kam imtiyoz tamoyiliga zid!'; });
+    function table(res){ var tb=q('.a13-tb'); tb.innerHTML=''; TESTS.forEach(function(t,i){ var tr=document.createElement('tr'); var got=res?res[i]:'—';
+      tr.innerHTML='<td>'+(i+1)+'</td><td><code>'+t[0]+'</code> → '+t[1].replace('arn:aws:','')+(t[2]?' <b>(MFA)</b>':'')+'</td><td>'+t[3]+'</td><td class="'+(res?(got===t[3]?'ok':'no'):'')+'">'+got+'</td>'; tb.appendChild(tr); }); }
+    q('.a13-chk').addEventListener('click',function(){ var p=parse(); if(!p) return; var res=[], c=0;
+      TESTS.forEach(function(t){ var r=evaluate(p,{act:t[0],res:t[1],ip:'195.158.10.25',mfa:t[2]}); res.push(r[0]); if(r[0]===t[3]) c++; });
+      table(res); var wide=arr(p.Statement).some(function(s){return s.Effect==='Allow'&&arr(s.Action).some(function(a){return a==='*'||a.toLowerCase()==='s3:*';});});
+      var el=q('.a13-res'); q('.a13-sc').textContent='sinov: '+c+' / '+TESTS.length;
+      if(c===TESTS.length && !wide){ el.className='a13-res al'; el.innerHTML=':ik-kubok: Barcha 8 ta so‘rov kutilgandek! Siyosatingiz eng kam imtiyozli. Uni hisobotga ko‘chirib qo‘ying.'; }
+      else if(c===TESTS.length){ el.className='a13-res de'; el.textContent='Natijalar to‘g‘ri, lekin "*" yoki "s3:*" ishlatilgan. Amallarni aniq sanab chiqing (s3:GetObject, s3:ListBucket, s3:PutObject).'; }
+      else { el.className='a13-res de'; el.textContent=c+' / '+TESTS.length+' to‘g‘ri. Qizil qatorlarni tahlil qiling. Maslahat: 3 ta bayonot — o‘qish (Allow), MFA bilan yuklash (Allow + Condition), o‘chirish (Deny).'; } });
+    q('.a13-txt').value=P[0]; table(null);
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Tajriba uchun savollar</span><p>1) «O‘chirish faqat MFA bilan» namunasida <code>s3:DeleteObject</code> ni MFA bilan va MFA’siz baholang — natija nega farq qiladi? 2) «Faqat universitet IP» namunasida IP’ni <code>94.158.52.7</code> ga o‘zgartiring. 3) «Hammasi mumkin» siyosatiga o‘chirishni taqiqlovchi Deny qo‘shing va <code>iam:CreateUser</code> hali ham ruxsat etilishini ko‘ring — Deny faqat o‘zi mos kelgan amalni to‘sadi.</p></div>
+
+  <h3>Simulyator 2: terminal trenajori — guruh, foydalanuvchi, rol</h3>
+  <p>Endi kirish sxemasini buyruq satridan quramiz. Ssenariy: <code>talabalar</code> guruhi faqat o‘qish huquqiga ega, <code>ali</code> shu guruhga qo‘shiladi, CI/CD uchun <code>lab-deploy</code> roli yaratiladi va undan vaqtinchalik kalit olinadi. Trenajor haqiqiy AWS CLI sintaksisini tekshiradi (hisob raqami namunaviy: <code>123456789012</code>). <code>help</code> — buyruqlar ro‘yxati, <code>clear</code> — tozalash.</p>
+  <div class="card" id="a13-cli">
+    <ul class="a13-tasks"></ul>
+    <div class="a13-scr" aria-live="polite"></div>
+    <div class="a13-in"><span>talaba@lab:~$</span><input type="text" class="a13-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a13-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a13-cli'); if(!w) return;
+    var scr=w.querySelector('.a13-scr'), inp=w.querySelector('.a13-cmd');
+    var ACC='123456789012';
+    var T=[['grp','<code>aws iam create-group --group-name talabalar</code>'],['usr','<code>aws iam create-user --user-name ali</code>'],['add','<code>aws iam add-user-to-group --user-name ali --group-name talabalar</code>'],['att','<code>aws iam attach-group-policy --group-name talabalar --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess</code>'],['lst','<code>aws iam list-attached-group-policies --group-name talabalar</code>'],['sim','<code>aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::'+ACC+':user/ali --action-names s3:GetObject s3:DeleteObject</code>'],['rol','<code>aws iam create-role --role-name lab-deploy --assume-role-policy-document file://trust.json</code>'],['sts','<code>aws sts assume-role --role-arn arn:aws:iam::'+ACC+':role/lab-deploy --role-session-name sessiya1</code>']];
+    var done={}, S={groups:{},users:{},roles:{},att:{}};
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a13-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha topshiriqlar bajarildi — kirish sxemasi tayyor!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    function args(parts){ var a={}, k=null; for(var i=0;i<parts.length;i++){ var p=parts[i]; if(p.indexOf('--')===0){ k=p.slice(2); a[k]=[]; } else if(k){ a[k].push(p); } } return a; }
+    function one(a,k){ return a[k]&&a[k].length?a[k][0]:null; }
+    function need(a,list){ for(var i=0;i<list.length;i++){ if(!one(a,list[i])){ out('aws: error: the following arguments are required: --'+list[i]); return false; } } return true; }
+    function iso(min){ var d=new Date(Date.now()+min*60000); return d.toISOString().replace(/\.\d+Z$/,'+00:00'); }
+    function rnd(n){ var s='', ch='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'; for(var i=0;i<n;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
+    function run(c){
+      out('talaba@lab:~$ '+c); var s=c.trim().replace(/\s+/g,' '); if(!s) return;
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('aws iam create-group --group-name NOM\naws iam create-user --user-name NOM\naws iam add-user-to-group --user-name U --group-name G\naws iam list-groups-for-user --user-name U\naws iam attach-group-policy --group-name G --policy-arn ARN\naws iam list-attached-group-policies --group-name G\naws iam simulate-principal-policy --policy-source-arn ARN --action-names A1 A2 ...\naws iam create-role --role-name R --assume-role-policy-document file://trust.json\naws sts assume-role --role-arn ARN --role-session-name NOM\ncat trust.json | clear');return;}
+      if(s==='cat trust.json'){out('{\n  "Version": "2012-10-17",\n  "Statement": [{\n    "Effect": "Allow",\n    "Principal": {"AWS": "arn:aws:iam::'+ACC+':user/ali"},\n    "Action": "sts:AssumeRole",\n    "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}\n  }]\n}\n(trenajor) Bu — ishonch siyosati: rolni kim «kiya olishi»ni belgilaydi.');return;}
+      var parts=s.split(' ');
+      if(parts[0]!=='aws'){ out('bash: '+parts[0]+': command not found  (trenajor: help)'); return; }
+      var svc=parts[1], op=parts[2], a=args(parts.slice(3));
+      if(svc==='iam' && op==='create-group'){ if(!need(a,['group-name'])) return; var g=one(a,'group-name');
+        if(S.groups[g]){out('An error occurred (EntityAlreadyExists) when calling the CreateGroup operation: Group with name '+g+' already exists.');return;}
+        S.groups[g]={users:[]}; S.att[g]=[]; out('{\n    "Group": {\n        "Path": "/",\n        "GroupName": "'+g+'",\n        "GroupId": "AGPA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':group/'+g+'"\n    }\n}'); if(g==='talabalar') ok('grp'); return; }
+      if(svc==='iam' && op==='create-user'){ if(!need(a,['user-name'])) return; var u=one(a,'user-name');
+        if(!/^[\w+=,.@-]{1,64}$/.test(u)){out('An error occurred (ValidationError): user name noto‘g‘ri belgilarga ega.');return;}
+        if(S.users[u]){out('An error occurred (EntityAlreadyExists) when calling the CreateUser operation: User with name '+u+' already exists.');return;}
+        S.users[u]=[]; out('{\n    "User": {\n        "Path": "/",\n        "UserName": "'+u+'",\n        "UserId": "AIDA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':user/'+u+'"\n    }\n}'); if(u==='ali') ok('usr'); return; }
+      if(svc==='iam' && op==='add-user-to-group'){ if(!need(a,['user-name','group-name'])) return; var u2=one(a,'user-name'), g2=one(a,'group-name');
+        if(!S.users[u2]){out('An error occurred (NoSuchEntity) when calling the AddUserToGroup operation: The user with name '+u2+' cannot be found.');return;}
+        if(!S.groups[g2]){out('An error occurred (NoSuchEntity) when calling the AddUserToGroup operation: The group with name '+g2+' cannot be found.');return;}
+        if(S.users[u2].indexOf(g2)<0) S.users[u2].push(g2); out('(muvaffaqiyatli bajarilganda bu buyruq hech narsa chiqarmaydi)'); if(u2==='ali'&&g2==='talabalar') ok('add'); return; }
+      if(svc==='iam' && op==='list-groups-for-user'){ if(!need(a,['user-name'])) return; var u3=one(a,'user-name'); if(!S.users[u3]){out('An error occurred (NoSuchEntity): user topilmadi.');return;}
+        out(JSON.stringify({Groups:S.users[u3].map(function(g){return {GroupName:g,Arn:'arn:aws:iam::'+ACC+':group/'+g};})},null,4)); return; }
+      if(svc==='iam' && op==='attach-group-policy'){ if(!need(a,['group-name','policy-arn'])) return; var g3=one(a,'group-name'), arn=one(a,'policy-arn');
+        if(!S.groups[g3]){out('An error occurred (NoSuchEntity) when calling the AttachGroupPolicy operation: The group with name '+g3+' cannot be found.');return;}
+        if(!/^arn:aws:iam::(aws|\d{12}):policy\/[\w+=,.@\/-]+$/.test(arn)){out('An error occurred (InvalidInput) when calling the AttachGroupPolicy operation: ARN '+arn+' is not valid.');return;}
+        if(arn==='arn:aws:iam::aws:policy/AdministratorAccess') out('(trenajor) Diqqat: talabalar guruhiga AdministratorAccess — eng kam imtiyoz tamoyiliga zid!');
+        if(S.att[g3].indexOf(arn)<0) S.att[g3].push(arn); out('(muvaffaqiyatli — chiqish yo‘q)'); if(g3==='talabalar'&&arn==='arn:aws:iam::aws:policy/ReadOnlyAccess') ok('att'); return; }
+      if(svc==='iam' && op==='list-attached-group-policies'){ if(!need(a,['group-name'])) return; var g4=one(a,'group-name'); if(!S.groups[g4]){out('An error occurred (NoSuchEntity): group topilmadi.');return;}
+        out(JSON.stringify({AttachedPolicies:S.att[g4].map(function(x){return {PolicyName:x.split('/').pop(),PolicyArn:x};})},null,4)); if(g4==='talabalar'&&S.att[g4].length) ok('lst'); return; }
+      if(svc==='iam' && op==='simulate-principal-policy'){ if(!need(a,['policy-source-arn','action-names'])) return; var src=one(a,'policy-source-arn'), m=src.match(/^arn:aws:iam::(\d{12}):user\/(.+)$/);
+        if(!m||m[1]!==ACC||!S.users[m[2]]){out('An error occurred (NoSuchEntity) when calling the SimulatePrincipalPolicy operation: principal topilmadi.');return;}
+        var pols=[]; S.users[m[2]].forEach(function(g){ pols=pols.concat(S.att[g]); });
+        var ro=pols.indexOf('arn:aws:iam::aws:policy/ReadOnlyAccess')>=0, adm=pols.indexOf('arn:aws:iam::aws:policy/AdministratorAccess')>=0;
+        var res=a['action-names'].map(function(act){ var r=/:(Get|List|Describe)/.test(act); var d=adm||(ro&&r)?'allowed':'implicitDeny'; return {EvalActionName:act,EvalResourceName:'*',EvalDecision:d}; });
+        out(JSON.stringify({EvaluationResults:res},null,4)); if(a['action-names'].length>=2&&ro&&!adm) ok('sim'); return; }
+      if(svc==='iam' && op==='create-role'){ if(!need(a,['role-name','assume-role-policy-document'])) return; var r=one(a,'role-name'), doc=one(a,'assume-role-policy-document');
+        if(doc!=='file://trust.json'){out('Error parsing parameter \'--assume-role-policy-document\': Unable to load paramfile '+doc+' (trenajorda faqat file://trust.json mavjud; cat trust.json)');return;}
+        if(S.roles[r]){out('An error occurred (EntityAlreadyExists): Role with name '+r+' already exists.');return;}
+        S.roles[r]=true; out('{\n    "Role": {\n        "RoleName": "'+r+'",\n        "RoleId": "AROA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':role/'+r+'",\n        "MaxSessionDuration": 3600\n    }\n}'); if(r==='lab-deploy') ok('rol'); return; }
+      if(svc==='sts' && op==='assume-role'){ if(!need(a,['role-arn','role-session-name'])) return; var ra=one(a,'role-arn'), m2=ra.match(/^arn:aws:iam::(\d{12}):role\/(.+)$/);
+        if(!m2||m2[1]!==ACC||!S.roles[m2[2]]){out('An error occurred (AccessDenied) when calling the AssumeRole operation: User is not authorized to perform: sts:AssumeRole on resource: '+ra);return;}
+        out('{\n    "Credentials": {\n        "AccessKeyId": "ASIA'+rnd(16)+'",\n        "SecretAccessKey": "****************************************",\n        "SessionToken": "IQoJb3JpZ2luX2VjE...(qisqartirildi)",\n        "Expiration": "'+iso(60)+'"\n    },\n    "AssumedRoleUser": {\n        "Arn": "arn:aws:sts::'+ACC+':assumed-role/'+m2[2]+'/'+one(a,'role-session-name')+'"\n    }\n}\n(trenajor) E’tibor bering: kalit ASIA bilan boshlanadi (vaqtinchalik) va 1 soatdan keyin yaroqsiz bo‘ladi.'); ok('sts'); return; }
+      out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help ni kiriting.');
+    }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+    w.querySelector('.a13-run').addEventListener('click',go);
+    out('IAM trenajori. Topshiriqlarni tartib bilan bajaring. Yordam: help'); tasks();
+  })();
+  </script>
+  <div class="callout note"><span class="ct">Ikki xil kalit — ikki xil xavf</span><p><code>AKIA…</code> — foydalanuvchining <b>uzoq muddatli</b> kaliti: o‘zingiz o‘chirmaguningizcha ishlaydi. <code>ASIA…</code> — STS bergan <b>vaqtinchalik</b> kalit: sessiya tokeni bilan birga ishlaydi va muddati (masalan, 1 soat) tugagach yaroqsiz bo‘ladi. Sizib chiqsa ham, zarar vaqt bilan cheklangan. Shuning uchun serverlar, konteynerlar va CI/CD tizimlari uchun rollar ishlatiladi.</p></div>
+
+  <h3>Simulyator 3: JWT dekoderi</h3>
+  <p>Ko‘p bulut ilovalari (va OneID kabi yagona kirish tizimlari asosidagi OpenID Connect) foydalanuvchi kirgandan keyin <b>token</b> beradi. JWT uch qismdan iborat: <span style="color:#DC2626">header</span>.<span style="color:#7C3AED">payload</span>.<span style="color:#0EA5E9">signature</span>. Birinchi ikkisi — oddiy base64url bilan kodlangan JSON, ya’ni <b>shifrlanmagan</b>! Quyidagi tokenlarni dekodlang va muddatini tekshiring (bu namunalar haqiqiy imzoga ega emas).</p>
+  <div class="card" id="a13-jwt">
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><button class="btn sm" type="button" data-t="0">Talaba tokeni</button><button class="btn sm" type="button" data-t="1">O‘qituvchi tokeni</button><button class="btn sm" type="button" data-t="2">Dekanat tokeni</button></div>
+    <textarea class="a13-in2" spellcheck="false" aria-label="JWT token"></textarea>
+    <div class="a13-tok"></div>
+    <div class="a13-parts"><div><b class="a13-h">Header</b><pre class="a13-ph"></pre></div><div><b class="a13-p">Payload (da’volar)</b><pre class="a13-pp"></pre></div><div><b class="a13-s">Tekshiruv</b><pre class="a13-pv"></pre></div></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a13-jwt'); if(!w) return;
+    var TK=['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJub2RpcmEiLCJyb2xlIjoib3FpdHV2Y2hpIiwiZXhwIjoxNzAwMDAwMDAwfQ.c2lnbmF0dXJh','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWthbmF0MDEiLCJyb2xlIjoiZGVrYW5hdCIsImV4cCI6MTg5MzQ1NjAwMH0.c2lnbmF0dXJh'];
+    var ta=w.querySelector('.a13-in2');
+    function b64(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return atob(s); }
+    function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+    function show(){ var t=ta.value.trim(), p=t.split('.'), ph=w.querySelector('.a13-ph'), pp=w.querySelector('.a13-pp'), pv=w.querySelector('.a13-pv');
+      if(p.length!==3){ w.querySelector('.a13-tok').textContent=''; ph.textContent='—'; pp.textContent='—'; pv.textContent='Token 3 qismdan (nuqta bilan ajratilgan) iborat bo‘lishi kerak. Hozir: '+p.length+' qism.'; return; }
+      w.querySelector('.a13-tok').innerHTML='<span class="a13-h">'+esc(p[0])+'</span>.<span class="a13-p">'+esc(p[1])+'</span>.<span class="a13-s">'+esc(p[2])+'</span>';
+      try{ var h=JSON.parse(b64(p[0])), d=JSON.parse(b64(p[1])); ph.textContent=JSON.stringify(h,null,2); pp.textContent=JSON.stringify(d,null,2);
+        var now=Math.floor(Date.now()/1000), msg=[];
+        msg.push('alg: '+h.alg+(h.alg==='none'?'  ✗ XAVFLI: imzosiz token qabul qilinmasligi kerak!':''));
+        if(d.exp){ var dt=new Date(d.exp*1000).toISOString().slice(0,16).replace('T',' '); msg.push('exp: '+d.exp+' ('+dt+' UTC)'); msg.push(d.exp>now?'✓ Muddati o‘tmagan (yana '+Math.floor((d.exp-now)/86400)+' kun)':'✗ Muddati o‘tgan — server 401 qaytaradi'); } else msg.push('✗ exp yo‘q — cheksiz token, yomon amaliyot');
+        if(d.role) msg.push('rol: '+d.role+' → avtorizatsiya shu da’vo asosida (RBAC)');
+        msg.push('Imzo: bu dekoder imzoni tekshirmaydi. Server esa avval imzoni maxfiy kalit bilan tekshiradi, keyingina da’volarga ishonadi.');
+        pv.textContent=msg.join('\n'); }
+      catch(e){ ph.textContent='—'; pp.textContent='—'; pv.textContent='Dekodlashda xato: '+e.message; } }
+    w.querySelectorAll('[data-t]').forEach(function(b){ b.addEventListener('click',function(){ ta.value=TK[+b.getAttribute('data-t')]; show(); }); });
+    ta.addEventListener('input',show); ta.value=TK[0]; show();
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Payload’ni o‘zgartirsa-chi?</span><p>Talaba payload’dagi <code>"role":"talaba"</code> ni <code>"dekanat"</code> ga almashtirib, qayta kodlashi mumkin. Lekin imzo eski ma’lumot uchun hisoblangan — server imzoni tekshirganda mos kelmaydi va tokenni rad etadi. Shuning uchun: tokenga <b>maxfiy ma’lumot yozilmaydi</b> (u ochiq o‘qiladi), server esa <b>har doim imzo va exp ni tekshiradi</b>.</p></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Allow va Deny to‘qnashuvi","task":"<p>Dasturchilar guruhiga <code>s3:*</code> ruxsati berilgan. Foydalanuvchining o‘ziga esa <code>s3:DeleteBucket</code> uchun Deny biriktirilgan. U bucket’ni o‘chirmoqchi.</p>","predict":{"q":"Natija?","o":["Ruxsat — guruh siyosati kuchliroq","Rad — aniq Deny yutadi","Ruxsat — s3:* hamma narsani qamraydi","Xato: siyosatlar ziddiyatli"],"a":1},"result":"<b>Rad</b> (explicit deny)","why":"Barcha tegishli siyosatlar birga baholanadi; mos keluvchi aniq Deny har qanday Allow’dan ustun.","more":"Shu sababli Deny — «himoya to‘sig‘i» sifatida ishlatiladi: masalan, hech kim audit jurnalini o‘chira olmasin."},
+   {"t":"Hech narsa yozilmagan","task":"<p>Yangi foydalanuvchi yaratildi, unga hech qanday siyosat biriktirilmadi va u hech bir guruhda emas. U <code>ec2:DescribeInstances</code> ni chaqiradi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Faqat o‘qish amallari ruxsat","AccessDenied — standart rad","Hamma narsa ruxsat","Foydalanuvchi bloklanadi"],"a":1},"result":"<code>AccessDenied</code>","why":"IAM’da boshlang‘ich holat — hech qanday ruxsat yo‘q (implicit deny).","more":"Bu xavfsiz standart: ruxsatni ongli ravishda berish kerak."},
+   {"t":"MFA sharti","task":"<p>Siyosat: <code>ec2:TerminateInstances</code> uchun Allow, Condition: <code>aws:MultiFactorAuthPresent = true</code>. Foydalanuvchi CLI’da faqat uzoq muddatli AKIA kalit bilan ishlaydi.</p>","predict":{"q":"Serverni o‘chira oladimi?","o":["Ha","Yo‘q — so‘rovda MFA belgisi yo‘q","Ha, lekin faqat bir marta","Faqat root bilan"],"a":1},"result":"Yo‘q","why":"Uzoq muddatli kalit bilan yuborilgan so‘rovda MFA kontekst kaliti yo‘q, shart bajarilmaydi — Allow amal qilmaydi.","more":"Yechim: MFA kodi bilan <code>aws sts get-session-token --serial-number … --token-code …</code> orqali vaqtinchalik kalit olish."},
+   {"t":"Muddati o‘tgan token","task":"<p>Mobil ilova JWT tokenini saqlab qo‘ydi. Token <code>exp</code> vaqti kecha tugagan. Ilova API’ga shu token bilan so‘rov yuboradi.</p>","predict":{"q":"Server javobi?","o":["200 OK","401 Unauthorized — qayta autentifikatsiya kerak","403 Forbidden","500 Server xatosi"],"a":1},"result":"<b>401</b>","why":"Muddati o‘tgan token — kimlik isbotlanmagan hisoblanadi. 403 esa kimlik bor, ruxsat yo‘q holat uchun.","more":"Odatda ilova refresh token orqali yangi access token oladi — foydalanuvchi qayta parol kiritmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring — Tekshirish tugmasi bir nechta testni avtomatik sinaydi.</p>
+
+  <h3>1. Jamoaga kirish berish tartibi</h3>
+  <div class="w-order" data-title="Yangi xodimga bulutga to‘g‘ri kirish berish ketma-ketligi"><script type="application/json">
+  ["Xodimning vazifalari asosida kerakli amallar va resurslarni aniqlash (kirish matritsasi)","Mos guruh mavjudligini tekshirish yoki yangi guruh yaratish","Guruhga eng kam imtiyozli siyosatni biriktirish","Siyosatni simulyator yoki simulate-principal-policy bilan sinash","Foydalanuvchini yaratib, guruhga qo‘shish","Birinchi kirishda parolni almashtirish va MFA yoqishni majburlash","Audit jurnalida faollikni kuzatib, ishlatilmagan ruxsatlarni vaqti-vaqti bilan olib tashlash"]
+  </script></div>
+
+  <h3>2. Tushuncha ↔ misol</h3>
+  <div class="w-match" data-title="Har bir tushunchaga mos misolni toping"><script type="application/json">
+  [["OneID orqali my.gov.uz ga kirish","Autentifikatsiya (SSO)"],["HEMIS’da talaba baho qo‘ya olmasligi","Avtorizatsiya (RBAC)"],["Click ilovasidagi parol + SMS-kod","Ko‘p omilli autentifikatsiya"],["CI/CD tizimi 1 soatlik kalit oladi","Rol va STS vaqtinchalik kaliti"],["\"Effect\": \"Deny\", \"Action\": \"s3:Delete*\"","Aniq taqiq (explicit deny)"],["Hech bir siyosat ruxsat bermagan amal","Standart rad etish (implicit deny)"],["Stajyorga faqat test bucket’ini o‘qish ruxsati","Eng kam imtiyoz tamoyili"]]
+  </script></div>
+
+  <h3>3. Amal shablonini moslash</h3>
+  <div class="w-py" data-title="3. Wildcard moslash" data-desc="Birinchi qatorda siyosatdagi amal shabloni (masalan, s3:Get*), ikkinchisida so‘ralgan amal kiritiladi. IAM amallari katta-kichik harfga sezgir emas; * — istalgan belgilar ketma-ketligi, ? — bitta belgi. «Mos keladi» yoki «Mos kelmaydi» deb chiqaring. Maslahat: fnmatch.fnmatchcase." data-stdin="s3:Get*\ns3:GetObject">
+  <script type="text/plain" class="kod">
+from fnmatch import fnmatchcase
+shablon = input().strip()
+amal = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"s3:Get*\ns3:GetObject","out":"Mos keladi"},{"in":"s3:Get*\ns3:PutObject","out":"Mos kelmaydi"},{"in":"*\niam:CreateUser","out":"Mos keladi","nom":"hammasi"},{"in":"ec2:Describe*\nEC2:DescribeInstances","out":"Mos keladi","nom":"katta harf"},{"in":"s3:?etObject\ns3:GetObject","out":"Mos keladi","nom":"? belgisi"},{"in":"s3:Get\ns3:GetObject","out":"Mos kelmaydi","nom":"yulduzchasiz"}]</script>
+  <script type="text/plain" class="yechim">
+from fnmatch import fnmatchcase
+shablon = input().strip()
+amal = input().strip()
+if fnmatchcase(amal.lower(), shablon.lower()):
+    print("Mos keladi")
+else:
+    print("Mos kelmaydi")
+  </script></div>
+
+  <h3>4. Siyosatni baholash</h3>
+  <div class="w-py" data-title="4. Deny har doim yutadi" data-desc="Birinchi qatorda bayonotlar soni n, keyingi n qatorda «Effect shablon» (masalan, «Allow s3:*»), oxirgi qatorda so‘ralgan amal. Mos Deny bo‘lsa «Deny (aniq)», aks holda mos Allow bo‘lsa «Allow», hech biri mos kelmasa «Deny (standart)» chiqaring. Harf katta-kichikligi ahamiyatsiz." data-stdin="2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject">
+  <script type="text/plain" class="kod">
+from fnmatch import fnmatchcase
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny (aniq)"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StartInstances","out":"Deny (standart)"},{"in":"3\nDeny iam:*\nAllow *\nAllow iam:Get*\nIAM:GetUser","out":"Deny (aniq)","nom":"Deny birinchi yozilgan"},{"in":"0\ns3:GetObject","out":"Deny (standart)","nom":"siyosat yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+from fnmatch import fnmatchcase
+n = int(input())
+bayonotlar = [input().split() for _ in range(n)]
+amal = input().strip().lower()
+allow = deny = False
+for effect, shablon in bayonotlar:
+    if fnmatchcase(amal, shablon.lower()):
+        if effect == "Deny":
+            deny = True
+        else:
+            allow = True
+if deny:
+    print("Deny (aniq)")
+elif allow:
+    print("Allow")
+else:
+    print("Deny (standart)")
+  </script></div>
+
+  <h3>5. HEMIS rollari (RBAC)</h3>
+  <div class="w-py" data-title="5. Rolga asoslangan kirish" data-desc="Rol va amal kiritiladi. Rollar lug‘ati kodda berilgan. Rol mavjud bo‘lmasa «Noma’lum rol», amal shu rolga ruxsat etilgan bo‘lsa «Ruxsat», aks holda «Rad» chiqaring." data-stdin="oqituvchi\nbaho_qoyish">
+  <script type="text/plain" class="kod">
+ROLLAR = {
+    "talaba": {"jadval_korish", "baho_korish"},
+    "oqituvchi": {"jadval_korish", "baho_korish", "baho_qoyish"},
+    "dekanat": {"jadval_korish", "baho_korish", "talaba_qoshish", "buyruq_chiqarish"},
+}
+rol = input().strip()
+amal = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"oqituvchi\nbaho_qoyish","out":"Ruxsat"},{"in":"talaba\nbaho_qoyish","out":"Rad"},{"in":"talaba\njadval_korish","out":"Ruxsat"},{"in":"dekanat\nbaho_qoyish","out":"Rad","nom":"dekanat baho qo‘ymaydi"},{"in":"rektor\nbaho_korish","out":"Noma’lum rol"}]</script>
+  <script type="text/plain" class="yechim">
+ROLLAR = {
+    "talaba": {"jadval_korish", "baho_korish"},
+    "oqituvchi": {"jadval_korish", "baho_korish", "baho_qoyish"},
+    "dekanat": {"jadval_korish", "baho_korish", "talaba_qoshish", "buyruq_chiqarish"},
+}
+rol = input().strip()
+amal = input().strip()
+if rol not in ROLLAR:
+    print("Noma’lum rol")
+elif amal in ROLLAR[rol]:
+    print("Ruxsat")
+else:
+    print("Rad")
+  </script></div>
+
+  <h3>6. Parol siyosati</h3>
+  <div class="w-py" data-title="6. Parol tekshirgichi" data-desc="Parol kiritiladi. Talablar shu tartibda tekshiriladi va bajarilmaganlari alohida qatorda chiqariladi: «Kamida 12 belgi», «Katta harf yo‘q», «Kichik harf yo‘q», «Raqam yo‘q», «Maxsus belgi yo‘q» (harf ham, raqam ham bo‘lmagan belgi). Hammasi bajarilsa — «Parol talablarga mos»." data-stdin="Andijon2026!">
+  <script type="text/plain" class="kod">
+p = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Andijon2026!","out":"Parol talablarga mos"},{"in":"andijon2026!","out":"Katta harf yo‘q"},{"in":"Qwerty1","out":"Kamida 12 belgi\nMaxsus belgi yo‘q"},{"in":"PAROL-PAROL-PAROL","out":"Kichik harf yo‘q\nRaqam yo‘q"},{"in":"123456","out":"Kamida 12 belgi\nKatta harf yo‘q\nKichik harf yo‘q\nMaxsus belgi yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+p = input()
+xatolar = []
+if len(p) < 12:
+    xatolar.append("Kamida 12 belgi")
+if not any(c.isupper() for c in p):
+    xatolar.append("Katta harf yo‘q")
+if not any(c.islower() for c in p):
+    xatolar.append("Kichik harf yo‘q")
+if not any(c.isdigit() for c in p):
+    xatolar.append("Raqam yo‘q")
+if not any(not c.isalnum() for c in p):
+    xatolar.append("Maxsus belgi yo‘q")
+if xatolar:
+    print("\n".join(xatolar))
+else:
+    print("Parol talablarga mos")
+  </script></div>
+
+  <h3>7. TOTP: MFA kodini o‘zingiz hisoblang</h3>
+  <p>Autentifikator ilova va server bir xil maxfiy kalitni biladi. Har 30 soniyada ikkalasi ham bir xil formulani hisoblaydi: <code>T = vaqt // 30</code>, <code>HMAC-SHA1(kalit, T ni 8 baytli butun son)</code>, so‘ng «dinamik kesish» (dynamic truncation): oxirgi baytning kichik 4 biti — siljish; shu joydan 4 bayt olinib, eng yuqori bit nolga tenglanadi va <code>% 10**6</code>. Tarmoq orqali kod emas, faqat natija solishtiriladi.</p>
+  <div class="w-py" data-title="7. TOTP generatori (RFC 6238)" data-desc="Unix vaqti (soniyalarda) kiritiladi. Maxfiy kalit — RFC 6238 test kaliti b&quot;12345678901234567890&quot;, qadam 30 soniya, SHA-1. 6 xonali kodni oldidagi nollar bilan chiqaring." data-stdin="59">
+  <script type="text/plain" class="kod">
+import hmac, hashlib, struct
+KALIT = b"12345678901234567890"
+vaqt = int(input())
+# 1) T = vaqt // 30   2) struct.pack(">Q", T)   3) hmac.new(KALIT, ..., hashlib.sha1).digest()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"59","out":"287082"},{"in":"1111111109","out":"081804"},{"in":"1111111111","out":"050471"},{"in":"1234567890","out":"005924"},{"in":"2000000000","out":"279037"}]</script>
+  <script type="text/plain" class="yechim">
+import hmac, hashlib, struct
+KALIT = b"12345678901234567890"
+vaqt = int(input())
+T = vaqt // 30
+h = hmac.new(KALIT, struct.pack(">Q", T), hashlib.sha1).digest()
+siljish = h[-1] & 0x0F
+son = struct.unpack(">I", h[siljish:siljish + 4])[0] & 0x7FFFFFFF
+print(f"{son % 10**6:06d}")
+  </script></div>
+
+  <h3>8. JWT payload’ini o‘qish</h3>
+  <div class="w-py" data-title="8. JWT tekshiruvchi" data-desc="Birinchi qatorda JWT token, ikkinchisida joriy Unix vaqti kiritiladi. Payload qismini base64url’dan dekodlang (yetishmagan = belgilarini qo‘shing) va chiqaring: «sub: …», «role: …», so‘ng exp joriy vaqtdan katta bo‘lsa «Holat: amal qiladi», aks holda «Holat: muddati o‘tgan»." data-stdin="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1764288000">
+  <script type="text/plain" class="kod">
+import base64, json
+token = input().strip()
+hozir = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1764288000","out":"sub: ali.valiyev\nrole: talaba\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJub2RpcmEiLCJyb2xlIjoib3FpdHV2Y2hpIiwiZXhwIjoxNzAwMDAwMDAwfQ.c2lnbmF0dXJh\n1764288000","out":"sub: nodira\nrole: oqituvchi\nHolat: muddati o‘tgan"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWthbmF0MDEiLCJyb2xlIjoiZGVrYW5hdCIsImV4cCI6MTg5MzQ1NjAwMH0.c2lnbmF0dXJh\n1764288000","out":"sub: dekanat01\nrole: dekanat\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1767225600","out":"sub: ali.valiyev\nrole: talaba\nHolat: muddati o‘tgan","nom":"aynan exp lahzasi"}]</script>
+  <script type="text/plain" class="yechim">
+import base64, json
+token = input().strip()
+hozir = int(input())
+payload = token.split(".")[1]
+payload += "=" * (-len(payload) % 4)
+d = json.loads(base64.urlsafe_b64decode(payload))
+print("sub:", d["sub"])
+print("role:", d["role"])
+if d["exp"] > hozir:
+    print("Holat: amal qiladi")
+else:
+    print("Holat: muddati o‘tgan")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Hammaga <code>AdministratorAccess</code> («tezroq bo‘lsin»)</td><td>Bitta xato buyruq yoki o‘g‘irlangan parol — butun infratuzilma xavf ostida</td><td>Guruhlar + eng kam imtiyozli siyosatlar; administratorlar soni minimal</td></tr>
+    <tr><td>Siyosatni har bir foydalanuvchiga alohida biriktirish</td><td>Yuzlab qo‘lda sozlangan istisnolar, kim nimaga egaligini hech kim bilmaydi</td><td>Ruxsatlar guruh yoki rolga; foydalanuvchi — faqat a’zo</td></tr>
+    <tr><td>Serverda yoki kodda doimiy AKIA kalit saqlash</td><td>Kalit sizsa, o‘chirilguncha ishlaydi</td><td>Serverga rol (instance profile, managed identity, service account) — vaqtinchalik kalitlar</td></tr>
+    <tr><td>Allow tartibi Deny’ni «yengadi» deb o‘ylash</td><td>Kutilmagan AccessDenied yoki noto‘g‘ri xulosa</td><td>Tartib ahamiyatsiz: mos Deny → rad; aks holda mos Allow → ruxsat; aks holda rad</td></tr>
+    <tr><td><code>"Resource": "arn:aws:s3:::bucket"</code> bilan GetObject ruxsat berish</td><td>Fayllarni o‘qib bo‘lmaydi — obyekt ARN’i <code>bucket/*</code></td><td>ListBucket — bucket ARN’iga, Get/PutObject — <code>bucket/*</code> ga</td></tr>
+    <tr><td>JWT payload’ga parol yoki pasport ma’lumoti yozish</td><td>Payload ochiq o‘qiladi — ma’lumot sizadi</td><td>Tokenga faqat identifikator va rollar; maxfiy ma’lumot serverda</td></tr>
+    <tr><td>Ketgan xodimning hisobini o‘chirmaslik</td><td>Eski parol va kalitlar orqali kirish saqlanib qoladi</td><td>Ishdan bo‘shash tartibiga «IAM’dan chiqarish» bandi; muntazam audit</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: «birinchi mos qoida yutadi»" data-desc="Dastur n ta «Effect shablon» bayonotini va so‘ralgan amalni o‘qib, «Allow» yoki «Deny» chiqarishi kerak (IAM mantig‘i: mos Deny bo‘lsa — Deny; aks holda mos Allow bo‘lsa — Allow; hech biri mos kelmasa — Deny). Dasturda 3 ta xato bor." data-stdin="2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject">
+  <script type="text/plain" class="kod">
+n = input()
+bayonotlar = [input().split() for _ in range(n)]
+amal = input().strip()
+natija = "Allow"
+for effect, shablon in bayonotlar:
+    if fnmatchcase(amal, shablon):
+        natija = effect
+        break
+print(natija)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny","nom":"Deny keyin yozilgan"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StopInstances","out":"Deny","nom":"standart rad"},{"in":"1\nDeny ec2:*\nec2:RunInstances","out":"Deny"}]</script>
+  <script type="text/plain" class="yechim">
+from fnmatch import fnmatchcase
+n = int(input())
+bayonotlar = [input().split() for _ in range(n)]
+amal = input().strip()
+natija = "Deny"
+for effect, shablon in bayonotlar:
+    if fnmatchcase(amal, shablon):
+        if effect == "Deny":
+            natija = "Deny"
+            break
+        natija = "Allow"
+print(natija)
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: mini IAM baholash dvigateli <span class="xp">+70 XP</span></h3>
+    <p>Uzum Market kabi onlayn do‘kon jamoasi uchun ichki «policy checker» yozing. Birinchi qatorda bayonotlar soni <code>n</code>, keyingi <code>n</code> qatorda «<code>Effect amal_shabloni resurs_shabloni shart</code>». Shart: <code>-</code> (shartsiz), <code>mfa</code> (faqat so‘rovda MFA bo‘lsa amal qiladi), <code>nomfa</code> (faqat MFA bo‘lmasa amal qiladi). So‘ng so‘rovlar soni <code>m</code> va <code>m</code> qatorda «<code>amal resurs mfa</code>» (mfa: 1 yoki 0).</p>
+    <ul class="checklist">
+      <li data-pts="1">amal shabloni katta-kichik harfga sezgir emas, resurs shabloni — sezgir (<code>fnmatchcase</code>);</li>
+      <li data-pts="1">har bir so‘rov uchun «<code>k: Deny (aniq, i)</code>» (birinchi mos Deny raqami), aks holda «<code>k: Allow (i)</code>» (birinchi mos Allow raqami), aks holda «<code>k: Deny (standart)</code>»;</li>
+      <li data-pts="1">oxirida «<code>Ruxsat: a, rad: b</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Mini IAM dvigateli" data-stdin="3\nAllow s3:Get* arn:aws:s3:::hemis/* -\nAllow s3:PutObject arn:aws:s3:::hemis/* mfa\nDeny s3:Delete* * -\n4\ns3:GetObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 1\ns3:DeleteObject arn:aws:s3:::hemis/a.pdf 1" data-rows="18">
+    <script type="text/plain" class="kod">
+from fnmatch import fnmatchcase
+n = int(input())
+# bayonotlarni o‘qing, so‘ng so‘rovlarni baholang
+    </script>
+    <script type="application/json" class="testlar">[{"in":"3\nAllow s3:Get* arn:aws:s3:::hemis/* -\nAllow s3:PutObject arn:aws:s3:::hemis/* mfa\nDeny s3:Delete* * -\n4\ns3:GetObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 1\ns3:DeleteObject arn:aws:s3:::hemis/a.pdf 1","out":"1: Allow (1)\n2: Deny (standart)\n3: Allow (2)\n4: Deny (aniq, 3)\nRuxsat: 2, rad: 2"},{"in":"2\nAllow * * -\nDeny iam:* * nomfa\n3\niam:CreateUser arn:aws:iam::1:user/x 0\niam:CreateUser arn:aws:iam::1:user/x 1\nEC2:DescribeInstances * 0","out":"1: Deny (aniq, 2)\n2: Allow (1)\n3: Allow (1)\nRuxsat: 2, rad: 1","nom":"nomfa sharti"},{"in":"1\nAllow s3:GetObject arn:aws:s3:::a/* -\n2\ns3:GetObject arn:aws:s3:::b/x 0\ns3:getobject arn:aws:s3:::a/x 0","out":"1: Deny (standart)\n2: Allow (1)\nRuxsat: 1, rad: 1","nom":"resurs va harf"},{"in":"2\nDeny s3:* arn:aws:s3:::moliya/* -\nAllow s3:* * mfa\n2\ns3:GetObject arn:aws:s3:::moliya/b.xlsx 1\ns3:GetObject arn:aws:s3:::rasm/c.png 1","out":"1: Deny (aniq, 1)\n2: Allow (2)\nRuxsat: 1, rad: 1"}]</script>
+    <script type="text/plain" class="yechim">
+from fnmatch import fnmatchcase
+n = int(input())
+bay = [input().split() for _ in range(n)]
+m = int(input())
+ruxsat = rad = 0
+for k in range(1, m + 1):
+    amal, resurs, mfa = input().split()
+    mfa = mfa == "1"
+    allow_i = deny_i = None
+    for i, (eff, ash, rsh, shart) in enumerate(bay, 1):
+        if not fnmatchcase(amal.lower(), ash.lower()):
+            continue
+        if not fnmatchcase(resurs, rsh):
+            continue
+        if shart == "mfa" and not mfa:
+            continue
+        if shart == "nomfa" and mfa:
+            continue
+        if eff == "Deny" and deny_i is None:
+            deny_i = i
+        if eff == "Allow" and allow_i is None:
+            allow_i = i
+    if deny_i is not None:
+        print(f"{k}: Deny (aniq, {deny_i})")
+        rad += 1
+    elif allow_i is not None:
+        print(f"{k}: Allow ({allow_i})")
+        ruxsat += 1
+    else:
+        print(f"{k}: Deny (standart)")
+        rad += 1
+print(f"Ruxsat: {ruxsat}, rad: {rad}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>AuthN — «kimsan?» (parol, MFA, SSO, token); AuthZ — «nima mumkin?» (siyosat, rol, guruh). 401 ≠ 403.</li>
+    <li>Siyosat: Effect + Action + Resource (+ Condition). Ruxsatlar guruh va rollarga beriladi.</li>
+    <li>Baholash: mos Deny → rad; aks holda mos Allow → ruxsat; aks holda standart rad.</li>
+    <li>Robotlar va serverlar — rol orqali vaqtinchalik kalit (ASIA…, muddatli), doimiy kalit emas.</li>
+    <li>TOTP = HMAC(kalit, vaqt/30) → 6 raqam; JWT payload ochiq o‘qiladi, ishonch — imzo va exp’da.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-kalit:</span><b>OneID va my.gov.uz</b>Bir marta kirasiz — ko‘p davlat xizmatlariga kira olasiz. Bu yagona kirish (SSO): autentifikatsiya bitta markazda, xizmatlar esa unga ishonadi.</div>
+    <div><span class="e">:ik-talaba:</span><b>HEMIS</b>Talaba, o‘qituvchi, dekanat — bir tizim, uch xil rol. Rolga asoslangan kirish (RBAC) aynan shunday ishlaydi.</div>
+    <div><span class="e">:ik-telefon:</span><b>Payme / Click</b>Yangi qurilmadan kirishda SMS-kod — bu ikkinchi omil. Bulutda undan ham ishonchliroq omillar (TOTP ilova, apparat kalit) tavsiya etiladi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Bir foydalanuvchiga ikki siyosat tegishli: biri <code>s3:*</code> ga Allow, ikkinchisi <code>s3:DeleteObject</code> ga Deny. U obyektni o‘chira oladimi?","o":["Yo‘q — aniq Deny yutadi","Ha — Allow kengroq","Ha — birinchi biriktirilgan siyosat yutadi","Faqat root ruxsat bersa"],"a":0,"e":"Mos keluvchi aniq Deny har qanday Allow’dan ustun turadi; tartib ahamiyatsiz."},
+   {"q":"CI/CD tizimiga bulutga kirish berishning eng xavfsiz usuli qaysi?","o":["Rol orqali vaqtinchalik kalitlar","Administratorning AKIA kalitini kodga yozish","Root paroli","Hamma uchun umumiy foydalanuvchi"],"a":0,"e":"Rol muddatli kalit beradi, doimiy sir saqlash shart emas."},
+   {"q":"Server JWT tokendagi da’volarga qachon ishonishi mumkin?","o":["Imzo tekshirilib, exp muddati o‘tmagan bo‘lsa","Token base64url bilan kodlangan bo‘lsa","Payload’da role maydoni bo‘lsa","Hech qachon"],"a":0,"e":"Kodlash himoya emas; ishonch — imzo va muddatda."},
+   {"q":"<code>s3:GetObject</code> ruxsatini bucket fayllariga berish uchun Resource qanday yoziladi?","o":["<code>arn:aws:s3:::bucket/*</code>","<code>arn:aws:s3:::bucket</code>","<code>s3://bucket</code>","<code>bucket:*</code>"],"a":0,"e":"Obyektlar ARN’i bucket nomidan keyin /kalit bilan keladi; bucket ARN’i ListBucket kabi amallar uchun."},
+   {"q":"Qaysi juftlik haqiqiy ko‘p omilli autentifikatsiya?","o":["Parol + telefon ilovasidagi TOTP kod","Parol + PIN-kod","Parol + xavfsizlik savoli","Login + parol"],"a":0,"e":"Biladigan narsa (parol) + ega bo‘lgan narsa (telefon) — ikki turli omil."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Autentifikatsiya va avtorizatsiyaning farqi nimada? Bulutdan misol keltiring.</summary><p>Autentifikatsiya — shaxsni isbotlash (parol + MFA bilan konsolga kirish, kalit bilan CLI so‘rovi). Avtorizatsiya — isbotlangan shaxsga amal ruxsat etilganini siyosatlar asosida hal qilish (masalan, faqat o‘qish huquqi). Xatolari: 401 va 403.</p></details>
+    <details class="qa"><summary>IAM’da foydalanuvchi, guruh, rol va siyosat qanday bog‘lanadi?</summary><p>Siyosat ruxsatlarni tavsiflaydi va guruh, foydalanuvchi yoki rolga biriktiriladi. Foydalanuvchilar guruhlarga a’zo bo‘lib, guruh ruxsatlarini oladi. Rol doimiy kalitsiz shaxs bo‘lib, uni ishonch siyosatida ko‘rsatilgan subyektlar vaqtincha oladi.</p></details>
+    <details class="qa"><summary>JSON siyosatning asosiy elementlarini sanang.</summary><p>Version (til versiyasi), Statement (bayonotlar ro‘yxati); har bir bayonotda Sid (ixtiyoriy nom), Effect (Allow/Deny), Action (amallar), Resource (ARN’lar), Condition (ixtiyoriy shartlar: MFA, IP, vaqt, teglar).</p></details>
+    <details class="qa"><summary>Siyosatlar qanday tartibda baholanadi?</summary><p>Avval barcha tegishli siyosatlar yig‘iladi. Mos aniq Deny bo‘lsa — rad. Bo‘lmasa, mos Allow bo‘lsa — ruxsat. Hech biri bo‘lmasa — standart rad (implicit deny). Bayonotlar tartibi natijaga ta’sir qilmaydi.</p></details>
+    <details class="qa"><summary>Eng kam imtiyoz tamoyili nima va uni amalda qanday joriy qilasiz?</summary><p>Faqat zarur ruxsatni, zarur muddatga berish. Amalda: kirish matritsasi, guruhlar, aniq amal va resurslar, xavfli amallarga Deny yoki MFA sharti, vaqtinchalik kalitlar, ishlatilmagan ruxsatlarni muntazam olib tashlash.</p></details>
+    <details class="qa"><summary>Rol va STS vaqtinchalik kalitlari doimiy kalitlardan nimasi bilan afzal?</summary><p>Ular muddati cheklangan (masalan, 1 soat), sessiya tokeni bilan ishlaydi va kodda saqlanmaydi. Sizib chiqsa ham, zarar vaqt bilan cheklanadi; ularni avtomatik yangilash oson.</p></details>
+    <details class="qa"><summary>TOTP kodi qanday hisoblanadi va nega uni tutib olish foydasiz?</summary><p>Umumiy maxfiy kalit va joriy vaqt oralig‘i (vaqt // 30) dan HMAC-SHA1 hisoblanadi, dinamik kesish bilan 6 raqam olinadi. Kod 30 soniya ichida eskiradi, kalit esa tarmoq orqali uzatilmaydi.</p></details>
+    <details class="qa"><summary>SSO, OAuth 2.0 va OpenID Connect nima?</summary><p>SSO — bir marta kirib, ko‘p tizimdan foydalanish. OAuth 2.0 — ilovaga foydalanuvchi nomidan cheklangan ruxsat berish (access token) protokoli. OpenID Connect — OAuth 2.0 ustidagi autentifikatsiya qatlami: foydalanuvchi kimligini ID token (JWT) orqali bildiradi.</p></details>
+    <details class="qa"><summary>Azure va Google Cloud’da ruxsatlar qanday beriladi?</summary><p>Azure’da Microsoft Entra ID shaxslari va Azure RBAC rollari (Owner, Contributor, Reader va maxsus rollar) ma’lum doiraga (obuna, resurs guruhi, resurs) tayinlanadi. Google Cloud’da IAM bog‘lanishi: subyekt + rol (Viewer, Editor yoki aniq rollar) + resurs (loyiha, bucket va h.k.).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Haqiqiy kalit, parol va tokenlarni hisobotga qo‘ymang. Bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Kirish matritsasi: tanlangan jamoa (kamida 4 rol) × resurslar × amallar jadvali.</li>
+    <li data-pts="1">Siyosat tekshirgichining sinov rejimida yozilgan siyosat matni va «8 / 8» natijasi skrinshoti.</li>
+    <li data-pts="1">Terminal trenajoridagi 8 ta topshiriq bajarilgani skrinshoti va har bir buyruq vazifasi (1 qatordan).</li>
+    <li data-pts="1">JWT dekoderida uch token tahlili: rol, muddat holati, nega imzo muhimligi.</li>
+    <li data-pts="1">3–8-mustaqil topshiriqlar va Boss level kodi hamda Tekshirish natijalari.</li>
+    <li data-pts="1">Xulosa: AuthN/AuthZ farqi, Deny ustunligi va vaqtinchalik kalitlar foydasi haqida 5–7 gap.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli muhitda autentifikatsiya, avtorizatsiya va Identity and Access Management (IAM) joriy qilish»</b> (6 soat). Variantingizdagi tashkilot uchun: 1) rollar va kirish matritsasi (kim, qaysi resursda, qaysi amal); 2) guruhlar va ularning JSON siyosatlari (kamida 3 ta, ulardan biri Deny yoki Condition bilan); 3) autentifikatsiya sxemasi (parol siyosati, MFA, SSO bormi, servislar uchun rollar); 4) siyosatlarni sinash jadvali (kamida 8 so‘rov va kutilgan natija); 5) Azure yoki Google Cloud’da xuddi shu sxema qanday ko‘rinishini qisqacha taqqoslang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet fakulteti: HEMIS ma’lumotlari bilan ishlovchi hisobot tizimi (talaba, o‘qituvchi, dekanat, IT bo‘limi).","IT Park rezidenti — 6 kishilik startap: Telegram-bot va uning ma’lumotlar bazasi (dasturchilar, tester, stajyor, CI/CD).","Onlayn do‘kon (Uzum’da do‘koni bor brend): mahsulot rasmlari bucket’i, buyurtmalar bazasi, marketing tahlilchisi.","Shahar poliklinikasi: onlayn navbat tizimi (shifokor, registrator, administrator, tashqi auditor).","Maktab: uy vazifalari portali (o‘quvchi, o‘qituvchi, direktor o‘rinbosari, ota-ona).","To‘lov xizmati startapi (Payme/Click kabi): tranzaksiya jurnallari, qo‘llab-quvvatlash operatorlari, xavfsizlik jamoasi.","Viloyat taksi xizmati: haydovchi va mijoz ilovasi, dispetcherlar, moliya bo‘limi.","Kutubxona: elektron katalog, kitobxonlar, kutubxonachilar, raqamlashtirish bo‘limi.","Fermer xo‘jaligi: IoT datchiklar (servis hisoblari), agronom, buxgalter, tashqi konsultant.","Mahalliy yangiliklar sayti: jurnalistlar, muharrirlar, reklama bo‘limi, fotoarxiv bucket’i.","Sport klubi: a’zolar bazasi, murabbiylar, kassa, mobil ilova backend’i.","Turizm agentligi: bron qilish tizimi, gid-hamkorlar (tashqi foydalanuvchilar), menejerlar, buxgalteriya."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Kirish matritsasi to‘liq va eng kam imtiyoz tamoyiliga mos</td><td>1</td></tr>
+    <tr><td>JSON siyosatlar sintaktik to‘g‘ri, aniq Action/Resource, Deny yoki Condition qo‘llangan</td><td>1</td></tr>
+    <tr><td>Autentifikatsiya sxemasi (MFA, parol siyosati, servislar uchun rollar) asoslangan</td><td>1</td></tr>
+    <tr><td>Sinov jadvali (8+ so‘rov) va baholash mantig‘i to‘g‘ri tushuntirilgan</td><td>1</td></tr>
+    <tr><td>Boshqa provayder bilan taqqoslash, rasmiylashtirish, manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Ikki darvoza</b>AuthN — kimligingizni isbotlaysiz (401), AuthZ — ruxsatingiz tekshiriladi (403).</div>
+    <div><b>Guruh va rol</b>Ruxsatlar odamlarga emas, guruh va rollarga beriladi.</div>
+    <div><b>Siyosat tili</b>Effect + Action + Resource + Condition; ARN va * shablonlari aniq yoziladi.</div>
+    <div><b>Deny yutadi</b>Mos aniq taqiq har doim ustun; hech narsa yozilmagan bo‘lsa — standart rad.</div>
+    <div><b>Eng kam imtiyoz</b>Kerakli amal, kerakli resurs, kerakli muddat — ortiqcha emas.</div>
+    <div><b>Vaqtinchalik kalit</b>Rol + STS: muddatli, kodda saqlanmaydi, sizsa ham zarari cheklangan.</div>
+    <div><b>MFA va token</b>TOTP — vaqtga bog‘liq HMAC; JWT ochiq o‘qiladi, ishonch imzo va exp’da.</div>
+  </div>
+</section>

@@ -1,0 +1,681 @@
+<!--meta
+{
+  "lead": "Ma’lumot bulutda uch holatda bo‘ladi: <b>diskda yotadi</b>, <b>tarmoq bo‘ylab uchadi</b> va <b>xotirada ishlanadi</b>. Har bir holatning o‘z himoyasi bor. Bugun KMS simulyatorida «konvert shifrlash»ni (envelope encryption) qo‘l bilan bajarasiz, kalitni almashtirasiz va o‘chirib ko‘rasiz, keyin xavfsizlik auditori bilan xayoliy kompaniya hisobidagi teshiklarni yopasiz.",
+  "goals": [
+    "tinch holatdagi (at rest), uzatilayotgan (in transit) va ishlov berilayotgan (in use) ma’lumotlarni himoyalash usullarini farqlay olasiz",
+    "simmetrik (AES) va asimmetrik (RSA, ECC) shifrlash hamda xeshlash (SHA-256) vazifalarini to‘g‘ri tanlay olasiz",
+    "KMS va konvert shifrlash (data key + master key) ishlash tartibini simulyatorda bajara olasiz, kalit rotatsiyasini tushuntira olasiz",
+    "bucket uchun standart shifrlash, ommaviy kirishni bloklash va faqat TLS orqali kirish siyosatini sozlay olasiz",
+    "xavfsizlik guruhlaridagi xavfli qoidalarni (0.0.0.0/0 → 22, 3389) topib, tuzata olasiz",
+    "xavfsizlik siyosatini hujjat va avtomatik tekshiruvlar ko‘rinishida tuza olasiz, Python’da kichik audit skriptlari yoza olasiz"
+  ],
+  "z": "Shifrla, kalitni asra, tekshir",
+  "pyto": "Shifrlashning eng zaif joyi — algoritm emas, <b>kalit</b>. AES’ni hech kim «buzmaydi», lekin kalit GitHub’ga tushib qolsa, hamma narsa ochiq. Shuning uchun bugun ko‘proq vaqtni kalitlarni saqlash, almashtirish va ularga kim kira olishiga sarflaymiz. Simulyatordagi shifr — <b>o‘quv maqsadida</b> soddalashtirilgan."
+}
+-->
+<style>
+  #a14-env,#a14-aud,#a14-cli{--a14-or:#EA580C}
+  #a14-env .a14-top,#a14-aud .a14-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a14-env .a14-top b,#a14-aud .a14-top b{font-family:var(--f-display)}
+  #a14-env .a14-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:760px){#a14-env .a14-g{grid-template-columns:1fr}}
+  #a14-env .a14-box{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+  #a14-env .a14-box h4{margin:0 0 8px}
+  #a14-env label,#a14-aud label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a14-env textarea{width:100%;min-height:58px;font-family:var(--f-mono);font-size:.85rem}
+  #a14-env .a14-kv{font:12.5px/1.55 var(--f-mono);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;word-break:break-all;white-space:pre-wrap;min-height:40px}
+  #a14-env .a14-key{display:inline-block;padding:2px 8px;border-radius:99px;font:600 .74rem var(--f-mono);margin:2px 4px 2px 0}
+  #a14-env .a14-key.on{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a14-env .a14-key.old{background:rgba(120,120,120,.15);color:var(--muted)}
+  #a14-env .a14-key.off{background:rgba(220,38,38,.14);color:#DC2626}
+  #a14-env .a14-log,#a14-aud .a14-log{margin-top:10px;max-height:160px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a14-env .a14-mis,#a14-aud .a14-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a14-env .a14-mis li,#a14-aud .a14-mis li{color:var(--text-2)}
+  #a14-env .a14-mis li.ok,#a14-aud .a14-mis li.ok{color:var(--ok);font-weight:600}
+  #a14-aud table{width:100%;border-collapse:collapse;font-size:.86rem}
+  #a14-aud th,#a14-aud td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #a14-aud th{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em}
+  #a14-aud .a14-sev{display:inline-block;padding:2px 8px;border-radius:99px;font:700 .7rem var(--f-mono)}
+  #a14-aud .a14-sev.k{background:rgba(220,38,38,.15);color:#DC2626}
+  #a14-aud .a14-sev.y{background:rgba(234,88,12,.15);color:#EA580C}
+  #a14-aud .a14-sev.o{background:rgba(14,165,233,.15);color:#0284C7}
+  #a14-aud .a14-sev.ok{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a14-aud .a14-score{font:700 2rem var(--f-mono)}
+  #a14-aud .a14-bar{height:12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:6px;min-width:180px}
+  #a14-aud .a14-bar i{display:block;height:100%;width:0;background:#DC2626;transition:width .35s,background .35s}
+  #a14-cli .a14-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a14-cli .a14-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a14-cli .a14-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a14-cli .a14-in input{flex:1;font-family:var(--f-mono)}
+  #a14-cli .a14-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px 14px}
+  #a14-cli .a14-tasks li{color:var(--text-2)}
+  #a14-cli .a14-tasks li.ok{color:var(--ok);font-weight:600}
+  #a14-cli .a14-tasks code{font-size:.8rem}
+  .a14-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Disk o‘g‘irlansa ham ma’lumot o‘g‘irlanmasligi mumkinmi?</b><p>Tasavvur qiling: poliklinikaning bulutdagi zaxira nusxasi tasodifan «ommaviy» qilib qo‘yildi. Agar fayllar shifrlanmagan bo‘lsa — minglab bemorlarning tashxislari internetda. Agar ular to‘g‘ri shifrlangan va kalit alohida, qattiq himoyalangan xizmatda (KMS) saqlansa — tashqi odam faqat ma’nosiz baytlar to‘plamini ko‘radi. Yana bir holat: Payme yoki Click ilovasi serverga karta ma’lumotini yuboradi. Agar ulanish TLS bilan himoyalanmagan bo‘lsa, umumiy Wi-Fi’dagi har qanday «qiziquvchan» uni o‘qiy oladi. Bulut xavfsizligi — bu bitta tugma emas, balki <b>shifrlash + kalitlar boshqaruvi + qat’iy siyosat + doimiy tekshiruv</b> zanjiri. Bugun shu zanjirning har bir halqasini qo‘l bilan yig‘amiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring. Bu atamalar 8-ma’ruzaning (axborot xavfsizligi) amaliy davomi.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Tinch holatda shifrlash (encryption at rest)","d":"Disk, bucket, ma’lumotlar bazasi yoki zaxira nusxada saqlanayotgan ma’lumotni shifrlash. Disk o‘g‘irlansa yoki noto‘g‘ri ulashilsa ham kalitsiz o‘qib bo‘lmaydi."},
+   {"t":"Uzatishda shifrlash (encryption in transit)","d":"Tarmoq orqali ketayotgan ma’lumotni TLS (HTTPS) bilan himoyalash. Yo‘lda tinglash va o‘zgartirishning oldini oladi."},
+   {"t":"Simmetrik shifrlash (AES)","d":"Shifrlash va ochish uchun bitta kalit ishlatiladi. Tez, katta hajmdagi ma’lumot uchun qulay. Bulutda disklar va obyektlar odatda AES-256 bilan shifrlanadi."},
+   {"t":"Asimmetrik shifrlash (RSA, ECC)","d":"Kalitlar jufti: ochiq (public) kalit bilan shifrlanadi, yopiq (private) kalit bilan ochiladi. Kalit almashish, raqamli imzo va TLS sertifikatlarida ishlatiladi."},
+   {"t":"Xesh (hash, SHA-256)","d":"Istalgan hajmdagi ma’lumotdan qat’iy uzunlikdagi «barmoq izi». Bir tomonlama — orqaga qaytarib bo‘lmaydi. Butunlikni tekshirish va parollarni (tuz bilan) saqlash uchun."},
+   {"t":"KMS (Key Management Service)","d":"Bulutdagi kalitlarni boshqarish xizmati: kalit yaratish, saqlash, rotatsiya, kirish huquqlari va har bir ishlatilishini jurnalga yozish. Master kalit KMS’dan tashqariga chiqmaydi."},
+   {"t":"Konvert shifrlash (envelope encryption)","d":"Ma’lumot tezkor «ma’lumot kaliti» (data key) bilan shifrlanadi, data key esa KMS’dagi master kalit bilan shifrlanib, ma’lumot yonida saqlanadi."},
+   {"t":"Kalit rotatsiyasi (key rotation)","d":"Kalitni muntazam yangisiga almashtirish. Eski versiyalar eski ma’lumotni ochish uchun saqlanadi, yangi ma’lumot yangi versiya bilan shifrlanadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>8-ma’ruzada xavfsizlikning uch ustuni — <b>maxfiylik</b>, <b>butunlik</b> va <b>foydalanish imkoniyati</b> (CIA triadasi) haqida gaplashdik. Shifrlash asosan maxfiylikni, xesh va imzo — butunlikni ta’minlaydi. Endi ularni bulut resurslariga qanday «kiyintirish»ni ko‘ramiz. (Foydalanuvchilar va rollar — IAM — 13-laboratoriyada o‘rganildi; bugun undan faqat kalitga kirish huquqi nuqtai nazaridan foydalanamiz.)</p>
+  <div class="table-wrap"><div class="cap">14.1-jadval. Ma’lumot holatlari va ularning himoyasi</div>
+  <table><thead><tr><th>Holat</th><th>Misol</th><th>Asosiy himoya</th><th>Bulutdagi sozlama</th></tr></thead><tbody>
+    <tr><td><b>Tinch holatda</b> (at rest)</td><td>Bucket’dagi PDF, VM diski, ma’lumotlar bazasi, snapshot</td><td>AES-256, kalitlar KMS’da</td><td>Bucket/disk uchun standart shifrlash, KMS kaliti tanlash</td></tr>
+    <tr><td><b>Uzatishda</b> (in transit)</td><td>Brauzer → sayt, ilova → API, server → baza</td><td>TLS 1.2/1.3, sertifikatlar</td><td>Faqat HTTPS; TLS’siz so‘rovlarni rad etuvchi siyosat; eski TLS versiyalarini o‘chirish</td></tr>
+    <tr><td><b>Ishlov berishda</b> (in use)</td><td>Xotiradagi ochiq ma’lumot</td><td>Ishonchli muhit (confidential computing), xotiraga kirishni cheklash</td><td>Maxsus VM turlari (yangi yo‘nalish, hozircha kam qo‘llaniladi)</td></tr>
+  </tbody></table></div>
+  <div class="table-wrap"><div class="cap">14.2-jadval. Shifrlash va xeshlash: qaysi vazifaga qaysi vosita</div>
+  <table><thead><tr><th>Vosita</th><th>Kalit</th><th>Qaytariladimi?</th><th>Tipik qo‘llanish</th></tr></thead><tbody>
+    <tr><td>AES (simmetrik)</td><td>bitta umumiy kalit</td><td>ha, kalit bilan</td><td>disklar, fayllar, bazalar, zaxira nusxalar</td></tr>
+    <tr><td>RSA / ECC (asimmetrik)</td><td>ochiq + yopiq juftlik</td><td>ha, yopiq kalit bilan</td><td>TLS’da kalit kelishuvi, raqamli imzo, SSH kalitlari</td></tr>
+    <tr><td>SHA-256 (xesh)</td><td>kalitsiz</td><td>yo‘q</td><td>fayl butunligi, yuklab olingan obrazni tekshirish</td></tr>
+    <tr><td>PBKDF2 / bcrypt / Argon2</td><td>tuz (salt) + ko‘p iteratsiya</td><td>yo‘q</td><td>parollarni saqlash (hech qachon ochiq matnda emas!)</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a14-svg" viewBox="0 0 720 250" role="img" aria-label="Konvert shifrlash sxemasi">
+      <defs><marker id="a14-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="250" y="12" width="220" height="64" rx="14" fill="rgba(234,88,12,.12)" stroke="#EA580C"/>
+      <text x="360" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">KMS: master kalit (KEK)</text>
+      <text x="360" y="58" text-anchor="middle" font-size="11.5" fill="currentColor">hech qachon tashqariga chiqmaydi</text>
+      <rect x="20" y="110" width="170" height="54" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/>
+      <text x="105" y="133" text-anchor="middle" font-size="13" fill="currentColor">Ochiq ma’lumot</text>
+      <text x="105" y="151" text-anchor="middle" font-size="11" fill="currentColor">bemor_kartasi.pdf</text>
+      <rect x="270" y="110" width="180" height="54" rx="12" fill="rgba(5,150,105,.12)" stroke="#059669"/>
+      <text x="360" y="133" text-anchor="middle" font-size="13" fill="currentColor">Data key (DEK)</text>
+      <text x="360" y="151" text-anchor="middle" font-size="11" fill="currentColor">AES-256, bir martalik</text>
+      <path d="M360 76 L360 108" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a14-ar)"/>
+      <text x="368" y="96" font-size="10.5" fill="currentColor">GenerateDataKey</text>
+      <path d="M190 137 L268 137" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a14-ar)"/>
+      <rect x="520" y="96" width="186" height="140" rx="14" fill="rgba(14,165,233,.06)" stroke="#0EA5E9" stroke-dasharray="5 4"/>
+      <text x="613" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Bucket’da saqlanadi</text>
+      <rect x="534" y="128" width="158" height="40" rx="8" fill="rgba(120,120,120,.10)" stroke="#94A3B8"/>
+      <text x="613" y="153" text-anchor="middle" font-size="11.5" fill="currentColor">shifrmatn (ciphertext)</text>
+      <rect x="534" y="178" width="158" height="44" rx="8" fill="rgba(234,88,12,.10)" stroke="#EA580C"/>
+      <text x="613" y="197" text-anchor="middle" font-size="11.5" fill="currentColor">shifrlangan data key</text>
+      <text x="613" y="213" text-anchor="middle" font-size="10" fill="currentColor">(faqat KMS ocha oladi)</text>
+      <path d="M450 137 L532 148" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a14-ar)"/>
+      <path d="M450 155 L532 198" stroke="#EA580C" stroke-width="1.6" marker-end="url(#a14-ar)"/>
+      <text x="40" y="215" font-size="11.5" fill="currentColor">Ochiq data key ishlatilgach xotiradan o‘chiriladi.</text>
+      <text x="40" y="233" font-size="11.5" fill="currentColor">Ochish: shifrlangan DEK → KMS (ruxsat bo‘lsa) → DEK → ma’lumot.</text>
+    </svg>
+    <figcaption>14.1-rasm. Konvert shifrlash: katta ma’lumot lokal va tez shifrlanadi, KMS’ga esa faqat 32 baytlik kalit boradi. Master kalitni o‘chirib qo‘ysangiz — barcha data key’lar, demak barcha ma’lumot ochilmaydigan bo‘ladi.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">Kim kalitni boshqaradi?</span><p><b>Provayder boshqaradigan kalit</b> (masalan, bucket uchun standart SSE) — eng oson: hammasi avtomatik, lekin kalit siyosatini siz nazorat qilmaysiz. <b>Mijoz boshqaradigan kalit</b> (customer-managed key, KMS’da siz yaratgan) — kim ishlatishi, rotatsiya, o‘chirish, jurnal sizning qo‘lingizda. <b>Mijoz taqdim etgan / tashqi kalit</b> (BYOK, HYOK, mijoz tomonida shifrlash) — eng ko‘p nazorat, lekin kalit yo‘qolsa, provayder ham yordam bera olmaydi. Nomlar provayderlarda farqlanadi: AWS KMS, Azure Key Vault, Google Cloud KMS, Yandex Key Management Service.</p></div>
+  <div class="callout note"><span class="ct">Qonunchilik haqida</span><p>O‘zbekistonda shaxsga doir ma’lumotlarni himoya qilish bo‘yicha qonun va uning talablari bor (jumladan, fuqarolarning shaxsiy ma’lumotlarini saqlash joyiga oid talablar). Klinika, bank yoki davlat axborot tizimi (my.gov.uz, HEMIS kabi) bilan ishlaganda loyihani boshlashdan oldin amaldagi talablarni yurist yoki rasmiy manbadan tekshiring — bu darslik huquqiy maslahat emas.</p></div>
+  <div class="w-tf" data-title="Isinish: 5 ta fikr"><script type="application/json">
+  [{"s":"SHA-256 xeshidan dastlabki matnni kalit bilan qaytarib olish mumkin.","a":false,"e":"Xesh bir tomonlama funksiya: unda kalit ham, «ochish» amali ham yo‘q."},
+   {"s":"Konvert shifrlashda katta fayl KMS’ga yuborilmaydi — KMS faqat kichik data key bilan ishlaydi.","a":true,"e":"Aynan shu sababli konvert shifrlash tez va arzon: og‘ir ish lokal, KMS faqat kalitni o‘raydi."},
+   {"s":"Bucket shifrlangan bo‘lsa, uni ommaviy qilib qo‘yish xavfsiz.","a":false,"e":"Server tomonidagi shifrlash ruxsatli so‘rovga ma’lumotni avtomatik ochib beradi. Ommaviy bucket’ni har kim o‘qiy oladi."},
+   {"s":"TLS ma’lumotni uzatish vaqtida himoya qiladi, diskdagi faylni esa himoya qilmaydi.","a":true,"e":"Har bir holat o‘z himoyasini talab qiladi: in transit — TLS, at rest — disk/obyekt shifrlash."},
+   {"s":"Master kalit o‘chirilsa (deleted), u bilan shifrlangan ma’lumotni provayder qayta tiklab beradi.","a":false,"e":"Kalit o‘chirilgach, ma’lumot amalda yo‘qotiladi. Shuning uchun KMS o‘chirishdan oldin kutish muddatini (bir necha kundan bir necha haftagacha) beradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="14-laboratoriya">
+  <h2>Bulutli ma’lumotlarni shifrlash va xavfsizlik siyosatini sozlash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulutda ma’lumotlarni tinch holatda va uzatishda shifrlash usullarini o‘rganish; KMS va konvert shifrlash yordamida kalitlarni boshqarish (yaratish, rotatsiya, o‘chirib qo‘yish) ko‘nikmasini hosil qilish; bucket, disk va xavfsizlik guruhlari uchun xavfsizlik siyosatini tuzib, uni avtomatik tekshiruvlar bilan nazorat qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">14.3-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer</td><td>Darslikdagi KMS simulyatori, auditor va terminal trenajori</td><td>Ha</td></tr>
+    <tr><td>OpenSSL (Linux/macOS’da odatda bor; Windows’da Git Bash tarkibida)</td><td>Fayl xeshi va lokal shifrlash tajribalari</td><td>Uy vazifasi uchun tavsiya etiladi</td></tr>
+    <tr><td>Python 3 (<code>hashlib</code>, <code>secrets</code> — standart kutubxona)</td><td>Xesh, tuzli parol va audit skriptlari</td><td>Darslikda brauzerda ishlaydi</td></tr>
+    <tr><td>AWS CLI / Azure CLI / gcloud</td><td>KMS kaliti va bucket siyosatini buyruq bilan sozlash</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Bulut hisobi (bepul daraja yoki talaba dasturi)</td><td>Haqiqiy KMS kaliti va bucket bilan ishlash</td><td>Ixtiyoriy — simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Kalit va pul qoidalari</span><p>1) Haqiqiy kalitlar, parollar va sertifikatlarning yopiq qismini hisobotga, chatga yoki repozitoriyga qo‘ymang. 2) Mijoz boshqaradigan KMS kalitlari ko‘p provayderlarda <b>alohida oylik to‘lov</b> va so‘rovlar uchun haq talab qiladi (shartli: kichik summa, lekin unutilsa yig‘iladi). 3) Laboratoriya kalitini o‘chirishdan oldin u bilan shifrlangan ma’lumot qolmaganiga ishonch hosil qiling — aks holda ma’lumot qaytmaydi.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Ma’lumotlarni tasniflash</div><p>Qaysi ma’lumot qanchalik maxfiy? Masalan, HEMIS’dagi baholar va pasport ma’lumotlari — <b>maxfiy</b>, universitet logotipi — <b>ommaviy</b>. Himoya darajasi tasnifga qarab tanlanadi: hammasini bir xil «qulflash» ham, hech narsani qulflamaslik ham xato.</p></li>
+    <li><div class="st-title">KMS kalitini yaratish</div><p>KMS bo‘limida simmetrik kalit yarating (masalan, <code>alias/lab14</code>), tavsif yozing va <b>kim boshqaradi</b> (administratorlar), <b>kim ishlatadi</b> (ilova roli) — ikkalasini ajrating. Avtomatik rotatsiyani yoqing.</p></li>
+    <li><div class="st-title">Bucket uchun standart shifrlash</div><p>Bucket xususiyatlarida <i>Default encryption</i> ni yoqing va KMS kalitini tanlang. Endi yangi yuklangan har bir obyekt avtomatik shifrlanadi.</p></li>
+    <li><div class="st-title">Ommaviy kirishni bloklash</div><p><i>Block public access</i> ning barcha 4 ta sozlamasini yoqing. Saytni ommaga ko‘rsatish kerak bo‘lsa — bucket’ni emas, CDN’ni ochiq qiling.</p></li>
+    <li><div class="st-title">Faqat TLS orqali kirish</div><p>Bucket siyosatiga <code>aws:SecureTransport</code> = <code>false</code> bo‘lgan so‘rovlarni <b>Deny</b> qiluvchi qoida qo‘shing (namunasi pastda). Yuklama balansirlovchi va saytlarda eski TLS versiyalarini o‘chiring.</p></li>
+    <li><div class="st-title">Disk va bazalarni shifrlash</div><p>Yangi disklar uchun hisob darajasida «standart shifrlash»ni yoqing. Shifrlanmagan eski diskni snapshot → shifrlangan nusxa → yangi disk yo‘li bilan almashtiring (ko‘p provayderlarda mavjud diskni «joyida» shifrlab bo‘lmaydi).</p></li>
+    <li><div class="st-title">Tarmoq qoidalari</div><p>Xavfsizlik guruhlarida 22 (SSH) va 3389 (RDP) portlarini <code>0.0.0.0/0</code> ga ochmang: faqat o‘z IP manzilingiz yoki bastion/VPN orqali. Bazaga faqat ilova serverlari guruhidan ruxsat bering.</p></li>
+    <li><div class="st-title">Jurnal va monitoring</div><p>Audit jurnalini (AWS CloudTrail, Azure Activity Log, Google Cloud Audit Logs) yoqing: kim, qachon, qaysi kalitni ishlatdi — hammasi yozilsin. Jurnal bucket’i ham shifrlangan va o‘chirishdan himoyalangan bo‘lsin.</p></li>
+    <li><div class="st-title">Siyosatni hujjatlashtirish va tekshirish</div><p>Qoidalarni 1–2 sahifalik «Xavfsizlik siyosati» hujjatiga yozing va har birini avtomatik tekshiruvga aylantiring (pastdagi auditor kabi). Bunday vositalar umumiy nom bilan CSPM (Cloud Security Posture Management) deyiladi.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">bucket siyosati: TLS’siz so‘rovlarni rad etish (namuna)</span>{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "FaqatHTTPS",
+    "Effect": "Deny",
+    "Principal": "*",
+    "Action": "s3:*",
+    "Resource": ["arn:aws:s3:::klinika-arxiv", "arn:aws:s3:::klinika-arxiv/*"],
+    "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+  }]
+}</pre>
+  <p>«Deny» qoidasi har qanday «Allow» dan ustun turadi: hatto administrator ham shifrlanmagan HTTP orqali bu bucket’ga kira olmaydi. Azure Storage’da bunga «Secure transfer required» sozlamasi mos keladi; boshqa provayderlarda ham shunga o‘xshash «faqat HTTPS» sozlamalari bor.</p>
+
+  <h3>Simulyator 1: KMS va konvert shifrlash</h3>
+  <p>Chap tomonda — ilova (masalan, klinika tizimi), o‘ng tomonda — KMS. Matn kiriting, data key oling va shifrlang. Bucket’da nima saqlanayotganiga e’tibor bering. Keyin ruxsatni olib tashlang, kalitni almashtiring va o‘chirib qo‘ying — har safar ochish natijasini kuzating. Bu yerdagi shifr — <b>o‘quv maqsadida soddalashtirilgan XOR</b>; haqiqiy tizimlarda AES-256-GCM ishlatiladi.</p>
+  <div class="card" id="a14-env">
+    <div class="a14-top"><b>:ik-kalit: KMS · alias/lab14</b><span class="a14-st" style="font:600 .82rem var(--f-mono)">kalit holati: yoqilgan</span></div>
+    <div class="a14-g">
+      <div class="a14-box">
+        <h4>:ik-kompyuter: Ilova (klinika-app)</h4>
+        <label>Saqlanadigan ma’lumot</label>
+        <textarea class="a14-pt">Bemor: A. Karimov; tashxis: gripp; telefon: +998 90 000 00 00</textarea>
+        <label><input type="checkbox" class="a14-perm" checked> Ilova roli uchun <code>kms:Decrypt</code> ruxsati bor</label>
+        <div class="row" style="margin-top:8px"><button class="btn sm primary a14-enc" type="button">Data key olish va shifrlash</button><button class="btn sm a14-dec" type="button">Oxirgi obyektni ochish</button><button class="btn sm a14-dec1" type="button">Birinchi obyektni ochish</button></div>
+        <label>Bucket’dagi obyektlar (aynan shular saqlanadi)</label>
+        <div class="a14-kv a14-obj">hozircha bo‘sh</div>
+      </div>
+      <div class="a14-box">
+        <h4>:ik-qulf: KMS: master kalit versiyalari</h4>
+        <div class="a14-keys"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm a14-rot" type="button">Rotatsiya (yangi versiya)</button><button class="btn sm a14-dis" type="button">O‘chirib qo‘yish (Disable)</button><button class="btn sm a14-del" type="button">O‘chirishni rejalash (7 kun)</button></div>
+        <label>Ochilgan natija</label>
+        <div class="a14-kv a14-out">—</div>
+        <ul class="a14-mis"></ul>
+      </div>
+    </div>
+    <div class="a14-log">KMS jurnali (audit). Har bir kalit ishlatilishi shu yerga yoziladi.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a14-env'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    function hex(n){var h='',c='0123456789abcdef';for(var i=0;i<n;i++)h+=c[Math.floor(Math.random()*16)];return h;}
+    function seed(k){var s=2166136261;for(var i=0;i<k.length;i++){s^=k.charCodeAt(i);s=Math.imul(s,16777619)>>>0;}return s||1;}
+    function stream(k,n){var s=seed(k),o=[];for(var i=0;i<n;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;o.push(s&255);}return o;}
+    function enc(t,k){var b=Array.from(new TextEncoder().encode(t)),z=stream(k,b.length);return b.map(function(x,i){return ('0'+(x^z[i]).toString(16)).slice(-2);}).join('');}
+    function dec(h,k){var b=[];for(var i=0;i<h.length;i+=2)b.push(parseInt(h.substr(i,2),16));var z=stream(k,b.length);try{return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b.map(function(x,i){return x^z[i];})));}catch(e){return null;}}
+    var K={vers:[{v:1,sec:hex(32)}],enabled:true,deleted:false,days:-1}, OBJ=[], n=0, done={};
+    var MIS=[['ENC','Matnni shifrlab, bucket’ga saqlang'],['DEC','Ruxsat bilan obyektni oching'],['DENY','Ruxsatni olib tashlab, ochishga urinib ko‘ring'],['ROT','Rotatsiyadan keyin yangi obyekt yarating va birinchi (eski) obyektni ham oching'],['DIS','Kalitni o‘chirib qo‘yib, ochish rad etilishini ko‘ring, so‘ng qayta yoqib, yana oching']];
+    function log(t){var l=q('.a14-log');l.textContent+='\n'+new Date().toTimeString().slice(0,8)+'  '+t;l.scrollTop=l.scrollHeight;}
+    function mis(){var ul=q('.a14-mis');ul.innerHTML='';var c=0;MIS.forEach(function(m){var li=document.createElement('li');li.className=done[m[0]]?'ok':'';li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1];ul.appendChild(li);if(done[m[0]])c++;});if(c===MIS.length){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi — hisobotga jurnal skrinshotini qo‘shing.';ul.appendChild(li);}}
+    function ok(k){if(!done[k]){done[k]=true;log('MISSIYA ✓ '+MIS.filter(function(m){return m[0]===k;})[0][1]);}mis();}
+    function active(){return K.vers[K.vers.length-1];}
+    function keys(){var d=q('.a14-keys');d.innerHTML='';K.vers.forEach(function(x,i){var s=document.createElement('span');var last=i===K.vers.length-1;s.className='a14-key '+(K.deleted||!K.enabled?'off':(last?'on':'old'));s.textContent='v'+x.v+(last?' (faol)':' (faqat ochish)')+' · '+x.sec.slice(0,6)+'…';d.appendChild(s);});
+      q('.a14-st').textContent='kalit holati: '+(K.deleted?'o‘chirilgan (qaytarib bo‘lmaydi)':K.days>=0?'o‘chirish rejalashtirilgan':K.enabled?'yoqilgan':'o‘chirib qo‘yilgan');
+      q('.a14-dis').textContent=K.enabled?'O‘chirib qo‘yish (Disable)':'Qayta yoqish (Enable)';}
+    function objs(){var d=q('.a14-obj');if(!OBJ.length){d.textContent='hozircha bo‘sh';return;}d.textContent=OBJ.map(function(o){return o.name+'\n  ciphertext: '+o.ct.slice(0,48)+(o.ct.length>48?'…':'')+'\n  encrypted_data_key: '+o.edk.slice(0,24)+'… (kalit v'+o.v+')';}).join('\n');}
+    q('.a14-enc').addEventListener('click',function(){
+      if(K.deleted){log('GenerateDataKey → RAD ETILDI: kalit o‘chirilgan.');return;}
+      if(!K.enabled){log('GenerateDataKey → RAD ETILDI: kalit yoqilmagan holatda.');return;}
+      var t=q('.a14-pt').value; if(!t.trim()){log('Bo‘sh matnni shifrlashning ma’nosi yo‘q.');return;}
+      var a=active(), dek=hex(32); n++;
+      var o={name:'obyekt-'+n+'.bin',ct:enc(t,dek),edk:enc(dek,a.sec),v:a.v}; OBJ.push(o);
+      log('GenerateDataKey (kalit v'+a.v+') → ochiq DEK + shifrlangan DEK qaytarildi.');
+      log('Ilova '+t.length+' belgini DEK bilan lokal shifrladi; ochiq DEK xotiradan o‘chirildi. '+o.name+' saqlandi.');
+      objs(); ok('ENC'); if(o.v>1 && done.ROTOLD) ok('ROT'); });
+    function open(o){
+      q('.a14-out').textContent='—';
+      if(!o){log('Bucket bo‘sh — avval shifrlang.');return 0;}
+      if(!q('.a14-perm').checked){log('Decrypt('+o.name+') → AccessDenied: klinika-app roli kms:Decrypt ruxsatiga ega emas.');q('.a14-out').textContent='AccessDenied. Shifrmatnni bucket’dan olish mumkin, lekin kalitsiz u faqat baytlar to‘plami:\n'+o.ct.slice(0,64)+'…';ok('DENY');return 0;}
+      if(K.deleted){log('Decrypt('+o.name+') → RAD ETILDI: master kalit o‘chirilgan. Ma’lumot endi hech qachon ochilmaydi.');q('.a14-out').textContent='Ma’lumot yo‘qotildi: kalit o‘chirilgan.';return 0;}
+      if(!K.enabled){log('Decrypt('+o.name+') → DisabledException: kalit o‘chirib qo‘yilgan.');q('.a14-out').textContent='Kalit o‘chirib qo‘yilgan — ochib bo‘lmaydi (qayta yoqsangiz, tiklanadi).';if(K.days<0)done.DISSEEN=true;return 0;}
+      var ver=K.vers.filter(function(x){return x.v===o.v;})[0], dek=dec(o.edk,ver.sec), t=dek?dec(o.ct,dek):null;
+      log('Decrypt: shifrlangan DEK → KMS (kalit v'+o.v+') → ochiq DEK → '+o.name+' ochildi.');
+      q('.a14-out').textContent=t===null?'(xato)':t; ok('DEC'); if(done.DISSEEN) ok('DIS'); return o.v; }
+    q('.a14-dec').addEventListener('click',function(){open(OBJ[OBJ.length-1]);});
+    q('.a14-dec1').addEventListener('click',function(){var r=open(OBJ[0]); if(r===1 && K.vers.length>1){done.ROTOLD=true; if(OBJ.some(function(o){return o.v>1;})) ok('ROT'); else log('Eski obyekt ochildi. Endi yangi versiya bilan yangi obyekt yarating.');}});
+    q('.a14-rot').addEventListener('click',function(){if(K.deleted||!K.enabled){log('Rotatsiya faqat yoqilgan kalitda bajariladi.');return;}K.vers.push({v:K.vers.length+1,sec:hex(32)});log('Kalit rotatsiyasi: v'+K.vers.length+' faol. Eski versiyalar eski ma’lumotni ochish uchun saqlanadi; eski obyektlarni qayta shifrlash shart emas.');keys();});
+    q('.a14-dis').addEventListener('click',function(){if(K.deleted){log('O‘chirilgan kalitni yoqib bo‘lmaydi.');return;}if(K.days>=0){K.days=-1;q('.a14-del').textContent='O‘chirishni rejalash (7 kun)';log('CancelKeyDeletion: o‘chirish rejasi bekor qilindi. Kalit «o‘chirib qo‘yilgan» holatda qoldi — yana bir marta bosib yoqing.');keys();return;}K.enabled=!K.enabled;log(K.enabled?'EnableKey: kalit qayta yoqildi.':'DisableKey: kalit o‘chirib qo‘yildi. Barcha ochish va shifrlash so‘rovlari rad etiladi.');keys(); if(K.enabled && done.DISSEEN) log('Endi obyektni qayta ochib ko‘ring.');});
+    q('.a14-del').addEventListener('click',function(){if(K.deleted)return;if(K.days<0){K.days=7;K.enabled=false;log('ScheduleKeyDeletion: 7 kundan keyin kalit butunlay o‘chiriladi. Bu muddatda bekor qilish mumkin («Qayta yoqish» tugmasi). Tugmani yana bossangiz — 7 kun o‘tadi.');q('.a14-del').textContent='+7 kun o‘tkazish';}else{K.deleted=true;log('7 kun o‘tdi. Kalit va barcha versiyalari o‘chirildi. U bilan shifrlangan '+OBJ.length+' ta obyekt endi abadiy o‘qilmaydi.');q('.a14-del').disabled=true;}keys();});
+    keys(); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>1) Bucket’da ochiq DEK hech qachon saqlanmaydi — faqat <b>shifrlangan</b> DEK. 2) Rotatsiyadan keyin eski obyektlar ham ochiladi, chunki KMS eski versiyalarni saqlaydi. 3) <b>Disable</b> — vaqtinchalik «muzlatish» (masalan, kalit suiiste’mol qilingan deb gumon qilinsa), <b>Delete</b> — qaytarib bo‘lmaydigan amal. 4) Ruxsatni olib tashlash bucket’ni o‘chirmaydi, lekin ma’lumotni befoyda qiladi: IAM va KMS birgalikda ishlaydi.</p></div>
+
+  <h3>Simulyator 2: xavfsizlik holati auditori (CSPM)</h3>
+  <p>«Andijon Smart Klinika» startapi (IT Park rezidenti) bulut hisobini shoshilib sozlagan. Auditor hisobni skanerladi va 8 ta muammo topdi. Har bir muammo uchun to‘g‘ri tuzatishni tanlang. Noto‘g‘ri tanlov ballni o‘zgartirmaydi, lekin sababini tushuntiradi. Maqsad — <b>100 ball</b>.</p>
+  <div class="card" id="a14-aud">
+    <div class="a14-top"><b>:ik-qalqon: Xavfsizlik holati · smart-klinika-prod</b><div style="display:flex;align-items:center;gap:14px"><span class="a14-score">0</span><div><small style="color:var(--muted)">ball / 100</small><div class="a14-bar"><i></i></div></div></div></div>
+    <div class="table-wrap" style="margin:0"><table><thead><tr><th>Daraja</th><th>Resurs</th><th>Topilma</th><th>Tuzatish</th></tr></thead><tbody class="a14-tb"></tbody></table></div>
+    <ul class="a14-mis"></ul>
+    <div class="a14-log">Auditor: skanerlash yakunlandi. 8 ta topilma.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a14-aud'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var F=[
+      {s:'k',r:'bucket: klinika-arxiv',t:'Ommaviy o‘qish ochiq (Block public access o‘chirilgan)',w:20,o:['Barcha 4 ta Block public access sozlamasini yoqish','Bucket’ni shifrlash','Bucket nomini o‘zgartirish'],a:0,why:['','Shifrlash ommaviy o‘qishni to‘xtatmaydi: server ruxsatli so‘rovga ma’lumotni o‘zi ochib beradi.','Nom xavfsizlikka ta’sir qilmaydi — ommaviy havola baribir ishlaydi.']},
+      {s:'k',r:'sg: web-sg',t:'Kiruvchi qoida: TCP 22 (SSH) ← 0.0.0.0/0',w:18,o:['Portni 2222 ga o‘zgartirish','Manbani administrator IP manzili (masalan, 203.0.113.10/32) yoki VPN bilan cheklash','Qoidani 80-portga ham kengaytirish'],a:1,why:['Port o‘zgarsa ham skanerlar uni topadi — bu «yashirish», himoya emas.','','Bu yana bir ochiq eshik qo‘shadi.']},
+      {s:'k',r:'sg: db-sg',t:'Kiruvchi qoida: TCP 5432 (PostgreSQL) ← 0.0.0.0/0',w:14,o:['Faqat web-sg xavfsizlik guruhidan ruxsat berish','Baza parolini uzunroq qilish','Bazani boshqa regionga ko‘chirish'],a:0,why:['','Kuchli parol kerak, lekin baza baribir butun internetga ochiq qoladi va hujumlar davom etadi.','Region tarmoq qoidasini o‘zgartirmaydi.']},
+      {s:'y',r:'bucket: hemis-eksport',t:'Standart shifrlash o‘chirilgan',w:12,o:['Mijoz kaliti (KMS) bilan standart shifrlashni yoqish','Fayllarni ZIP’ga joylash','Bucket’ni versiyalash'],a:0,why:['','Parolsiz ZIP shifrlash emas; parolli ZIP esa kalitlarni boshqarishni hal qilmaydi.','Versiyalash tasodifiy o‘chirishdan himoya qiladi, maxfiylikni emas.']},
+      {s:'y',r:'bucket: klinika-arxiv',t:'TLS’siz (HTTP) so‘rovlar rad etilmaydi',w:12,o:['aws:SecureTransport=false bo‘lsa Deny qiluvchi siyosat qo‘shish','Barcha foydalanuvchilarga Allow berish','Faqat sayt sahifasida HTTPS belgisini ko‘rsatish'],a:0,why:['','Bu teskari ta’sir: kirish yanada kengayadi.','Belgi so‘rovlarni majburan himoyalamaydi.']},
+      {s:'y',r:'disk: vol-db-01',t:'Ma’lumotlar bazasi diski shifrlanmagan',w:10,o:['Snapshot → shifrlangan nusxa → yangi disk; hisobda standart disk shifrlashni yoqish','Diskni kattalashtirish','Serverni qayta yuklash'],a:0,why:['','Hajm shifrlashga aloqasi yo‘q.','Qayta yuklash diskni shifrlamaydi.']},
+      {s:'y',r:'audit',t:'Audit jurnali (CloudTrail yoki analogi) o‘chirilgan',w:8,o:['Barcha regionlar uchun audit jurnalini yoqish, jurnal bucket’ini shifrlash va o‘chirishdan himoyalash','Faqat serverdagi /var/log ni o‘qish','Jurnalni haftada bir marta qo‘lda yozish'],a:0,why:['','Server jurnali bulut API’dagi amallarni (kim kalitni o‘chirdi, kim bucket’ni ochdi) ko‘rsatmaydi.','Qo‘lda yozilgan jurnalga ishonib bo‘lmaydi.']},
+      {s:'o',r:'kms: alias/klinika',t:'Kalitning avtomatik rotatsiyasi o‘chiq',w:6,o:['Avtomatik rotatsiyani yoqish','Kalitni o‘chirib, yangisini yaratish','Kalitni hech kim ishlatmasligi uchun Disable qilish'],a:0,why:['','Eski kalit o‘chirilsa, u bilan shifrlangan ma’lumot ochilmay qoladi!','Ilova ishlamay qoladi — bu xizmat ko‘rsatishni rad etishning o‘zi.']}
+    ];
+    var NOM={k:'KRITIK',y:'YUQORI',o:'O‘RTA'}, fixed=F.map(function(){return false;});
+    function log(t){var l=q('.a14-log');l.textContent+='\n'+t;l.scrollTop=l.scrollHeight;}
+    function score(){var s=0;F.forEach(function(f,i){if(fixed[i])s+=f.w;});return s;}
+    function draw(){var tb=q('.a14-tb');tb.innerHTML='';F.forEach(function(f,i){var tr=document.createElement('tr');
+      var sev=fixed[i]?'<span class="a14-sev ok">TUZATILDI</span>':'<span class="a14-sev '+f.s+'">'+NOM[f.s]+'</span>';
+      var c=fixed[i]?'<span style="color:var(--ok)">✓ '+f.o[f.a]+'</span>':'<select data-i="'+i+'" style="max-width:300px"><option value="">— tuzatishni tanlang —</option>'+f.o.map(function(o,j){return '<option value="'+j+'">'+o+'</option>';}).join('')+'</select>';
+      tr.innerHTML='<td>'+sev+'</td><td><code>'+f.r+'</code></td><td>'+f.t+'</td><td>'+c+'</td>';tb.appendChild(tr);});
+      var s=score();q('.a14-score').textContent=s;var b=q('.a14-bar i');b.style.width=s+'%';b.style.background=s>=90?'#059669':s>=60?'#EA580C':'#DC2626';
+      var kr=F.every(function(f,i){return f.s!=='k'||fixed[i];});
+      var M=[['Barcha KRITIK topilmalar tuzatildi',kr],['Ball 80 dan oshdi',s>=80],['100 ball: hisob siyosatga to‘liq mos',s===100]];
+      var ul=q('.a14-mis');ul.innerHTML='';M.forEach(function(m){var li=document.createElement('li');li.className=m[1]?'ok':'';li.textContent=(m[1]?'✓ ':'○ ')+m[0];ul.appendChild(li);});
+      if(s===100){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Ajoyib! Endi har bir tuzatishni siyosat hujjatidagi qoidaga aylantiring.';ul.appendChild(li);}
+    }
+    q('.a14-tb').addEventListener('change',function(e){var sel=e.target;if(sel.tagName!=='SELECT'||sel.value==='')return;var i=+sel.getAttribute('data-i'),j=+sel.value,f=F[i];
+      if(j===f.a){fixed[i]=true;log('✓ '+f.r+': '+f.o[j]+'. +'+f.w+' ball.');draw();}
+      else{log('✗ '+f.r+': «'+f.o[j]+'» — '+f.why[j]);sel.value='';}});
+    draw();
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Siyosatdan avtomatik tekshiruvga</span><p>Har bir qator — siyosatdagi bitta qoida va uning tekshiruvi: «Barcha bucket’lar shifrlangan bo‘lishi shart» → <i>shifrlash yoqilmagan bucket’ni top</i>. Provayderlarda bunday tekshiruvlar uchun tayyor xizmatlar bor (masalan, AWS Config va Security Hub, Microsoft Defender for Cloud, Google Security Command Center). Pastdagi mustaqil topshiriqlarda shunday tekshiruvlarni Python’da o‘zingiz yozasiz.</p></div>
+
+  <h3>Terminal trenajori: openssl va aws kms</h3>
+  <p>Terminal haqiqiy buyruqlarning bir qismini taqlid qiladi. <code>help</code> — namunalar, <code>clear</code> — tozalash. Kalit identifikatori <code>aws kms create-key</code> natijasida chiqadi — keyingi buyruqlarda uni (yoki <code>alias/lab14</code> ni) ishlating.</p>
+  <div class="card" id="a14-cli">
+    <ul class="a14-tasks"></ul>
+    <div class="a14-scr" aria-live="polite"></div>
+    <div class="a14-in"><span>talaba@lab:~$</span><input type="text" class="a14-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a14-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a14-cli'); if(!w) return;
+    var scr=w.querySelector('.a14-scr'), inp=w.querySelector('.a14-cmd');
+    var KID='1234abcd-12ab-34cd-56ef-1234567890ab', created=false, alias=false, rot=false, files={'hisobot.pdf':1,'sir.txt':1};
+    var T=[['dg','<code>openssl dgst -sha256 hisobot.pdf</code> — fayl xeshi'],['oe','<code>openssl enc -aes-256-cbc -pbkdf2 -in hisobot.pdf -out hisobot.enc</code>'],['ck','<code>aws kms create-key --description "lab14"</code>'],['al','<code>aws kms create-alias --alias-name alias/lab14 --target-key-id KALIT_ID</code>'],['er','<code>aws kms enable-key-rotation --key-id KALIT_ID</code>'],['rs','<code>aws kms get-key-rotation-status --key-id KALIT_ID</code>'],['en','<code>aws kms encrypt --key-id alias/lab14 --plaintext fileb://sir.txt</code>'],['be','<code>aws s3api put-bucket-encryption --bucket lab14-bucket ...</code> (aws:kms)'],['pb','<code>aws s3api put-public-access-block --bucket lab14-bucket ...</code> (4 ta true)']];
+    var done={};
+    function out(t){scr.textContent+=t+'\n';scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a14-tasks');ul.innerHTML='';var c=0;T.forEach(function(t){var li=document.createElement('li');li.className=done[t[0]]?'ok':'';li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1];ul.appendChild(li);if(done[t[0]])c++;});if(c===T.length){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Barcha buyruqlar bajarildi!';ul.appendChild(li);}}
+    function ok(k){done[k]=true;tasks();}
+    function kid(s){var m=s.match(/--(?:target-)?key-id (\S+)/);return m?m[1]:'';}
+    function goodKey(k){return (k===KID&&created)||(k==='alias/lab14'&&alias);}
+    function run(c){
+      var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return;
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('Namunalar:\n  ls\n  openssl dgst -sha256 FAYL\n  openssl enc -aes-256-cbc -pbkdf2 -in FAYL -out FAYL.enc\n  aws kms create-key --description "lab14"\n  aws kms create-alias --alias-name alias/lab14 --target-key-id KALIT_ID\n  aws kms enable-key-rotation --key-id KALIT_ID\n  aws kms get-key-rotation-status --key-id KALIT_ID\n  aws kms encrypt --key-id alias/lab14 --plaintext fileb://sir.txt\n  aws s3api put-bucket-encryption --bucket lab14-bucket --server-side-encryption-configuration \'{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"aws:kms","KMSMasterKeyID":"alias/lab14"}}]}\'\n  aws s3api put-public-access-block --bucket lab14-bucket --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true');return;}
+      if(s==='ls'){out(Object.keys(files).join('  '));return;}
+      var m=s.match(/^openssl dgst -sha256 (\S+)$/);
+      if(m){if(!files[m[1]]){out(m[1]+': No such file or directory');return;}out('SHA2-256('+m[1]+')= 9f2c6a1e0b7d44c3a1e5f0d8b2c7e6a4d3f1b0c9e8a7d6c5b4a3f2e1d0c9b8a7  (trenajor: namuna xesh)');if(m[1]==='hisobot.pdf')ok('dg');return;}
+      if(/^openssl enc /.test(s)){
+        if(s.indexOf('-aes-256-cbc')<0&&s.indexOf('-aes-256-gcm')<0){out('(trenajor) Algoritmni ko‘rsating: -aes-256-cbc');return;}
+        if(s.indexOf('-pbkdf2')<0){out('*** WARNING : deprecated key derivation used.\nUsing -iter or -pbkdf2 would be better.\n(trenajor) -pbkdf2 qo‘shing: paroldan kalit xavfsizroq hosil qilinadi.');return;}
+        var mi=s.match(/-in (\S+)/), mo=s.match(/-out (\S+)/);
+        if(!mi||!mo){out('(trenajor) -in va -out fayllarini ko‘rsating.');return;}
+        if(!files[mi[1]]){out(mi[1]+': No such file or directory');return;}
+        out('enter AES-256-CBC encryption password: ********\nVerifying - enter AES-256-CBC encryption password: ********');files[mo[1]]=1;out('(trenajor) '+mo[1]+' yaratildi. Parolni unutsangiz — faylni ochib bo‘lmaydi.');if(mi[1]==='hisobot.pdf')ok('oe');return;}
+      if(/^aws kms create-key/.test(s)){created=true;out('{\n    "KeyMetadata": {\n        "KeyId": "'+KID+'",\n        "Arn": "arn:aws:kms:eu-central-1:123456789012:key/'+KID+'",\n        "KeyState": "Enabled",\n        "KeyUsage": "ENCRYPT_DECRYPT",\n        "KeySpec": "SYMMETRIC_DEFAULT",\n        "KeyManager": "CUSTOMER",\n        "Description": "lab14"\n    }\n}');ok('ck');return;}
+      if(/^aws kms create-alias/.test(s)){var an=s.match(/--alias-name (\S+)/);if(!created){out('An error occurred (NotFoundException): avval kalit yarating.');return;}if(!an||an[1]!=='alias/lab14'){out('(trenajor) Alias nomi alias/ bilan boshlanadi: --alias-name alias/lab14');return;}if(kid(s)!==KID){out('An error occurred (NotFoundException): --target-key-id da create-key chiqargan KeyId ni yozing.');return;}alias=true;out('(muvaffaqiyatli — chiqish bo‘sh)');ok('al');return;}
+      if(/^aws kms enable-key-rotation/.test(s)){if(!goodKey(kid(s))){out('An error occurred (NotFoundException): kalit topilmadi. KeyId ni tekshiring.');return;}rot=true;out('(muvaffaqiyatli — chiqish bo‘sh)');ok('er');return;}
+      if(/^aws kms get-key-rotation-status/.test(s)){if(!goodKey(kid(s))){out('An error occurred (NotFoundException): kalit topilmadi.');return;}out('{\n    "KeyRotationEnabled": '+(rot?'true':'false')+'\n}');if(rot)ok('rs');else out('(trenajor) Avval enable-key-rotation bajaring.');return;}
+      if(/^aws kms encrypt/.test(s)){if(!goodKey(kid(s))){out('An error occurred (NotFoundException): kalit topilmadi.');return;}var p=s.match(/--plaintext fileb:\/\/(\S+)/);if(!p){out('(trenajor) Faylni fileb:// bilan bering: --plaintext fileb://sir.txt');return;}if(!files[p[1]]){out('Error parsing parameter: '+p[1]+' topilmadi');return;}out('{\n    "CiphertextBlob": "AQICAHh0ZXN0LWNpcGhlcnRleHQtYmxvYi1uYW11bmEuLi4=",\n    "KeyId": "arn:aws:kms:eu-central-1:123456789012:key/'+KID+'",\n    "EncryptionAlgorithm": "SYMMETRIC_DEFAULT"\n}\n(trenajor) KMS to‘g‘ridan-to‘g‘ri faqat kichik ma’lumotni (bir necha KB gacha) shifrlaydi; katta fayllar — konvert shifrlash bilan.');ok('en');return;}
+      if(/^aws s3api put-bucket-encryption/.test(s)){if(s.indexOf('--bucket lab14-bucket')<0){out('(trenajor) --bucket lab14-bucket ni ko‘rsating.');return;}if(s.indexOf('aws:kms')<0){out('(trenajor) SSEAlgorithm sifatida aws:kms ni tanlang (mijoz kaliti bilan). Namunani help da ko‘ring.');return;}out('(muvaffaqiyatli — chiqish bo‘sh)');ok('be');return;}
+      if(/^aws s3api put-public-access-block/.test(s)){if(s.indexOf('--bucket lab14-bucket')<0){out('(trenajor) --bucket lab14-bucket ni ko‘rsating.');return;}var need=['BlockPublicAcls=true','IgnorePublicAcls=true','BlockPublicPolicy=true','RestrictPublicBuckets=true'],miss=need.filter(function(x){return s.indexOf(x)<0;});if(miss.length){out('(trenajor) Yetishmayapti: '+miss.join(', '));return;}out('(muvaffaqiyatli — chiqish bo‘sh)');ok('pb');return;}
+      if(/^(aws|openssl) /.test(s)){out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help ni kiriting.');return;}
+      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+    }
+    function go(){run(inp.value);inp.value='';inp.focus();}
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+    w.querySelector('.a14-run').addEventListener('click',go);
+    out('Shifrlash trenajori. Fayllar: hisobot.pdf, sir.txt. Yordam: help');tasks();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Bir harf farqi","task":"<p>Ikki fayl bir-biridan faqat bitta harf bilan farq qiladi. Ikkalasining SHA-256 xeshi hisoblandi.</p>","predict":{"q":"Xeshlar qanday bo‘ladi?","o":["Deyarli bir xil, faqat oxirgi belgi farq qiladi","Butunlay boshqacha ko‘rinadi","Aynan bir xil","Uzunligi har xil bo‘ladi"],"a":1},"result":"Butunlay boshqacha","why":"Yaxshi xesh funksiyasida «ko‘chki effekti» bor: bitta bit o‘zgarsa, natijaning taxminan yarmi o‘zgaradi. Uzunligi esa doim 64 ta o‘n oltilik belgi.","more":"Shuning uchun yuklab olingan ISO obrazining xeshini rasmiy saytdagi xesh bilan solishtirish o‘zgartirishni darhol ko‘rsatadi."},
+   {"t":"Shifrlangan, lekin ommaviy","task":"<p>Bucket provayder boshqaradigan standart kalit bilan (server tomonida) shifrlangan, lekin unga «hamma o‘qiy oladi» siyosati qo‘yilgan. Begona odam brauzerda obyekt havolasini ochdi.</p>","predict":{"q":"U nimani ko‘radi?","o":["Shifrmatn (ma’nosiz baytlar)","Ochiq faylni","403 xatosini","Kalitni"],"a":1},"result":"Ochiq faylni","why":"Server tomonidagi shifrlash ruxsat berilgan so‘rovga faylni avtomatik ochib beradi. Ommaviy siyosat — bu «hammaga ruxsat».","more":"Mijoz KMS kaliti bilan shifrlanganda anonim so‘rov odatda kalit siyosati sababli rad etiladi — lekin bunga tayanib bucket’ni ochiq qoldirish xato. Avval Block public access."},
+   {"t":"Rotatsiyadan keyin","task":"<p>Master kalit avtomatik rotatsiya qilindi. Bucket’da o‘tgan yili shifrlangan 10 000 ta fayl bor.</p>","predict":{"q":"Eski fayllar bilan nima bo‘ladi?","o":["Ochilmay qoladi","Ochiladi — KMS eski kalit versiyasini saqlaydi","Avtomatik o‘chiriladi","Ularni qo‘lda qayta shifrlash shart"],"a":1},"result":"Ochiladi","why":"Rotatsiya yangi versiya qo‘shadi; shifrlangan data key qaysi versiya bilan o‘ralganini bildiradi, KMS uni topib ochadi.","more":"Yangi yozilgan fayllar endi yangi versiya bilan himoyalanadi."},
+   {"t":"SSH va 0.0.0.0/0","task":"<p>Talaba sinov serverida 22-portni <code>0.0.0.0/0</code> ga ochdi va parol bilan kirishni yoqib qo‘ydi. Server bir kun ishladi.</p>","predict":{"q":"Jurnalda nimani ko‘rish ehtimoli katta?","o":["Hech narsa — server hech kimga ma’lum emas","Dunyoning turli IP manzillaridan minglab parol tanlash urinishlari","Faqat talabaning o‘z kirishlari","Provayder ogohlantirishi bilan server o‘chirilgan"],"a":1},"result":"Minglab avtomatik urinishlar","why":"Internetdagi botlar barcha IP manzillarni muntazam skanerlaydi; ochiq SSH porti bir necha daqiqada topiladi.","more":"Yechim: manbani o‘z IP bilan cheklash, parol o‘rniga SSH kalit, imkon bo‘lsa — bastion yoki provayderning sessiya menejeri."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">9 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring — Tekshirish tugmasi bir nechta testni avtomatik sinaydi. Kerakli modullar (<code>hashlib</code>) standart kutubxonada bor.</p>
+
+  <h3>1. Bucket’ni himoyalash ketma-ketligi</h3>
+  <div class="w-order" data-title="Maxfiy ma’lumotlar uchun yangi bucket tayyorlash tartibi"><script type="application/json">
+  ["Ma’lumotni tasniflash (maxfiy / ichki / ommaviy)","KMS’da mijoz kaliti yaratish va avtomatik rotatsiyani yoqish","Bucket yaratish va barcha Block public access sozlamalarini yoqish","Bucket uchun standart shifrlashni KMS kaliti bilan yoqish","TLS’siz so‘rovlarni rad etuvchi (aws:SecureTransport) siyosat qo‘shish","Faqat ilova roliga kerakli ruxsatlarni berish (kms:Decrypt ham)","Audit jurnalini yoqish va avtomatik tekshiruvni (CSPM) ishga tushirish"]
+  </script></div>
+
+  <h3>2. Vosita ↔ vazifa</h3>
+  <div class="w-match" data-title="Qaysi vazifaga qaysi vosita?"><script type="application/json">
+  [["Yuklab olingan Ubuntu obrazi o‘zgartirilmaganini tekshirish","SHA-256 xesh"],["Bucket’dagi 50 GB arxivni tez shifrlash","AES-256 (simmetrik)"],["Brauzer va sayt o‘rtasida xavfsiz kanal o‘rnatish","TLS (sertifikat, asimmetrik + simmetrik)"],["HEMIS foydalanuvchi parollarini bazada saqlash","Tuzli sekin xesh (PBKDF2, bcrypt, Argon2)"],["Master kalitni saqlash va har bir ishlatilishini jurnalga yozish","KMS / Key Vault"],["Hujjatga raqamli imzo qo‘yish","Asimmetrik kalit (yopiq kalit bilan imzo)"]]
+  </script></div>
+
+  <h3>3. SHA-256 barmoq izi</h3>
+  <div class="w-py" data-title="3. SHA-256 xesh" data-desc="Bir qator matn kiritiladi. Uning SHA-256 xeshini (UTF-8 kodlashda) kichik harfli o‘n oltilik ko‘rinishda chiqaring. Keyingi qatorda: «Uzunlik: 64»." data-stdin="salom">
+  <script type="text/plain" class="kod">
+import hashlib
+matn = input()
+# hashlib.sha256(matn.encode()).hexdigest()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"salom","out":"038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf\nUzunlik: 64"},{"in":"Salom","out":"441f71d48aacacdc18293201da2bfda40a421c4f93d8e509fcd2d0440b007b46\nUzunlik: 64","nom":"bitta katta harf — butunlay boshqa xesh"},{"in":"hemis-2026","out":"934aa4a1beb81ac4ff2b4c6841ee4642fe7a04ed7236bf868ea7268e5fe96274\nUzunlik: 64"}]</script>
+  <script type="text/plain" class="yechim">
+import hashlib
+matn = input()
+x = hashlib.sha256(matn.encode()).hexdigest()
+print(x)
+print("Uzunlik:", len(x))
+  </script></div>
+
+  <h3>4. Butunlikni tekshirish</h3>
+  <div class="w-py" data-title="4. Fayl butunligi" data-desc="Birinchi qatorda fayl mazmuni (matn), ikkinchi qatorda rasmiy saytda e’lon qilingan SHA-256 xesh kiritiladi (katta yoki kichik harflarda bo‘lishi mumkin, chetida bo‘sh joy bo‘lishi mumkin). Mos kelsa «Butun», aks holda «O‘zgartirilgan» chiqaring." data-stdin="salom\n038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf">
+  <script type="text/plain" class="kod">
+import hashlib
+mazmun = input()
+rasmiy = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"salom\n038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf","out":"Butun"},{"in":"Salom\n038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf","out":"O‘zgartirilgan","nom":"bitta harf o‘zgargan"},{"in":"hemis-2026\n934AA4A1BEB81AC4FF2B4C6841EE4642FE7A04ED7236BF868EA7268E5FE96274","out":"Butun","nom":"katta harfli xesh"},{"in":"hemis-2026\n  934aa4a1beb81ac4ff2b4c6841ee4642fe7a04ed7236bf868ea7268e5fe96274  ","out":"Butun","nom":"chetida bo‘sh joy"}]</script>
+  <script type="text/plain" class="yechim">
+import hashlib
+mazmun = input()
+rasmiy = input().strip().lower()
+if hashlib.sha256(mazmun.encode()).hexdigest() == rasmiy:
+    print("Butun")
+else:
+    print("O‘zgartirilgan")
+  </script></div>
+
+  <h3>5. O‘quv shifri: Sezar</h3>
+  <div class="w-py" data-title="5. Sezar shifri" data-desc="O‘quv maqsadida: 1-qator — rejim («sh» shifrlash yoki «och» ochish), 2-qator — kalit k (butun son, 25 dan katta bo‘lishi mumkin), 3-qator — matn. Lotin harflari (katta va kichik) alifbo bo‘yicha k ga suriladi, qolgan belgilar o‘zgarmaydi. Natijani chiqaring. (Sezar shifrini bir necha soniyada buzish mumkin — u faqat simmetrik kalit g‘oyasini ko‘rsatadi.)" data-stdin="sh\n3\nSalom Andijon">
+  <script type="text/plain" class="kod">
+rejim = input()
+k = int(input())
+matn = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"sh\n3\nSalom Andijon","out":"Vdorp Dqglmrq"},{"in":"och\n3\nVdorp Dqglmrq","out":"Salom Andijon","nom":"ochish"},{"in":"sh\n1\nxyz XYZ 2026!","out":"yza YZA 2026!","nom":"alifbo aylanadi"},{"in":"och\n13\nUryyb","out":"Hello"},{"in":"sh\n29\nabc","out":"def","nom":"k = 29"}]</script>
+  <script type="text/plain" class="yechim">
+rejim = input()
+k = int(input())
+matn = input()
+if rejim == "och":
+    k = -k
+natija = ""
+for c in matn:
+    if "a" <= c <= "z":
+        natija += chr((ord(c) - 97 + k) % 26 + 97)
+    elif "A" <= c <= "Z":
+        natija += chr((ord(c) - 65 + k) % 26 + 65)
+    else:
+        natija += c
+print(natija)
+  </script></div>
+
+  <h3>6. Xavfsizlik guruhi auditori</h3>
+  <div class="w-py" data-title="6. Ochiq boshqaruv portlari" data-desc="1-qatorda qoidalar soni n, keyingi n qatorda «port manba» (masalan, «22 0.0.0.0/0»). Boshqaruv portlari (22 — SSH, 3389 — RDP) butun internetga (0.0.0.0/0 yoki ::/0) ochilgan har bir qoida uchun «XAVFLI: port manba» chiqaring. Oxirida «Topilmalar: N»." data-stdin="4\n80 0.0.0.0/0\n22 0.0.0.0/0\n3389 10.0.0.0/16\n443 0.0.0.0/0">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\n80 0.0.0.0/0\n22 0.0.0.0/0\n3389 10.0.0.0/16\n443 0.0.0.0/0","out":"XAVFLI: 22 0.0.0.0/0\nTopilmalar: 1"},{"in":"3\n22 203.0.113.10/32\n443 0.0.0.0/0\n80 0.0.0.0/0","out":"Topilmalar: 0","nom":"SSH faqat bitta IP dan"},{"in":"3\n3389 0.0.0.0/0\n22 ::/0\n5432 10.0.1.0/24","out":"XAVFLI: 3389 0.0.0.0/0\nXAVFLI: 22 ::/0\nTopilmalar: 2","nom":"RDP va IPv6"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+soni = 0
+for i in range(n):
+    port, manba = input().split()
+    if port in ("22", "3389") and manba in ("0.0.0.0/0", "::/0"):
+        print("XAVFLI:", port, manba)
+        soni += 1
+print("Topilmalar:", soni)
+  </script></div>
+
+  <h3>7. Kalit rotatsiyasi nazorati</h3>
+  <div class="w-py" data-title="7. Eski kalitlar" data-desc="Siyosat: kalit 365 kundan ko‘p (365 dan katta) yashagan va avtomatik rotatsiyasi o‘chiq bo‘lsa — almashtirish kerak. 1-qatorda n, keyingi n qatorda «nom yosh_kun rotatsiya» (rotatsiya: on yoki off). Har bir mos kalit uchun «Almashtirish kerak: nom». Hech biri bo‘lmasa — «Hammasi joyida»." data-stdin="3\nhemis-db 400 off\nklinika 900 on\nbot-token 120 off">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\nhemis-db 400 off\nklinika 900 on\nbot-token 120 off","out":"Almashtirish kerak: hemis-db"},{"in":"2\na 365 off\nb 10 off","out":"Hammasi joyida","nom":"aynan 365 kun"},{"in":"3\npayme-int 366 off\nzaxira 700 off\nlogs 2000 on","out":"Almashtirish kerak: payme-int\nAlmashtirish kerak: zaxira"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+bor = False
+for i in range(n):
+    nom, yosh, rot = input().split()
+    if int(yosh) > 365 and rot == "off":
+        print("Almashtirish kerak:", nom)
+        bor = True
+if not bor:
+    print("Hammasi joyida")
+  </script></div>
+
+  <h3>8. Tuzli parol xeshi</h3>
+  <div class="w-py" data-title="8. PBKDF2 bilan parolni tekshirish" data-desc="Bazada parol emas, uning xeshi saqlanadi. Kiritiladi: foydalanuvchi yozgan parol, tuz (salt) va bazadagi xesh (hex). hashlib.pbkdf2_hmac(«sha256», parol, tuz, 1000) natijasining hex ko‘rinishi bazadagi bilan teng bo‘lsa «Parol to‘g‘ri», aks holda «Parol noto‘g‘ri»." data-stdin="Andijon2026!\nadu\nb597af7264dcc4c9070481fde04eabc8d080c6adc663c21ea51fab0a8030c7a1">
+  <script type="text/plain" class="kod">
+import hashlib
+parol = input()
+tuz = input()
+bazada = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Andijon2026!\nadu\nb597af7264dcc4c9070481fde04eabc8d080c6adc663c21ea51fab0a8030c7a1","out":"Parol to‘g‘ri"},{"in":"andijon2026!\nadu\nb597af7264dcc4c9070481fde04eabc8d080c6adc663c21ea51fab0a8030c7a1","out":"Parol noto‘g‘ri","nom":"kichik harf"},{"in":"parol123\nx9\nbc11948a512123d1e1bff94ab5aa3d298c178b56c908022c8535ec7452d96424","out":"Parol to‘g‘ri"},{"in":"Qwerty!2026\nboshqa\n7fbdddd57d4f4a2e27d64cf4bf263213c02b38e56da2a43245e7a133bd90ebb0","out":"Parol noto‘g‘ri","nom":"tuz boshqa"}]</script>
+  <script type="text/plain" class="yechim">
+import hashlib
+parol = input()
+tuz = input()
+bazada = input().strip()
+x = hashlib.pbkdf2_hmac("sha256", parol.encode(), tuz.encode(), 1000).hex()
+if x == bazada:
+    print("Parol to‘g‘ri")
+else:
+    print("Parol noto‘g‘ri")
+  </script></div>
+  <div class="callout tip"><span class="ct">Nega tuz va 1000 marta?</span><p>Tuz har bir foydalanuvchida har xil bo‘lgani uchun bir xil parollar bazada har xil ko‘rinadi va oldindan tayyorlangan «xesh lug‘atlari» ishlamaydi. Ko‘p iteratsiya esa har bir urinishni sekinlashtiradi. Real tizimlarda iteratsiyalar soni ancha ko‘p (yuz minglab) tanlanadi yoki bcrypt/Argon2 ishlatiladi.</p></div>
+
+  <h3>9. Siyosatni baholovchi: Deny ustun</h3>
+  <div class="w-py" data-title="9. aws:SecureTransport siyosati" data-desc="1-qator: bucket’da TLS’siz so‘rovlarni rad etuvchi Deny qoidasi bormi (ha/yo‘q). 2-qator: ruxsat (Allow) berilgan foydalanuvchilar, vergul bilan. 3-qator: so‘rovlar soni n, keyin n ta «foydalanuvchi protokol» (https yoki http). Har bir so‘rov uchun «foydalanuvchi: RUXSAT» yoki «foydalanuvchi: RAD» chiqaring. Qoidalar: Deny qoidasi bor va protokol http bo‘lsa — RAD (Allow bo‘lsa ham); foydalanuvchi Allow ro‘yxatida bo‘lmasa — RAD (yashirin rad); qolgan hollarda RUXSAT." data-stdin="ha\nklinika-app,admin\n3\nklinika-app https\nadmin http\nmehmon https">
+  <script type="text/plain" class="kod">
+deny_tls = input()
+allow = input().split(",")
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"ha\nklinika-app,admin\n3\nklinika-app https\nadmin http\nmehmon https","out":"klinika-app: RUXSAT\nadmin: RAD\nmehmon: RAD"},{"in":"yo‘q\nklinika-app,admin\n2\nadmin http\nklinika-app https","out":"admin: RUXSAT\nklinika-app: RUXSAT","nom":"Deny qoidasi yo‘q — http o‘tib ketadi"},{"in":"ha\nbot\n2\nbot http\nbot https","out":"bot: RAD\nbot: RUXSAT"}]</script>
+  <script type="text/plain" class="yechim">
+deny_tls = input()
+allow = input().split(",")
+n = int(input())
+for i in range(n):
+    kim, prot = input().split()
+    if deny_tls == "ha" and prot == "http":
+        print(kim + ": RAD")
+    elif kim not in allow:
+        print(kim + ": RAD")
+    else:
+        print(kim + ": RUXSAT")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Shifrlangan — demak, ommaviy qilsa bo‘ladi»</td><td>Server tomonidagi shifrlash ruxsatli so‘rovga faylni ochib beradi; ma’lumot sizib chiqadi</td><td>Shifrlash + Block public access + qat’iy siyosat — birga</td></tr>
+    <tr><td>Kalit yoki parolni kodga, <code>.env</code> faylni repozitoriyga qo‘shish</td><td>Botlar daqiqalar ichida topadi</td><td>Maxfiy ma’lumotlar xizmati (Secrets Manager, Key Vault, Secret Manager), <code>.gitignore</code>, kalitni darhol almashtirish</td></tr>
+    <tr><td>Parolni oddiy SHA-256 (tuzsiz) yoki MD5 bilan saqlash</td><td>Oddiy parollar lug‘at bilan bir zumda topiladi</td><td>Tuzli sekin xesh: PBKDF2, bcrypt, Argon2</td></tr>
+    <tr><td>Xesh va shifrlashni adashtirish («xeshni ochib beraman»)</td><td>Noto‘g‘ri arxitektura: kerakli ma’lumot qaytarilmaydi yoki parol ochiq saqlanadi</td><td>Qaytarish kerak — shifrlash; faqat solishtirish kerak — xesh</td></tr>
+    <tr><td>KMS kalitini «tozalash» uchun o‘chirish</td><td>U bilan shifrlangan barcha zaxira nusxalar abadiy yo‘qoladi</td><td>Avval Disable qilib kuzatish, ma’lumot qolmaganini tekshirish, keyin kutish muddati bilan o‘chirish</td></tr>
+    <tr><td>SSH/RDP ni <code>0.0.0.0/0</code> ga ochish</td><td>Parol tanlash hujumlari, server egallab olinishi</td><td>Manbani /32 IP bilan cheklash, SSH kalit, VPN yoki bastion</td></tr>
+    <tr><td>Eski TLS versiyalari va o‘z-o‘zidan imzolangan sertifikat ishlab chiqarishda</td><td>Brauzer ogohlantirishi, oraliq hujum (MITM) xavfi</td><td>TLS 1.2+ , ishonchli markaz sertifikati, avtomatik yangilash</td></tr>
+    <tr><td>Audit jurnali yo‘q</td><td>Hodisa bo‘lganda «kim, qachon, nima qildi» savoliga javob yo‘q</td><td>Barcha regionlarda audit jurnali, uning o‘zi ham himoyalangan</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: parol siyosati tekshiruvchisi" data-desc="Siyosat: parol kamida 12 belgi (12 ham mumkin), kamida bitta katta harf, bitta kichik harf va bitta raqam bo‘lishi kerak. Mos kelsa «Kuchli», aks holda «Kuchsiz». Dasturda 4 ta xato bor — toping va tuzating." data-stdin="Andijon2026xx">
+  <script type="text/plain" class="kod">
+p = input()
+katta = any(c.islower() for c in p)
+kichik = any(c.islower() for c in p)
+raqam = any(c.isalpha() for c in p)
+if len(p) > 12 or katta and kichik and raqam:
+    print("Kuchli")
+else:
+    print("Kuchsiz")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"Andijon2026xx","out":"Kuchli"},{"in":"Andijon2026x","out":"Kuchli","nom":"aynan 12 belgi"},{"in":"andijon2026xx","out":"Kuchsiz","nom":"katta harf yo‘q"},{"in":"ANDIJONUNIVERSITETI1","out":"Kuchsiz","nom":"kichik harf yo‘q"},{"in":"AndijonUniversiteti","out":"Kuchsiz","nom":"raqam yo‘q"},{"in":"Ab1","out":"Kuchsiz","nom":"juda qisqa"}]</script>
+  <script type="text/plain" class="yechim">
+p = input()
+katta = any(c.isupper() for c in p)
+kichik = any(c.islower() for c in p)
+raqam = any(c.isdigit() for c in p)
+if len(p) >= 12 and katta and kichik and raqam:
+    print("Kuchli")
+else:
+    print("Kuchsiz")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: mini-CSPM — hisobning xavfsizlik balli <span class="xp">+70 XP</span></h3>
+    <p>Siz IT Park’dagi startapning birinchi xavfsizlik muhandisisiz. Rahbar har hafta bitta raqam so‘raydi: «hisobimiz qanchalik xavfsiz?». Resurslar ro‘yxati qatorma-qator kiritiladi, oxirida <code>tamom</code>. Uch xil qator bo‘ladi:</p>
+    <ul>
+      <li><code>bucket NOM SHIFR OMMAVIY</code> — SHIFR va OMMAVIY: <code>ha</code> yoki <code>yoq</code>;</li>
+      <li><code>sg NOM PORT MANBA</code> — xavfsizlik guruhi qoidasi;</li>
+      <li><code>kalit NOM YOSH_KUN ROTATSIYA</code> — ROTATSIYA: <code>on</code> yoki <code>off</code>.</li>
+    </ul>
+    <ul class="checklist">
+      <li data-pts="1">Bucket: OMMAVIY=ha → «<code>KRITIK: NOM — ommaviy kirish</code>» (−20); SHIFR=yoq → «<code>YUQORI: NOM — shifrlanmagan</code>» (−10). Ikkalasi bo‘lsa — avval KRITIK.</li>
+      <li data-pts="1">sg: MANBA <code>0.0.0.0/0</code> va PORT 22 yoki 3389 → «<code>KRITIK: NOM — PORT internetga ochiq</code>» (−20); MANBA <code>0.0.0.0/0</code> va PORT 80/443 dan boshqa → «<code>YUQORI: NOM — PORT internetga ochiq</code>» (−10).</li>
+      <li data-pts="1">kalit: YOSH_KUN &gt; 365 va ROTATSIYA=off → «<code>ORTA: NOM — rotatsiya kerak</code>» (−5).</li>
+      <li data-pts="1">Topilmalar kiritilgan tartibda. Hech narsa topilmasa — «<code>Topilma yo‘q</code>». So‘ng «<code>Ball: X</code>» (100 dan ayiriladi, 0 dan kam emas) va «<code>Holat: yaxshi</code>» (X ≥ 90), «<code>Holat: qoniqarli</code>» (60 ≤ X &lt; 90) yoki «<code>Holat: xavfli</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Mini-CSPM" data-stdin="bucket klinika-arxiv ha ha\nbucket hemis-eksport yoq yoq\nsg web-sg 443 0.0.0.0/0\nsg web-sg 22 0.0.0.0/0\nkalit alias-klinika 400 off\ntamom" data-rows="18">
+    <script type="text/plain" class="kod">
+jarima = 0
+# «tamom» kelguncha qatorlarni o‘qing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"bucket klinika-arxiv ha ha\nbucket hemis-eksport yoq yoq\nsg web-sg 443 0.0.0.0/0\nsg web-sg 22 0.0.0.0/0\nkalit alias-klinika 400 off\ntamom","out":"KRITIK: klinika-arxiv — ommaviy kirish\nYUQORI: hemis-eksport — shifrlanmagan\nKRITIK: web-sg — 22 internetga ochiq\nORTA: alias-klinika — rotatsiya kerak\nBall: 45\nHolat: xavfli"},{"in":"bucket a ha yoq\nsg b 22 10.0.0.0/16\nkalit c 100 off\ntamom","out":"Topilma yo‘q\nBall: 100\nHolat: yaxshi"},{"in":"bucket a yoq ha\nsg db 5432 0.0.0.0/0\ntamom","out":"KRITIK: a — ommaviy kirish\nYUQORI: a — shifrlanmagan\nYUQORI: db — 5432 internetga ochiq\nBall: 60\nHolat: qoniqarli","nom":"bitta bucket — ikki topilma"},{"in":"sg x 22 0.0.0.0/0\nsg y 3389 0.0.0.0/0\nsg z 22 0.0.0.0/0\nbucket p ha ha\nbucket q yoq ha\nsg w 8080 0.0.0.0/0\ntamom","out":"KRITIK: x — 22 internetga ochiq\nKRITIK: y — 3389 internetga ochiq\nKRITIK: z — 22 internetga ochiq\nKRITIK: p — ommaviy kirish\nKRITIK: q — ommaviy kirish\nYUQORI: q — shifrlanmagan\nYUQORI: w — 8080 internetga ochiq\nBall: 0\nHolat: xavfli","nom":"ball 0 dan tushmaydi"},{"in":"kalit k1 366 off\nkalit k2 900 on\ntamom","out":"ORTA: k1 — rotatsiya kerak\nBall: 95\nHolat: yaxshi"}]</script>
+    <script type="text/plain" class="yechim">
+jarima = 0
+topilmalar = []
+while True:
+    q = input().split()
+    if q[0] == "tamom":
+        break
+    tur, nom = q[0], q[1]
+    if tur == "bucket":
+        shifr, ommaviy = q[2], q[3]
+        if ommaviy == "ha":
+            topilmalar.append(f"KRITIK: {nom} — ommaviy kirish")
+            jarima += 20
+        if shifr == "yoq":
+            topilmalar.append(f"YUQORI: {nom} — shifrlanmagan")
+            jarima += 10
+    elif tur == "sg":
+        port, manba = q[2], q[3]
+        if manba == "0.0.0.0/0":
+            if port in ("22", "3389"):
+                topilmalar.append(f"KRITIK: {nom} — {port} internetga ochiq")
+                jarima += 20
+            elif port not in ("80", "443"):
+                topilmalar.append(f"YUQORI: {nom} — {port} internetga ochiq")
+                jarima += 10
+    elif tur == "kalit":
+        if int(q[2]) > 365 and q[3] == "off":
+            topilmalar.append(f"ORTA: {nom} — rotatsiya kerak")
+            jarima += 5
+if topilmalar:
+    for t in topilmalar:
+        print(t)
+else:
+    print("Topilma yo‘q")
+ball = max(0, 100 - jarima)
+print("Ball:", ball)
+if ball >= 90:
+    print("Holat: yaxshi")
+elif ball >= 60:
+    print("Holat: qoniqarli")
+else:
+    print("Holat: xavfli")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Uch holat — uch himoya: diskda (AES + KMS), yo‘lda (TLS), xotirada (ishonchli muhit).</li>
+    <li>Shifrlash qaytariladi, xesh — yo‘q. Parollar uchun — tuzli sekin xesh.</li>
+    <li>Konvert shifrlash: ma’lumot — data key bilan, data key — master kalit bilan; master kalit KMS’dan chiqmaydi.</li>
+    <li>Rotatsiya eski ma’lumotni buzmaydi; kalitni o‘chirish — buzadi.</li>
+    <li>Shifrlash ommaviy kirishni to‘xtatmaydi: Block public access + Deny (SecureTransport) + kam ochiq portlar + audit jurnali.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Payme / Click</b>Karta ma’lumoti ilovadan serverga faqat TLS orqali boradi; serverda esa u alohida himoyalangan muhitda va shifrlangan holda saqlanadi.</div>
+    <div><span class="e">:ik-kitob:</span><b>HEMIS</b>Talabalarning shaxsiy ma’lumotlari — maxfiy toifa: shifrlangan bazalar, cheklangan rollar va har bir kirishni jurnalga yozish talab etiladi.</div>
+    <div><span class="e">:ik-chat:</span><b>Telegram</b>«Maxfiy chat»larda uchidan-uchiga (end-to-end) shifrlash bor — bu mijoz tomonida shifrlashning hayotiy misoli: server ham matnni ko‘rmaydi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Konvert shifrlashda bucket’da obyekt bilan birga nima saqlanadi?","o":["Master kalit bilan shifrlangan data key","Ochiq data key","Master kalitning o‘zi","Foydalanuvchi paroli"],"a":0,"e":"Ochiq data key ishlatilgach o‘chiriladi; uni faqat KMS ochishi mumkin bo‘lgan shifrlangan ko‘rinishda saqlaymiz."},
+   {"q":"Foydalanuvchi parollarini saqlashning to‘g‘ri usuli qaysi?","o":["Har biri uchun tuz bilan PBKDF2/bcrypt/Argon2 xeshi","AES bilan shifrlab, kalitni bazada saqlash","Tuzsiz SHA-256","Ochiq matnda, lekin bazani shifrlab"],"a":0,"e":"Parolni qaytarish kerak emas — faqat solishtirish; tuz va sekinlik lug‘at hujumlarini qiyinlashtiradi."},
+   {"q":"Bucket siyosatida <code>aws:SecureTransport</code> = <code>false</code> uchun <b>Deny</b> nimani beradi?","o":["Shifrlanmagan HTTP orqali kelgan barcha so‘rovlar rad etiladi","Bucket shifrlanadi","Bucket ommaviy bo‘ladi","Kalit rotatsiya qilinadi"],"a":0,"e":"Bu uzatishda shifrlashni majburiy qiladi; Deny har qanday Allow dan ustun."},
+   {"q":"Master kalit rotatsiya qilingach, oldin shifrlangan fayllar…","o":["…odatdagidek ochiladi, chunki eski versiya saqlanadi","…ochilmaydi","…avtomatik o‘chiriladi","…ommaviy bo‘lib qoladi"],"a":0,"e":"KMS kalit versiyalarini saqlaydi va kerakli versiyani o‘zi tanlaydi."},
+   {"q":"Xavfsizlik guruhidagi eng xavfli qoida qaysi?","o":["TCP 22 ← 0.0.0.0/0","TCP 443 ← 0.0.0.0/0","TCP 5432 ← web-sg","TCP 22 ← 203.0.113.10/32"],"a":0,"e":"Boshqaruv porti butun internetga ochiq — parol tanlash hujumlari uchun eshik."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Tinch holatdagi, uzatilayotgan va ishlov berilayotgan ma’lumotni himoyalash usullari qanday farqlanadi?</summary><p>Tinch holat — disk, obyekt, baza va zaxira nusxalarni AES bilan shifrlash, kalitlar KMS’da. Uzatish — TLS (HTTPS), eski versiyalarni o‘chirish, TLS’siz so‘rovlarni rad etish. Ishlov berish — ishonchli bajarish muhitlari (confidential computing) va xotiraga kirishni cheklash.</p></details>
+    <details class="qa"><summary>Simmetrik va asimmetrik shifrlash nimasi bilan farq qiladi, bulutda qayerda ishlatiladi?</summary><p>Simmetrikda bitta kalit (AES) — tez, katta hajm uchun: disklar, obyektlar. Asimmetrikda ochiq/yopiq juftlik (RSA, ECC) — sekinroq, kalit kelishuvi, imzo, TLS sertifikatlari, SSH kalitlari uchun. TLS ikkalasini birga ishlatadi.</p></details>
+    <details class="qa"><summary>Xesh shifrlashdan nimasi bilan farq qiladi?</summary><p>Xesh bir tomonlama va kalitsiz: dastlabki ma’lumotni qaytarib bo‘lmaydi, faqat solishtirish mumkin. Shifrlash kalit bilan qaytariladi. Xesh butunlikni tekshirish va parollarni (tuz bilan) saqlash uchun ishlatiladi.</p></details>
+    <details class="qa"><summary>Konvert shifrlash qanday ishlaydi va nima uchun kerak?</summary><p>KMS master kalit ostida data key yaratadi; ilova ma’lumotni data key bilan lokal shifrlaydi, shifrlangan data key’ni ma’lumot yonida saqlaydi va ochiq data key’ni o‘chiradi. Ochishda shifrlangan data key KMS’ga yuboriladi. Bu tez (katta fayl KMS’ga bormaydi) va xavfsiz (master kalit KMS’dan chiqmaydi).</p></details>
+    <details class="qa"><summary>Provayder boshqaradigan va mijoz boshqaradigan kalitlarning farqi nimada?</summary><p>Provayder kaliti — avtomatik, sozlashsiz, lekin kalit siyosati va jurnali ustidan nazorat kam. Mijoz kaliti — kim ishlatishi, rotatsiya, o‘chirib qo‘yish, audit sizning qo‘lingizda; odatda qo‘shimcha to‘lov va mas’uliyat talab qiladi.</p></details>
+    <details class="qa"><summary>Kalit rotatsiyasi nima va u eski ma’lumotga qanday ta’sir qiladi?</summary><p>Kalitning yangi versiyasini muntazam yaratish. Yangi ma’lumot yangi versiya bilan shifrlanadi, eski versiyalar eski ma’lumotni ochish uchun saqlanadi — eski fayllar ochilaveradi. Bu kalit sizib chiqqanda zararni cheklaydi.</p></details>
+    <details class="qa"><summary>Kalitni Disable qilish va o‘chirish (Delete) farqi nimada?</summary><p>Disable — vaqtinchalik: kalit ishlatilmaydi, lekin qayta yoqilsa hammasi tiklanadi. Delete — qaytarib bo‘lmaydi: u bilan shifrlangan ma’lumot abadiy ochilmaydi. Shuning uchun o‘chirishdan oldin kutish muddati beriladi.</p></details>
+    <details class="qa"><summary>Bucket’ni himoyalash uchun qaysi sozlamalar majburiy deb hisoblanadi?</summary><p>Block public access (4 ta sozlama), standart shifrlash (iloji bo‘lsa mijoz KMS kaliti bilan), TLS’siz so‘rovlarni rad etuvchi siyosat, eng kam ruxsat, audit jurnali, muhim ma’lumot uchun versiyalash va zaxira.</p></details>
+    <details class="qa"><summary>Xavfsizlik siyosati qanday qilib avtomatik tekshiriladi?</summary><p>Har bir qoida mashina tekshira oladigan shartga aylantiriladi (masalan, «shifrlanmagan disk yo‘q», «22-port 0.0.0.0/0 ga ochiq emas»). CSPM vositalari (AWS Config/Security Hub, Microsoft Defender for Cloud, Google Security Command Center yoki o‘z skriptlaringiz) hisobni muntazam skanerlab, topilmalar va ball beradi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi. Skrinshotlarda kalit qiymatlari, parollar va hisob raqamlarini yashiring.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">KMS simulyatori: 5 ta missiya bajarilgani va jurnal skrinshoti; Disable va Delete farqi bo‘yicha 2–3 gaplik izoh.</li>
+    <li data-pts="1">Xavfsizlik auditori: 100 ball holati skrinshoti va har bir tuzatish sababi (jadval: topilma → tuzatish → nima uchun).</li>
+    <li data-pts="1">Terminal trenajoridagi 9 ta buyruq bajarilgani skrinshoti va har bir buyruqning vazifasi (1 qatordan).</li>
+    <li data-pts="1">3–9-mustaqil topshiriqlar (Python) kodi va Tekshirish natijasi; Bug hunt’dagi 4 ta xato ro‘yxati.</li>
+    <li data-pts="1">O‘z bucket siyosatingiz (JSON): Block public access + aws:SecureTransport Deny + faqat ilova roliga ruxsat.</li>
+    <li data-pts="1">Xulosa: «shifrlangan bucket nega baribir ommaviy bo‘lmasligi kerak» va «nega parol shifrlanmaydi, xeshlanadi» savollariga o‘z so‘zlaringiz bilan javob (4–6 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli hisoblashda axborot xavfsizligi va zamonaviy himoya mexanizmlaridan foydalanish»</b> (6 soat). Variantingizdagi tashkilot uchun 2–3 sahifalik <b>xavfsizlik siyosati</b> tayyorlang: 1) ma’lumotlarni tasniflash jadvali (maxfiy / ichki / ommaviy, har biriga misol); 2) har bir toifa uchun shifrlash qoidalari (at rest, in transit, kim boshqaradigan kalit, rotatsiya muddati); 3) tarmoq va kirish qoidalari (qaysi portlar, kimdan); 4) audit va hodisaga javob tartibi (kalit sizib chiqsa — nima qilinadi); 5) kamida 6 ta qoidani avtomatik tekshiruvga aylantiring (Boss level skriptini kengaytirish mumkin) va namunaviy hisob uchun ballni hisoblang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Shahar poliklinikasi: elektron tibbiy kartalar va laboratoriya natijalari arxivi.","Universitet: HEMIS’dan eksport qilinadigan baholar va talabalar shaxsiy ma’lumotlari.","IT Park rezidenti — fintech startap: to‘lov tizimi (Payme/Click integratsiyasi) va tranzaksiya jurnallari.","Onlayn do‘kon (Uzum’dagi brend): mijozlar manzillari, buyurtmalar va qaytarishlar.","Notarial idora: skanerlangan shartnomalar va pasport nusxalari.","Taksi xizmati: haydovchilar hujjatlari, GPS treklari va mijoz telefonlari.","Maktab: o‘quvchilar baholari, ota-onalar kontaktlari, uy vazifalari fayllari.","Telegram-bot orqali ishlovchi yetkazib berish xizmati: buyurtmalar va bot tokenlari.","Bank filiali: kredit arizalari va skorlash natijalari (yuqori maxfiylik).","Davlat xizmatlari markazi: my.gov.uz orqali keladigan arizalar ilovalari.","Sport klubi: a’zolar ma’lumotlari, to‘lovlar va videokuzatuv yozuvlari.","Ilmiy laboratoriya: tajriba natijalari, nashr qilinmagan maqolalar va hamkorlar bilan ulashish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumotlar to‘g‘ri tasniflangan, misollar variantga mos</td><td>1</td></tr>
+    <tr><td>Shifrlash va kalitlar boshqaruvi qoidalari aniq (at rest, in transit, KMS, rotatsiya)</td><td>1</td></tr>
+    <tr><td>Tarmoq, kirish va audit qoidalari, hodisaga javob tartibi</td><td>1</td></tr>
+    <tr><td>Kamida 6 ta avtomatik tekshiruv (kod yoki aniq algoritm) va namunaviy ball</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, manbalar (provayder hujjatlari, me’yoriy talablar), xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Uch holat</b>Diskda — AES va KMS, yo‘lda — TLS, xotirada — ishonchli muhit.</div>
+    <div><b>Shifr ≠ xesh</b>Shifr kalit bilan qaytariladi; xesh faqat solishtiriladi. Parollar — tuzli sekin xesh.</div>
+    <div><b>Konvert shifrlash</b>Data key ma’lumotni, master kalit data key’ni qulflaydi; master kalit KMS’dan chiqmaydi.</div>
+    <div><b>Kalit — eng qimmat narsa</b>Rotatsiya — muntazam, Disable — tez choralar uchun, Delete — faqat puxta tekshiruvdan so‘ng.</div>
+    <div><b>Shifr yetarli emas</b>Block public access, SecureTransport Deny va eng kam ruxsat birga ishlaydi.</div>
+    <div><b>Portlar yopiq</b>22 va 3389 hech qachon 0.0.0.0/0 ga emas; baza — faqat ilova guruhidan.</div>
+    <div><b>Siyosat + tekshiruv</b>Har bir qoida avtomatik tekshiruvga aylansa, xavfsizlik bir martalik ish emas, doimiy holatga aylanadi.</div>
+  </div>
+</section>

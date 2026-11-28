@@ -1,0 +1,778 @@
+<!--meta
+{
+  "lead": "Telefoningizdagi minglab suratlar, Telegram’dagi «Saqlangan xabarlar», Uzum’dagi millionlab mahsulot rasmlari, my.gov.uz’ga yuklangan skan-hujjatlar — bularning hammasi qayerdadir, kimningdir diskida turibdi. Bu darsda bulut ma’lumotni qanday saqlashini, <b>object</b>, <b>block</b> va <b>file</b> saqlash nimasi bilan farqlanishini, zaxira nusxa va tiklash qanday rejalashtirilishini hamda saqlangan ma’lumot qanday himoyalanishini o‘rganasiz. Bucket simulyatorida o‘z «omboringiz»ni yaratib, fayl yuklab, versiyalab ko‘rasiz.",
+  "goals": [
+    "bulutli saqlash tushunchasini, uning an’anaviy saqlashdan farqini va asosiy xususiyatlarini (durability, availability, masshtablanish) tushuntira olasiz",
+    "object, block va file storage turlarini farqlab, har bir vazifa uchun mosini tanlay olasiz",
+    "bucket, object key, prefiks, versiyalash va saqlash sinflari (hot, cool, archive) bilan ishlay olasiz",
+    "to‘liq, inkremental va differensial zaxiralash hamda 3-2-1 qoidasini qo‘llay olasiz",
+    "RPO va RTO ko‘rsatkichlarini hisoblab, biznes talabiga mos zaxiralash rejasini tanlay olasiz",
+    "bulutli saqlashning afzalliklari, xavf-xatarlari va himoya choralarini (shifrlash, kirish siyosati, versiyalash) baholay olasiz"
+  ],
+  "z": "Ma’lumot hech qachon yo‘qolmasin",
+  "pyto": "Bulut — bu «osmondagi disk» emas, balki kimningdir ma’lumotlar markazidagi minglab disklar. Bugun ular qanday tashkil qilinganini ko‘ramiz. Simulyatorlarda bemalol xato qiling: hech narsa buzilmaydi, hisob ham kelmaydi."
+}
+-->
+<div class="hook"><b class="q">Telefoningiz suvga tushib ketsa, suratlaringiz nima bo‘ladi?</b><p>Agar Google Photos yoki iCloud yoqilgan bo‘lsa — yangi telefonga kirasiz va hamma suratlar joyida. Telegram’da esa yozishmalar umuman telefonda emas, Telegram serverlarida saqlanadi, shuning uchun istalgan qurilmadan ochiladi. Demak, ma’lumotning «asl uyi» allaqachon qurilmangiz emas, balki <b>bulutli saqlash tizimi</b>. Bugun shu tizimning ichiga kiramiz: u qanday tuzilgan, nega u yerda fayl deyarli yo‘qolmaydi va nega baribir zaxira nusxa kerak.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Bulutli saqlash (cloud storage)","d":"Ma’lumotni provayderning ma’lumotlar markazidagi disklarda saqlab, unga Internet orqali (API, veb-konsol, ilova) kirish xizmati. To‘lov — ishlatilgan hajm va amallar uchun."},
+   {"t":"Object storage (obyektli saqlash)","d":"Ma’lumotni <b>obyekt</b> sifatida saqlaydi: ma’lumotning o‘zi + metama’lumot + noyob kalit. HTTP orqali ishlaydi. Misollar: Amazon S3, Azure Blob Storage, Google Cloud Storage."},
+   {"t":"Bucket (savat, konteyner)","d":"Object storage’dagi obyektlar «ombori». Nomi provayder bo‘yicha global noyob bo‘ladi. Azure’da unga «container» mos keladi."},
+   {"t":"Object key (obyekt kaliti)","d":"Obyektning bucket ichidagi to‘liq nomi: <code>rasmlar/2026/avatar.jpg</code>. Slash belgisi papkaga o‘xshatadi, lekin aslida bu nomning bir qismi (prefiks)."},
+   {"t":"Block storage (blokli saqlash)","d":"Virtual mashinaga ulanadigan «virtual qattiq disk». Ma’lumot teng bloklarga bo‘linadi, ustiga OS fayl tizimini o‘zi quradi. Misollar: Amazon EBS, Azure Managed Disks, Google Persistent Disk."},
+   {"t":"File storage (fayl saqlash)","d":"Bir nechta server bir vaqtda ulanadigan umumiy tarmoq papkasi (NFS yoki SMB protokoli). Misollar: Amazon EFS, Azure Files, Google Filestore."},
+   {"t":"Durability (chidamlilik)","d":"Saqlangan ma’lumotning <b>yo‘qolmaslik</b> ehtimoli. Masalan, «11 ta to‘qqiz» (99,999999999%) — yiliga obyekt yo‘qolishi deyarli imkonsiz."},
+   {"t":"Availability (foydalanish imkoniyati)","d":"Ma’lumotga <b>hozir</b> kirish mumkinligi ulushi. Ma’lumot yo‘qolmagan, lekin vaqtincha ochilmay turishi mumkin — bu durability emas, availability muammosi."},
+   {"t":"Zaxira nusxa (backup)","d":"Ma’lumotning alohida joyda saqlanadigan, ma’lum vaqt holatini aks ettiruvchi nusxasi. Xato, virus yoki o‘chirib yuborishdan keyin tiklash uchun."},
+   {"t":"RPO va RTO","d":"<b>RPO</b> (Recovery Point Objective) — qancha vaqtlik ma’lumotni yo‘qotishga rozimiz. <b>RTO</b> (Recovery Time Objective) — tizim qancha vaqtda qayta ishlashi shart."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Saqlash tushunchasi" data-sub="6.1-mavzu">
+  <h2>Bulutli ma’lumotlarni saqlash tushunchasi</h2>
+  <p class="lead-p">Oldingi darsda (5-ma’ruza) virtualizatsiya hisoblash quvvatini «bo‘laklab ijaraga berish»ga imkon berishini ko‘rdik. Saqlash ham xuddi shunday: provayder minglab disklarni bitta ulkan «hovuz»ga (storage pool) birlashtiradi va har bir mijozga undan kerakli hajmni ajratadi.</p>
+
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Bulutli ma’lumotlarni saqlash</strong> (cloud storage) — ma’lumotlarni provayderning ma’lumotlar markazlarida joylashgan, virtualizatsiyalangan saqlash resurslarida saqlash va ularga tarmoq orqali (veb-interfeys, API, maxsus protokollar) talab bo‘yicha kirishni ta’minlovchi xizmat modeli. Foydalanuvchi disk sotib olmaydi — <b>ishlatilgan hajm va bajarilgan amallar uchun</b> to‘laydi.</p></div>
+
+  <h3>An’anaviy saqlash va bulut: nima o‘zgardi?</h3>
+  <p>Tasavvur qiling: kafedra barcha laboratoriya hisobotlarini bitta kompyuterdagi diskda saqlaydi. Disk to‘lsa — yangisini sotib olish, o‘rnatish kerak. Disk buzilsa — hammasi yo‘qoladi. Bino suv bossa — zaxira nusxa ham shu xonada bo‘lgani uchun u ham ketadi. Bulutda bu muammolar provayder zimmasiga o‘tadi.</p>
+  <div class="table-wrap"><div class="cap">6.1-jadval. Mahalliy (on-premises) va bulutli saqlashni taqqoslash</div>
+  <table><thead><tr><th>Mezon</th><th>Mahalliy disk / server</th><th>Bulutli saqlash</th></tr></thead><tbody>
+    <tr><td>Hajm</td><td>Oldindan sotib olinadi, cheklangan</td><td>Deyarli cheksiz, talab bo‘yicha o‘sadi</td></tr>
+    <tr><td>To‘lov</td><td>Kapital xarajat (CapEx): disk, server, xona</td><td>Joriy xarajat (OpEx): GB × oy + amallar</td></tr>
+    <tr><td>Ishonchlilik</td><td>1 ta disk buzilsa — ma’lumot xavf ostida</td><td>Bir nechta nusxa turli disk, server va zonalarda</td></tr>
+    <tr><td>Kirish</td><td>Asosan lokal tarmoqdan</td><td>Internet orqali, istalgan joydan (huquq bo‘lsa)</td></tr>
+    <tr><td>Xizmat ko‘rsatish</td><td>O‘zingiz: almashtirish, yangilash, sovutish</td><td>Provayder: apparat, elektr, sovutish, fizik himoya</td></tr>
+    <tr><td>Nazorat</td><td>To‘liq sizda</td><td>Qisman provayderda (qayerda, qanday saqlanishi)</td></tr>
+  </tbody></table></div>
+
+  <h3>Bulut fayl yo‘qolmasligini qanday ta’minlaydi?</h3>
+  <p>Siz bitta rasm yuklaysiz, provayder esa uni jim-jit <b>bir nechta nusxada</b> saqlaydi: bitta ma’lumotlar markazidagi turli disklarda va ko‘pincha bir-biridan kilometrlab uzoqdagi bir nechta <b>mavjudlik zonasi</b>da (availability zone — alohida elektr, sovutish va tarmoqqa ega mustaqil ma’lumotlar markazi). Bitta disk, hatto butun bitta bino ishdan chiqsa ham, qolgan nusxalardan ma’lumot tiklanadi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 230" role="img" aria-label="Bitta obyektning uch zonada nusxalanishi">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="13">
+        <rect x="14" y="88" width="120" height="56" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+        <text x="74" y="112" text-anchor="middle" fill="#0C4A6E" font-weight="700">Telefon</text>
+        <text x="74" y="130" text-anchor="middle" fill="#0C4A6E">avatar.jpg</text>
+        <line x1="134" y1="116" x2="230" y2="116" stroke="#EA580C" stroke-width="3" stroke-dasharray="6 5"/>
+        <polygon points="230,109 244,116 230,123" fill="#EA580C"/>
+        <text x="188" y="104" text-anchor="middle" fill="#9A3412" font-size="12">HTTPS PUT</text>
+        <rect x="248" y="78" width="130" height="76" rx="14" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+        <text x="313" y="108" text-anchor="middle" fill="#7C2D12" font-weight="700">Saqlash xizmati</text>
+        <text x="313" y="128" text-anchor="middle" fill="#7C2D12">(API, bucket)</text>
+        <line x1="378" y1="100" x2="470" y2="44" stroke="#0284C7" stroke-width="2"/>
+        <line x1="378" y1="116" x2="470" y2="116" stroke="#0284C7" stroke-width="2"/>
+        <line x1="378" y1="132" x2="470" y2="188" stroke="#0284C7" stroke-width="2"/>
+        <rect x="470" y="14" width="196" height="60" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="568" y="38" text-anchor="middle" fill="#0C4A6E" font-weight="700">Zona A</text><text x="568" y="58" text-anchor="middle" fill="#0C4A6E">1-nusxa (disk 1172)</text>
+        <rect x="470" y="86" width="196" height="60" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="568" y="110" text-anchor="middle" fill="#0C4A6E" font-weight="700">Zona B</text><text x="568" y="130" text-anchor="middle" fill="#0C4A6E">2-nusxa (disk 0457)</text>
+        <rect x="470" y="158" width="196" height="60" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="568" y="182" text-anchor="middle" fill="#0C4A6E" font-weight="700">Zona C</text><text x="568" y="202" text-anchor="middle" fill="#0C4A6E">3-nusxa (disk 2290)</text>
+      </g>
+    </svg>
+    <figcaption><b>6.1-rasm.</b> Bitta yuklangan obyekt bir nechta mustaqil zonada saqlanadi (sxema soddalashtirilgan; real tizimlar «erasure coding» — ma’lumotni bo‘laklarga bo‘lib, ortiqcha tiklash bo‘laklari bilan saqlash usulini ham qo‘llaydi)</figcaption>
+  </figure>
+
+  <h3>Durability va availability: ikki xil va’da</h3>
+  <p>Provayderlar saqlash xizmati uchun ikkita ko‘rsatkich e’lon qiladi va ularni chalkashtirmaslik kerak:</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Durability — «yo‘qolmaydimi?»</h4><p style="margin:0">Masalan, Amazon S3 obyektlar uchun <b>99,999999999%</b> («11 ta to‘qqiz») chidamlilikka mo‘ljallangan. Provayderning o‘z tushuntirishiga ko‘ra, 10 million obyekt saqlasangiz, o‘rtacha <b>10 000 yilda bitta</b> obyekt yo‘qolishi mumkin.</p></div>
+    <div class="card"><h4 style="margin-top:0">Availability — «hozir ochiladimi?»</h4><p style="margin:0">Odatda 99,9–99,99% atrofida bo‘ladi. Tarmoqdagi nosozlik paytida fayl ochilmay turishi mumkin, lekin u yo‘qolmagan — nosozlik tugagach yana ochiladi.</p></div>
+  </div>
+  <p>«11 ta to‘qqiz» qanchalik katta ekanini o‘zingiz hisoblab ko‘ring. Obyektlar sonini o‘zgartirib, natijani kuzating:</p>
+  <div class="w-py" data-title="«11 ta to‘qqiz» nimani anglatadi?" data-desc="Obyektlar sonini (n) va chidamlilikni o‘zgartirib ko‘ring. Masalan, 99.99 (to‘rtta to‘qqiz) bilan solishtiring.">
+  <script type="text/plain" class="kod">
+n = 10_000_000              # saqlangan obyektlar soni
+durability = 99.999999999   # foizda (11 ta to‘qqiz)
+
+p_yoqolish = 1 - durability / 100       # bitta obyektning yiliga yo‘qolish ehtimoli
+kutilgan = n * p_yoqolish               # yiliga o‘rtacha nechta obyekt yo‘qoladi
+print(f"Bitta obyekt uchun yillik yo‘qolish ehtimoli: {p_yoqolish:.0e}")
+print(f"Yiliga kutilgan yo‘qotish: {kutilgan:.6f} ta obyekt")
+if kutilgan > 0:
+    print(f"Ya’ni o‘rtacha har {1 / kutilgan:,.0f} yilda bitta obyekt")
+  </script></div>
+
+  <h3>Saqlash sinflari: «issiq», «salqin» va «arxiv»</h3>
+  <p>Hamma ma’lumot bir xil tez-tez ochilmaydi. Instagram’dagi bugungi post minutiga minglab marta ko‘riladi, 2019-yilgi bank ko‘chirmasi esa yiliga bir marta ham ochilmasligi mumkin. Shuning uchun provayderlar <b>saqlash sinflari</b>ni (storage classes, access tiers) taklif qiladi: qanchalik kam ochiladigan bo‘lsa, saqlash shunchalik arzon, lekin o‘qish qimmatroq va sekinroq.</p>
+  <div class="table-wrap"><div class="cap">6.2-jadval. Saqlash sinflari (nomlar provayderga qarab farq qiladi, narx nisbatlari shartli)</div>
+  <table><thead><tr><th>Sinf</th><th>Qachon</th><th>Saqlash narxi</th><th>O‘qish</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Hot</b> (Standard)</td><td>Tez-tez ochiladi</td><td>Eng qimmat</td><td>Darhol, arzon</td><td>Uzum’dagi mahsulot rasmlari</td></tr>
+    <tr><td><b>Cool</b> (Infrequent Access, Nearline)</td><td>Oyiga bir-ikki marta</td><td>Arzonroq</td><td>Darhol, lekin har o‘qish uchun haq</td><td>O‘tgan semestr hisobotlari</td></tr>
+    <tr><td><b>Cold</b> (Coldline)</td><td>Choraklik, yillik</td><td>Yanada arzon</td><td>Haq kattaroq, minimal saqlash muddati bor</td><td>Eski video darslar</td></tr>
+    <tr><td><b>Archive</b> (Glacier, Archive)</td><td>Yillab ochilmaydi, qonun talab qiladi</td><td>Eng arzon</td><td>Soatlab kutish mumkin</td><td>Bank tranzaksiyalari arxivi, eski diplomlar skani</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Hayot qoidasi</span><p>Ko‘p provayderlarda <b>lifecycle</b> (hayot sikli) qoidalari bor: «30 kundan keyin cool’ga o‘tkaz, 365 kundan keyin arxivga, 7 yildan keyin o‘chir». Shunda ma’lumot avtomatik ravishda arzonroq «javon»ga ko‘chadi.</p></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 6.1-mavzu"><script type="application/json">
+  [{"s":"Bulutli saqlashda foydalanuvchi diskni oldindan sotib oladi.","a":false,"e":"Yo‘q, odatda ishlatilgan hajm (GB × oy) va bajarilgan amallar uchun to‘lanadi — bu OpEx modeli."},
+   {"s":"Durability yuqori bo‘lsa, fayl har doim, hatto tarmoq nosozligida ham darhol ochiladi.","a":false,"e":"Durability — yo‘qolmaslik. «Hozir ochiladimi?» degan savolga availability javob beradi."},
+   {"s":"Arxiv sinfida saqlash eng arzon, lekin ma’lumotni olish sekin va qimmatroq bo‘lishi mumkin.","a":true,"e":"Arxiv kam ochiladigan ma’lumot uchun: saqlash arzon, tiklash esa daqiqalar yoki soatlar olishi mumkin."},
+   {"s":"Mavjudlik zonasi — bir xil binoning boshqa xonasi.","a":false,"e":"Zona — alohida elektr, sovutish va tarmoqqa ega mustaqil ma’lumotlar markazi (yoki markazlar guruhi)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Object, Block, File" data-sub="6.2-mavzu">
+  <h2>Object Storage, Block Storage va File Storage</h2>
+  <p class="lead-p">Bulutda «disk» uch xil ko‘rinishda bo‘ladi. Ularni farqlashning eng oson usuli — <b>kim va qanday murojaat qiladi</b> degan savolni berish: dastur HTTP orqalimi, OS disk sifatidami yoki bir nechta server umumiy papka sifatidami?</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 690 250" role="img" aria-label="Object, block va file storage sxemasi">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="13">
+        <rect x="10" y="10" width="216" height="230" rx="16" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="118" y="36" text-anchor="middle" fill="#0C4A6E" font-weight="700" font-size="15">Object storage</text>
+        <rect x="30" y="52" width="176" height="44" rx="10" fill="#fff" stroke="#38BDF8"/>
+        <text x="118" y="70" text-anchor="middle" fill="#0C4A6E" font-size="12">kalit: rasmlar/avatar.jpg</text>
+        <text x="118" y="87" text-anchor="middle" fill="#64748B" font-size="11">ma’lumot + metama’lumot</text>
+        <rect x="30" y="104" width="176" height="44" rx="10" fill="#fff" stroke="#38BDF8"/>
+        <text x="118" y="122" text-anchor="middle" fill="#0C4A6E" font-size="12">kalit: video/dars06.mp4</text>
+        <text x="118" y="139" text-anchor="middle" fill="#64748B" font-size="11">ma’lumot + metama’lumot</text>
+        <text x="118" y="178" text-anchor="middle" fill="#0C4A6E">Murojaat: HTTP API</text>
+        <text x="118" y="198" text-anchor="middle" fill="#0C4A6E">GET / PUT / DELETE</text>
+        <text x="118" y="224" text-anchor="middle" fill="#0369A1" font-weight="700">S3 · Blob · GCS</text>
+
+        <rect x="237" y="10" width="216" height="230" rx="16" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+        <text x="345" y="36" text-anchor="middle" fill="#7C2D12" font-weight="700" font-size="15">Block storage</text>
+        <rect x="257" y="52" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="301" y="52" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="345" y="52" width="38" height="30" rx="5" fill="#FDBA74"/><rect x="389" y="52" width="38" height="30" rx="5" fill="#FED7AA"/>
+        <rect x="257" y="88" width="38" height="30" rx="5" fill="#FDBA74"/><rect x="301" y="88" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="345" y="88" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="389" y="88" width="38" height="30" rx="5" fill="#FDBA74"/>
+        <text x="345" y="140" text-anchor="middle" fill="#7C2D12" font-size="12">teng bloklar (masalan, 4 KB)</text>
+        <text x="345" y="178" text-anchor="middle" fill="#7C2D12">Bitta VM’ga disk bo‘lib ulanadi</text>
+        <text x="345" y="198" text-anchor="middle" fill="#7C2D12">OS: C:\ yoki /dev/sdb</text>
+        <text x="345" y="224" text-anchor="middle" fill="#C2410C" font-weight="700">EBS · Managed Disk · PD</text>
+
+        <rect x="464" y="10" width="216" height="230" rx="16" fill="#F0FDF4" stroke="#059669" stroke-width="2"/>
+        <text x="572" y="36" text-anchor="middle" fill="#064E3B" font-weight="700" font-size="15">File storage</text>
+        <text x="572" y="64" text-anchor="middle" fill="#064E3B" font-size="12">/umumiy/hisobotlar/</text>
+        <text x="572" y="84" text-anchor="middle" fill="#064E3B" font-size="12">/umumiy/rasmlar/</text>
+        <rect x="490" y="100" width="44" height="30" rx="6" fill="#BBF7D0"/><text x="512" y="120" text-anchor="middle" fill="#064E3B" font-size="11">VM1</text>
+        <rect x="550" y="100" width="44" height="30" rx="6" fill="#BBF7D0"/><text x="572" y="120" text-anchor="middle" fill="#064E3B" font-size="11">VM2</text>
+        <rect x="610" y="100" width="44" height="30" rx="6" fill="#BBF7D0"/><text x="632" y="120" text-anchor="middle" fill="#064E3B" font-size="11">VM3</text>
+        <text x="572" y="178" text-anchor="middle" fill="#064E3B">Ko‘p server birga ulanadi</text>
+        <text x="572" y="198" text-anchor="middle" fill="#064E3B">Protokol: NFS / SMB</text>
+        <text x="572" y="224" text-anchor="middle" fill="#047857" font-weight="700">EFS · Azure Files · Filestore</text>
+      </g>
+    </svg>
+    <figcaption><b>6.2-rasm.</b> Uch xil saqlash: obyektlar (HTTP orqali), bloklar (bitta VM uchun disk), fayllar (ko‘p server uchun umumiy papka)</figcaption>
+  </figure>
+
+  <div class="tabs">
+    <div class="tab" data-label="Object storage">
+      <p><b>Object storage</b> ma’lumotni papkalar daraxtida emas, «tekis» (flat) maydonda saqlaydi. Har bir obyekt uch qismdan iborat: <b>ma’lumot</b> (rasm, video, JSON), <b>metama’lumot</b> (turi, hajmi, yaratilgan vaqti, o‘zingiz qo‘shgan teglar) va <b>noyob kalit</b>. Murojaat HTTP orqali: <code>PUT</code> — yuklash, <code>GET</code> — olish, <code>DELETE</code> — o‘chirish.</p>
+      <p><b>Qachon:</b> rasm va videolar, veb-sayt statik fayllari, zaxira nusxalar, loglar, katta ma’lumotlar (data lake). Obyekt odatda «butunligicha» almashtiriladi: 2 GB videoning bitta baytini tahrirlash uchun uni qayta yuklaysiz.</p>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>HTTP so‘rov (soddalashtirilgan)</span></div><pre>PUT /rasmlar/2026/avatar.jpg HTTP/1.1
+Host: uzum-mahsulotlar.s3.eu-central-1.amazonaws.com
+Content-Type: image/jpeg
+Content-Length: 48213
+
+HTTP/1.1 200 OK
+ETag: "9b2cf535f27731c974343645a3985328"</pre></div>
+    </div>
+    <div class="tab" data-label="Block storage">
+      <p><b>Block storage</b> — virtual mashina uchun «virtual qattiq disk». Ma’lumot teng o‘lchamli bloklarga bo‘linadi, har bir blokning manzili bor. Disk ustiga fayl tizimini (NTFS, ext4) operatsion tizim o‘zi quradi. Shu sabab u juda <b>tez</b> va <b>kam kechikishli</b>, ma’lumotlar bazalari uchun ideal.</p>
+      <p><b>Qachon:</b> VM’ning tizim diski, PostgreSQL/MySQL bazasi, tranzaksiyali ilovalar. Odatda bir vaqtda <b>bitta VM</b>ga ulanadi va o‘sha zonada bo‘ladi. Diskning holatini <b>snapshot</b> (lahzalik surat) bilan saqlab qo‘yish mumkin.</p>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>Linux VM ichida — yangi ulangan disk</span></div><pre>$ lsblk
+NAME    SIZE TYPE MOUNTPOINT
+sda      30G disk
+└─sda1   30G part /
+sdb     100G disk            &lt;- bulutdan ulangan block storage
+$ sudo mkfs.ext4 /dev/sdb && sudo mount /dev/sdb /data</pre></div>
+    </div>
+    <div class="tab" data-label="File storage">
+      <p><b>File storage</b> — oddiy kompyuterdagidek papkalar daraxti, lekin u tarmoq orqali bir nechta serverga bir vaqtda ulanadi. Protokollar: Linux’da <b>NFS</b>, Windows’da <b>SMB</b>. Fayl ichidagi qismni o‘zgartirish, fayllarni qulflash mumkin.</p>
+      <p><b>Qachon:</b> bir nechta veb-server bitta yuklamalar papkasini ishlatsa, kafedra xodimlarining umumiy hujjatlar papkasi, eski (legacy) dasturlar faqat «papka» bilan ishlay olsa.</p>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>Ikki serverda bir xil papkani ulash</span></div><pre>web1$ sudo mount -t nfs 10.0.2.15:/umumiy /var/www/uploads
+web2$ sudo mount -t nfs 10.0.2.15:/umumiy /var/www/uploads
+web1$ echo "salom" &gt; /var/www/uploads/test.txt
+web2$ cat /var/www/uploads/test.txt
+salom</pre></div>
+    </div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">6.3-jadval. Uch turni taqqoslash</div>
+  <table><thead><tr><th>Xususiyat</th><th>Object</th><th>Block</th><th>File</th></tr></thead><tbody>
+    <tr><td>Saqlash birligi</td><td>Obyekt (kalit + ma’lumot + metama’lumot)</td><td>Blok</td><td>Fayl va papka</td></tr>
+    <tr><td>Murojaat</td><td>HTTP API (REST)</td><td>OS orqali disk sifatida</td><td>NFS / SMB tarmoq protokoli</td></tr>
+    <tr><td>Kim ulanadi</td><td>Istalgan ilova, Internetdan ham</td><td>Odatda bitta VM</td><td>Ko‘p server bir vaqtda</td></tr>
+    <tr><td>Hajm</td><td>Deyarli cheksiz</td><td>Disk hajmi (GB–TB), oldindan belgilanadi</td><td>Katta, o‘sib boradi</td></tr>
+    <tr><td>Tezlik</td><td>Yuqori o‘tkazuvchanlik, lekin har so‘rov kechikishi kattaroq</td><td>Eng past kechikish</td><td>O‘rtacha</td></tr>
+    <tr><td>Tahrirlash</td><td>Obyekt butunligicha almashtiriladi</td><td>Istalgan blokni yozish</td><td>Fayl ichidan yozish</td></tr>
+    <tr><td>Narx (shartli)</td><td>Eng arzon</td><td>Qimmatroq</td><td>Odatda eng qimmat</td></tr>
+    <tr><td>Tipik vazifa</td><td>Media, zaxira, statik sayt, loglar</td><td>Ma’lumotlar bazasi, OS diski</td><td>Umumiy papka, CMS yuklamalari</td></tr>
+  </tbody></table></div>
+
+  <h3>O‘yin: qaysi saqlash turi mos?</h3>
+  <p>Har bir vaziyatni o‘qing va mos saqlash turini tanlang. 10 ta vaziyatdan kamida 8 tasini to‘g‘ri topsangiz — siz endi bulut arxitektoriga savol bera oladigan darajadasiz.</p>
+  <div class="card" id="m06-sort">
+    <style>
+      #m06-sort .m06-q{font-size:1.04rem;padding:14px 16px;border-radius:12px;background:var(--surface-2);min-height:66px}
+      #m06-sort .m06-b{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+      #m06-sort .m06-b button{min-width:120px;justify-content:center}
+      #m06-sort .m06-e{min-height:46px;font-size:.95rem}
+      #m06-sort .m06-e.ok{color:var(--ok)} #m06-sort .m06-e.no{color:var(--bad)}
+      #m06-sort .m06-s{font:700 .9rem var(--f-mono);color:var(--muted)}
+      #m06-sort .m06-pr{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-bottom:10px}
+      #m06-sort .m06-pr i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+    </style>
+    <h4 style="margin-top:0">:ik-pazl: Saqlash turini tanlang</h4>
+    <div class="m06-pr"><i></i></div>
+    <div class="m06-q"></div>
+    <div class="m06-b">
+      <button class="btn sm" type="button" data-v="obj">Object storage</button>
+      <button class="btn sm" type="button" data-v="blk">Block storage</button>
+      <button class="btn sm" type="button" data-v="fil">File storage</button>
+    </div>
+    <div class="m06-e"></div>
+    <div class="row"><span class="m06-s"></span><button class="btn sm primary m06-next" type="button">Keyingisi</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-sort'); if(!w) return;
+    var Q=[
+      ['Uzum Market sotuvchilari yuklagan millionlab mahsulot rasmlari saytda ko‘rsatiladi.','obj','Ko‘p, katta hajmli, HTTP orqali beriladigan media — object storage (ko‘pincha CDN bilan).'],
+      ['Payme’ning tranzaksiyalar bazasi (PostgreSQL) ishlaydigan serverning ma’lumotlar diski.','blk','Baza har soniyada mayda bloklarni o‘qiydi-yozadi, past kechikish kerak — block storage.'],
+      ['Uchta veb-server bitta «uploads» papkasini birga ishlatishi kerak (eski CMS faqat papka bilan ishlaydi).','fil','Ko‘p server bir vaqtda bitta papkaga ulanadi — file storage (NFS/SMB).'],
+      ['Universitet serverlarining har kungi zaxira nusxalari 5 yil saqlanadi.','obj','Zaxira nusxalar — klassik object storage vazifasi, eskilari arxiv sinfiga o‘tkaziladi.'],
+      ['Yangi Windows Server VM’ining C:\\ tizim diski.','blk','VM’ning tizim diski — block storage (virtual qattiq disk).'],
+      ['Kafedra xodimlarining Windows’dagi umumiy «Hujjatlar» tarmoq diski (\\\\server\\kafedra).','fil','Windows umumiy papkasi SMB protokoli orqali — file storage.'],
+      ['Telegram bot foydalanuvchilar yuborgan ovozli xabarlarni saqlab, havola orqali qaytaradi.','obj','Fayllar API orqali yuklanadi va havola bilan olinadi — object storage.'],
+      ['Statik veb-sayt (HTML, CSS, JS) serversiz joylashtiriladi.','obj','Ko‘p provayderlarda bucket’dan to‘g‘ridan-to‘g‘ri statik sayt berish mumkin.'],
+      ['Yuqori yuklamali MySQL replikasi uchun tezkor SSD disk.','blk','Bazalar uchun IOPS muhim — SSD asosidagi block storage.'],
+      ['Ilmiy hisoblash klasterining 20 ta tuguni bitta umumiy ma’lumotlar katalogini o‘qiydi.','fil','Ko‘p tugun bitta fayl tizimini ishlatadi — umumiy file storage (NFS yoki maxsus parallel fayl tizimlari).']
+    ];
+    var o=Q.map(function(_,i){return i;}).sort(function(){return Math.random()-0.5;});
+    var i=0, ok=0, done=false;
+    var q=w.querySelector('.m06-q'), e=w.querySelector('.m06-e'), s=w.querySelector('.m06-s'), pr=w.querySelector('.m06-pr i'), nx=w.querySelector('.m06-next');
+    var B=w.querySelectorAll('.m06-b button');
+    function show(){
+      if(i>=Q.length){ q.innerHTML='<b>Natija: '+ok+' / '+Q.length+'</b>. '+(ok>=8?'Ajoyib! Saqlash turlarini to‘g‘ri farqlaysiz.':'Jadvalni yana bir ko‘rib chiqing va qaytadan urinib ko‘ring.'); e.textContent=''; e.className='m06-e'; nx.textContent='Qaytadan'; [].forEach.call(B,function(b){b.disabled=true;}); return; }
+      done=false; q.textContent=(i+1)+'. '+Q[o[i]][0]; e.textContent=''; e.className='m06-e';
+      [].forEach.call(B,function(b){b.disabled=false;}); s.textContent='To‘g‘ri: '+ok; pr.style.width=(i/Q.length*100)+'%'; nx.textContent='Keyingisi';
+    }
+    [].forEach.call(B,function(b){ b.addEventListener('click',function(){
+      if(done) return; done=true; var t=Q[o[i]];
+      if(b.getAttribute('data-v')===t[1]){ ok++; e.className='m06-e ok'; e.textContent='To‘g‘ri. '+t[2]; }
+      else { e.className='m06-e no'; e.textContent='Noto‘g‘ri. '+t[2]; }
+      [].forEach.call(B,function(x){x.disabled=true;}); s.textContent='To‘g‘ri: '+ok;
+    }); });
+    nx.addEventListener('click',function(){ if(i>=Q.length){ i=0; ok=0; o.sort(function(){return Math.random()-0.5;}); show(); return; } if(!done){ e.className='m06-e no'; e.textContent='Avval javobni tanlang.'; return; } i++; show(); });
+    show();
+  })();
+  </script>
+
+  <h3>Bucket simulyatori: o‘z omboringizni yarating</h3>
+  <p>Endi object storage bilan «qo‘lda» ishlaymiz. Quyidagi konsol real provayderlar (S3, Blob, GCS) mantiqini soddalashtirib takrorlaydi: bucket nomi qoidalari, global noyoblik, prefikslar, versiyalash va ommaviy kirish. Pastdagi <b>missiyalar</b>ni bajaring.</p>
+  <div class="callout info"><span class="ct">Bucket nomi qoidalari (S3 uslubida)</span><p>3–63 belgi; faqat kichik lotin harflari, raqamlar, nuqta va defis; harf yoki raqam bilan boshlanib tugaydi; ketma-ket ikki nuqta bo‘lmaydi; IP manzilga o‘xshamaydi. Nom <b>barcha mijozlar orasida</b> noyob bo‘lishi shart — <code>test</code> yoki <code>photos</code> kabi nomlar allaqachon band.</p></div>
+  <div class="card" id="m06-bkt">
+    <style>
+      #m06-bkt .m06-con{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+      #m06-bkt .m06-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(90deg,rgba(3,105,161,.10),rgba(234,88,12,.08));border-bottom:1px solid var(--line)}
+      #m06-bkt .m06-top b{font-family:var(--f-mono);color:var(--accent)}
+      #m06-bkt .m06-body{padding:12px}
+      #m06-bkt input[type=text],#m06-bkt input[type=number],#m06-bkt select{padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .9rem var(--f-mono)}
+      #m06-bkt .m06-msg{margin:8px 0;padding:8px 12px;border-radius:10px;font-size:.92rem;background:var(--surface-2);min-height:20px}
+      #m06-bkt .m06-msg.ok{border-left:4px solid var(--ok)} #m06-bkt .m06-msg.no{border-left:4px solid var(--bad)} #m06-bkt .m06-msg.wr{border-left:4px solid var(--warn)}
+      #m06-bkt .m06-bl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+      #m06-bkt .m06-bl button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+      #m06-bkt .m06-tg{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0;font-size:.92rem}
+      #m06-bkt .m06-tg label{display:flex;gap:6px;align-items:center;cursor:pointer}
+      #m06-bkt table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+      #m06-bkt td,#m06-bkt th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+      #m06-bkt td code{font-size:.85rem}
+      #m06-bkt .m06-url{font:500 .85rem var(--f-mono);word-break:break-all;padding:8px 12px;border-radius:10px;background:#0F172A;color:#CFFFE3;margin-top:8px;min-height:20px}
+      #m06-bkt .m06-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;margin-top:10px;font-size:.9rem}
+      #m06-bkt .m06-ms div{padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--line-2)}
+      #m06-bkt .m06-ms div.ok{border:1px solid var(--ok);background:rgba(5,150,105,.08)}
+      #m06-bkt .m06-pub{display:inline-block;padding:2px 8px;border-radius:8px;font:700 .75rem var(--f-mono);color:#fff;background:#DC2626}
+      #m06-bkt .m06-prv{display:inline-block;padding:2px 8px;border-radius:8px;font:700 .75rem var(--f-mono);color:#fff;background:#059669}
+    </style>
+    <h4 style="margin-top:0">:ik-bulut: Object storage konsoli (simulyator)</h4>
+    <div class="m06-con">
+      <div class="m06-top"><span>Konsol</span><b>Storage</b><span>/ Buckets</span></div>
+      <div class="m06-body">
+        <div class="row">
+          <select class="m06-reg" aria-label="Region">
+            <option value="eu-central-1">eu-central-1 (Frankfurt)</option>
+            <option value="me-central-1">me-central-1 (Yaqin Sharq)</option>
+            <option value="uz-tashkent-1">uz-tashkent-1 (mahalliy, shartli)</option>
+            <option value="us-east-1">us-east-1 (Virjiniya)</option>
+          </select>
+          <input type="text" class="m06-name" placeholder="bucket-nomi" aria-label="Bucket nomi" maxlength="70">
+          <button class="btn sm primary m06-create" type="button">Bucket yaratish</button>
+        </div>
+        <div class="m06-msg">Bucket nomini yozing (masalan, <code>adu-kafedra-hisobotlar</code>) va «Bucket yaratish»ni bosing.</div>
+        <div class="m06-bl"></div>
+        <div class="m06-panel" style="display:none">
+          <div class="m06-tg">
+            <label><input type="checkbox" class="m06-block" checked> Block Public Access (ommaviy kirishni bloklash)</label>
+            <label><input type="checkbox" class="m06-public"> Bucket siyosati: hamma o‘qiy oladi (public-read)</label>
+            <label><input type="checkbox" class="m06-ver"> Versiyalash (Versioning)</label>
+          </div>
+          <div class="row">
+            <input type="text" class="m06-key" placeholder="rasmlar/2026/avatar.jpg" aria-label="Obyekt kaliti" style="flex:1;min-width:200px">
+            <input type="number" class="m06-size" value="2" min="0.01" step="0.5" aria-label="Hajmi (MB)" style="width:90px">
+            <span style="color:var(--muted);font-size:.85rem">MB</span>
+            <button class="btn sm primary m06-up" type="button">Yuklash (PUT)</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Kalit (key)</th><th>Hajm</th><th>Versiyalar</th><th>Amallar</th></tr></thead><tbody class="m06-tb"></tbody></table></div>
+          <div class="m06-url">Bu yerda anonim GET so‘rov natijasi chiqadi.</div>
+          <p class="m06-st" style="margin:8px 0 0;font-size:.88rem;color:var(--text-2)"></p>
+        </div>
+      </div>
+    </div>
+    <div class="m06-ms">
+      <div data-m="1">1. To‘g‘ri nomli bucket yarating</div>
+      <div data-m="2">2. Prefiksli (papkali) kamida 3 ta obyekt yuklang</div>
+      <div data-m="3">3. Versiyalashni yoqib, bir faylni qayta yuklang (2+ versiya)</div>
+      <div data-m="4">4. Versiyali obyektni o‘chirib, keyin tiklang</div>
+      <div data-m="5">5. Yopiq obyektga anonim kirib, 403 javobini oling</div>
+      <div data-m="6">6. Bitta obyektni ataylab ommaviy qilib, 200 OK oling</div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-bkt'); if(!w) return;
+    var TAKEN=['test','photos','backup','my-bucket','data','images','uzum','payme','click','files','bucket','demo'];
+    var B={}, cur=null, M={};
+    function $(c){ return w.querySelector(c); }
+    function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+    function msg(t,k){ var m=$('.m06-msg'); m.innerHTML=t; m.className='m06-msg '+(k||''); }
+    function mission(n){ if(M[n]) return; M[n]=1; var d=w.querySelector('.m06-ms div[data-m="'+n+'"]'); if(d) d.classList.add('ok'); }
+    function vname(n){
+      if(n.length<3||n.length>63) return 'Nom uzunligi 3–63 belgi bo‘lishi kerak (hozir '+n.length+').';
+      if(/[A-Z]/.test(n)) return 'Katta harf mumkin emas — faqat kichik harflar.';
+      if(/_/.test(n)) return 'Pastki chiziq (_) mumkin emas — defis (-) ishlating.';
+      if(!/^[a-z0-9.-]+$/.test(n)) return 'Faqat kichik lotin harflari, raqamlar, nuqta va defis. Bo‘sh joy, o‘zbekcha apostrof va boshqa belgilar mumkin emas.';
+      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return 'Nom harf yoki raqam bilan boshlanib, harf yoki raqam bilan tugashi kerak.';
+      if(/\.\./.test(n)) return 'Ketma-ket ikki nuqta bo‘lmaydi.';
+      if(/^\d+\.\d+\.\d+\.\d+$/.test(n)) return 'Nom IP manzilga o‘xshamasligi kerak.';
+      return '';
+    }
+    function cur_b(){ return B[cur]; }
+    function latest(o){ return o[o.length-1]; }
+    function render(){
+      var bl=$('.m06-bl'); bl.innerHTML='';
+      Object.keys(B).forEach(function(n){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'+(n===cur?' on':''); b.textContent=n; b.addEventListener('click',function(){ cur=n; render(); }); bl.appendChild(b); });
+      var p=$('.m06-panel'); if(!cur){ p.style.display='none'; return; } p.style.display='';
+      var b=cur_b(); $('.m06-block').checked=b.block; $('.m06-public').checked=b.pub; $('.m06-ver').checked=b.ver==='on';
+      var tb=$('.m06-tb'); tb.innerHTML=''; var keys=Object.keys(b.obj).sort(), tot=0, nobj=0, pref={};
+      keys.forEach(function(k){
+        var o=b.obj[k], L=latest(o); o.forEach(function(v){ if(!v.del) tot+=v.size; });
+        if(!L.del){ nobj++; if(k.indexOf('/')>0) pref[k.slice(0,k.lastIndexOf('/')+1)]=1; }
+        var tr=document.createElement('tr');
+        var vs=o.filter(function(v){return !v.del;}).length;
+        var st=L.del?'<span style="color:var(--bad)">o‘chirilgan (delete marker)</span>':(L.size+' MB');
+        tr.innerHTML='<td><code>'+esc(k)+'</code></td><td>'+st+'</td><td>'+vs+(b.ver!=='off'?' (versiyali)':'')+'</td><td></td>';
+        var td=tr.lastChild;
+        function bt(t,f){ var x=document.createElement('button'); x.type='button'; x.className='btn sm'; x.textContent=t; x.style.margin='2px'; x.addEventListener('click',f); td.appendChild(x); }
+        if(!L.del){ bt('Anonim GET',function(){ get(k); }); bt('O‘chirish',function(){ del(k); }); }
+        else { bt('Tiklash',function(){ restore(k); }); }
+        tb.appendChild(tr);
+      });
+      if(!keys.length) tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">Bucket bo‘sh. Kalitni yozib, «Yuklash»ni bosing.</td></tr>';
+      var eff=b.pub&&!b.block;
+      var cost=(tot/1024)*0.023;
+      $('.m06-st').innerHTML='Region: <code>'+b.region+'</code> · Obyektlar: <b>'+nobj+'</b> · «Papkalar» (prefikslar): <b>'+Object.keys(pref).length+'</b> · Saqlanayotgan hajm (barcha versiyalar bilan): <b>'+tot.toFixed(2)+' MB</b> · Taxminiy narx: <b>'+cost.toFixed(4)+' $/oy</b> (shartli, 0,023 $/GB) · Holat: '+(eff?'<span class="m06-pub">OMMAVIY</span>':'<span class="m06-prv">YOPIQ</span>');
+      if(nobj>=3&&Object.keys(pref).length>=1){ var c=0; keys.forEach(function(k){ if(k.indexOf('/')>0&&!latest(b.obj[k]).del) c++; }); if(c>=3) mission(2); }
+    }
+    $('.m06-create').addEventListener('click',function(){
+      var n=$('.m06-name').value.trim(), e=vname(n);
+      if(e){ msg('<b>InvalidBucketName.</b> '+e,'no'); return; }
+      if(B[n]){ msg('Sizda <code>'+esc(n)+'</code> nomli bucket allaqachon bor (BucketAlreadyOwnedByYou).','wr'); return; }
+      if(TAKEN.indexOf(n)>=0){ msg('<b>BucketAlreadyExists.</b> <code>'+esc(n)+'</code> nomi boshqa mijozga tegishli. Bucket nomi barcha mijozlar orasida noyob bo‘lishi kerak — tashkilot yoki loyiha nomini qo‘shing.','no'); return; }
+      B[n]={region:$('.m06-reg').value,block:true,pub:false,ver:'off',obj:{}}; cur=n; mission(1);
+      msg('Bucket <code>'+esc(n)+'</code> yaratildi. Sukut bo‘yicha u <b>yopiq</b>: Block Public Access yoqilgan, versiyalash o‘chiq.','ok'); render();
+    });
+    $('.m06-block').addEventListener('change',function(){ var b=cur_b(); b.block=this.checked; msg(b.block?'Block Public Access yoqildi: bucket siyosatida nima yozilgan bo‘lsa ham, ommaviy kirish bloklanadi.':'Diqqat: Block Public Access o‘chirildi. Endi bucket siyosati ommaviy kirishga ruxsat bera oladi.', b.block?'ok':'wr'); render(); });
+    $('.m06-public').addEventListener('change',function(){ var b=cur_b(); b.pub=this.checked; if(b.pub&&b.block) msg('Siyosat «public-read» qilib yozildi, lekin Block Public Access yoqilgani uchun u <b>amalda ishlamaydi</b>. Bu — himoya qatlami.','wr'); else if(b.pub) msg('Bucket endi <b>OMMAVIY</b>: havolani bilgan har kim obyektlarni o‘qiy oladi. Shaxsiy ma’lumot uchun bu jiddiy xato!','no'); else msg('Ommaviy o‘qish siyosati olib tashlandi.','ok'); render(); });
+    $('.m06-ver').addEventListener('change',function(){ var b=cur_b(); if(this.checked){ b.ver='on'; msg('Versiyalash yoqildi: endi har bir qayta yuklash yangi versiya yaratadi, o‘chirish esa «delete marker» qo‘yadi.','ok'); } else { b.ver='suspended'; msg('Versiyalash <b>to‘xtatildi</b> (suspended). Real tizimlarda uni butunlay o‘chirib bo‘lmaydi — mavjud versiyalar saqlanib qoladi.','wr'); } render(); });
+    $('.m06-up').addEventListener('click',function(){
+      var b=cur_b(), k=$('.m06-key').value.trim(), s=parseFloat($('.m06-size').value);
+      if(!k){ msg('Obyekt kalitini yozing, masalan <code>hisobotlar/lab06.pdf</code>.','no'); return; }
+      if(k.charAt(0)==='/'){ msg('Kalit «/» bilan boshlanmaydi: <code>'+esc(k.replace(/^\/+/,''))+'</code> deb yozing.','no'); return; }
+      if(!(s>0)){ msg('Hajm musbat son bo‘lsin.','no'); return; }
+      var o=b.obj[k], v={size:Math.round(s*100)/100,del:false};
+      if(!o){ b.obj[k]=[v]; msg('PUT <code>'+esc(k)+'</code> 200 OK. '+(k.indexOf('/')>0?'Slash papka yaratmadi — u shunchaki kalitning bir qismi (prefiks). Konsol uni papka kabi ko‘rsatadi, xolos.':''),'ok'); }
+      else if(b.ver==='on'){ o.push(v); msg('Yangi versiya yaratildi. Eski versiya ham saqlanib turibdi (versiyalar: '+o.filter(function(x){return !x.del;}).length+').','ok'); if(o.filter(function(x){return !x.del;}).length>=2) mission(3); }
+      else { b.obj[k]=[v]; msg('Diqqat: versiyalash o‘chiq bo‘lgani uchun eski <code>'+esc(k)+'</code> <b>qaytarib bo‘lmaydigan qilib almashtirildi</b>.','wr'); }
+      render();
+    });
+    function del(k){ var b=cur_b(), o=b.obj[k];
+      if(b.ver!=='off'){ o.push({size:0,del:true}); msg('Obyekt ustiga <b>delete marker</b> qo‘yildi: u ro‘yxatda ko‘rinmaydi, lekin oldingi versiyalar saqlanib turibdi — «Tiklash» mumkin.','wr'); }
+      else { delete b.obj[k]; msg('Obyekt <b>butunlay</b> o‘chirildi. Versiyalash yo‘q edi — uni qaytarib bo‘lmaydi.','no'); }
+      render(); }
+    function restore(k){ var b=cur_b(), o=b.obj[k]; if(latest(o).del){ o.pop(); mission(4); msg('Delete marker olib tashlandi — <code>'+esc(k)+'</code> qayta tiklandi. Versiyalash tasodifiy o‘chirish va ransomware’dan himoyalaydi.','ok'); } render(); }
+    function get(k){ var b=cur_b(), u='https://'+cur+'.s3.'+b.region+'.example-cloud.uz/'+k, r;
+      if(b.pub&&!b.block){ r='GET '+u+'\nHTTP/1.1 200 OK\nContent-Length: '+Math.round(latest(b.obj[k]).size*1048576); mission(6); }
+      else { r='GET '+u+'\nHTTP/1.1 403 Forbidden\n<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>'; mission(5); }
+      $('.m06-url').textContent=r; }
+    render();
+  })();
+  </script>
+  <p class="cap" style="color:var(--muted);font-size:.88rem">Simulyator o‘quv maqsadida soddalashtirilgan: domen nomi va narx shartli. Real provayderlarda ham sukut bo‘yicha yangi bucket yopiq bo‘ladi.</p>
+
+  <div class="w-match" data-title="Xizmat va saqlash turi"><script type="application/json">
+  [["Amazon S3","Object storage"],["Amazon EBS","Block storage (VM diski)"],["Azure Files","File storage (SMB/NFS)"],["Google Cloud Storage","Object storage"],["Google Persistent Disk","Block storage (VM diski)"],["Amazon EFS","File storage (NFS)"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Zaxiralash va tiklash" data-sub="6.3-mavzu">
+  <h2>Ma’lumotlarni zaxiralash va tiklash texnologiyalari</h2>
+  <p class="lead-p">«Bulutda nusxalar baribir 3 ta, zaxira nima uchun kerak?» — eng xavfli savol. Replikatsiya disk buzilishidan himoya qiladi, lekin siz faylni <b>o‘zingiz o‘chirsangiz</b> yoki virus uni <b>shifrlab qo‘ysa</b>, bu o‘zgarish bir zumda barcha nusxalarga ko‘chadi. Zaxira nusxa esa — o‘tmishdagi «toza» holat.</p>
+
+  <div class="table-wrap"><div class="cap">6.4-jadval. Chalkashtiriladigan to‘rt tushuncha</div>
+  <table><thead><tr><th>Tushuncha</th><th>Nima qiladi</th><th>Nimadan himoyalaydi</th><th>Nimadan himoyalamaydi</th></tr></thead><tbody>
+    <tr><td><b>Replikatsiya</b></td><td>Ma’lumotni real vaqtda boshqa disk/zona/regionga nusxalaydi</td><td>Disk, server, zona ishdan chiqishi</td><td>Tasodifiy o‘chirish, virus, xato yangilanish (ular ham nusxalanadi)</td></tr>
+    <tr><td><b>Snapshot</b></td><td>Disk yoki bazaning ma’lum lahzadagi holatini saqlaydi</td><td>Noto‘g‘ri yangilanish, xato o‘zgarish</td><td>Snapshot o‘sha hisobda turgani uchun hisob buzilsa — xavf</td></tr>
+    <tr><td><b>Zaxira (backup)</b></td><td>Alohida joyda, jadval bo‘yicha saqlanadigan nusxalar tarixi</td><td>O‘chirish, ransomware, xato, zona yo‘qolishi</td><td>Agar hech qachon tekshirilmagan bo‘lsa — tiklashda ishlamay qolishi mumkin</td></tr>
+    <tr><td><b>Arxiv</b></td><td>Kam kerak bo‘ladigan ma’lumotni arzon joyda uzoq saqlaydi</td><td>Qonuniy talablar, joy tejash</td><td>Tezkor tiklash (arxivdan olish sekin)</td></tr>
+  </tbody></table></div>
+
+  <h3>Zaxiralash turlari: to‘liq, inkremental, differensial</h3>
+  <p>Kafedra serverida 500 GB ma’lumot bor va har kuni taxminan 20 GB o‘zgaradi deylik. Har kuni 500 GB ni to‘liq nusxalash — vaqt va joy isrofi. Shuning uchun uch xil yondashuv qo‘llaniladi:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 240" role="img" aria-label="To‘liq, inkremental va differensial zaxiralash">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+        <text x="10" y="22" fill="#0C4A6E" font-weight="700">Kunlar:</text>
+        <text x="160" y="22" fill="#334155">Yak</text><text x="240" y="22" fill="#334155">Du</text><text x="320" y="22" fill="#334155">Se</text><text x="400" y="22" fill="#334155">Chor</text><text x="480" y="22" fill="#334155">Pay</text><text x="560" y="22" fill="#334155">Ju</text>
+        <text x="10" y="70" fill="#0C4A6E" font-weight="700">To‘liq</text>
+        <rect x="150" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="310" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="390" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="470" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="550" y="45" width="60" height="40" rx="6" fill="#0284C7"/>
+        <text x="10" y="135" fill="#0C4A6E" font-weight="700">Inkremental</text>
+        <rect x="150" y="110" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="310" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="390" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="470" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="550" y="122" width="60" height="16" rx="4" fill="#EA580C"/>
+        <text x="10" y="200" fill="#0C4A6E" font-weight="700">Differensial</text>
+        <rect x="150" y="175" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="190" width="60" height="10" rx="3" fill="#F59E0B"/><rect x="310" y="186" width="60" height="18" rx="3" fill="#F59E0B"/><rect x="390" y="182" width="60" height="26" rx="3" fill="#F59E0B"/><rect x="470" y="178" width="60" height="34" rx="3" fill="#F59E0B"/><rect x="550" y="175" width="60" height="40" rx="3" fill="#F59E0B"/>
+        <text x="620" y="70" fill="#64748B">har kuni hammasi</text>
+        <text x="620" y="128" fill="#64748B">faqat</text><text x="620" y="142" fill="#64748B">kechagidan</text>
+        <text x="620" y="192" fill="#64748B">yakshanbadan</text><text x="620" y="206" fill="#64748B">beri hammasi</text>
+      </g>
+    </svg>
+    <figcaption><b>6.3-rasm.</b> Ko‘k — to‘liq nusxa, to‘q sariq — oxirgi zaxiradan beri o‘zgargan qism, sariq — oxirgi to‘liq nusxadan beri o‘zgargan qism (kun sayin o‘sadi)</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">6.5-jadval. Zaxiralash turlarini taqqoslash</div>
+  <table><thead><tr><th>Tur</th><th>Nimani nusxalaydi</th><th>Zaxira tezligi va joy</th><th>Tiklash</th></tr></thead><tbody>
+    <tr><td><b>To‘liq</b> (full)</td><td>Hamma ma’lumotni</td><td>Eng sekin, eng ko‘p joy</td><td>Eng oson: bitta nusxa yetarli</td></tr>
+    <tr><td><b>Inkremental</b></td><td>Oxirgi <b>istalgan</b> zaxiradan beri o‘zgarganlarni</td><td>Eng tez, eng kam joy</td><td>Eng murakkab: to‘liq + barcha inkrementlar ketma-ket</td></tr>
+    <tr><td><b>Differensial</b></td><td>Oxirgi <b>to‘liq</b> zaxiradan beri o‘zgarganlarni</td><td>O‘rtacha, kun sayin kattalashadi</td><td>O‘rtacha: to‘liq + oxirgi differensial</td></tr>
+  </tbody></table></div>
+
+  <p>Hisoblab ko‘ramiz: inkremental zaxira jami qancha joy egallaydi? Bu topshiriq avtomatik tekshiriladi.</p>
+  <div class="w-py" data-title="Topshiriq: inkremental zaxira hajmi" data-desc="Uch qiymat kiritiladi: to‘liq zaxira hajmi F (GB), kunlik o‘zgarish ulushi p (foizda), inkremental kunlar soni n. Jami hajm = F + n × F × p / 100. Natijani «Jami: X GB» ko‘rinishida, bir xona aniqlikda chiqaring. input() ni taklifsiz ishlating." data-stdin="500\n4\n6">
+  <script type="text/plain" class="kod">
+F = float(input())
+p = float(input())
+n = int(input())
+# jami hajmni hisoblang va chiqaring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"500\n4\n6","out":"Jami: 620.0 GB","nom":"500 GB, 4%, 6 kun"},{"in":"200\n10\n6","out":"Jami: 320.0 GB","nom":"200 GB, 10%, 6 kun"},{"in":"1000\n2.5\n29","out":"Jami: 1725.0 GB","nom":"1 TB, 2.5%, bir oy"}]</script>
+  <script type="text/plain" class="yechim">
+F = float(input())
+p = float(input())
+n = int(input())
+jami = F + n * F * p / 100
+print(f"Jami: {jami:.1f} GB")
+  </script></div>
+  <div class="w-py" data-title="Uch strategiyani solishtirish" data-desc="Bir hafta uchun to‘liq, inkremental va differensial zaxiralar qancha joy olishini solishtiring. F va p ni o‘zgartirib ko‘ring.">
+  <script type="text/plain" class="kod">
+F = 500      # to‘liq zaxira, GB
+p = 4        # kunlik o‘zgarish, %
+kunlar = 6   # yakshanbadan keyingi kunlar
+
+c = F * p / 100                                   # bir kunlik o‘zgarish, GB
+toliq = F * (kunlar + 1)
+inkremental = F + kunlar * c
+differensial = F + sum(k * c for k in range(1, kunlar + 1))
+
+print(f"Har kuni to‘liq:   {toliq:8.1f} GB")
+print(f"Inkremental:       {inkremental:8.1f} GB")
+print(f"Differensial:      {differensial:8.1f} GB")
+print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa, diff=2 nusxa")
+  </script></div>
+
+  <h3>3-2-1 qoidasi</h3>
+  <p>Zaxiralashning «oltin qoidasi» oddiy va eslab qolish oson:</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">3</div><h4>uchta nusxa</h4><p>Asl ma’lumot + kamida ikkita zaxira nusxa.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>ikki xil tashuvchi</h4><p>Masalan, server diski va object storage (yoki lenta).</p></div>
+    <div class="feature"><div class="ic">1</div><h4>bittasi boshqa joyda</h4><p>Kamida bitta nusxa boshqa bino, shahar yoki regionda (offsite).</p></div>
+  </div>
+  <div class="callout info"><span class="ct">Zamonaviy kengaytma</span><p>Ransomware davrida ko‘pincha <b>3-2-1-1-0</b> deyiladi: qo‘shimcha <b>1</b> nusxa o‘zgartirib bo‘lmaydigan (immutable) yoki tarmoqdan uzilgan bo‘lsin, <b>0</b> — tiklash sinovida xato bo‘lmasin. Bulutda immutable nusxa uchun «Object Lock» (WORM — bir marta yoz, ko‘p o‘qi) kabi imkoniyatlar ishlatiladi.</p></div>
+
+  <h3>RPO va RTO: biznes tilida zaxiralash</h3>
+  <p>Payme uchun 1 soatlik tranzaksiyalarni yo‘qotish — falokat, kafedra blogi uchun esa bir kunlik postlar yo‘qolishi unchalik qo‘rqinchli emas. Shuning uchun zaxiralash rejasi ikki raqamdan boshlanadi:</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 150" role="img" aria-label="RPO va RTO vaqt chizig‘ida">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="13">
+        <line x1="20" y1="70" x2="660" y2="70" stroke="#94A3B8" stroke-width="3"/>
+        <circle cx="200" cy="70" r="9" fill="#0284C7"/><text x="200" y="45" text-anchor="middle" fill="#0C4A6E" font-weight="700">Oxirgi zaxira</text>
+        <line x1="380" y1="35" x2="380" y2="105" stroke="#DC2626" stroke-width="4"/><text x="380" y="28" text-anchor="middle" fill="#B91C1C" font-weight="700">Avariya</text>
+        <circle cx="590" cy="70" r="9" fill="#059669"/><text x="590" y="45" text-anchor="middle" fill="#047857" font-weight="700">Tizim tiklandi</text>
+        <rect x="200" y="85" width="180" height="22" rx="6" fill="#FED7AA"/><text x="290" y="101" text-anchor="middle" fill="#7C2D12" font-weight="700">RPO: yo‘qolgan ma’lumot</text>
+        <rect x="380" y="85" width="210" height="22" rx="6" fill="#BAE6FD"/><text x="485" y="101" text-anchor="middle" fill="#0C4A6E" font-weight="700">RTO: ishlamay turgan vaqt</text>
+        <text x="290" y="135" text-anchor="middle" fill="#64748B">«ortga» o‘lchanadi</text><text x="485" y="135" text-anchor="middle" fill="#64748B">«oldinga» o‘lchanadi</text>
+      </g>
+    </svg>
+    <figcaption><b>6.4-rasm.</b> RPO — avariyadan oldingi qancha ma’lumot yo‘qolishi mumkin; RTO — avariyadan keyin qancha vaqtda tiklanish shart</figcaption>
+  </figure>
+  <div class="card" id="m06-rpo">
+    <style>
+      #m06-rpo select,#m06-rpo input[type=range]{accent-color:var(--accent)}
+      #m06-rpo select{padding:7px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .9rem var(--f-body)}
+      #m06-rpo .m06-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0}
+      #m06-rpo .m06-g label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--text-2)}
+      #m06-rpo input[type=range]{width:100%}
+      #m06-rpo svg{width:100%;height:auto;display:block;margin-top:6px}
+      #m06-rpo .m06-o{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+      @media (max-width:640px){#m06-rpo .m06-o{grid-template-columns:1fr}}
+      #m06-rpo .m06-o div{background:var(--surface-2);border-radius:12px;padding:10px 12px}
+      #m06-rpo .m06-o b{display:block;font:700 1.2rem var(--f-mono)}
+      #m06-rpo .m06-o .ok{color:var(--ok)} #m06-rpo .m06-o .no{color:var(--bad)}
+      #m06-rpo .m06-v{margin-top:8px;font-size:.93rem}
+    </style>
+    <h4 style="margin-top:0">:ik-soat: RPO/RTO simulyatori: zaxiralash rejasi talabga javob beradimi?</h4>
+    <div class="m06-g">
+      <label>Tizim (biznes talabi)<select class="m06-sys">
+        <option value="0.25|1">To‘lov tizimi (Payme/Click kabi): RPO 15 daq, RTO 1 soat</option>
+        <option value="4|8">Universitet LMS (HEMIS kabi): RPO 4 soat, RTO 8 soat</option>
+        <option value="24|24">Onlayn do‘kon katalogi: RPO 24 soat, RTO 24 soat</option>
+        <option value="168|72">Shaxsiy blog: RPO 1 hafta, RTO 3 kun</option>
+      </select></label>
+      <label>Zaxira oralig‘i<select class="m06-int">
+        <option value="0.25">har 15 daqiqada</option><option value="1">har soatda</option><option value="4">har 4 soatda</option><option value="12">har 12 soatda</option><option value="24" selected>kuniga bir marta</option><option value="168">haftada bir marta</option>
+      </select></label>
+      <label>Tiklash manbai<select class="m06-src">
+        <option value="400|0">Snapshot / tezkor nusxa (≈400 GB/soat)</option>
+        <option value="150|0" selected>Object storage’dagi zaxira (≈150 GB/soat)</option>
+        <option value="150|5">Arxiv sinfi (≈150 GB/soat + 5 soat kutish)</option>
+      </select></label>
+      <label>Ma’lumot hajmi: <b class="m06-gbv"></b><input type="range" class="m06-gb" min="10" max="2000" step="10" value="300"></label>
+      <label>Avariya vaqti (2 kunlik oynada): <b class="m06-crv"></b><input type="range" class="m06-cr" min="0.5" max="47.5" step="0.25" value="30.5"></label>
+    </div>
+    <svg viewBox="0 0 680 90" class="m06-tl" aria-label="Vaqt chizig‘i"></svg>
+    <div class="m06-o">
+      <div><small>Haqiqiy RPO (yo‘qolgan ma’lumot)</small><b class="m06-r1"></b></div>
+      <div><small>Haqiqiy RTO (aniqlash 0,5 soat + tiklash)</small><b class="m06-r2"></b></div>
+    </div>
+    <p class="m06-v"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-rpo'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    function fh(h){ if(h<1) return Math.round(h*60)+' daq'; if(h>=48) return (h/24).toFixed(1)+' kun'; return (Math.round(h*100)/100)+' soat'; }
+    function upd(){
+      var req=$('.m06-sys').value.split('|').map(Number), iv=+$('.m06-int').value, src=$('.m06-src').value.split('|').map(Number), gb=+$('.m06-gb').value, cr=+$('.m06-cr').value;
+      $('.m06-gbv').textContent=gb+' GB'; $('.m06-crv').textContent=Math.floor(cr/24+1)+'-kun, '+String(Math.floor(cr%24)).padStart(2,'0')+':'+String(Math.round((cr%1)*60)).padStart(2,'0');
+      var last=Math.floor(cr/iv)*iv, lost=cr-last, rto=0.5+src[1]+gb/src[0];
+      if(iv>=168){ last=-1; lost=cr+ (168-48); }
+      var X=function(h){ return 20+h/48*640; }, s='<line x1="20" y1="45" x2="660" y2="45" stroke="#94A3B8" stroke-width="2"/>';
+      for(var d=0; d<=48; d+=12){ s+='<text x="'+X(d)+'" y="84" text-anchor="middle" style="fill:var(--muted);font:11px var(--f-body)">'+d+' soat</text>'; }
+      if(iv<168){ for(var t=0; t<=48; t+=iv){ s+='<line x1="'+X(t)+'" y1="33" x2="'+X(t)+'" y2="57" stroke="#0284C7" stroke-width="'+(iv<1?1:2)+'"/>'; } }
+      var a=Math.max(0,last), rx=X(a);
+      s+='<rect x="'+rx+'" y="38" width="'+Math.max(2,X(cr)-rx)+'" height="14" fill="#FDBA74" opacity=".9"/>';
+      var re=Math.min(48,cr+rto); s+='<rect x="'+X(cr)+'" y="38" width="'+Math.max(2,X(re)-X(cr))+'" height="14" fill="#7DD3FC" opacity=".9"/>';
+      s+='<line x1="'+X(cr)+'" y1="18" x2="'+X(cr)+'" y2="66" stroke="#DC2626" stroke-width="3"/><text x="'+X(cr)+'" y="13" text-anchor="middle" style="fill:#B91C1C;font:700 11px var(--f-body)">avariya</text>';
+      $('.m06-tl').innerHTML=s;
+      var okR=lost<=req[0]+1e-9, okT=rto<=req[1]+1e-9;
+      $('.m06-r1').innerHTML='<span class="'+(okR?'ok':'no')+'">'+fh(lost)+'</span>'; $('.m06-r2').innerHTML='<span class="'+(okT?'ok':'no')+'">'+fh(rto)+'</span>';
+      var v=$('.m06-v');
+      if(okR&&okT) v.innerHTML=':ik-ok: Reja talabga javob beradi (talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'). Avariya vaqtini surib, eng yomon holatni ham tekshiring: avariya zaxiradan <b>sal oldin</b> bo‘lsa, RPO zaxira oralig‘iga teng bo‘ladi.';
+      else { var t=[]; if(!okR) t.push('RPO buzildi — zaxirani tez-tez oling yoki uzluksiz replikatsiya/tranzaksiya jurnallaridan foydalaning'); if(!okT) t.push('RTO buzildi — tezroq tiklash manbai (snapshot), kichikroq hajm yoki tayyor turgan zaxira tizim (warm standby) kerak'); v.innerHTML=':ik-ogoh: Talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'. '+t.join('; ')+'.'; }
+    }
+    ['.m06-sys','.m06-int','.m06-src','.m06-gb','.m06-cr'].forEach(function(c){ $(c).addEventListener('input',upd); $(c).addEventListener('change',upd); });
+    upd();
+  })();
+  </script>
+  <p>Eslab qoling: RPO qanchalik kichik bo‘lsa, zaxira shunchalik tez-tez olinishi (yoki uzluksiz replikatsiya) kerak; RTO qanchalik kichik bo‘lsa, tiklash shunchalik tez bo‘lishi (tayyor turgan zaxira tizim) kerak. Ikkalasi ham <b>pulga</b> tushadi. Bulut provayderlarining tavsiyalarida falokatdan tiklash (disaster recovery) strategiyalari arzondan qimmatga qarab shunday tartiblanadi: <b>Backup &amp; Restore</b> (zaxiradan tiklash) › <b>Pilot Light</b> (minimal yadro doim yoniq) › <b>Warm Standby</b> (kichraytirilgan nusxa doim ishlaydi) › <b>Multi-site active/active</b> (ikki region bir vaqtda ishlaydi).</p>
+
+  <div class="w-order" data-title="Tiklash jarayonini tartiblang" data-desc="Kafedra serveri ransomware tufayli shifrlanib qoldi. Qadamlarni to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["Hodisani aniqlash va zararlangan serverni tarmoqdan ajratish","Virus kirgan vaqtni aniqlab, undan oldingi «toza» zaxira nusxani tanlash","Yangi (toza) server yoki diskni tayyorlash","To‘liq nusxani, so‘ng kerakli inkremental nusxalarni ketma-ket tiklash","Ma’lumotlar butunligini tekshirish va xizmatni foydalanuvchilarga ochish","Sabablarni tahlil qilish va zaxiralash rejasini yangilash"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Afzallik va xavfsizlik" data-sub="6.4-mavzu">
+  <h2>Bulutli saqlash tizimlarining afzalliklari va xavfsizligi</h2>
+  <p class="lead-p">Bulutli saqlash qulay va ishonchli, lekin u «avtomatik xavfsiz» emas. Tarixdagi eng katta ma’lumot sizishlarining ko‘pi provayder buzilgani uchun emas, balki mijoz bucket’ni <b>tasodifan ommaviy</b> qoldirgani yoki kalitni GitHub’ga yuklab yuborgani uchun sodir bo‘lgan.</p>
+
+  <h3>Afzalliklari</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">:ik-osish:</div><h4>Masshtablanish</h4><p>1 GB dan petabaytlargacha — disk sotib olmasdan, bir necha soniyada.</p></div>
+    <div class="feature"><div class="ic">:ik-qalqon:</div><h4>Ishonchlilik</h4><p>Ko‘p nusxa va zonalar: «11 ta to‘qqiz» darajasidagi chidamlilik.</p></div>
+    <div class="feature"><div class="ic">:ik-globus:</div><h4>Hamma joydan kirish</h4><p>Telefon, noutbuk, server — huquqi borlar istalgan joydan ishlaydi.</p></div>
+    <div class="feature"><div class="ic">:ik-tanga:</div><h4>Foydalanganingizcha to‘lov</h4><p>Saqlash sinflari va lifecycle qoidalari bilan xarajatni optimallashtirish.</p></div>
+    <div class="feature"><div class="ic">:ik-sozlama:</div><h4>Xizmat ko‘rsatish yo‘q</h4><p>Disk almashtirish, sovutish, elektr — provayder zimmasida.</p></div>
+    <div class="feature"><div class="ic">:ik-havola:</div><h4>Integratsiya</h4><p>CDN, serverless funksiyalar, AI xizmatlari, tahlil vositalari bilan bevosita ishlaydi.</p></div>
+  </div>
+  <h3>Kamchiliklari va xavflari</h3>
+  <ul>
+    <li><b>Internetga bog‘liqlik:</b> aloqa uzilsa, ma’lumotga kirish ham to‘xtaydi (keshlash va offline sinxronlash yordam beradi).</li>
+    <li><b>Chiqish trafigi (egress) narxi:</b> ma’lumotni bulutdan tashqariga olib chiqish ko‘pincha alohida to‘lanadi — katta hajmda bu sezilarli.</li>
+    <li><b>Provayderga bog‘lanib qolish</b> (vendor lock-in): petabaytlarni boshqa provayderga ko‘chirish qimmat va uzoq.</li>
+    <li><b>Ma’lumotlar suvereniteti:</b> O‘zbekistonda «Shaxsga doir ma’lumotlar to‘g‘risida»gi qonunga ko‘ra, fuqarolarning shaxsga doir ma’lumotlari ularni qayta ishlashda O‘zbekiston hududidagi texnik vositalarda (ma’lumotlar bazalarida) saqlanishi talab etiladi. Shu sabab davlat va bank tizimlari mahalliy ma’lumotlar markazlari yoki mahalliy bulut provayderlarini tanlaydi.</li>
+    <li><b>Noto‘g‘ri sozlash</b> (misconfiguration): ommaviy bucket, ortiqcha huquqlar, shifrlashsiz zaxira — eng ko‘p uchraydigan xavf.</li>
+  </ul>
+
+  <h3>Mas’uliyat taqsimoti: kim nimani himoya qiladi?</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">Provayder javobgar</h4><ul style="margin:0"><li>Ma’lumotlar markazining fizik himoyasi</li><li>Disklar, serverlar, tarmoq apparati</li><li>Nusxalash va chidamlilik mexanizmi</li><li>Saqlash xizmatining o‘zi (API) xavfsizligi</li></ul></div>
+    <div class="card"><h4 style="margin-top:0">Mijoz (siz) javobgar</h4><ul style="margin:0"><li>Kimga qanday huquq berilgani (IAM, bucket siyosati)</li><li>Nima ommaviy, nima yopiq</li><li>Shifrlash va kalitlarni boshqarish tanlovi</li><li>Versiyalash, zaxira, loglarni yoqish</li></ul></div>
+  </div>
+  <p>Bu — umumiy <b>mas’uliyat taqsimoti modeli</b> (shared responsibility model). Uni 8-ma’ruzada xavfsizlik nuqtai nazaridan batafsil ko‘ramiz.</p>
+
+  <h3>Himoya choralari: qatlamma-qatlam</h3>
+  <div class="table-wrap"><div class="cap">6.6-jadval. Bulutli saqlashni himoyalash choralari</div>
+  <table><thead><tr><th>Chora</th><th>Mazmuni</th><th>Nimadan himoyalaydi</th></tr></thead><tbody>
+    <tr><td><b>Saqlashda shifrlash</b> (encryption at rest)</td><td>Disklardagi ma’lumot AES-256 kabi algoritm bilan shifrlanadi; ko‘p provayderlarda sukut bo‘yicha yoqilgan</td><td>Disk o‘g‘irlanishi yoki noto‘g‘ri utilizatsiya qilinishi</td></tr>
+    <tr><td><b>Uzatishda shifrlash</b> (in transit)</td><td>Faqat HTTPS (TLS) orqali murojaat</td><td>Tarmoqda «tinglash» (sniffing), o‘rtadagi odam hujumi</td></tr>
+    <tr><td><b>Kalitlarni boshqarish</b> (KMS)</td><td>Shifrlash kalitlari alohida xizmatda; kerak bo‘lsa — o‘z kalitingiz (customer-managed key)</td><td>Kalitning ma’lumot bilan birga sizishi</td></tr>
+    <tr><td><b>Kirish nazorati</b></td><td>IAM siyosatlari, bucket siyosati, eng kam huquq tamoyili</td><td>Ruxsatsiz o‘qish va o‘chirish</td></tr>
+    <tr><td><b>Block Public Access</b></td><td>Hisob yoki bucket darajasida ommaviy kirishni taqiqlash</td><td>Tasodifan ommaviy qilib qo‘yish</td></tr>
+    <tr><td><b>Vaqtinchalik havola</b> (presigned / SAS URL)</td><td>Faylga 15 daqiqa yoki 1 soat amal qiladigan imzolangan havola</td><td>Doimiy ommaviy havolalar</td></tr>
+    <tr><td><b>Versiyalash va Object Lock</b></td><td>Eski versiyalar saqlanadi; qulflangan obyektni muddat tugaguncha o‘chirib bo‘lmaydi</td><td>Tasodifiy o‘chirish, ransomware</td></tr>
+    <tr><td><b>Audit loglari</b></td><td>Kim, qachon, qaysi obyektga murojaat qilgani yoziladi</td><td>Hodisani tekshirish, ichki tahdid</td></tr>
+  </tbody></table></div>
+  <p>Vaqtinchalik havola qanday ko‘rinadi? Masalan, HEMIS talabaga ma’lumotnomani yuklab olish uchun shunday havola berishi mumkin — 15 daqiqadan keyin u ishlamay qoladi:</p>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>Vaqtinchalik (imzolangan) havola — misol</span></div><pre>https://adu-hujjatlar.s3.eu-central-1.amazonaws.com/malumotnoma/2026/12345.pdf
+  ?X-Amz-Algorithm=AWS4-HMAC-SHA256
+  &amp;X-Amz-Expires=900                  &lt;- 900 soniya = 15 daqiqa
+  &amp;X-Amz-Signature=5f1c9e...            &lt;- maxfiy kalit bilan hisoblangan imzo</pre></div>
+
+  <h3>Xarajatni hisoblash</h3>
+  <p>Bulutli saqlash hisobi odatda uch qismdan iborat: <b>saqlangan hajm</b> (GB × oy), <b>amallar soni</b> (PUT/GET so‘rovlar) va <b>chiqish trafigi</b> (Internetga berilgan GB). Quyidagi topshiriqda narxlar shartli — real narxlar provayder, region va sinfga qarab farq qiladi.</p>
+  <div class="w-py" data-title="Topshiriq: oylik saqlash xarajati" data-desc="To‘rtta qiymat kiritiladi: saqlangan hajm (GB), 1 GB oylik narxi ($), chiqish trafigi (GB), 1 GB chiqish narxi ($). Oylik xarajatni «Oylik xarajat: X $» ko‘rinishida, ikki xona aniqlikda chiqaring." data-stdin="500\n0.02\n100\n0.09">
+  <script type="text/plain" class="kod">
+hajm = float(input())
+narx = float(input())
+chiqish = float(input())
+chiqish_narx = float(input())
+# xarajatni hisoblang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"500\n0.02\n100\n0.09","out":"Oylik xarajat: 19.00 $","nom":"500 GB + 100 GB trafik"},{"in":"1000\n0.023\n0\n0.09","out":"Oylik xarajat: 23.00 $","nom":"trafiksiz"},{"in":"2000\n0.004\n50\n0.1","out":"Oylik xarajat: 13.00 $","nom":"arxiv sinfi (shartli)"}]</script>
+  <script type="text/plain" class="yechim">
+hajm = float(input())
+narx = float(input())
+chiqish = float(input())
+chiqish_narx = float(input())
+jami = hajm * narx + chiqish * chiqish_narx
+print(f"Oylik xarajat: {jami:.2f} $")
+  </script></div>
+
+  <div class="w-tf" data-title="Tez tekshiruv: 6.4-mavzu"><script type="application/json">
+  [{"s":"Provayder ma’lumotni saqlashda shifrlasa, bucket’ni ommaviy qilib qo‘yish xavfsiz bo‘ladi.","a":false,"e":"Ommaviy bucket’dagi fayl kim so‘rasa, unga ochib (deshifrlab) beriladi. Saqlashda shifrlash disk o‘g‘irlanishidan himoyalaydi, noto‘g‘ri huquqlardan emas."},
+   {"s":"Vaqtinchalik (imzolangan) havola belgilangan muddatdan keyin ishlamay qoladi.","a":true,"e":"Havolada amal qilish muddati va imzo bor; muddat o‘tgach so‘rov rad etiladi."},
+   {"s":"Versiyalash yoqilgan bucket’da o‘chirilgan obyektni tiklash mumkin.","a":true,"e":"O‘chirish «delete marker» qo‘yadi, oldingi versiyalar saqlanib qoladi."},
+   {"s":"Ma’lumotni bulutdan Internetga yuklab olish (egress) har doim bepul.","a":false,"e":"Ko‘p provayderlarda chiqish trafigi alohida to‘lanadi; ichkariga yuklash odatda bepul."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Bulutda 3 nusxa bor, zaxira shart emas»</td><td>Tasodifiy o‘chirish yoki ransomware barcha nusxalarga ko‘chadi</td><td>Replikatsiya + alohida, versiyali yoki immutable zaxira</td></tr>
+    <tr><td>Bucket’ni «test uchun» ommaviy qilib, unutib qo‘yish</td><td>Shaxsiy ma’lumotlar Internetga sizadi</td><td>Block Public Access yoqilgan bo‘lsin; ulashish — vaqtinchalik havola bilan</td></tr>
+    <tr><td>Zaxira nusxani hech qachon tiklab ko‘rmaslik</td><td>Avariya kuni zaxira buzuq yoki to‘liqsiz chiqadi</td><td>Muntazam tiklash sinovi (3-2-1-1-<b>0</b>)</td></tr>
+    <tr><td>Zaxirani asl ma’lumot bilan bir hisob va bir regionda saqlash</td><td>Hisob buzilsa yoki region ishdan chiqsa — ikkalasi ham ketadi</td><td>Kamida bitta nusxa boshqa hisob/regionda</td></tr>
+    <tr><td>Ma’lumotlar bazasini object storage’da «fayl» sifatida ishlatish</td><td>Sekin, buzilish xavfi, ishlamaydi</td><td>Baza uchun block storage yoki boshqariladigan baza xizmati</td></tr>
+    <tr><td>Hamma narsani «hot» sinfda saqlash</td><td>Hisob keragidan bir necha barobar katta</td><td>Lifecycle qoidalari: eskisini cool/archive sinfga</td></tr>
+    <tr><td>Kirish kalitlarini kod ichida GitHub’ga yuklash</td><td>Bir necha daqiqada botlar topib, hisobdan foydalanadi</td><td>Kalitlarni maxfiy saqlash, rollar va vaqtinchalik huquqlar</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Bulutli saqlash — provayder disklari «hovuzi»dan GB × oy bo‘yicha ijaraga olingan joy, ko‘p nusxada saqlanadi.</li>
+    <li>Durability — yo‘qolmaslik, availability — hozir ochilishi. Ular boshqa-boshqa.</li>
+    <li>Object — HTTP orqali obyektlar (media, zaxira); Block — VM diski (bazalar); File — ko‘p serverli umumiy papka (NFS/SMB).</li>
+    <li>Replikatsiya zaxira emas. 3-2-1: uch nusxa, ikki xil tashuvchi, bittasi boshqa joyda.</li>
+    <li>RPO — qancha ma’lumot yo‘qotishga rozimiz; RTO — qancha vaqtda tiklanishimiz shart.</li>
+    <li>Himoya: yopiq bucket, eng kam huquq, shifrlash, versiyalash, vaqtinchalik havola, audit.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Telefoningizda</b>Google Photos / iCloud — object storage ustiga qurilgan; «Joyni bo‘shatish» tugmasi asl nusxa bulutda xavfsiz turganiga tayanadi.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Mahsulot rasmlari — object storage + CDN, buyurtmalar bazasi — tezkor block storage’dagi SQL baza.</div>
+    <div><span class="e">:ik-talaba:</span><b>Universitetda</b>HEMIS ma’lumotnomalari vaqtinchalik havola bilan beriladi, kunlik zaxiralar esa boshqa ma’lumotlar markazida saqlanadi.</div>
+  </div>
+  <div class="w-match" data-title="Vaziyat va to‘g‘ri yechim"><script type="application/json">
+  [["Fayl tasodifan o‘chirildi, qaytarish kerak","Versiyalash yoki zaxiradan tiklash"],["5 yillik buxgalteriya hujjatlari, deyarli ochilmaydi","Arxiv saqlash sinfi"],["Do‘stga faylni 1 soatga ulashish","Vaqtinchalik (imzolangan) havola"],["Butun zona ishdan chiqsa ham ma’lumot qolsin","Zonalararo replikatsiya"],["PostgreSQL uchun tezkor disk","Block storage (SSD)"],["Ransomware zaxirani ham o‘chirib yubormasin","Immutable nusxa (Object Lock)"]]
+  </script></div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"Object storage’da «papka» aslida kalitning prefiksi.","a":true,"e":"Tekis tuzilma: <code>rasmlar/2026/a.jpg</code> — bitta kalit, slash faqat ko‘rinish uchun papka kabi talqin qilinadi."},
+   {"s":"Block storage’ga bir vaqtda o‘nlab server NFS orqali ulanadi.","a":false,"e":"Bu file storage tavsifi. Block storage odatda bitta VM’ga disk sifatida ulanadi."},
+   {"s":"Differensial zaxirada tiklash uchun to‘liq nusxa va oxirgi differensial nusxa yetarli.","a":true,"e":"Differensial nusxa oxirgi to‘liq nusxadan beri barcha o‘zgarishlarni o‘z ichiga oladi."},
+   {"s":"RPO = 1 soat bo‘lsa, zaxirani kuniga bir marta olish yetarli.","a":false,"e":"Kunlik zaxirada eng yomon holatda 24 soatlik ma’lumot yo‘qoladi. RPO 1 soat uchun kamida soatlik zaxira yoki replikatsiya kerak."},
+   {"s":"Bucket nomi faqat sizning hisobingiz ichida noyob bo‘lishi kifoya.","a":false,"e":"Object storage’da (masalan, S3 va GCS) bucket nomi global — barcha mijozlar orasida noyob."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="6-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Virtual mashinada ishlaydigan MySQL bazasi uchun qaysi saqlash turi eng mos?","o":["Block storage","Object storage","Arxiv sinfi","Statik veb-hosting"],"a":0,"e":"Bazalarga past kechikishli, blok darajasida yoziladigan disk kerak."},
+   {"q":"Object storage’dagi obyekt nimalardan iborat?","o":["Ma’lumot, metama’lumot va noyob kalit","Faqat ma’lumot bloklari","Papka va fayl","Disk bo‘limi va fayl tizimi"],"a":0,"e":"Obyekt = ma’lumot + metama’lumot + kalit; HTTP orqali murojaat qilinadi."},
+   {"q":"Bir nechta veb-server bitta umumiy papkani NFS orqali ishlatishi kerak. Qaysi xizmat?","o":["File storage (masalan, Amazon EFS)","Block storage (Amazon EBS)","Arxiv (Glacier)","DNS"],"a":0,"e":"Ko‘p serverli umumiy papka — file storage."},
+   {"q":"«11 ta to‘qqiz» (99,999999999%) qaysi ko‘rsatkichga tegishli?","o":["Durability (yo‘qolmaslik)","Availability (ochilish)","Tarmoq tezligi","Shifrlash kuchi"],"a":0,"e":"Bu chidamlilik — obyekt yo‘qolmasligi ehtimoli."},
+   {"q":"Inkremental zaxira nimani nusxalaydi?","o":["Oxirgi istalgan zaxiradan beri o‘zgarganlarni","Har doim hamma ma’lumotni","Oxirgi to‘liq zaxiradan beri o‘zgarganlarni","Faqat o‘chirilgan fayllarni"],"a":0,"e":"Oxirgi to‘liq zaxiradan beri o‘zgarganlar — bu differensial."},
+   {"q":"3-2-1 qoidasidagi «1» nimani bildiradi?","o":["Kamida bitta nusxa boshqa joyda (offsite)","Bitta to‘liq nusxa yetarli","Kuniga bir marta zaxira","Bitta parol"],"a":0,"e":"Bino yoki region yo‘qolsa ham nusxa qolishi uchun."},
+   {"q":"Zaxira har 6 soatda olinadi. Eng yomon holatda RPO qancha?","o":["6 soat","0","3 soat","24 soat"],"a":0,"e":"Avariya keyingi zaxiradan sal oldin bo‘lsa, deyarli 6 soatlik ma’lumot yo‘qoladi."},
+   {"q":"Faylni HEMIS foydalanuvchisiga 15 daqiqaga xavfsiz ulashishning to‘g‘ri usuli?","o":["Vaqtinchalik imzolangan havola","Bucket’ni ommaviy qilish","Parolni chatga yozish","Faylni elektron pochtaga ochiq yuborish"],"a":0,"e":"Presigned/SAS havola muddati tugagach ishlamaydi."},
+   {"q":"Nima uchun replikatsiya zaxira o‘rnini bosa olmaydi?","o":["O‘chirish va shifrlash (ransomware) ham darhol barcha nusxalarga ko‘chadi","Replikatsiya juda sekin","Replikatsiya faqat lentaga yozadi","Replikatsiya shifrlanmaydi"],"a":0,"e":"Replikatsiya joriy holatni ko‘chiradi, o‘tmishdagi toza holatni emas."},
+   {"q":"Kam ochiladigan, lekin 7 yil saqlanishi shart bo‘lgan hujjatlar uchun qaysi sinf eng tejamli?","o":["Archive","Hot (Standard)","Block storage SSD","File storage"],"a":0,"e":"Arxiv sinfi saqlash uchun eng arzon; tiklash sekinligi bu holatda muammo emas."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulutli ma’lumotlarni saqlash deganda nima tushuniladi?</summary><p>Ma’lumotni provayder ma’lumotlar markazidagi virtualizatsiyalangan saqlash resurslarida saqlab, unga tarmoq orqali talab bo‘yicha kirish; to‘lov ishlatilgan hajm va amallar uchun.</p></details>
+    <details class="qa"><summary>Durability va availability farqini misol bilan tushuntiring.</summary><p>Durability — fayl yo‘qolmasligi (11 ta to‘qqiz); availability — hozir ochilishi. Tarmoq nosozligida fayl vaqtincha ochilmasligi mumkin (availability), lekin yo‘qolmaydi (durability).</p></details>
+    <details class="qa"><summary>Object, block va file storage’ning asosiy farqlari nimada?</summary><p>Object — obyekt + metama’lumot + kalit, HTTP API orqali; block — VM’ga ulanadigan disk, bloklar, past kechikish; file — papkalar daraxti, NFS/SMB orqali ko‘p server birga ishlatadi.</p></details>
+    <details class="qa"><summary>Bucket nima va uning nomiga qanday talablar qo‘yiladi?</summary><p>Object storage’dagi obyektlar ombori. Nomi 3–63 belgi, kichik harf, raqam, nuqta, defis; global noyob bo‘ladi.</p></details>
+    <details class="qa"><summary>Saqlash sinflari nima uchun kerak?</summary><p>Ma’lumot qanchalik tez-tez ochilishiga qarab narxni optimallashtirish uchun: hot — tez-tez, cool/cold — kamroq, archive — juda kam ochiladigan ma’lumot.</p></details>
+    <details class="qa"><summary>To‘liq, inkremental va differensial zaxiralashni taqqoslang.</summary><p>To‘liq — hammasi, sekin, ko‘p joy, oson tiklash; inkremental — oxirgi zaxiradan beri, tez, kam joy, murakkab tiklash; differensial — oxirgi to‘liqdan beri, o‘rtacha.</p></details>
+    <details class="qa"><summary>3-2-1 qoidasini tushuntiring.</summary><p>Uchta nusxa, ikki xil tashuvchida, kamida bittasi boshqa joyda. Zamonaviy variant 3-2-1-1-0: bitta immutable/offline nusxa va tiklash sinovida nol xato.</p></details>
+    <details class="qa"><summary>RPO va RTO nima? Ular zaxiralash rejasiga qanday ta’sir qiladi?</summary><p>RPO — qancha vaqtlik ma’lumot yo‘qotishga rozilik (zaxira chastotasini belgilaydi); RTO — tiklanish uchun ruxsat etilgan vaqt (tiklash tezligi va zaxira tizim turini belgilaydi).</p></details>
+    <details class="qa"><summary>Bulutli saqlashda mijoz qaysi xavfsizlik masalalari uchun javobgar?</summary><p>Kirish huquqlari, ommaviy/yopiq sozlamalar, shifrlash va kalitlar tanlovi, versiyalash, zaxira va loglarni yoqish.</p></details>
+    <details class="qa"><summary>Versiyalash va Object Lock ransomware’dan qanday himoyalaydi?</summary><p>Versiyalash eski versiyalarni saqlaydi, Object Lock esa nusxani belgilangan muddat davomida o‘zgartirish va o‘chirishdan qulflaydi — hujumchi zaxirani yo‘q qila olmaydi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli ma’lumotlarni saqlash texnologiyalari va zamonaviy Cloud Storage xizmatlaridan foydalanish»</b> (6 soat).</p>
+  <ol class="num-list">
+    <li>Uchta yirik provayderning (AWS, Microsoft Azure, Google Cloud) object, block va file storage xizmatlarini jadvalga joylang: nomi, saqlash sinflari, bepul sinov (free tier) imkoniyati bor-yo‘qligi (rasmiy saytdan).</li>
+    <li>Google Drive yoki OneDrive’da papka yarating, bitta faylni «havolasi bor hamma» rejimida, ikkinchisini faqat bitta odamga ulashing; fayl versiyalari tarixini toping. Ekran rasmlarini saqlang (9-laboratoriya ishiga tayyorgarlik).</li>
+    <li>Quyidagi individual variant bo‘yicha saqlash va zaxiralash rejasini tuzing: qaysi saqlash turi, qaysi sinf, zaxira turi va chastotasi, RPO/RTO, himoya choralari, shartli oylik xarajat hisobi.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Kafedra elektron kutubxonasi: 2 TB PDF darsliklar, kuniga 5 GB yangi fayl; talabalar faqat o‘qiydi.","Telegram bot: foydalanuvchilar yuborgan rasmlarni saqlaydi, oyiga 50 GB o‘sadi, rasmlar 1 yildan keyin deyarli ochilmaydi.","Onlayn do‘kon: 300 000 mahsulot rasmi, buyurtmalar bazasi 80 GB, Black Friday kunlari yuklama 10 barobar.","Oilaviy poliklinika: bemorlar kartalari (shaxsga doir ma’lumot), qonun bo‘yicha mahalliy saqlash talab etiladi.","Video darslar platformasi: 15 TB video, yangi videolar birinchi oyda ko‘p ko‘riladi.","Bank filiali: tranzaksiyalar arxivi 10 yil saqlanishi shart, RPO 5 daqiqa.","Maktab sayti: statik sahifalar va rasmlar, oyiga 2 marta yangilanadi.","Startap (IT Park rezidenti): mobil ilova foydalanuvchi profillari va avatarlari, 100 000 foydalanuvchi.","Universitet HEMIS’ga o‘xshash tizim: baholar bazasi, ma’lumotnomalarni PDF ko‘rinishida berish.","Fotostudiya: RAW formatdagi suratlar, har bir buyurtma 30 GB, mijozga 2 hafta yuklab olish uchun beriladi.","Ilmiy laboratoriya: tajriba sensorlaridan kuniga 200 GB ma’lumot, 3 oydan keyin faqat tahlil uchun kerak.","Yangiliklar sayti: maqolalar bazasi 20 GB, rasmlar 1 TB, yangiliklar birinchi 3 kunda ko‘p o‘qiladi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Saqlash turi va sinfi to‘g‘ri tanlangan, tanlov asoslangan</td><td>1</td></tr>
+    <tr><td>Zaxiralash turi, chastotasi, RPO/RTO va 3-2-1 qoidasi asosli ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Himoya choralari (huquqlar, shifrlash, versiyalash, ommaviy kirish) yozilgan</td><td>1</td></tr>
+    <tr><td>Shartli xarajat hisobi (hajm, trafik, sinf) to‘g‘ri bajarilgan</td><td>1</td></tr>
+    <tr><td>Provayderlar taqqoslash jadvali va ekran rasmlari ilova qilingan</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bulutli saqlash</b>Provayder disklari hovuzidan GB × oy bo‘yicha joy; ko‘p nusxa, ko‘p zona.</div>
+    <div><b>Durability / availability</b>Yo‘qolmaslik va hozir ochilish — ikki xil va’da.</div>
+    <div><b>Object storage</b>Kalit + ma’lumot + metama’lumot, HTTP API, bucket; media va zaxiralar uchun.</div>
+    <div><b>Block storage</b>VM uchun virtual disk; bazalar, past kechikish, snapshot.</div>
+    <div><b>File storage</b>NFS/SMB orqali ko‘p server uchun umumiy papka.</div>
+    <div><b>Zaxira turlari</b>To‘liq, inkremental, differensial; 3-2-1(-1-0) qoidasi.</div>
+    <div><b>RPO va RTO</b>Qancha ma’lumot yo‘qotish mumkin va qancha vaqtda tiklanish shart.</div>
+    <div><b>Xavfsizlik</b>Yopiq sukut, eng kam huquq, shifrlash, versiyalash, vaqtinchalik havola, audit.</div>
+  </div>
+</section>

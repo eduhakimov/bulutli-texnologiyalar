@@ -1,0 +1,560 @@
+<!--meta
+{
+  "lead": "Bulut provayderida hisob ochish — bu shunchaki «ro‘yxatdan o‘tish» emas: birinchi daqiqadanoq <b>xavfsizlik</b> (MFA, alohida administrator), <b>pul</b> (byudjet va ogohlantirish) va <b>joylashuv</b> (region) haqida qaror qabul qilasiz. Bugun bulut konsoli simulyatorida hisobni to‘g‘ri sozlaysiz, birinchi virtual serverni ishga tushirib-o‘chirasiz va AWS CLI, gcloud, az buyruqlarini terminal trenajorida mashq qilasiz.",
+  "goals": [
+    "bulut xizmatlariga kirishning to‘rt usulini (veb-konsol, CLI, SDK/API, IaC) farqlab, vazifaga mosini tanlay olasiz",
+    "yangi bulut hisobini xavfsiz sozlash tartibini (root + MFA, administrator foydalanuvchi, byudjet ogohlantirishi) bajara olasiz",
+    "regionni kechikish, narx va qonunchilik talablari bo‘yicha asoslab tanlay olasiz",
+    "konsol simulyatorida virtual server ishga tushirib, uning soatlik xarajatini kuzatib, resursni to‘g‘ri o‘chira olasiz",
+    "AWS CLI, gcloud va az buyruq satri vositalarini o‘rnatish va sozlashning asosiy buyruqlarini bajara olasiz",
+    "SLA, soatlik narx va byudjet prognozini Python’da hisoblaydigan kichik dasturlar yoza olasiz"
+  ],
+  "z": "Avval xavfsizlik, keyin server",
+  "pyto": "Bu laboratoriyada haqiqiy bank kartasi va haqiqiy hisob shart emas — konsol va terminal brauzerdagi simulyatorlar. Uyda haqiqiy hisob ochsangiz, <b>birinchi ishingiz MFA va byudjet ogohlantirishi</b> bo‘lsin. Narxlar darslikda <b>shartli</b>: real tariflar tez-tez o‘zgaradi."
+}
+-->
+<style>
+  #a01-con{--a01-or:#EA580C}
+  #a01-con .a01-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a01-con .a01-top b{font-family:var(--f-display)}
+  #a01-con .a01-cols{display:grid;grid-template-columns:240px 1fr;gap:12px}
+  @media (max-width:760px){#a01-con .a01-cols{grid-template-columns:1fr}}
+  #a01-con .a01-side{display:flex;flex-direction:column;gap:6px}
+  #a01-con .a01-side button{text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font:600 .86rem var(--f-body)}
+  #a01-con .a01-side button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.14)}
+  #a01-con .a01-pane{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);min-height:220px}
+  #a01-con .a01-pane h4{margin:0 0 8px}
+  #a01-con label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a01-con select,#a01-con input[type=number],#a01-con input[type=text]{width:100%;max-width:340px}
+  #a01-con table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+  #a01-con th,#a01-con td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left}
+  #a01-con th{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em}
+  #a01-con .a01-st{display:inline-block;padding:2px 8px;border-radius:99px;font:600 .72rem var(--f-mono)}
+  #a01-con .a01-st.run{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a01-con .a01-st.stop{background:rgba(180,83,9,.15);color:var(--warn)}
+  #a01-con .a01-st.del{background:rgba(120,120,120,.15);color:var(--muted)}
+  #a01-con .a01-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+  #a01-con .a01-kpi div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a01-con .a01-kpi small{display:block;color:var(--muted);font-size:.72rem}
+  #a01-con .a01-kpi b{font:700 1.08rem var(--f-mono)}
+  #a01-con .a01-log{margin-top:10px;max-height:150px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a01-con .a01-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem}
+  #a01-con .a01-mis li{padding:3px 0;color:var(--text-2)}
+  #a01-con .a01-mis li.ok{color:var(--ok);font-weight:600}
+  #a01-con .a01-bar{height:10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+  #a01-con .a01-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+  #a01-con .a01-bar i.warn{background:var(--a01-or)}
+  #a01-cli .a01-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a01-cli .a01-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a01-cli .a01-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a01-cli .a01-in input{flex:1;font-family:var(--f-mono)}
+  #a01-cli .a01-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 14px}
+  #a01-cli .a01-tasks li{color:var(--text-2)}
+  #a01-cli .a01-tasks li.ok{color:var(--ok);font-weight:600}
+  #a01-cli .a01-tasks code{font-size:.8rem}
+  .a01-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Kecha bepul hisob ochdingiz — bugun 300 dollarlik hisob-faktura keldi. Qanday qilib?</b><p>Dunyoda har yili minglab talabalar va startaplar shunday holatga tushadi: kursdagi mashq uchun kuchli server ishga tushiriladi va… unutiladi. Yoki maxfiy kalit GitHub’dagi ochiq repozitoriyga tushib qoladi va bir necha daqiqada uni botlar topib, hisobingizda kriptovalyuta qazib olishni boshlaydi. Bulut — rozetkaga o‘xshaydi: ulash oson, lekin hisoblagich to‘xtamaydi. Shuning uchun professional muhandis birinchi navbatda <b>qulf</b> (MFA), <b>alohida kalit</b> (administrator foydalanuvchi) va <b>signalizatsiya</b> (byudjet ogohlantirishi) o‘rnatadi. Bugun aynan shu tartibni qo‘l bilan bajaramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani bosishdan oldin ta’rifni o‘zingiz eslab ko‘ring. Bu atamalar keyingi barcha laboratoriyalarda ishlatiladi.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Bulut hisobi (cloud account)","d":"Provayderdagi shaxsiy yoki tashkiliy «konteyner»: unda barcha resurslar, foydalanuvchilar va to‘lov ma’lumotlari bog‘lanadi. AWS’da account, Azure’da subscription, Google Cloud’da project tushunchasi bunga yaqin."},
+   {"t":"Root (bosh) foydalanuvchi","d":"Hisob ochilgan e-pochta bilan kiriladigan, cheksiz huquqli foydalanuvchi. Kundalik ishda ishlatilmaydi — faqat MFA bilan qulflab, kamdan-kam vazifalar uchun saqlanadi."},
+   {"t":"MFA (Multi-Factor Authentication)","d":"Ko‘p bosqichli autentifikatsiya: paroldan tashqari telefon ilovasidagi bir martalik kod yoki apparat kalit. Parol o‘g‘irlansa ham hisobni himoya qiladi."},
+   {"t":"Region va zona (Region / Availability Zone)","d":"Region — provayder ma’lumotlar markazlari joylashgan geografik hudud (masalan, Frankfurt). Zona — region ichidagi alohida elektr va tarmoqqa ega ma’lumotlar markazi (yoki ularning guruhi)."},
+   {"t":"Bepul daraja (Free tier)","d":"Provayder yangi foydalanuvchilarga ma’lum muddat yoki ma’lum hajmgacha beradigan bepul resurslar yoki sinov krediti. Shartlari provayderga qarab farq qiladi va o‘zgarib turadi."},
+   {"t":"Byudjet ogohlantirishi (budget alert)","d":"Xarajat belgilangan summaning ma’lum foiziga (masalan, 80%) yetganda e-pochta yoki SMS yuboradigan sozlama. Pulni o‘zi to‘xtatmaydi — faqat ogohlantiradi."},
+   {"t":"CLI (Command Line Interface)","d":"Bulutni buyruq satridan boshqarish vositasi: <code>aws</code>, <code>az</code>, <code>gcloud</code>, <code>yc</code>. Takrorlanadigan ishlarni avtomatlashtirish uchun qulay."},
+   {"t":"Kirish kaliti (access key)","d":"Dastur yoki CLI bulutga kirishi uchun ishlatiladigan identifikator + maxfiy kalit juftligi. Parol kabi sir saqlanadi, kodga yozilmaydi, muntazam almashtiriladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>1-ma’ruzada bulut — bu «ijaraga olinadigan hisoblash quvvati» ekanini ko‘rdik. Endi savol: <b>bu quvvatga qanday kiramiz?</b> Har bir yirik provayder bir xil resursga to‘rt xil «eshik» beradi.</p>
+  <div class="table-wrap"><div class="cap">1.1-jadval. Bulut xizmatlariga kirish usullari</div>
+  <table><thead><tr><th>Usul</th><th>Misol</th><th>Qachon qulay</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td><b>Veb-konsol</b> (Management Console, Azure Portal, Cloud Console)</td><td>Brauzerda tugmalar va formalar</td><td>O‘rganish, bir martalik ishlar, monitoring grafiklari</td><td>Ko‘p takrorlanadigan ishlarda sekin, qadamlarni takrorlash qiyin</td></tr>
+    <tr><td><b>CLI</b> (buyruq satri)</td><td><code>aws ec2 describe-instances</code>, <code>az vm list</code>, <code>gcloud compute instances list</code></td><td>Skriptlar, tez tekshiruv, avtomatlashtirish</td><td>Buyruqlarni bilish kerak</td></tr>
+    <tr><td><b>SDK / API</b></td><td>Python’da <code>boto3</code>, Go/Java/JS kutubxonalari, REST so‘rovlar</td><td>O‘z ilovangiz bulut bilan ishlashi kerak bo‘lganda</td><td>Dasturlash talab qilinadi</td></tr>
+    <tr><td><b>IaC</b> (Infrastructure as Code)</td><td>Terraform, AWS CloudFormation, Azure Bicep</td><td>Infratuzilmani fayl sifatida saqlash, takrorlash, versiyalash</td><td>Boshlang‘ich o‘rganish vaqti</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a01-svg" viewBox="0 0 720 210" role="img" aria-label="To‘rt kirish usuli bitta API orqali bulut resurslariga boradi">
+      <rect x="10" y="20" width="150" height="38" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="85" y="44" text-anchor="middle" font-size="13" fill="currentColor">Veb-konsol</text>
+      <rect x="10" y="66" width="150" height="38" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="85" y="90" text-anchor="middle" font-size="13" fill="currentColor">CLI (aws, az, gcloud)</text>
+      <rect x="10" y="112" width="150" height="38" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="85" y="136" text-anchor="middle" font-size="13" fill="currentColor">SDK (boto3 …)</text>
+      <rect x="10" y="158" width="150" height="38" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="85" y="182" text-anchor="middle" font-size="13" fill="currentColor">IaC (Terraform)</text>
+      <path d="M160 39 L290 105 M160 85 L290 105 M160 131 L290 105 M160 177 L290 105" stroke="#94A3B8" stroke-width="1.6" fill="none"/>
+      <rect x="290" y="70" width="170" height="70" rx="14" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="375" y="100" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">Provayder API</text><text x="375" y="120" text-anchor="middle" font-size="11.5" fill="currentColor">autentifikatsiya + ruxsat</text>
+      <path d="M460 105 L540 105" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a01-ar)"/>
+      <defs><marker id="a01-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="545" y="40" width="165" height="130" rx="14" fill="rgba(14,165,233,.08)" stroke="#0EA5E9" stroke-dasharray="5 4"/><text x="627" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Resurslar</text>
+      <text x="627" y="88" text-anchor="middle" font-size="12" fill="currentColor">virtual serverlar</text><text x="627" y="108" text-anchor="middle" font-size="12" fill="currentColor">saqlash (bucket)</text><text x="627" y="128" text-anchor="middle" font-size="12" fill="currentColor">ma’lumotlar bazasi</text><text x="627" y="148" text-anchor="middle" font-size="12" fill="currentColor">tarmoq</text>
+    </svg>
+    <figcaption>1.1-rasm. Qaysi «eshik»dan kirmang — hammasi bitta provayder API’siga murojaat qiladi. Shuning uchun konsolda qilgan har bir ishingizni CLI yoki kod bilan ham qilish mumkin.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">Provayderlar haqida</span><p>Global provayderlar: <b>Amazon Web Services (AWS)</b>, <b>Microsoft Azure</b>, <b>Google Cloud</b>; MDH hududida keng tarqalgani — <b>Yandex Cloud</b>; O‘zbekistonda ham ma’lumotlar markazlari va bulut xizmatlarini taklif qiluvchi mahalliy provayderlar bor (masalan, UZCLOUD kabi). Ko‘pchilik global provayderlar ro‘yxatdan o‘tishda bank kartasini so‘raydi. Talabalar uchun maxsus ta’lim dasturlari ham mavjud (masalan, Azure for Students, AWS Educate yo‘nalishidagi dasturlar) — ularning hozirgi shartlarini rasmiy saytdan tekshiring.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Veb-konsolda bajarilgan har bir amalni CLI orqali ham bajarish mumkin.","a":true,"e":"Ikkalasi ham bir xil provayder API’siga murojaat qiladi; konsol — API ustidagi grafik qobiq."},
+   {"s":"Root foydalanuvchi bilan har kuni ishlash qulay va xavfsiz.","a":false,"e":"Root — cheksiz huquqli. U faqat MFA bilan qulflanadi; kundalik ish uchun alohida administrator foydalanuvchi yaratiladi."},
+   {"s":"Byudjet ogohlantirishi summa oshganda serverlarni avtomatik o‘chiradi.","a":false,"e":"Oddiy byudjet ogohlantirishi faqat xabar yuboradi. Avtomatik choralarni alohida sozlash kerak."},
+   {"s":"Region tanlash xizmat narxiga ham, foydalanuvchilar sezadigan kechikishga ham ta’sir qiladi.","a":true,"e":"Narxlar regionlar bo‘yicha farq qiladi, uzoq region esa tarmoq kechikishini oshiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="1-laboratoriya">
+  <h2>Bulutli xizmatlarga kirish va bulutli hisoblash muhitini sozlash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulut provayderi hisobini xavfsiz sozlash tartibini o‘rganish; veb-konsol va CLI orqali bulut resurslariga kirish ko‘nikmasini hosil qilish; region tanlash, resurs ishga tushirish, xarajatni kuzatish va resursni to‘g‘ri o‘chirish jarayonini amalda bajarish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">1.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer (Chrome, Firefox, Edge)</td><td>Veb-konsol va darslikdagi simulyatorlar</td><td>Ha</td></tr>
+    <tr><td>Smartfon + autentifikator ilova (Google Authenticator, Microsoft Authenticator yoki shunga o‘xshash)</td><td>MFA uchun bir martalik kodlar</td><td>Haqiqiy hisob uchun — ha</td></tr>
+    <tr><td>AWS CLI, Azure CLI (<code>az</code>), Google Cloud CLI (<code>gcloud</code>)</td><td>Buyruq satridan boshqarish</td><td>Uy vazifasi uchun ixtiyoriy</td></tr>
+    <tr><td>Bulut provayderi hisobi (bepul daraja yoki talaba dasturi)</td><td>Haqiqiy resurs yaratish</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Xavfsizlik va pul qoidalari</span><p>1) Parol, maxfiy kalit va MFA kodini <b>hech kimga</b> bermang, skrinshotlarda yashiring. 2) Haqiqiy hisobda birinchi ish — byudjet ogohlantirishi. 3) Ish tugagach, yaratgan <b>har bir</b> resursni o‘chiring va hisob-kitob (Billing) sahifasini tekshiring.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Ro‘yxatdan o‘tish</div><p>Provayder saytida e-pochta, parol va kontakt ma’lumotlari bilan hisob oching. Bu e-pochta — <b>root</b> foydalanuvchi. Parol kamida 12–16 belgili, takrorlanmas bo‘lsin (parol menejeridan foydalaning).</p></li>
+    <li><div class="st-title">Root’ni qulflash: MFA</div><p>Xavfsizlik sozlamalarida (AWS: <i>Security credentials</i>, Azure va Google’da hisob xavfsizligi bo‘limi) MFA qurilmasini qo‘shing: telefon ilovasi bilan QR-kodni skanerlang va ketma-ket ikki kodni kiriting.</p></li>
+    <li><div class="st-title">Administrator foydalanuvchi</div><p>IAM bo‘limida kundalik ish uchun alohida foydalanuvchi yarating (masalan, <code>talaba-admin</code>), unga ham MFA yoqing. Shundan keyin root’dan chiqing va faqat shu foydalanuvchi bilan ishlang. (IAM batafsil — 13-laboratoriyada.)</p></li>
+    <li><div class="st-title">Byudjet va ogohlantirish</div><p>Billing / Cost Management bo‘limida oylik byudjet yarating (masalan, 5 yoki 10 $) va 50%, 80%, 100% chegaralarida e-pochta xabarini yoqing.</p></li>
+    <li><div class="st-title">Regionni tanlash</div><p>Konsolning yuqori qismida regionni tanlang. Mezonlar: foydalanuvchilarga yaqinlik (kechikish), narx, kerakli xizmat shu regionda bormi, shaxsiy ma’lumotlar bo‘yicha qonunchilik talablari.</p></li>
+    <li><div class="st-title">Konsol bilan tanishuv</div><p>Xizmatlar menyusi, qidiruv paneli, «Billing», «IAM», «Compute» bo‘limlarini toping. Sevimli xizmatlarni yulduzcha bilan belgilang.</p></li>
+    <li><div class="st-title">CLI’ni o‘rnatish va sozlash</div><p>Rasmiy saytdan CLI’ni o‘rnating, so‘ng <code>aws configure</code> (yoki <code>az login</code>, <code>gcloud init</code>) bilan hisobga ulaning. Tekshiruv: <code>aws sts get-caller-identity</code> — «men kimman?» buyrug‘i.</p></li>
+    <li><div class="st-title">Birinchi resurs va uni o‘chirish</div><p>Eng kichik virtual server yarating, holatini kuzating, keyin uni <b>o‘chiring</b> (AWS’da <i>Terminate</i>, Azure’da <i>Delete</i>). To‘xtatilgan (<i>Stopped</i>) server ham diski uchun to‘lov olishi mumkinligini unutmang.</p></li>
+  </ol>
+
+  <h3>Simulyator: bulut konsoli</h3>
+  <p>Quyidagi konsol haqiqiy provayder panellaridan soddalashtirilgan. Chap menyudan bo‘limlarni oching va <b>missiyalar</b>ni bajaring. Vaqtni «tezlashtirish» tugmalari bilan oldinga suring — hisoblagich ishlashini ko‘rasiz. Narxlar <b>shartli</b>.</p>
+  <div class="card" id="a01-con">
+    <div class="a01-top"><b>:ik-bulut: BulutKonsol · talaba-lab</b><span class="a01-who" style="font:600 .82rem var(--f-mono)">kirgan: root</span><span class="a01-clock" style="font:600 .82rem var(--f-mono)">vaqt: 0 soat</span></div>
+    <div class="a01-cols">
+      <div class="a01-side">
+        <button type="button" data-p="iam" class="on">Xavfsizlik (IAM)</button>
+        <button type="button" data-p="bill">Billing va byudjet</button>
+        <button type="button" data-p="vm">Compute: serverlar</button>
+        <button type="button" data-p="mis">Missiyalar</button>
+      </div>
+      <div class="a01-pane">
+        <div data-q="iam">
+          <h4>Hisob xavfsizligi</h4>
+          <p style="margin:0 0 6px;font-size:.9rem">Xavfsizlik balli: <b class="a01-sc">0 / 3</b></p>
+          <div class="row"><button class="btn sm a01-mfa" type="button">Root uchun MFA yoqish</button></div>
+          <div class="a01-mfabox" style="display:none;margin-top:8px"><label>Ilovadagi 6 xonali kod (simulyatsiya: ekrandagi kodni kiriting)</label><div class="row"><code class="a01-code"></code><input type="text" class="a01-mfain" maxlength="6" placeholder="______" style="max-width:120px"><button class="btn sm primary a01-mfaok" type="button">Tasdiqlash</button></div></div>
+          <label>Kundalik ish uchun administrator foydalanuvchi nomi</label>
+          <div class="row"><input type="text" class="a01-user" placeholder="masalan, talaba-admin"><button class="btn sm a01-mkuser" type="button">Yaratish va unga o‘tish</button></div>
+        </div>
+        <div data-q="bill" style="display:none">
+          <h4>Billing va byudjet</h4>
+          <label>Oylik byudjet, $ (shartli)</label>
+          <div class="row"><input type="number" class="a01-bud" min="1" step="1" value="10" style="max-width:120px"><button class="btn sm a01-setbud" type="button">Byudjet va 80% ogohlantirishini saqlash</button></div>
+          <div class="a01-kpi"><div><small>Joriy xarajat</small><b class="a01-spent">0.00 $</b></div><div><small>Byudjet</small><b class="a01-budv">yo‘q</b></div><div><small>Ishlatildi</small><b class="a01-pct">—</b></div></div>
+          <div class="a01-bar"><i></i></div>
+        </div>
+        <div data-q="vm" style="display:none">
+          <h4>Yangi virtual server</h4>
+          <div class="grid c3">
+            <div><label>Region</label><select class="a01-reg"><option value="eu-central-1|Frankfurt|1.00|85">eu-central-1 · Frankfurt</option><option value="eu-north-1|Stokgolm|0.92|95">eu-north-1 · Stokgolm</option><option value="us-east-1|Virjiniya|0.85|190">us-east-1 · Shimoliy Virjiniya</option><option value="ap-south-1|Mumbay|0.90|110">ap-south-1 · Mumbay</option></select></div>
+            <div><label>Server turi</label><select class="a01-type"><option value="nano|0.005|2 vCPU (ulushli), 0.5 GB">nano · 0.5 GB RAM</option><option value="micro|0.01|2 vCPU (ulushli), 1 GB" selected>micro · 1 GB RAM</option><option value="medium|0.04|2 vCPU, 4 GB">medium · 4 GB RAM</option><option value="xlarge|0.20|4 vCPU, 16 GB">xlarge · 16 GB RAM</option><option value="gpu|1.20|8 vCPU, 61 GB, 1 GPU">gpu · 1 GPU</option></select></div>
+            <div><label>Obraz (image)</label><select class="a01-img"><option>Ubuntu Server 24.04 LTS</option><option>Debian 12</option><option>Windows Server 2022</option></select></div>
+          </div>
+          <p class="a01-quote" style="font:600 .85rem var(--f-mono);color:var(--accent);margin:8px 0"></p>
+          <div class="row"><button class="btn sm primary a01-launch" type="button">Ishga tushirish</button><button class="btn sm a01-h1" type="button">+1 soat</button><button class="btn sm a01-h24" type="button">+1 kun</button><button class="btn sm a01-h720" type="button">+30 kun</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Nomi</th><th>Region</th><th>Turi</th><th>Holat</th><th>To‘langan</th><th></th></tr></thead><tbody class="a01-tb"></tbody></table></div>
+        </div>
+        <div data-q="mis" style="display:none">
+          <h4>Missiyalar</h4>
+          <ul class="a01-mis"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="a01-log">Konsolga xush kelibsiz. Siz root foydalanuvchi sifatida kirdingiz.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a01-con'); if(!w) return;
+    function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
+    var S={mfa:false,admin:false,bud:0,alert80:false,hours:0,spent:0,vms:[],n:0,code:'',warned:false};
+    var MIS=[['MFA','Root foydalanuvchi uchun MFA yoqing'],['ADM','Administrator foydalanuvchi yarating va unga o‘ting'],['BUD','Oylik byudjet va ogohlantirish o‘rnating'],['VM','Administrator sifatida eng arzon mos serverni (nano yoki micro) ishga tushiring'],['DAY','Vaqtni kamida 1 kunga suring va xarajatni ko‘ring'],['DEL','Ish tugagach, serverni butunlay o‘chiring (Terminate)']];
+    var done={};
+    function log(t){var l=q('.a01-log'); l.textContent+='\n['+S.hours+' soat] '+t; l.scrollTop=l.scrollHeight;}
+    function mis(){var ul=q('.a01-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Endi hisobotga konsol holatining skrinshotini qo‘shing.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function rates(){var r=q('.a01-reg').value.split('|'), t=q('.a01-type').value.split('|'); var img=q('.a01-img').value; var lic=img.indexOf('Windows')>=0?0.02:0; return {reg:r[0],city:r[1],k:+r[2],lat:+r[3],type:t[0],base:+t[1],spec:t[2],img:img,price:(+t[1])*(+r[2])+lic}; }
+    function quote(){var r=rates(); q('.a01-quote').textContent='Narx (shartli): '+r.price.toFixed(4)+' $/soat  ≈ '+(r.price*720).toFixed(2)+' $/oy · '+r.spec+' · Toshkentdan kechikish ~'+r.lat+' ms (shartli)';}
+    function sec(){ q('.a01-sc').textContent=((S.mfa?1:0)+(S.admin?1:0)+(S.bud?1:0))+' / 3'; }
+    function bill(){ q('.a01-spent').textContent=S.spent.toFixed(2)+' $'; q('.a01-budv').textContent=S.bud?S.bud+' $':'yo‘q';
+      var p=S.bud?S.spent/S.bud*100:0; q('.a01-pct').textContent=S.bud?p.toFixed(0)+'%':'—'; var i=q('.a01-bar i'); i.style.width=Math.min(100,p)+'%'; i.className=p>=80?'warn':'';
+      if(S.bud && p>=80 && !S.warned){S.warned=true; log('E-POCHTA: Ogohlantirish! Xarajat byudjetning '+p.toFixed(0)+'% iga yetdi. Resurslarni tekshiring.');}
+      if(!S.bud && S.spent>5 && !S.warned){S.warned=true; log('DIQQAT: xarajat 5 $ dan oshdi, lekin byudjet o‘rnatilmagan — hech kim sizni ogohlantirmadi!');}
+      q('.a01-clock').textContent='vaqt: '+S.hours+' soat'; }
+    function table(){ var tb=q('.a01-tb'); tb.innerHTML=''; S.vms.forEach(function(v,i){ var tr=document.createElement('tr');
+      var st=v.st==='run'?'<span class="a01-st run">ishlamoqda</span>':v.st==='stop'?'<span class="a01-st stop">to‘xtatilgan</span>':'<span class="a01-st del">o‘chirilgan</span>';
+      var b=v.st==='del'?'':(v.st==='run'?'<button class="btn sm" data-a="stop" data-i="'+i+'" type="button">Stop</button>':'<button class="btn sm" data-a="start" data-i="'+i+'" type="button">Start</button>')+' <button class="btn sm" data-a="del" data-i="'+i+'" type="button">Terminate</button>';
+      tr.innerHTML='<td>'+v.name+'</td><td>'+v.reg+'</td><td>'+v.type+'</td><td>'+st+'</td><td>'+v.cost.toFixed(3)+' $</td><td>'+b+'</td>'; tb.appendChild(tr); }); }
+    function tick(h){ for(var k=0;k<h;k++){ S.hours++; S.vms.forEach(function(v){ var c=0; if(v.st==='run') c=v.price; else if(v.st==='stop') c=0.0014; v.cost+=c; S.spent+=c; }); }
+      bill(); table(); if(h>=24 && S.vms.some(function(v){return v.st!=='del';})) ok('DAY'); log('Vaqt '+h+' soatga surildi. Jami xarajat: '+S.spent.toFixed(2)+' $'); }
+    qa('.a01-side button').forEach(function(b){ b.addEventListener('click',function(){ qa('.a01-side button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); qa('.a01-pane>div').forEach(function(d){d.style.display=d.getAttribute('data-q')===b.getAttribute('data-p')?'':'none';}); if(b.getAttribute('data-p')==='mis') mis(); }); });
+    q('.a01-mfa').addEventListener('click',function(){ if(S.mfa){log('MFA allaqachon yoqilgan.');return;} S.code=String(100000+Math.floor(Math.random()*900000)); q('.a01-code').textContent='Ilovada: '+S.code; q('.a01-mfabox').style.display=''; });
+    q('.a01-mfaok').addEventListener('click',function(){ if(q('.a01-mfain').value.trim()===S.code){S.mfa=true; q('.a01-mfabox').style.display='none'; q('.a01-mfa').textContent='MFA yoqilgan ✓'; log('Root uchun MFA yoqildi.'); sec(); ok('MFA');} else log('Kod noto‘g‘ri. Ilovadagi kodni aynan kiriting.'); });
+    q('.a01-mkuser').addEventListener('click',function(){ var n=q('.a01-user').value.trim(); if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(n)){log('Foydalanuvchi nomi: 3–32 belgi, kichik lotin harflari, raqam, nuqta, chiziqcha.');return;} if(!S.mfa){log('Maslahat: avval root’ni MFA bilan qulflang — keyin yangi foydalanuvchi yarating.');return;} S.admin=true; q('.a01-who').textContent='kirgan: '+n+' (admin, MFA)'; log('IAM foydalanuvchi «'+n+'» yaratildi, MFA biriktirildi. Root sessiyasi yopildi.'); sec(); ok('ADM'); });
+    q('.a01-setbud').addEventListener('click',function(){ var v=parseFloat(q('.a01-bud').value); if(!(v>0)){log('Byudjet musbat son bo‘lishi kerak.');return;} S.bud=v; S.warned=S.spent/v>=0.8; log('Byudjet '+v+' $; 50%, 80%, 100% da e-pochta ogohlantirishi yoqildi.'); sec(); bill(); ok('BUD'); });
+    ['.a01-reg','.a01-type','.a01-img'].forEach(function(s){ q(s).addEventListener('change',quote); });
+    q('.a01-launch').addEventListener('click',function(){ var r=rates(); if(!S.admin) log('Ogohlantirish: siz root bilan resurs yaratyapsiz. Yaxshi amaliyot — admin foydalanuvchidan ishlash.');
+      S.n++; S.vms.push({name:'vm-'+S.n,reg:r.reg,type:r.type,price:r.price,st:'run',cost:0}); log('vm-'+S.n+' ishga tushirildi: '+r.reg+', '+r.type+', '+r.img+'. Narx: '+r.price.toFixed(4)+' $/soat.');
+      if(r.type==='gpu'||r.type==='xlarge') log('Savol: laboratoriya uchun shuncha kuchli server rostdan kerakmi? Bu turdagi server oyiga ~'+(r.price*720).toFixed(0)+' $ (shartli).');
+      if(S.admin && (r.type==='nano'||r.type==='micro')) ok('VM'); table(); });
+    q('.a01-h1').addEventListener('click',function(){tick(1);}); q('.a01-h24').addEventListener('click',function(){tick(24);}); q('.a01-h720').addEventListener('click',function(){tick(720);});
+    q('.a01-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var v=S.vms[+b.getAttribute('data-i')], a=b.getAttribute('data-a');
+      if(a==='stop'){v.st='stop'; log(v.name+' to‘xtatildi. Diqqat: disk uchun to‘lov davom etadi (shartli 0.0014 $/soat).');}
+      if(a==='start'){v.st='run'; log(v.name+' qayta ishga tushdi.');}
+      if(a==='del'){v.st='del'; log(v.name+' butunlay o‘chirildi. Hisoblagich to‘xtadi.'); if(S.vms.every(function(x){return x.st==='del';}) && done.VM) ok('DEL');}
+      table(); });
+    quote(); sec(); bill(); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>«+30 kun» tugmasini <b>gpu</b> server ishlab turganida bosib ko‘ring — kichik laboratoriya uchun qanday summa yig‘ilishini ko‘rasiz. Keyin <b>Stop</b> va <b>Terminate</b> farqini solishtiring: to‘xtatilgan server ham diski uchun pul oladi, faqat o‘chirilgan resurs hisoblagichni to‘liq to‘xtatadi.</p></div>
+
+  <h3>Terminal trenajori: aws, gcloud, az</h3>
+  <p>Endi o‘sha ishlarni buyruq satridan bajaramiz. Quyidagi terminal haqiqiy CLI’larning bir qismini taqlid qiladi va buyruqlaringizni tekshiradi. <code>help</code> — yordam, <code>clear</code> — ekranni tozalash. <code>aws configure</code> savollariga javob berishda region sifatida <code>eu-central-1</code> kabi haqiqiy region kodini yozing.</p>
+  <div class="card" id="a01-cli">
+    <ul class="a01-tasks"></ul>
+    <div class="a01-scr" aria-live="polite"></div>
+    <div class="a01-in"><span class="a01-ps">talaba@lab:~$</span><input type="text" class="a01-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a01-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a01-cli'); if(!w) return;
+    var scr=w.querySelector('.a01-scr'), inp=w.querySelector('.a01-cmd'), ps=w.querySelector('.a01-ps');
+    var T=[['ver','<code>aws --version</code> — CLI o‘rnatilganini tekshiring'],['conf','<code>aws configure</code> — kalit va regionni sozlang'],['who','<code>aws sts get-caller-identity</code> — «men kimman?»'],['list','<code>aws configure list</code> — sozlamalarni ko‘ring'],['reg','<code>aws ec2 describe-regions --output table</code>'],['gc','<code>gcloud config set compute/region europe-west3</code>'],['gl','<code>gcloud config list</code>'],['az','<code>az account show</code> (avval <code>az login</code>)']];
+    var done={}, cfg={key:'',sec:'',reg:'',out:''}, wiz=null, azl=false, greg='';
+    var REG=['us-east-1','us-east-2','us-west-1','us-west-2','eu-central-1','eu-west-1','eu-west-2','eu-west-3','eu-north-1','ap-south-1','ap-northeast-1','ap-southeast-1','me-central-1'];
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a01-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Hammasi bajarildi — CLI muhitingiz tayyor!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    var WQ=[['key','AWS Access Key ID [None]: '],['sec','AWS Secret Access Key [None]: '],['reg','Default region name [None]: '],['out','Default output format [None]: ']];
+    function wizard(v){ var f=WQ[wiz][0];
+      if(f==='key' && !/^AKIA[A-Z0-9]{16}$/.test(v)){out('(trenajor) Kalit identifikatori AKIA bilan boshlanib, 20 ta katta harf/raqamdan iborat bo‘ladi. Masalan: AKIAEXAMPLE000000001'); }
+      else if(f==='sec' && v.length<20){out('(trenajor) Maxfiy kalit odatda 40 belgili. Mashq uchun istalgan 20+ belgili matn kiriting.');}
+      else if(f==='reg' && REG.indexOf(v)<0){out('(trenajor) «'+v+'» — noma’lum region kodi. Masalan: eu-central-1, us-east-1, eu-north-1.');}
+      else if(f==='out' && ['json','table','text','yaml',''].indexOf(v)<0){out('(trenajor) Format: json, table, text yoki yaml.');}
+      else { cfg[f]=v||'json'; wiz++; }
+      if(wiz>=WQ.length){wiz=null; ps.textContent='talaba@lab:~$'; out('Sozlamalar ~/.aws/credentials va ~/.aws/config fayllariga yozildi.'); ok('conf'); return;}
+      ps.textContent=WQ[wiz][1]; }
+    function run(c){
+      var s=c.trim().replace(/\s+/g,' ');
+      if(wiz!==null){ out(WQ[wiz][1]+(WQ[wiz][0]==='sec'?'****************':s)); wizard(s); return; }
+      out('talaba@lab:~$ '+c); if(!s) return;
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('Mavjud buyruqlar: aws --version | aws configure | aws configure list | aws sts get-caller-identity | aws ec2 describe-regions [--output table] | gcloud --version | gcloud config set compute/region REGION | gcloud config set project ID | gcloud config list | az login | az account show | clear');return;}
+      if(s==='aws --version'){out('aws-cli/2.x.x Python/3.x Linux/x86_64 (trenajor)'); ok('ver'); return;}
+      if(s==='aws configure'){wiz=0; ps.textContent=WQ[0][1]; return;}
+      if(s==='aws configure list'){ if(!cfg.key){out('      Name                    Value             Type    Location\n   profile                <not set>             None    None\naccess_key                <not set>             None    None\n(trenajor) Avval aws configure bajaring.');return;}
+        out('      Name                    Value             Type    Location\n      ----                    -----             ----    --------\n   profile                <not set>             None    None\naccess_key     ****************'+cfg.key.slice(-4)+' shared-credentials-file\nsecret_key     ****************'+cfg.sec.slice(-4)+' shared-credentials-file\n    region             '+cfg.reg+'      config-file    ~/.aws/config'); ok('list'); return; }
+      if(s==='aws sts get-caller-identity'){ if(!cfg.key){out('Unable to locate credentials. You can configure credentials by running "aws configure".');return;}
+        out('{\n    "UserId": "AIDAEXAMPLEUSERID0001",\n    "Account": "123456789012",\n    "Arn": "arn:aws:iam::123456789012:user/talaba-admin"\n}'); ok('who'); return; }
+      if(/^aws ec2 describe-regions/.test(s)){ if(!cfg.key){out('Unable to locate credentials. You can configure credentials by running "aws configure".');return;}
+        if(s.indexOf('--output table')>=0){ out('----------------------------------------------------------\n|                    DescribeRegions                     |\n+--------------------------------------------------------+\n||                       Regions                        ||\n|+---------------------------------+--------------------+|\n||  Endpoint                       |  RegionName        ||\n|+---------------------------------+--------------------+|\n||  ec2.eu-central-1.amazonaws.com |  eu-central-1      ||\n||  ec2.eu-north-1.amazonaws.com   |  eu-north-1        ||\n||  ec2.us-east-1.amazonaws.com    |  us-east-1         ||\n||  ec2.ap-south-1.amazonaws.com   |  ap-south-1        ||\n|+---------------------------------+--------------------+|\n(trenajor: ro‘yxat qisqartirilgan)'); ok('reg'); }
+        else out('{\n    "Regions": [\n        {"Endpoint": "ec2.eu-central-1.amazonaws.com", "RegionName": "eu-central-1"},\n        {"Endpoint": "ec2.us-east-1.amazonaws.com", "RegionName": "us-east-1"}\n    ]\n}\n(trenajor) Jadval ko‘rinishi uchun --output table qo‘shing.');
+        return; }
+      if(s==='gcloud --version'){out('Google Cloud SDK (trenajor)\nbq, core, gsutil, gcloud-crc32c');return;}
+      var m=s.match(/^gcloud config set compute\/region ([a-z0-9-]+)$/);
+      if(m){ if(!/^(europe|us|asia|me|africa|australia|northamerica|southamerica)-[a-z]+[0-9]$/.test(m[1])){out('ERROR: (gcloud.config.set) «'+m[1]+'» noto‘g‘ri region nomiga o‘xshaydi. Google Cloud’da format: europe-west3, us-central1, asia-south1.');return;} greg=m[1]; out('Updated property [compute/region].'); if(greg==='europe-west3') ok('gc'); else out('(trenajor) Topshiriqda europe-west3 (Frankfurt) so‘ralgan.'); return; }
+      m=s.match(/^gcloud config set project ([a-z][a-z0-9-]{4,28}[a-z0-9])$/); if(m){out('Updated property [core/project].');return;}
+      if(s==='gcloud config list'){ out('[compute]\nregion = '+(greg||'(unset)')+'\n[core]\naccount = talaba@example.com\nproject = adu-bulut-lab'); if(greg) ok('gl'); return; }
+      if(s==='az login'){azl=true; out('A web browser has been opened at https://login.microsoftonline.com/... (trenajor)\nYou have logged in.'); return;}
+      if(s==='az account show'){ if(!azl){out('Please run \'az login\' to setup account.');return;} out('{\n  "environmentName": "AzureCloud",\n  "isDefault": true,\n  "name": "Azure for Students (namuna)",\n  "state": "Enabled",\n  "user": { "name": "talaba@example.com", "type": "user" }\n}'); ok('az'); return; }
+      if(/^aws configure /.test(s)||/^aws /.test(s)){out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help ni kiriting.');return;}
+      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+    }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+    w.querySelector('.a01-run').addEventListener('click',go);
+    out('CLI trenajori. Topshiriqlarni tartib bilan bajaring. Yordam: help'); tasks();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Kalit sozlanmagan","task":"<p>Yangi kompyuterda CLI o‘rnatildi, lekin <code>aws configure</code> bajarilmadi. Talaba darhol <code>aws sts get-caller-identity</code> ni yozdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Hisob ma’lumotlari chiqadi","«Unable to locate credentials» xatosi","Root foydalanuvchi bilan avtomatik kiradi","CLI o‘chib qoladi"],"a":1},"result":"<code>Unable to locate credentials</code>","why":"CLI kimligingizni bilmaydi: na kalit, na boshqa autentifikatsiya manbai sozlangan.","more":"CLI kalitlarni muhit o‘zgaruvchilari, <code>~/.aws/credentials</code> fayli yoki boshqa manbalardan qidiradi."},
+   {"t":"Stop yoki Terminate","task":"<p>Server 10 kun davomida <b>Stopped</b> holatda turdi. Unga 30 GB disk ulangan.</p>","predict":{"q":"Bu 10 kunda to‘lov olinadimi?","o":["Hech narsa olinmaydi","Faqat disk (saqlash) uchun olinadi","Server ishlagandek to‘liq olinadi","Ikki baravar olinadi"],"a":1},"result":"Faqat disk uchun","why":"To‘xtatilgan serverning hisoblash qismi to‘lanmaydi, lekin unga biriktirilgan disk joy egallab turibdi.","more":"Shuning uchun keraksiz resurslar <b>Terminate/Delete</b> qilinadi va disk ham o‘chirilganini tekshiriladi."},
+   {"t":"Region va kechikish","task":"<p>Foydalanuvchilar Toshkentda. Bir xil server Frankfurt va Shimoliy Virjiniya regionlarida ishga tushirildi.</p>","predict":{"q":"Qaysi biri odatda kichikroq kechikish beradi?","o":["Frankfurt","Shimoliy Virjiniya","Farqi yo‘q","Kechikish faqat server turiga bog‘liq"],"a":0},"result":"Frankfurt","why":"Masofa yaqinroq — signal kamroq yo‘l bosadi va kamroq tarmoq tugunlaridan o‘tadi.","more":"Lekin regionni tanlashda narx, xizmatlar mavjudligi va qonunchilik ham hisobga olinadi."},
+   {"t":"Byudjet ogohlantirishi","task":"<p>Byudjet 10 $, ogohlantirish 80% da. Oyning 20-kunida xarajat 9 $ bo‘ldi.</p>","predict":{"q":"Nima sodir bo‘ladi?","o":["Serverlar avtomatik o‘chadi","E-pochtaga ogohlantirish keladi, serverlar ishlashda davom etadi","Hisob bloklanadi","Hech narsa bo‘lmaydi"],"a":1},"result":"Faqat xabar keladi","why":"Byudjet ogohlantirishi — «signalizatsiya», «o‘chirgich» emas.","more":"Ba’zi provayderlarda byudjetga avtomatik amallarni ulash mumkin, lekin buni alohida sozlash kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring — Tekshirish tugmasi bir nechta testni avtomatik sinaydi. Narxlar <b>shartli</b>.</p>
+
+  <h3>1. Hisobni sozlash tartibi</h3>
+  <div class="w-order" data-title="Yangi bulut hisobini xavfsiz sozlash ketma-ketligi"><script type="application/json">
+  ["Provayder saytida ro‘yxatdan o‘tish (root e-pochta va kuchli parol)","Root foydalanuvchi uchun MFA yoqish","Kundalik ish uchun administrator (IAM) foydalanuvchi yaratish va unga MFA biriktirish","Root’dan chiqib, administrator foydalanuvchi bilan kirish","Oylik byudjet va ogohlantirishlarni o‘rnatish","Regionni tanlash va birinchi resursni yaratish","Ish tugagach resursni o‘chirish va Billing sahifasini tekshirish"]
+  </script></div>
+
+  <h3>2. Kirish usuli ↔ vazifa</h3>
+  <div class="w-match" data-title="Qaysi vazifaga qaysi kirish usuli eng mos?"><script type="application/json">
+  [["Birinchi marta xizmatlar bilan tanishish, grafiklarni ko‘rish","Veb-konsol"],["Har kuni ertalab 20 ta serverni skript bilan yoqish","CLI"],["Telegram-bot foydalanuvchi rasmlarini bulut saqlashga yuklashi","SDK (masalan, boto3)"],["Butun infratuzilmani fayl sifatida Git’da saqlash","IaC (Terraform)"],["Telefondagi 6 xonali bir martalik kod","MFA"],["Xarajat 80% ga yetganda e-pochta","Byudjet ogohlantirishi"]]
+  </script></div>
+
+  <h3>3. SLA → to‘xtash daqiqalari</h3>
+  <div class="w-py" data-title="3. SLA kalkulyatori" data-desc="SLA foizi (masalan, 99.9) kiritiladi. 30 kunlik oyda ruxsat etilgan to‘xtash vaqtini daqiqada, 1 xona aniqlikda chiqaring: «Ruxsat etilgan to‘xtash: 43.2 daqiqa»." data-stdin="99.9">
+  <script type="text/plain" class="kod">
+sla = float(input())
+# 30 kun * 24 soat * 60 daqiqa = jami daqiqalar
+  </script>
+  <script type="application/json" class="testlar">[{"in":"99.9","out":"Ruxsat etilgan to‘xtash: 43.2 daqiqa"},{"in":"99.99","out":"Ruxsat etilgan to‘xtash: 4.3 daqiqa"},{"in":"99.5","out":"Ruxsat etilgan to‘xtash: 216.0 daqiqa"},{"in":"99","out":"Ruxsat etilgan to‘xtash: 432.0 daqiqa"},{"in":"99.95","out":"Ruxsat etilgan to‘xtash: 21.6 daqiqa"}]</script>
+  <script type="text/plain" class="yechim">
+sla = float(input())
+jami = 30 * 24 * 60
+tuxtash = jami * (100 - sla) / 100
+print(f"Ruxsat etilgan to‘xtash: {tuxtash:.1f} daqiqa")
+  </script></div>
+
+  <h3>4. Server xarajati</h3>
+  <div class="w-py" data-title="4. Server xarajati" data-desc="Uch qiymat kiritiladi: soatlik narx ($, kasr), kuniga ishlash soati, kunlar soni. «Jami: X.XX $» ko‘rinishida chiqaring (2 xona)." data-stdin="0.01\n24\n30">
+  <script type="text/plain" class="kod">
+narx = float(input())
+soat = int(input())
+kun = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.01\n24\n30","out":"Jami: 7.20 $","nom":"micro, butun oy"},{"in":"0.04\n8\n22","out":"Jami: 7.04 $","nom":"faqat ish vaqtida"},{"in":"1.2\n3\n4","out":"Jami: 14.40 $","nom":"GPU, qisqa"},{"in":"0.005\n24\n365","out":"Jami: 43.80 $","nom":"nano, butun yil"}]</script>
+  <script type="text/plain" class="yechim">
+narx = float(input())
+soat = int(input())
+kun = int(input())
+print(f"Jami: {narx * soat * kun:.2f} $")
+  </script></div>
+
+  <h3>5. Byudjet prognozi</h3>
+  <div class="w-py" data-title="5. Byudjet prognozi" data-desc="Kiritiladi: oylik byudjet, hozirgacha sarflangan summa, oyning nechanchi kuni ekanligi, oydagi kunlar soni. Xarajat bir tekis davom etadi deb oy oxiridagi prognozni «Prognoz: X.XX $» ko‘rinishida chiqaring. Keyingi qatorda: prognoz byudjetdan oshsa «Ogohlantirish: byudjetdan oshadi», aks holda «Me’yorda»." data-stdin="10\n4\n10\n30">
+  <script type="text/plain" class="kod">
+byudjet = float(input())
+sarf = float(input())
+kun = int(input())
+oy = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n4\n10\n30","out":"Prognoz: 12.00 $\nOgohlantirish: byudjetdan oshadi"},{"in":"10\n2\n10\n30","out":"Prognoz: 6.00 $\nMe’yorda"},{"in":"20\n10\n15\n30","out":"Prognoz: 20.00 $\nMe’yorda","nom":"aynan byudjet"},{"in":"5\n1.5\n7\n31","out":"Prognoz: 6.64 $\nOgohlantirish: byudjetdan oshadi"}]</script>
+  <script type="text/plain" class="yechim">
+byudjet = float(input())
+sarf = float(input())
+kun = int(input())
+oy = int(input())
+prognoz = sarf / kun * oy
+print(f"Prognoz: {prognoz:.2f} $")
+if prognoz > byudjet:
+    print("Ogohlantirish: byudjetdan oshadi")
+else:
+    print("Me’yorda")
+  </script></div>
+
+  <h3>6. Eng yaqin region</h3>
+  <div class="w-py" data-title="6. Region tanlash" data-desc="Birinchi qatorda regionlar soni n, keyingi n qatorda «region_kodi kechikish_ms» kiritiladi. Kechikishi eng kichik regionni «Tanlandi: kod (X ms)» ko‘rinishida chiqaring. Teng bo‘lsa — ro‘yxatda birinchi kelgani." data-stdin="3\neu-central-1 85\nus-east-1 190\nap-south-1 110">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\neu-central-1 85\nus-east-1 190\nap-south-1 110","out":"Tanlandi: eu-central-1 (85 ms)"},{"in":"2\nus-east-1 190\neu-north-1 95","out":"Tanlandi: eu-north-1 (95 ms)"},{"in":"3\nme-central-1 70\neu-central-1 70\nus-west-2 260","out":"Tanlandi: me-central-1 (70 ms)","nom":"teng — birinchisi"},{"in":"1\nap-south-1 110","out":"Tanlandi: ap-south-1 (110 ms)"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+eng_kod, eng_ms = "", None
+for i in range(n):
+    kod, ms = input().split()
+    ms = int(ms)
+    if eng_ms is None or ms < eng_ms:
+        eng_kod, eng_ms = kod, ms
+print(f"Tanlandi: {eng_kod} ({eng_ms} ms)")
+  </script></div>
+
+  <h3>7. Kirish kaliti formati</h3>
+  <div class="w-py" data-title="7. Access Key ID tekshiruvchi" data-desc="AWS uzoq muddatli kalit identifikatori «AKIA» bilan boshlanadi va jami 20 belgidan iborat; barcha belgilar katta lotin harfi yoki raqam. Kiritilgan satr shu formatga mos bo‘lsa «To‘g‘ri format», aks holda «Noto‘g‘ri format» chiqaring." data-stdin="AKIAEXAMPLE000000001">
+  <script type="text/plain" class="kod">
+k = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"AKIAEXAMPLE000000001","out":"To‘g‘ri format"},{"in":"AKIAexample000000001","out":"Noto‘g‘ri format","nom":"kichik harf"},{"in":"ASIAEXAMPLE000000001","out":"Noto‘g‘ri format","nom":"boshqa prefiks"},{"in":"AKIAEXAMPLE00000001","out":"Noto‘g‘ri format","nom":"19 belgi"},{"in":"AKIAEXAMPLE-00000001","out":"Noto‘g‘ri format","nom":"chiziqcha"},{"in":"AKIA1234567890ABCDEF","out":"To‘g‘ri format"}]</script>
+  <script type="text/plain" class="yechim">
+k = input().strip()
+ruxsat = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+if len(k) == 20 and k.startswith("AKIA") and all(c in ruxsat for c in k):
+    print("To‘g‘ri format")
+else:
+    print("Noto‘g‘ri format")
+  </script></div>
+
+  <h3>8. Bepul limit hisoblagichi</h3>
+  <div class="w-py" data-title="8. Bepul limit" data-desc="Shartli bepul daraja: oyiga jami 750 server-soat. Kiritiladi: serverlar soni va har biri oyda necha soat ishlashi. Jami 750 dan oshmasa «Bepul limit ichida: X/750 soat», oshsa «Ortiqcha: Y soat» chiqaring." data-stdin="1\n720">
+  <script type="text/plain" class="kod">
+soni = int(input())
+soat = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1\n720","out":"Bepul limit ichida: 720/750 soat"},{"in":"2\n720","out":"Ortiqcha: 690 soat"},{"in":"3\n250","out":"Bepul limit ichida: 750/750 soat","nom":"aynan limit"},{"in":"5\n160","out":"Ortiqcha: 50 soat"}]</script>
+  <script type="text/plain" class="yechim">
+soni = int(input())
+soat = int(input())
+jami = soni * soat
+if jami <= 750:
+    print(f"Bepul limit ichida: {jami}/750 soat")
+else:
+    print(f"Ortiqcha: {jami - 750} soat")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Root foydalanuvchi bilan kundalik ishlash</td><td>Parol yoki sessiya o‘g‘irlansa — butun hisob, to‘lov ma’lumotlari bilan birga, yo‘qotiladi</td><td>Root + MFA, kundalik ish — alohida admin foydalanuvchi</td></tr>
+    <tr><td>Maxfiy kalitni kodga yoki ochiq repozitoriyga yozish</td><td>Botlar kalitni topib, hisobingizda resurs yaratadi</td><td>Kalitlar — <code>~/.aws/credentials</code>, muhit o‘zgaruvchilari yoki maxfiy ma’lumotlar xizmatida; <code>.gitignore</code></td></tr>
+    <tr><td>Byudjet o‘rnatmaslik</td><td>Xarajat haqida faqat oy oxirida, hisob-faktura kelganda bilasiz</td><td>Hisob ochilgan kuniyoq byudjet + 50/80/100% ogohlantirish</td></tr>
+    <tr><td>«Stop» qilib, «o‘chirdim» deb o‘ylash</td><td>Disklar, statik IP manzillar uchun to‘lov davom etadi</td><td>Keraksiz resurs — Terminate/Delete; keyin Billing’ni tekshirish</td></tr>
+    <tr><td>Resurslarni turli regionlarda «yo‘qotib qo‘yish»</td><td>Konsolda boshqa region tanlangani uchun server ko‘rinmaydi, lekin ishlayveradi</td><td>Bitta asosiy region; Billing’da regionlar bo‘yicha xarajatni ko‘rish</td></tr>
+    <tr><td>Laboratoriya uchun eng kuchli server turini tanlash</td><td>Bir necha soatda bepul limit tugaydi</td><td>Eng kichik mos tur (nano/micro), keyin zarur bo‘lsa kattalashtirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: xarajat hisoblagichi" data-desc="Dastur serverlar soni, soatlik narx va soatlar sonini o‘qib, «Jami: X.XX $» ni chiqarishi kerak. Unda 3 ta xato bor. Toping va tuzating." data-stdin="2\n0.04\n10">
+  <script type="text/plain" class="kod">
+soni = input()
+narx = int(input())
+soat = int(input())
+jami = soni * narx + soat
+print(f"Jami: {jami:.2f} $")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2\n0.04\n10","out":"Jami: 0.80 $"},{"in":"3\n0.01\n720","out":"Jami: 21.60 $"},{"in":"1\n1.2\n5","out":"Jami: 6.00 $"}]</script>
+  <script type="text/plain" class="yechim">
+soni = int(input())
+narx = float(input())
+soat = int(input())
+jami = soni * narx * soat
+print(f"Jami: {jami:.2f} $")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: IT Park startapi uchun xarajat hisoboti <span class="xp">+60 XP</span></h3>
+    <p>Andijondagi kichik startap Telegram-bot va veb-sayt uchun bulutda bir nechta resurs ishlatmoqda. Moliyachi har oy qisqa hisobot so‘raydi. Birinchi qatorda oylik byudjet ($) kiritiladi. Keyingi qatorlarda «<code>nom soatlik_narx soat</code>» ko‘rinishidagi resurslar, oxirida <code>tamom</code> so‘zi.</p>
+    <ul class="checklist">
+      <li data-pts="1">har bir resurs uchun «<code>nom: X.XX $</code>» qatorini kiritilgan tartibda chiqaring;</li>
+      <li data-pts="1">so‘ng «<code>Jami: X.XX $</code>» va «<code>Eng qimmat: nom</code>» (teng bo‘lsa — birinchisi);</li>
+      <li data-pts="1">oxirgi qator: jami byudjetdan oshsa «<code>Holat: byudjetdan oshdi</code>», byudjetning 80% iga yetgan yoki oshgan bo‘lsa «<code>Holat: 80% ogohlantirish</code>», aks holda «<code>Holat: me’yorda</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Xarajat hisoboti" data-stdin="20\nbot-server 0.01 720\nsayt-db 0.02 720\nzaxira 0.001 720\ntamom" data-rows="16">
+    <script type="text/plain" class="kod">
+byudjet = float(input())
+# resurslarni «tamom» kelguncha o‘qing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"20\nbot-server 0.01 720\nsayt-db 0.02 720\nzaxira 0.001 720\ntamom","out":"bot-server: 7.20 $\nsayt-db: 14.40 $\nzaxira: 0.72 $\nJami: 22.32 $\nEng qimmat: sayt-db\nHolat: byudjetdan oshdi"},{"in":"30\nbot-server 0.01 720\nsayt-db 0.02 720\nzaxira 0.001 720\ntamom","out":"bot-server: 7.20 $\nsayt-db: 14.40 $\nzaxira: 0.72 $\nJami: 22.32 $\nEng qimmat: sayt-db\nHolat: me’yorda"},{"in":"10\ngpu-test 1.2 7\ntamom","out":"gpu-test: 8.40 $\nJami: 8.40 $\nEng qimmat: gpu-test\nHolat: 80% ogohlantirish"},{"in":"5\na 0.005 100\nb 0.005 100\ntamom","out":"a: 0.50 $\nb: 0.50 $\nJami: 1.00 $\nEng qimmat: a\nHolat: me’yorda","nom":"teng narx"}]</script>
+    <script type="text/plain" class="yechim">
+byudjet = float(input())
+jami = 0
+eng_nom, eng_summa = "", -1
+while True:
+    satr = input().strip()
+    if satr == "tamom":
+        break
+    nom, narx, soat = satr.split()
+    summa = float(narx) * int(soat)
+    print(f"{nom}: {summa:.2f} $")
+    jami += summa
+    if summa > eng_summa:
+        eng_nom, eng_summa = nom, summa
+print(f"Jami: {jami:.2f} $")
+print(f"Eng qimmat: {eng_nom}")
+if jami > byudjet:
+    print("Holat: byudjetdan oshdi")
+elif jami >= 0.8 * byudjet:
+    print("Holat: 80% ogohlantirish")
+else:
+    print("Holat: me’yorda")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Kirish usullari: konsol (o‘rganish), CLI (skript), SDK (ilova), IaC (infratuzilma fayl sifatida) — hammasi bitta API orqali.</li>
+    <li>Yangi hisob: root + MFA → admin foydalanuvchi + MFA → byudjet + ogohlantirish → region → resurs.</li>
+    <li>Region: kechikish, narx, xizmatlar mavjudligi, qonunchilik.</li>
+    <li>Stop ≠ Terminate: to‘xtatilgan server diski uchun to‘lov davom etadi.</li>
+    <li>Kalitlar — sir: kodga, chatga, skrinshotga tushmasin.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Payme / Click ilovasi</b>Kirishda SMS-kod so‘raladi — bu ham MFA. Bulut hisobi bundan ham muhimroq: unda butun kompaniya serverlari turadi.</div>
+    <div><span class="e">:ik-pul:</span><b>Mobil operator balansi</b>Paket tugashiga yaqin SMS keladi — byudjet ogohlantirishi aynan shunday ishlaydi.</div>
+    <div><span class="e">:ik-globus:</span><b>Uzum Market</b>Xaridorlar O‘zbekistonda bo‘lsa, serverlarni ularga yaqin joylashtirish sahifalar tezroq ochilishini ta’minlaydi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Yangi bulut hisobida eng birinchi bajariladigan xavfsizlik chorasi qaysi?","o":["Root foydalanuvchi uchun MFA yoqish","Eng kuchli server yaratish","Maxfiy kalitni do‘stga yuborish","Barcha regionlarni yoqish"],"a":0,"e":"Root — cheksiz huquqli; uni darhol ikkinchi omil bilan qulflash kerak."},
+   {"q":"Talaba skriptda har kuni 20 ta serverni yoqib-o‘chirmoqchi. Eng qulay vosita?","o":["CLI yoki SDK","Faqat veb-konsol","E-pochta","MFA ilovasi"],"a":0,"e":"Takrorlanadigan ishlar buyruq satri yoki kod bilan avtomatlashtiriladi."},
+   {"q":"«Stopped» holatdagi server uchun odatda nima to‘lanadi?","o":["Unga biriktirilgan disk (saqlash)","Hech narsa","Protsessor va xotira to‘liq","Faqat MFA"],"a":0,"e":"Hisoblash to‘xtaydi, ammo disk saqlanib turadi va to‘lanadi."},
+   {"q":"<code>aws sts get-caller-identity</code> buyrug‘i nimani ko‘rsatadi?","o":["CLI qaysi hisob va foydalanuvchi nomidan ishlayotganini","Barcha serverlar ro‘yxatini","Oylik xarajatni","Region kechikishini"],"a":0,"e":"Bu «men kimman?» buyrug‘i — sozlamalar to‘g‘riligini tekshirishning eng tez yo‘li."},
+   {"q":"SLA 99,9% bo‘lsa, 30 kunlik oyda ruxsat etilgan to‘xtash taxminan qancha?","o":["43 daqiqa","4 daqiqa","7 soat","1 kun"],"a":0,"e":"43 200 daqiqa × 0,1% = 43,2 daqiqa."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Bulut xizmatlariga kirishning qanday usullari bor va ular nimasi bilan farq qiladi?</summary><p>Veb-konsol (grafik interfeys, o‘rganish uchun), CLI (buyruq satri, skriptlar), SDK/API (ilova kodidan boshqarish), IaC (infratuzilmani fayl sifatida tavsiflash). Hammasi provayderning bitta API’siga murojaat qiladi.</p></details>
+    <details class="qa"><summary>Root foydalanuvchi nima va nega u bilan kundalik ishlash tavsiya etilmaydi?</summary><p>Hisob ochilgan e-pochta bilan kiriladigan, cheklanmagan huquqli foydalanuvchi. U o‘g‘irlansa, butun hisob yo‘qotiladi; shuning uchun MFA bilan qulflanib, kundalik ish alohida foydalanuvchida bajariladi.</p></details>
+    <details class="qa"><summary>MFA qanday ishlaydi? Misol keltiring.</summary><p>Paroldan tashqari ikkinchi omil talab qilinadi: telefon ilovasidagi vaqtga bog‘liq 6 xonali kod, SMS yoki apparat kalit. Parol sizib chiqsa ham, ikkinchi omilsiz kirib bo‘lmaydi.</p></details>
+    <details class="qa"><summary>Region tanlashda qaysi mezonlar hisobga olinadi?</summary><p>Foydalanuvchilarga yaqinlik (kechikish), narx, kerakli xizmatlarning mavjudligi, ma’lumotlarni saqlash bo‘yicha qonunchilik talablari, ishonchlilik (bir nechta zona).</p></details>
+    <details class="qa"><summary>Byudjet ogohlantirishi nima uchun kerak va u nimani qilmaydi?</summary><p>Xarajat belgilangan chegaraga yetganda xabar beradi. U resurslarni avtomatik o‘chirmaydi — choralarni inson (yoki alohida sozlangan avtomatika) ko‘radi.</p></details>
+    <details class="qa"><summary>Stop va Terminate (Delete) farqi nimada?</summary><p>Stop — server to‘xtaydi, disk saqlanadi va keyin qayta yoqish mumkin (disk uchun to‘lov davom etadi). Terminate — server butunlay o‘chiriladi, odatda asosiy disk ham; qaytarib bo‘lmaydi.</p></details>
+    <details class="qa"><summary><code>aws configure</code> qanday ma’lumotlarni so‘raydi va ular qayerda saqlanadi?</summary><p>Access Key ID, Secret Access Key, standart region va chiqish formati. Ular foydalanuvchi papkasidagi <code>~/.aws/credentials</code> va <code>~/.aws/config</code> fayllariga yoziladi.</p></details>
+    <details class="qa"><summary>Maxfiy kalit sizib chiqsa nima qilish kerak?</summary><p>Darhol kalitni o‘chirish (deaktivatsiya), yangisini yaratish, hisobdagi noma’lum resurslarni tekshirish va o‘chirish, provayder qo‘llab-quvvatlash xizmatiga murojaat qilish, sabab (masalan, ochiq repozitoriy) ni bartaraf etish.</p></details>
+    <details class="qa"><summary>SLA foizi qanday qilib to‘xtash vaqtiga aylantiriladi?</summary><p>Davr uzunligi × (100 − SLA)/100. Masalan, 30 kun = 43 200 daqiqa; 99,9% uchun 43 200 × 0,001 = 43,2 daqiqa.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Konsol simulyatorida barcha 6 missiya bajarilgani skrinshoti (yoki haqiqiy provayderda: MFA yoqilgan sahifa, maxfiy ma’lumotlar yashirilgan holda).</li>
+    <li data-pts="1">Byudjet ogohlantirishi sozlamasi va «+30 kun» tajribasida turli server turlari uchun xarajatlar jadvali.</li>
+    <li data-pts="1">Terminal trenajoridagi 8 ta topshiriq bajarilgani skrinshoti va har bir buyruqning vazifasi (1 qatordan).</li>
+    <li data-pts="1">3–8-mustaqil topshiriqlar (Python) kodi va Tekshirish natijasi.</li>
+    <li data-pts="1">Region tanlash asoslanishi: Toshkentdagi foydalanuvchilar uchun qaysi regionni tanlaysiz va nega (3 ta mezon).</li>
+    <li data-pts="1">Xulosa: Stop va Terminate farqi, kalitlarni saqlash qoidalari bo‘yicha o‘z so‘zlaringiz bilan 4–6 gap.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli hisoblashning asosiy xususiyatlari va an’anaviy hisoblash texnologiyalaridan farqlash»</b> (6 soat). Variantingizdagi tashkilot uchun quyidagilarni tayyorlang: 1) hozirgi (an’anaviy) IT infratuzilmasi qanday bo‘lishi mumkinligi; 2) bulutga o‘tishda NIST’ning 5 ta xususiyatidan qaysilari eng katta foyda beradi; 3) bulut hisobini xavfsiz ochish rejasi (kim root, kimlar admin, byudjet necha $, qaysi region); 4) shartli narxlar bilan oylik xarajat hisob-kitobi.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet fakulteti: HEMIS ma’lumotlari bilan ishlovchi ichki hisobot tizimi.","IT Park rezidenti — 5 kishilik startap: Telegram-bot orqali buyurtma qabul qilish.","Shahar poliklinikasi: navbatga onlayn yozilish tizimi.","Maktab: o‘quvchilar uy vazifalarini yuklaydigan portal.","Onlayn do‘kon (Uzum’da do‘koni bor kichik brend): o‘z sayti va ombor hisobi.","Kutubxona: elektron kitoblar katalogi va qidiruv.","Fermer xo‘jaligi: dala datchiklaridan namlik va harorat ma’lumotlarini yig‘ish.","Taksi xizmati (viloyat miqyosida): haydovchi va mijoz ilovasi.","Mahalla fuqarolar yig‘ini: murojaatlarni qabul qilish tizimi.","Sport klubi: a’zolik, jadval va to‘lovlar hisobi.","Nashriyot: maqola qo‘lyozmalari va taqrizchilar bilan ishlash.","Turizm agentligi: Samarqand–Buxoro turlari uchun bron qilish sayti."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>An’anaviy va bulutli yondashuv aniq taqqoslangan (jadval)</td><td>1</td></tr>
+    <tr><td>NIST xususiyatlari variant misolida to‘g‘ri tushuntirilgan</td><td>1</td></tr>
+    <tr><td>Xavfsiz hisob ochish rejasi (MFA, rollar, byudjet, region) to‘liq</td><td>1</td></tr>
+    <tr><td>Xarajat hisob-kitobi (shartli narxlar, formula ko‘rsatilgan)</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish, manbalar, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>To‘rt eshik</b>Konsol, CLI, SDK va IaC — bitta API’ning turli ko‘rinishlari.</div>
+    <div><b>Root qulflanadi</b>MFA yoqiladi, kundalik ish — alohida administrator foydalanuvchida.</div>
+    <div><b>Byudjet birinchi kuni</b>Ogohlantirish xarajatni oy oxirigacha kutmasdan ko‘rsatadi.</div>
+    <div><b>Region — qaror</b>Kechikish, narx, xizmatlar va qonun asosida tanlanadi.</div>
+    <div><b>Stop ≠ Terminate</b>Faqat o‘chirilgan resurs hisoblagichni to‘liq to‘xtatadi.</div>
+    <div><b>Kalit — sir</b>Kodga, repozitoriyga, chatga tushmaydi; sizsa — darhol almashtiriladi.</div>
+    <div><b>Hisob-kitob oddiy</b>Narx × soat × soni; SLA → (100 − SLA)% × davr.</div>
+  </div>
+</section>

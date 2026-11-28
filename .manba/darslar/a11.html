@@ -1,0 +1,705 @@
+<!--meta
+{
+  "lead": "Bulutdagi har bir server qayerdadir «yashaydi» — bu uning <b>virtual tarmog‘i</b>. Bugun onlayn do‘kon uchun o‘z VPC’ingizni loyihalaysiz: CIDR bloklarni hisoblaysiz, ommaviy va xususiy subnetlarni ajratasiz, Internet Gateway, NAT va marshrut jadvallarini ulaysiz. Ma’lumotlar bazasi internetdan yashirin, lekin yangilanishlarni yuklab ola oladigan tarmoqni tarmoq quruvchi simulyatorida yig‘asiz va AWS CLI / gcloud buyruqlarini trenajorda mashq qilasiz.",
+  "goals": [
+    "CIDR yozuvini (10.0.1.0/24) o‘qib, tarmoq manzili, broadcast, niqob va xostlar sonini hisoblay olasiz",
+    "RFC 1918 xususiy diapazonlaridan VPC/VNet uchun mos manzil blokini tanlay olasiz",
+    "VPC’ni zonalar bo‘yicha kesishmaydigan ommaviy va xususiy subnetlarga bo‘la olasiz",
+    "Internet Gateway, NAT gateway va marshrut jadvallarini sozlab, trafik yo‘lini tushuntira olasiz",
+    "AWS CLI va gcloud buyruqlari bilan VPC, subnet va marshrut yarata olasiz",
+    "IP manzil va subnetlar bilan ishlaydigan Python dasturlarini (ipaddress moduli) yoza olasiz"
+  ],
+  "z": "Avval manzil rejasi, keyin server",
+  "pyto": "Tarmoq rejasini qog‘ozda boshlang: VPC uchun <b>keng</b> blok (/16), har bir zona va qatlam uchun <b>alohida</b> subnet (/24), keyinchalik kengayish uchun bo‘sh joy. Keyin o‘zgartirish qiyin: VPC ichida ishlab turgan subnetning CIDR’ini shunchaki «kattalashtirib» bo‘lmaydi."
+}
+-->
+<style>
+  #a11-vpc .a11-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a11-vpc .a11-top b{font-family:var(--f-display)}
+  #a11-vpc .a11-cols{display:grid;grid-template-columns:330px 1fr;gap:12px}
+  @media (max-width:820px){#a11-vpc .a11-cols{grid-template-columns:1fr}}
+  #a11-vpc .a11-panel{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+  #a11-vpc .a11-panel h4{margin:0 0 8px;font-size:.95rem}
+  #a11-vpc label{display:block;font-size:.78rem;color:var(--muted);margin:7px 0 3px}
+  #a11-vpc select,#a11-vpc input[type=text]{width:100%}
+  #a11-vpc .a11-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #a11-vpc .a11-map{border:2px dashed #0EA5E9;border-radius:14px;padding:10px;min-height:200px;position:relative;background:rgba(14,165,233,.04)}
+  #a11-vpc .a11-map .a11-vt{font:700 .82rem var(--f-mono);color:#0284C7;margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+  #a11-vpc .a11-azs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  #a11-vpc .a11-az{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surface)}
+  #a11-vpc .a11-az>small{display:block;font:600 .72rem var(--f-mono);color:var(--muted);margin-bottom:6px}
+  #a11-vpc .a11-sn{border-radius:10px;padding:7px 9px;margin-bottom:7px;font-size:.8rem;border:1px solid}
+  #a11-vpc .a11-sn.pub{background:rgba(5,150,105,.08);border-color:rgba(5,150,105,.5)}
+  #a11-vpc .a11-sn.pri{background:rgba(234,88,12,.07);border-color:rgba(234,88,12,.45)}
+  #a11-vpc .a11-sn b{font-family:var(--f-mono)}
+  #a11-vpc .a11-sn .a11-tag{display:inline-block;padding:1px 7px;border-radius:99px;font:600 .68rem var(--f-mono);margin:3px 4px 0 0;background:var(--surface-2);border:1px solid var(--line)}
+  #a11-vpc .a11-sn .a11-del{float:right;cursor:pointer;border:none;background:none;color:var(--muted);font-size:.9rem}
+  #a11-vpc .a11-gw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  #a11-vpc .a11-gw span{padding:4px 10px;border-radius:99px;font:600 .74rem var(--f-mono);border:1px solid var(--line);background:var(--surface-2)}
+  #a11-vpc .a11-gw span.on{border-color:#059669;color:var(--ok)}
+  #a11-vpc .a11-res{list-style:none;padding:0;margin:8px 0 0;font-size:.86rem}
+  #a11-vpc .a11-res li{padding:4px 0;border-bottom:1px dashed var(--line)}
+  #a11-vpc .a11-res li.ok{color:var(--ok)}
+  #a11-vpc .a11-res li.bad{color:#DC2626}
+  #a11-vpc .a11-mis{list-style:none;padding:0;margin:6px 0 0;font-size:.86rem}
+  #a11-vpc .a11-mis li{padding:2px 0;color:var(--text-2)}
+  #a11-vpc .a11-mis li.ok{color:var(--ok);font-weight:600}
+  #a11-vpc .a11-log{margin-top:10px;max-height:150px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a11-calc .a11-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}
+  #a11-calc .a11-out div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a11-calc .a11-out small{display:block;color:var(--muted);font-size:.72rem}
+  #a11-calc .a11-out b{font:700 1rem var(--f-mono);word-break:break-all}
+  #a11-calc .a11-bits{margin-top:10px;font:13px/1.6 var(--f-mono);overflow-x:auto;white-space:nowrap}
+  #a11-calc .a11-bits i{font-style:normal;padding:1px 2px;border-radius:3px}
+  #a11-calc .a11-bits i.n{background:rgba(14,165,233,.22)}
+  #a11-calc .a11-bits i.h{background:rgba(234,88,12,.18)}
+  #a11-calc input[type=range]{width:100%;accent-color:#0EA5E9}
+  #a11-calc .a11-msg{margin-top:8px;font-size:.88rem}
+  #a11-cli .a11-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a11-cli .a11-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a11-cli .a11-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a11-cli .a11-in input{flex:1;font-family:var(--f-mono)}
+  #a11-cli .a11-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.86rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 14px}
+  #a11-cli .a11-tasks li{color:var(--text-2)}
+  #a11-cli .a11-tasks li.ok{color:var(--ok);font-weight:600}
+  #a11-cli .a11-tasks code{font-size:.78rem}
+  .a11-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Nega bank ma’lumotlar bazasiga internetdan «ping» ham bormaydi, lekin u har kecha xavfsizlik yangilanishlarini yuklab oladi?</b><p>Payme yoki Click kabi to‘lov tizimini tasavvur qiling. Mijoz ilovasi veb-serverga ulanadi — u internetga <b>ochiq</b>. Pul qoldiqlari saqlanadigan ma’lumotlar bazasi esa <b>xususiy</b> tarmoqda: unga tashqaridan hech kim to‘g‘ridan-to‘g‘ri ulana olmaydi. Shunga qaramay, baza serveri operatsion tizim yangilanishlarini yuklab olishi kerak. Bu «bir tomonlama eshik» qanday quriladi? Javob — to‘g‘ri rejalashtirilgan <b>virtual tarmoq</b>: subnetlar, marshrut jadvallari, Internet Gateway va NAT. Bugun aynan shu «eshiklar va yo‘laklar» tizimini o‘z qo‘lingiz bilan yig‘asiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval ta’rifni o‘zingiz eslang, keyin kartani bosing. Bu atamalar 12-laboratoriyada (Load Balancer) ham kerak bo‘ladi.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"VPC / VNet (Virtual Private Cloud / Virtual Network)","d":"Provayder bulutida sizga ajratilgan, boshqa mijozlardan mantiqan ajratilgan virtual tarmoq. AWS va Google Cloud’da — VPC, Azure’da — Virtual Network (VNet)."},
+   {"t":"CIDR (Classless Inter-Domain Routing)","d":"IP manzil blokini «manzil/prefiks» ko‘rinishida yozish: <code>10.0.0.0/16</code> — birinchi 16 bit tarmoqni, qolgan 16 bit xostlarni bildiradi (65 536 ta manzil)."},
+   {"t":"Subnet (quyi tarmoq)","d":"VPC manzil blokining bir qismi. AWS’da har bir subnet bitta mavjudlik zonasida (AZ) joylashadi; Google Cloud’da subnet regionga tegishli."},
+   {"t":"Ommaviy va xususiy subnet (public / private)","d":"Ommaviy subnetning marshrut jadvalida <code>0.0.0.0/0 → Internet Gateway</code> bor. Xususiy subnetda bunday marshrut yo‘q — internetga faqat NAT orqali, bir tomonlama chiqiladi."},
+   {"t":"Marshrut jadvali (route table)","d":"Paketlar qaysi manzilga qaysi «eshik» orqali yuborilishini belgilovchi qoidalar. Har bir VPC’da <code>local</code> marshrut bor: VPC ichidagi barcha subnetlar o‘zaro ko‘rinadi."},
+   {"t":"Internet Gateway (IGW)","d":"VPC’ni internetga ulovchi, provayder tomonidan boshqariladigan gorizontal kengayuvchi shlyuz. Ommaviy IP’ga ega resurslar u orqali ikki tomonlama aloqa qiladi."},
+   {"t":"NAT gateway","d":"Xususiy subnetdagi serverlarga internetga <b>chiqish</b> imkonini beradi, lekin tashqaridan ularga <b>kirish</b>ga yo‘l qo‘ymaydi. O‘zi ommaviy subnetda turadi."},
+   {"t":"RFC 1918 xususiy diapazonlari","d":"Internetda marshrutlanmaydigan manzillar: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>. VPC uchun aynan shulardan foydalaniladi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>7-ma’ruzada bulutli tarmoq — bu jismoniy kabellar ustiga «chizilgan» dasturiy tarmoq ekanini ko‘rdik. Bugungi laboratoriyaning asosi — <b>manzillarni to‘g‘ri hisoblash</b>. IPv4 manzil 32 bitdan iborat. CIDR prefiksi nechta bit tarmoqqa tegishli ekanini aytadi, qolgan bitlar esa xostlar uchun.</p>
+  <div class="table-wrap"><div class="cap">11.1-jadval. Ko‘p ishlatiladigan prefikslar (AWS’da subnet uchun ruxsat: /16 dan /28 gacha)</div>
+  <table><thead><tr><th>Prefiks</th><th>Niqob (mask)</th><th>Jami manzil</th><th>An’anaviy tarmoqda xost</th><th>AWS/Azure subnetida foydalanish mumkin</th><th>Odatiy qo‘llanish</th></tr></thead><tbody>
+    <tr><td><code>/16</code></td><td>255.255.0.0</td><td>65 536</td><td>65 534</td><td>65 531</td><td>Butun VPC</td></tr>
+    <tr><td><code>/20</code></td><td>255.255.240.0</td><td>4 096</td><td>4 094</td><td>4 091</td><td>Katta subnet (konteyner klasteri)</td></tr>
+    <tr><td><code>/24</code></td><td>255.255.255.0</td><td>256</td><td>254</td><td>251</td><td>Standart subnet</td></tr>
+    <tr><td><code>/26</code></td><td>255.255.255.192</td><td>64</td><td>62</td><td>59</td><td>Kichik xizmat subneti</td></tr>
+    <tr><td><code>/28</code></td><td>255.255.255.240</td><td>16</td><td>14</td><td>11</td><td>AWS’dagi eng kichik subnet</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Nega 5 ta manzil «yo‘qoladi»?</span><p>AWS har bir subnetda 5 ta manzilni o‘zi uchun band qiladi. Masalan, <code>10.0.1.0/24</code> da: <code>.0</code> — tarmoq manzili, <code>.1</code> — VPC marshrutizatori, <code>.2</code> — DNS uchun, <code>.3</code> — kelajakdagi ehtiyoj uchun zaxira, <code>.255</code> — broadcast (VPC’da broadcast qo‘llanilmaydi, lekin manzil band qilinadi). Azure ham har bir subnetda 5 ta manzilni band qiladi. Google Cloud’da esa har bir subnetning birlamchi diapazonida 4 ta manzil band qilinadi. Shuning uchun subnet hajmini «hisoblashda» provayder qoidasini albatta tekshiring.</p></div>
+  <figure class="fig">
+    <svg class="a11-svg" viewBox="0 0 760 330" role="img" aria-label="Uch qatlamli onlayn do‘kon VPC sxemasi: ommaviy va xususiy subnetlar, IGW va NAT">
+      <defs><marker id="a11-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#64748B"/></marker></defs>
+      <rect x="300" y="6" width="160" height="34" rx="10" fill="rgba(100,116,139,.12)" stroke="#64748B"/><text x="380" y="28" text-anchor="middle" font-size="13" fill="currentColor">Internet (xaridorlar)</text>
+      <path d="M380 40 L380 66" stroke="#64748B" stroke-width="1.6" marker-end="url(#a11-ar)"/>
+      <rect x="320" y="68" width="120" height="28" rx="8" fill="rgba(5,150,105,.14)" stroke="#059669"/><text x="380" y="87" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Internet Gateway</text>
+      <rect x="20" y="104" width="720" height="218" rx="16" fill="rgba(14,165,233,.05)" stroke="#0EA5E9" stroke-dasharray="6 4"/>
+      <text x="34" y="124" font-size="12.5" font-weight="700" fill="#0284C7">VPC «uzum-lab» 10.0.0.0/16 · region eu-central-1</text>
+      <rect x="34" y="134" width="340" height="180" rx="12" fill="none" stroke="#94A3B8"/><text x="44" y="150" font-size="11.5" fill="currentColor">Zona A (eu-central-1a)</text>
+      <rect x="386" y="134" width="340" height="180" rx="12" fill="none" stroke="#94A3B8"/><text x="396" y="150" font-size="11.5" fill="currentColor">Zona B (eu-central-1b)</text>
+      <rect x="46" y="158" width="316" height="62" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="56" y="176" font-size="12" font-weight="700" fill="currentColor">public-a 10.0.1.0/24</text><text x="56" y="194" font-size="11" fill="currentColor">veb-server (ommaviy IP) · NAT gateway</text><text x="56" y="211" font-size="10.5" fill="#059669">0.0.0.0/0 → IGW</text>
+      <rect x="398" y="158" width="316" height="62" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="408" y="176" font-size="12" font-weight="700" fill="currentColor">public-b 10.0.2.0/24</text><text x="408" y="194" font-size="11" fill="currentColor">zaxira veb-server</text><text x="408" y="211" font-size="10.5" fill="#059669">0.0.0.0/0 → IGW</text>
+      <rect x="46" y="236" width="316" height="66" rx="10" fill="rgba(234,88,12,.09)" stroke="#EA580C"/><text x="56" y="254" font-size="12" font-weight="700" fill="currentColor">private-a 10.0.11.0/24</text><text x="56" y="272" font-size="11" fill="currentColor">ma’lumotlar bazasi (faqat xususiy IP)</text><text x="56" y="290" font-size="10.5" fill="#EA580C">0.0.0.0/0 → NAT (faqat chiqish)</text>
+      <rect x="398" y="236" width="316" height="66" rx="10" fill="rgba(234,88,12,.09)" stroke="#EA580C"/><text x="408" y="254" font-size="12" font-weight="700" fill="currentColor">private-b 10.0.12.0/24</text><text x="408" y="272" font-size="11" fill="currentColor">baza replikasi</text><text x="408" y="290" font-size="10.5" fill="#EA580C">0.0.0.0/0 → NAT</text>
+      <path d="M360 96 L250 156" stroke="#059669" stroke-width="1.6" marker-end="url(#a11-ar)"/>
+      <path d="M400 96 L520 156" stroke="#059669" stroke-width="1.6" marker-end="url(#a11-ar)"/>
+      <path d="M200 222 L200 234" stroke="#64748B" stroke-width="1.4" marker-end="url(#a11-ar)"/>
+    </svg>
+    <figcaption>11.1-rasm. Uch qatlamli onlayn do‘kon tarmog‘i: veb qatlam ommaviy subnetlarda, ma’lumotlar bazasi xususiy subnetlarda; har bir qatlam ikki zonaga taqsimlangan. VPC ichida <code>local</code> marshrut tufayli veb-server bazaga bemalol ulanadi.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">11.2-jadval. Uch provayderda bir xil g‘oya — turli nomlar</div>
+  <table><thead><tr><th>Tushuncha</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Virtual tarmoq</td><td>VPC (regionga tegishli)</td><td>Virtual Network, VNet (regionga tegishli)</td><td>VPC network (global, subnetlari regional)</td></tr>
+    <tr><td>Subnet ko‘lami</td><td>Bitta mavjudlik zonasi</td><td>VNet ichida, butun region bo‘ylab</td><td>Bitta region</td></tr>
+    <tr><td>Internetga chiqish</td><td>Internet Gateway + marshrut</td><td>Tizim marshrutlari, ommaviy IP, NAT Gateway</td><td>Standart internet marshruti + tashqi IP, Cloud NAT</td></tr>
+    <tr><td>Firewall darajasi</td><td>Security Group (resurs), Network ACL (subnet)</td><td>Network Security Group (NSG)</td><td>VPC firewall qoidalari</td></tr>
+    <tr><td>Tarmoqlarni ulash</td><td>VPC Peering, Transit Gateway</td><td>VNet Peering</td><td>VPC Network Peering</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Security Group va Network ACL — qisqacha</span><p>Marshrut jadvali «paket <b>qaysi yo‘ldan</b> boradi?» degan savolga javob beradi. Firewall qoidalari esa «paketni <b>o‘tkazish mumkinmi</b>?» degan savolga. AWS’da Security Group server (tarmoq interfeysi) darajasida ishlaydi va holatni eslab qoladi (stateful): kiruvchi so‘rovga ruxsat bo‘lsa, javob avtomatik chiqadi. Network ACL esa subnet chegarasida, holatsiz (stateless) ishlaydi. Batafsil — 13 va 14-laboratoriyalarda.</p></div>
+  <div class="w-tf" data-title="Isinish: 5 ta fikr"><script type="application/json">
+  [{"s":"<code>10.0.0.0/16</code> blokida 65 536 ta manzil bor.","a":true,"e":"32 − 16 = 16 bit xost uchun; 2<sup>16</sup> = 65 536."},
+   {"s":"VPC uchun istalgan ommaviy manzil blokini (masalan, 8.8.0.0/16) tanlash yaxshi amaliyot.","a":false,"e":"Ommaviy blok internetdagi haqiqiy manzillar bilan to‘qnashadi. RFC 1918 xususiy diapazonlaridan foydalaniladi."},
+   {"s":"Xususiy subnetdagi server NAT gateway orqali internetdan yangilanish yuklab olishi mumkin.","a":true,"e":"NAT chiquvchi ulanishlarni ruxsat etadi, tashqaridan boshlangan ulanishlarni esa o‘tkazmaydi."},
+   {"s":"Subnetni «ommaviy» qiladigan narsa — uning nomidagi «public» so‘zi.","a":false,"e":"Nom hech narsani hal qilmaydi. Marshrut jadvalida <code>0.0.0.0/0 → IGW</code> bo‘lishi subnetni ommaviy qiladi."},
+   {"s":"Ikki VPC’ni peering bilan ulash uchun ularning CIDR bloklari kesishmasligi kerak.","a":true,"e":"Manzillar bir xil bo‘lsa, marshrutizator paketni qaysi tarmoqqa yuborishni bila olmaydi."}]
+  </script></div>
+</section>
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="11-laboratoriya">
+  <h2>Virtual tarmoq (VPC/VNet), Subnet va IP manzillarni sozlash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulutli virtual tarmoqni (VPC/VNet) loyihalash va sozlash ko‘nikmasini hosil qilish: CIDR manzil bloklarini hisoblash, VPC’ni mavjudlik zonalari bo‘yicha ommaviy va xususiy subnetlarga bo‘lish, Internet Gateway, NAT gateway va marshrut jadvallarini sozlash, natijani ulanish sinovlari bilan tekshirish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">11.3-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer</td><td>Darslikdagi tarmoq quruvchi, subnet kalkulyatori, terminal trenajori</td><td>Ha</td></tr>
+    <tr><td>Daftar yoki <i>draw.io</i> (diagrams.net) kabi chizma vositasi</td><td>Tarmoq sxemasini chizish (hisobot uchun)</td><td>Ha</td></tr>
+    <tr><td>Python 3 (<code>ipaddress</code> moduli standart kutubxonada)</td><td>Subnet hisob-kitoblari</td><td>Darslikda brauzerda ishlaydi</td></tr>
+    <tr><td>AWS CLI, Azure CLI yoki Google Cloud CLI</td><td>Haqiqiy VPC/VNet yaratish</td><td>Uy vazifasi uchun ixtiyoriy</td></tr>
+    <tr><td>Bulut provayderi hisobi (bepul daraja yoki talaba dasturi)</td><td>Haqiqiy resurslar bilan ishlash</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Pul va xavfsizlik qoidalari</span><p>VPC, subnet, marshrut jadvali va Internet Gateway ko‘pchilik provayderlarda alohida to‘lovsiz yaratiladi, lekin <b>NAT gateway</b> va <b>ommaviy IPv4 manzillar</b> odatda soatbay to‘lanadi (narxlar provayder va regionga bog‘liq, tez-tez o‘zgaradi). Haqiqiy hisobda tajriba tugashi bilan NAT gateway’ni o‘chiring va bog‘lanmagan ommaviy IP manzillarni bo‘shating. Ma’lumotlar bazasiga hech qachon ommaviy IP bermang.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Manzil rejasini tuzing</div><p>VPC uchun RFC 1918 diapazonidan blok tanlang, masalan <code>10.0.0.0/16</code>. Kelajakda boshqa VPC yoki ofis tarmog‘i (VPN) bilan ulanishni hisobga oling: universitet tarmog‘i <code>192.168.0.0/16</code> dan foydalansa, VPC uchun boshqa blok oling — aks holda manzillar kesishadi.</p></li>
+    <li><div class="st-title">VPC’ni yarating</div><p>Konsolda <i>VPC → Create VPC</i> (Azure: <i>Virtual networks → Create</i>, Google Cloud: <i>VPC networks → Create</i>, subnet rejimi — <i>Custom</i>). Nom bering, masalan <code>uzum-lab</code>, va CIDR blokni kiriting.</p></li>
+    <li><div class="st-title">Subnetlarni ajrating</div><p>Har bir zona uchun bittadan ommaviy va bittadan xususiy subnet: <code>public-a 10.0.1.0/24</code>, <code>public-b 10.0.2.0/24</code>, <code>private-a 10.0.11.0/24</code>, <code>private-b 10.0.12.0/24</code>. Raqamlashda tizim bo‘lsin: 1–9 — ommaviy, 11–19 — xususiy. Subnetlar bir-biri bilan kesishmasligi va VPC ichida bo‘lishi shart.</p></li>
+    <li><div class="st-title">Internet Gateway</div><p>IGW yarating va uni VPC’ga <b>ulang</b> (attach). Yaratilgan, lekin ulanmagan IGW hech narsa qilmaydi.</p></li>
+    <li><div class="st-title">Ommaviy marshrut jadvali</div><p>Yangi marshrut jadvali yarating, unga <code>0.0.0.0/0 → igw-…</code> marshrutini qo‘shing va ommaviy subnetlarni shu jadvalga bog‘lang (associate). Endi bu subnetlar haqiqatan «ommaviy».</p></li>
+    <li><div class="st-title">NAT gateway</div><p>NAT gateway’ni <b>ommaviy</b> subnetga joylang (unga ommaviy IP ajratiladi). Xususiy subnetlar uchun alohida marshrut jadvali: <code>0.0.0.0/0 → nat-…</code>.</p></li>
+    <li><div class="st-title">Serverlarni joylang</div><p>Veb-serverni ommaviy subnetga (ommaviy IP bilan), ma’lumotlar bazasini xususiy subnetga (faqat xususiy IP bilan) joylashtiring.</p></li>
+    <li><div class="st-title">Ulanishni sinang</div><p>Internetdan veb-serverga (HTTP) — ishlashi kerak; internetdan bazaga — ishlamasligi kerak; bazadan internetga (masalan, <code>sudo apt update</code>) — NAT orqali ishlashi kerak; veb-serverdan bazaga — <code>local</code> marshrut orqali ishlashi kerak.</p></li>
+    <li><div class="st-title">Hujjatlashtiring va tozalang</div><p>Sxema chizing, subnetlar jadvalini (nom, CIDR, zona, marshrut, foydalanish mumkin bo‘lgan IP soni) tuzing. Haqiqiy hisobda NAT gateway va ommaviy IP’larni o‘chiring.</p></li>
+  </ol>
+
+  <h3>Simulyator 1: VPC tarmoq quruvchi</h3>
+  <p>Chap panelda tarmog‘ingizni yig‘ing: VPC → subnetlar → shlyuzlar → serverlar. O‘ng tomonda sxema jonli yangilanadi. Subnet kartasidagi tanlov bilan uning marshrutini o‘zgartirish mumkin. Oxirida «Ulanishni sinash» tugmasini bosing — simulyator to‘rtta trafik yo‘lini tekshiradi va <b>missiyalar</b>ni belgilaydi.</p>
+  <div class="card" id="a11-vpc">
+    <div class="a11-top"><b>:ik-bulut: BulutKonsol · VPC Dashboard</b><span class="a11-st" style="font:600 .82rem var(--f-mono)">VPC: yo‘q</span></div>
+    <div class="a11-cols">
+      <div class="a11-panel">
+        <h4>1. VPC</h4>
+        <label>IPv4 CIDR blok</label>
+        <div class="a11-row2"><select class="a11-vcidr"><option>10.0.0.0/16</option><option>172.31.0.0/16</option><option>192.168.0.0/24</option><option>8.8.0.0/16</option></select><button class="btn sm primary a11-mkvpc" type="button">VPC yaratish</button></div>
+        <h4 style="margin-top:12px">2. Subnet qo‘shish</h4>
+        <div class="a11-row2"><div><label>Nomi</label><input type="text" class="a11-sname" value="public-a"></div><div><label>CIDR</label><input type="text" class="a11-scidr" value="10.0.1.0/24"></div></div>
+        <div class="a11-row2"><div><label>Zona (AZ)</label><select class="a11-saz"><option value="a">eu-central-1a</option><option value="b">eu-central-1b</option></select></div><div><label>Marshrut (0.0.0.0/0)</label><select class="a11-srt"><option value="igw">→ IGW (ommaviy)</option><option value="nat">→ NAT (xususiy)</option><option value="local">faqat local</option></select></div></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm a11-addsn" type="button">Subnet qo‘shish</button></div>
+        <h4 style="margin-top:12px">3. Shlyuzlar</h4>
+        <div class="row"><button class="btn sm a11-igw" type="button">IGW yaratish va ulash</button></div>
+        <label>NAT gateway joylashadigan subnet</label>
+        <div class="a11-row2"><select class="a11-natsn"></select><button class="btn sm a11-nat" type="button">NAT joylash</button></div>
+        <h4 style="margin-top:12px">4. Serverlar</h4>
+        <div class="a11-row2"><div><label>Veb-server subneti</label><select class="a11-websn"></select></div><div><label>Baza subneti</label><select class="a11-dbsn"></select></div></div>
+        <label><input type="checkbox" class="a11-webpub" checked> veb-serverga ommaviy IP</label>
+        <label><input type="checkbox" class="a11-dbpub"> bazaga ommaviy IP</label>
+        <div class="row" style="margin-top:8px"><button class="btn sm a11-place" type="button">Serverlarni joylash</button><button class="btn sm primary a11-test" type="button">Ulanishni sinash</button></div>
+      </div>
+      <div>
+        <div class="a11-map"><div class="a11-vt"><span class="a11-vname">VPC hali yaratilmagan</span><span class="a11-vfree"></span></div><div class="a11-azs"><div class="a11-az" data-az="a"><small>Zona A · eu-central-1a</small></div><div class="a11-az" data-az="b"><small>Zona B · eu-central-1b</small></div></div>
+          <div class="a11-gw"><span class="a11-gigw">IGW: yo‘q</span><span class="a11-gnat">NAT: yo‘q</span></div></div>
+        <div class="a11-panel" style="margin-top:10px"><h4>Ulanish sinovlari</h4><ul class="a11-res"><li>Hali sinalmagan.</li></ul></div>
+        <div class="a11-panel" style="margin-top:10px"><h4>Missiyalar</h4><ul class="a11-mis"></ul></div>
+      </div>
+    </div>
+    <div class="a11-log">VPC Dashboard. Avval VPC yarating.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a11-vpc'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    function ip2n(s){var p=String(s).split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var v=+p[i]; if(v>255) return null; n=n*256+v; } return n;}
+    function n2ip(n){return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.');}
+    function pc(s){var m=/^\s*([\d.]+)\/(\d{1,2})\s*$/.exec(s||''); if(!m) return null; var a=ip2n(m[1]), p=+m[2]; if(a===null||p>32) return null; var size=Math.pow(2,32-p), net=Math.floor(a/size)*size; return {ip:a,p:p,net:net,size:size,end:net+size-1,ok:net===a,s:n2ip(net)+'/'+p};}
+    function priv(c){ return (c.net>=167772160&&c.end<=184549375)||(c.net>=2886729728&&c.end<=2887778303)||(c.net>=3232235520&&c.end<=3232301055); }
+    var S={vpc:null,subs:[],igw:false,nat:null,web:null,db:null,webPub:true,dbPub:false};
+    var MIS=[['V','VPC’ni RFC 1918 xususiy diapazonidan yarating'],['P','Kamida bitta ommaviy subnet (0.0.0.0/0 → IGW)'],['R','Kamida bitta xususiy subnet (NAT yoki faqat local)'],['Z','Subnetlarni ikki xil zonaga taqsimlang'],['G','IGW’ni ulang va NAT’ni ommaviy subnetga joylang'],['T','To‘rtala ulanish sinovidan muvaffaqiyatli o‘ting']];
+    var done={};
+    function log(t){var l=q('.a11-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
+    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} }
+    function mis(){ var ul=q('.a11-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]]) c++; });
+      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Tarmoq tayyor! Sxemaning skrinshotini hisobotga qo‘shing.'; ul.appendChild(li);} }
+    function find(n){ for(var i=0;i<S.subs.length;i++) if(S.subs[i].name===n) return S.subs[i]; return null; }
+    function opts(sel,cur){ sel.innerHTML=''; S.subs.forEach(function(s){ var o=document.createElement('option'); o.value=s.name; o.textContent=s.name+' ('+s.c.s+')'; if(s.name===cur) o.selected=true; sel.appendChild(o); }); }
+    function render(){
+      q('.a11-st').textContent=S.vpc?('VPC: uzum-lab · '+S.vpc.s):'VPC: yo‘q';
+      q('.a11-vname').textContent=S.vpc?('VPC uzum-lab · '+S.vpc.s+(priv(S.vpc)?' · xususiy':' · OMMAVIY DIAPAZON!')):'VPC hali yaratilmagan';
+      var used=0; S.subs.forEach(function(s){used+=s.c.size;});
+      q('.a11-vfree').textContent=S.vpc?('band: '+used+' / '+S.vpc.size+' IP'):'';
+      ['a','b'].forEach(function(z){ var box=w.querySelector('.a11-az[data-az="'+z+'"]'); box.querySelectorAll('.a11-sn').forEach(function(e){e.remove();});
+        S.subs.filter(function(s){return s.az===z;}).forEach(function(s){ var d=document.createElement('div'); d.className='a11-sn '+(s.rt==='igw'?'pub':'pri');
+          var tags=(s.rt==='igw'?'ommaviy':'xususiy'); var ex='';
+          if(S.nat===s.name) ex+='<span class="a11-tag">NAT</span>'; if(S.web===s.name) ex+='<span class="a11-tag">veb'+(S.webPub?' + ommaviy IP':'')+'</span>'; if(S.db===s.name) ex+='<span class="a11-tag">baza'+(S.dbPub?' + ommaviy IP':'')+'</span>';
+          d.innerHTML='<button class="a11-del" type="button" data-n="'+s.name+'" aria-label="O‘chirish">✕</button><b>'+s.name+'</b> · '+s.c.s+'<br><small>'+tags+' · AWS: '+(s.c.size-5)+' ta IP</small><br><select data-n="'+s.name+'" style="margin-top:4px;font-size:.75rem"><option value="igw"'+(s.rt==='igw'?' selected':'')+'>0.0.0.0/0 → IGW</option><option value="nat"'+(s.rt==='nat'?' selected':'')+'>0.0.0.0/0 → NAT</option><option value="local"'+(s.rt==='local'?' selected':'')+'>faqat local</option></select><br>'+ex;
+          box.appendChild(d); }); });
+      var gi=q('.a11-gigw'), gn=q('.a11-gnat'); gi.textContent='IGW: '+(S.igw?'ulangan':'yo‘q'); gi.className='a11-gigw'+(S.igw?' on':''); gn.textContent='NAT: '+(S.nat?S.nat:'yo‘q'); gn.className='a11-gnat'+(S.nat?' on':'');
+      opts(q('.a11-natsn'),S.nat); opts(q('.a11-websn'),S.web); opts(q('.a11-dbsn'),S.db);
+      if(S.vpc&&priv(S.vpc)) ok('V');
+      if(S.subs.some(function(s){return s.rt==='igw';})) ok('P');
+      if(S.subs.some(function(s){return s.rt!=='igw';})) ok('R');
+      if(S.subs.some(function(s){return s.az==='a';})&&S.subs.some(function(s){return s.az==='b';})) ok('Z');
+      var ns=S.nat?find(S.nat):null; if(S.igw&&ns&&ns.rt==='igw') ok('G');
+      mis();
+    }
+    q('.a11-mkvpc').addEventListener('click',function(){ var c=pc(q('.a11-vcidr').value); S={vpc:c,subs:[],igw:false,nat:null,web:null,db:null,webPub:q('.a11-webpub').checked,dbPub:q('.a11-dbpub').checked}; done={};
+      log('VPC yaratildi: '+c.s+' ('+c.size+' ta manzil).'); if(!priv(c)) log('DIQQAT: '+c.s+' — ommaviy (internetdagi) manzillar! Ular haqiqiy saytlar manzillari bilan to‘qnashadi. RFC 1918 diapazonini tanlang.');
+      if(c.p>=24) log('Eslatma: '+c.s+' juda kichik — bir nechta subnet va kelajakdagi kengayish uchun joy kam. Odatda VPC uchun /16 olinadi.');
+      var b=n2ip(c.net).split('.'); q('.a11-scidr').value=c.p>=24?(b[0]+'.'+b[1]+'.'+b[2]+'.0/26'):(b[0]+'.'+b[1]+'.1.0/24'); render(); });
+    q('.a11-addsn').addEventListener('click',function(){
+      if(!S.vpc){log('Avval VPC yarating.');return;}
+      var n=q('.a11-sname').value.trim(), c=pc(q('.a11-scidr').value);
+      if(!/^[a-z0-9][a-z0-9-]{1,30}$/.test(n)){log('Nom: 2–31 belgi, kichik lotin harflari, raqam va chiziqcha.');return;}
+      if(find(n)){log('«'+n+'» nomli subnet allaqachon bor.');return;}
+      if(!c){log('CIDR formati noto‘g‘ri. Namuna: 10.0.1.0/24');return;}
+      if(!c.ok){log('Xato: '+q('.a11-scidr').value.trim()+' — tarmoq manzili emas. Bu prefiks uchun to‘g‘ri yozuv: '+c.s);return;}
+      if(c.p<16||c.p>28){log('Xato (InvalidSubnet.Range): AWS’da subnet prefiksi /16 … /28 oralig‘ida bo‘lishi kerak.');return;}
+      if(c.net<S.vpc.net||c.end>S.vpc.end){log('Xato (InvalidSubnet.Range): '+c.s+' VPC '+S.vpc.s+' ichida emas.');return;}
+      for(var i=0;i<S.subs.length;i++){ var o=S.subs[i].c; if(c.net<=o.end&&o.net<=c.end){log('Xato (InvalidSubnet.Conflict): '+c.s+' «'+S.subs[i].name+'» ('+o.s+') bilan kesishadi.');return;} }
+      if(S.subs.length>=6){log('Simulyatorda ko‘pi bilan 6 ta subnet.');return;}
+      S.subs.push({name:n,c:c,az:q('.a11-saz').value,rt:q('.a11-srt').value});
+      log('Subnet '+n+' yaratildi: '+c.s+', zona '+q('.a11-saz').value+'. Jami '+c.size+' manzil, AWS’da foydalanish mumkin: '+(c.size-5)+' (5 tasi band: tarmoq, marshrutizator, DNS, zaxira, broadcast).');
+      if(q('.a11-srt').value==='igw'&&!S.igw) log('Eslatma: marshrut IGW’ga ko‘rsatilgan, lekin IGW hali ulanmagan — marshrut «blackhole» holatida.');
+      render(); });
+    q('.a11-igw').addEventListener('click',function(){ if(!S.vpc){log('Avval VPC yarating.');return;} if(S.igw){log('IGW allaqachon ulangan. Bitta VPC’ga bitta IGW ulanadi.');return;} S.igw=true; log('igw-0a11c0de yaratildi va uzum-lab VPC’ga ulandi (attach).'); render(); });
+    q('.a11-nat').addEventListener('click',function(){ var n=q('.a11-natsn').value, s=find(n); if(!s){log('Avval subnet yarating.');return;} S.nat=n;
+      if(s.rt!=='igw') log('DIQQAT: NAT xususiy subnetga ('+n+') joylandi. NAT’ning o‘zi internetga IGW orqali chiqishi kerak — uni ommaviy subnetga joylang!');
+      else log('NAT gateway '+n+' subnetiga joylandi, unga ommaviy IP ajratildi (shartli narx: soatbay to‘lanadi).'); render(); });
+    q('.a11-place').addEventListener('click',function(){ var a=q('.a11-websn').value, b=q('.a11-dbsn').value; if(!a||!b){log('Avval subnetlar yarating.');return;} S.web=a; S.db=b; S.webPub=q('.a11-webpub').checked; S.dbPub=q('.a11-dbpub').checked;
+      log('Veb-server → '+a+(S.webPub?' (ommaviy IP bilan)':'')+'; baza → '+b+(S.dbPub?' (ommaviy IP bilan!)':'')+'.'); render(); });
+    w.addEventListener('change',function(e){ var t=e.target; if(t.tagName==='SELECT'&&t.getAttribute('data-n')){ var s=find(t.getAttribute('data-n')); s.rt=t.value; log(s.name+' marshruti: 0.0.0.0/0 → '+(t.value==='local'?'(yo‘q, faqat local)':t.value.toUpperCase())); render(); } });
+    w.addEventListener('click',function(e){ var b=e.target.closest('.a11-del'); if(!b) return; var n=b.getAttribute('data-n'); S.subs=S.subs.filter(function(s){return s.name!==n;}); if(S.nat===n)S.nat=null; if(S.web===n)S.web=null; if(S.db===n)S.db=null; log('Subnet '+n+' o‘chirildi.'); render(); });
+    q('.a11-test').addEventListener('click',function(){
+      var ul=q('.a11-res'); ul.innerHTML=''; var pass=0;
+      function res(good,t){ var li=document.createElement('li'); li.className=good?'ok':'bad'; li.textContent=(good?'✓ ':'✗ ')+t; ul.appendChild(li); if(good) pass++; }
+      if(!S.web||!S.db){ res(false,'Avval veb-server va bazani joylang (4-bo‘lim).'); return; }
+      var ws=find(S.web), ds=find(S.db), ns=S.nat?find(S.nat):null;
+      if(ws.rt==='igw'&&S.igw&&S.webPub) res(true,'Internet → veb-server: sahifa ochildi (IGW + ommaviy IP + marshrut).');
+      else res(false,'Internet → veb-server: ulanib bo‘lmadi. Sabab: '+(!S.igw?'IGW ulanmagan':ws.rt!=='igw'?'veb subnetida 0.0.0.0/0 → IGW marshruti yo‘q':'veb-serverda ommaviy IP yo‘q')+'.');
+      var open=ds.rt==='igw'&&S.igw&&S.dbPub;
+      if(!open) res(true,'Internet → baza: bloklangan (to‘g‘ri!). Bazaga tashqaridan yo‘l yo‘q.');
+      else res(false,'Internet → baza: ULANDI! Ma’lumotlar bazasi internetga ochiq — bu jiddiy xavfsizlik xatosi.');
+      if(ds.rt==='nat'&&ns&&ns.rt==='igw'&&S.igw) res(true,'Baza → internet (apt update): NAT orqali chiqdi, javob qaytdi.');
+      else if(open) res(false,'Baza → internet: ishladi, lekin to‘g‘ridan-to‘g‘ri IGW orqali — baza ochiq qolgan. NAT ishlating.');
+      else res(false,'Baza → internet: yangilanish yuklanmadi. Sabab: '+(ds.rt!=='nat'?'baza subnetida 0.0.0.0/0 → NAT marshruti yo‘q':!ns?'NAT gateway yo‘q':ns.rt!=='igw'?'NAT ommaviy subnetda emas':'IGW ulanmagan')+'.');
+      if(S.web===S.db) res(false,'Veb → baza: ulanadi, lekin ikkalasi bitta subnetda — qatlamlar ajratilmagan.');
+      else res(true,'Veb → baza (port 5432): local marshrut orqali ulandi ('+ws.c.s+' → '+ds.c.s+').');
+      log('Sinov: '+pass+' / 4 muvaffaqiyatli.'); if(pass===4) ok('T'); render(); });
+    render();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordagi tajribalar</span><p>1) <code>8.8.0.0/16</code> bilan VPC yaratib ko‘ring — qanday ogohlantirish chiqadi? 2) Subnetga <code>10.0.1.7/24</code> deb yozing — simulyator to‘g‘ri tarmoq manzilini taklif qiladi. 3) NAT’ni xususiy subnetga joylab, sinovni ishga tushiring. 4) Bazaga ommaviy IP bering va ommaviy subnetga ko‘chiring — «ishlayapti», lekin nega bu xato?</p></div>
+
+  <h3>Simulyator 2: subnet kalkulyatori</h3>
+  <p>IP manzil va prefiksni kiriting. Ko‘k bitlar — tarmoq qismi, to‘q sariq bitlar — xost qismi. Slayderni bir pog‘ona surish manzillar sonini ikki baravar o‘zgartirishini kuzating.</p>
+  <div class="card" id="a11-calc">
+    <div class="grid c2">
+      <div><label style="font-size:.8rem;color:var(--muted)">IP manzil</label><input type="text" class="a11-ip" value="10.0.11.77" style="width:100%;font-family:var(--f-mono)"></div>
+      <div><label style="font-size:.8rem;color:var(--muted)">Prefiks: <b class="a11-pv" style="font-family:var(--f-mono)">/24</b></label><input type="range" class="a11-pr" min="8" max="30" value="24" aria-label="prefiks"></div>
+    </div>
+    <div class="a11-bits"></div>
+    <div class="a11-out"></div>
+    <div class="a11-msg"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a11-calc'); if(!w) return;
+    function ip2n(s){var p=String(s).trim().split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var v=+p[i]; if(v>255) return null; n=n*256+v; } return n;}
+    function n2ip(n){return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.');}
+    function box(t,v){return '<div><small>'+t+'</small><b>'+v+'</b></div>';}
+    function upd(){
+      var p=+w.querySelector('.a11-pr').value, a=ip2n(w.querySelector('.a11-ip').value); w.querySelector('.a11-pv').textContent='/'+p;
+      var out=w.querySelector('.a11-out'), msg=w.querySelector('.a11-msg'), bits=w.querySelector('.a11-bits');
+      if(a===null){ out.innerHTML=''; bits.innerHTML=''; msg.textContent='IP manzil formati noto‘g‘ri: to‘rtta 0–255 oralig‘idagi son, nuqta bilan ajratilgan.'; return; }
+      var size=Math.pow(2,32-p), net=Math.floor(a/size)*size, br=net+size-1, mask=4294967296-size;
+      var b=''; for(var i=31;i>=0;i--){ var bit=Math.floor(a/Math.pow(2,i))%2; b+='<i class="'+((31-i)<p?'n':'h')+'">'+bit+'</i>'; if(i%8===0&&i>0) b+=' . '; }
+      bits.innerHTML=b;
+      var aws=(p>=16&&p<=28)?(size-5)+' ta':'— (AWS subnetida /16…/28)';
+      var pr=(net>=167772160&&br<=184549375)||(net>=2886729728&&br<=2887778303)||(net>=3232235520&&br<=3232301055);
+      out.innerHTML=box('Tarmoq manzili',n2ip(net)+'/'+p)+box('Niqob (mask)',n2ip(mask))+box('Broadcast',n2ip(br))+box('Birinchi xost',n2ip(net+1))+box('Oxirgi xost',n2ip(br-1))+box('Jami manzillar',size.toLocaleString('ru-RU'))+box('An’anaviy xostlar',(size-2).toLocaleString('ru-RU'))+box('AWS’da foydalanish mumkin',aws)+box('AWS band qiladi',n2ip(net)+' … '+n2ip(net+3)+' va '+n2ip(br));
+      msg.innerHTML=(pr?':ik-qulf: Bu xususiy (RFC 1918) manzil — VPC uchun yaroqli.':':ik-globus: Bu ommaviy diapazon — VPC uchun tanlamang.')+(a!==net?' Kiritilgan manzil xost manzili; u '+n2ip(net)+'/'+p+' tarmog‘iga tegishli.':'');
+    }
+    w.querySelector('.a11-pr').addEventListener('input',upd); w.querySelector('.a11-ip').addEventListener('input',upd); upd();
+  })();
+  </script>
+
+  <h3>Terminal trenajori: aws ec2 va gcloud</h3>
+  <p>Endi xuddi shu tarmoqni buyruq satridan quramiz. Trenajor AWS CLI va Google Cloud CLI’ning bir qismini taqlid qiladi: identifikatorlarni (<code>vpc-…</code>, <code>igw-…</code>) oldingi buyruq chiqishidan ko‘chirib oling. <code>help</code> — buyruqlar ro‘yxati, <code>clear</code> — tozalash. Yuqoriga strelka — oldingi buyruq.</p>
+  <div class="card" id="a11-cli">
+    <ul class="a11-tasks"></ul>
+    <div class="a11-scr" aria-live="polite"></div>
+    <div class="a11-in"><span>talaba@lab:~$</span><input type="text" class="a11-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a11-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a11-cli'); if(!w) return;
+    var scr=w.querySelector('.a11-scr'), inp=w.querySelector('.a11-cmd'), hist=[], hi=0;
+    var T=[['vpc','<code>aws ec2 create-vpc --cidr-block 10.0.0.0/16</code>'],['sub','<code>aws ec2 create-subnet --vpc-id … --cidr-block 10.0.1.0/24 --availability-zone eu-central-1a</code>'],['sub2','ikkinchi subnet boshqa zonada (masalan, 10.0.11.0/24, eu-central-1b)'],['igw','<code>aws ec2 create-internet-gateway</code>'],['att','<code>aws ec2 attach-internet-gateway --internet-gateway-id … --vpc-id …</code>'],['rtb','<code>aws ec2 create-route-table --vpc-id …</code>'],['rt','<code>aws ec2 create-route --route-table-id … --destination-cidr-block 0.0.0.0/0 --gateway-id …</code>'],['asc','<code>aws ec2 associate-route-table --route-table-id … --subnet-id …</code>'],['ds','<code>aws ec2 describe-subnets</code> — natijani ko‘ring'],['gn','<code>gcloud compute networks create talaba-net --subnet-mode=custom</code>'],['gs','<code>gcloud compute networks subnets create web-sub --network=talaba-net --region=europe-west3 --range=10.10.1.0/24</code>']];
+    var done={}, V=null, subs=[], igw=null, att=false, rtb=null, route=false, nets={}, gsubs=[], sc=0;
+    function ip2n(s){var p=String(s).split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var v=+p[i]; if(v>255) return null; n=n*256+v; } return n;}
+    function n2ip(n){return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.');}
+    function pc(s){var m=/^([\d.]+)\/(\d{1,2})$/.exec(s||''); if(!m) return null; var a=ip2n(m[1]), p=+m[2]; if(a===null||p>32) return null; var size=Math.pow(2,32-p), net=Math.floor(a/size)*size; return {p:p,net:net,end:net+size-1,size:size,ok:net===a,s:n2ip(net)+'/'+p};}
+    function priv(c){ return (c.net>=167772160&&c.end<=184549375)||(c.net>=2886729728&&c.end<=2887778303)||(c.net>=3232235520&&c.end<=3232301055); }
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a11-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha buyruqlar bajarildi — siz tarmoqni koddan qura olasiz!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    function opt(tok){ var o={}; for(var i=0;i<tok.length;i++){ var t=tok[i]; if(t.indexOf('--')===0){ var e=t.indexOf('='); if(e>0){o[t.slice(2,e)]=t.slice(e+1);} else { var v=(i+1<tok.length&&tok[i+1].indexOf('--')!==0)?tok[++i]:true; o[t.slice(2)]=v; } } } return o; }
+    function err(code,op,m){ out('An error occurred ('+code+') when calling the '+op+' operation: '+m); }
+    function run(c){
+      var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return; hist.push(s); hi=hist.length;
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('aws ec2 create-vpc --cidr-block CIDR\naws ec2 create-subnet --vpc-id ID --cidr-block CIDR [--availability-zone AZ]\naws ec2 create-internet-gateway\naws ec2 attach-internet-gateway --internet-gateway-id ID --vpc-id ID\naws ec2 create-route-table --vpc-id ID\naws ec2 create-route --route-table-id ID --destination-cidr-block 0.0.0.0/0 --gateway-id ID\naws ec2 associate-route-table --route-table-id ID --subnet-id ID\naws ec2 describe-vpcs | aws ec2 describe-subnets\ngcloud compute networks create NOM --subnet-mode=custom\ngcloud compute networks subnets create NOM --network=TARMOQ --region=REGION --range=CIDR\nclear');return;}
+      var tok=s.split(' '), o=opt(tok), head=tok.slice(0,3).join(' ');
+      if(head==='aws ec2 create-vpc'){ var c1=pc(o['cidr-block']); if(!c1){out('aws: error: --cidr-block parametri kerak (masalan, 10.0.0.0/16)');return;}
+        if(!c1.ok){err('InvalidVpc.Range','CreateVpc','The CIDR \''+o['cidr-block']+'\' is invalid. (trenajor: tarmoq manzili '+c1.s+' bo‘lishi kerak)');return;}
+        if(c1.p<16||c1.p>28){err('InvalidVpc.Range','CreateVpc','The CIDR \''+c1.s+'\' is invalid. (trenajor: VPC prefiksi /16 … /28)');return;}
+        V={id:'vpc-0a11f00d1',c:c1}; subs=[]; out('{\n    "Vpc": {\n        "CidrBlock": "'+c1.s+'",\n        "State": "pending",\n        "VpcId": "vpc-0a11f00d1",\n        "IsDefault": false\n    }\n}'); if(!priv(c1)) out('(trenajor) DIQQAT: bu RFC 1918 diapazoni emas!'); else ok('vpc'); return; }
+      if(head==='aws ec2 create-subnet'){ if(!V||o['vpc-id']!==V.id){err('InvalidVpcID.NotFound','CreateSubnet','The vpc ID \''+(o['vpc-id']||'')+'\' does not exist');return;}
+        var c2=pc(o['cidr-block']); if(!c2||!c2.ok){err('InvalidParameterValue','CreateSubnet','Value ('+(o['cidr-block']||'')+') for parameter cidrBlock is invalid. This is not a valid CIDR block.');return;}
+        if(c2.net<V.c.net||c2.end>V.c.end||c2.p>28){err('InvalidSubnet.Range','CreateSubnet','The CIDR \''+c2.s+'\' is invalid.'+(c2.p>28?' (trenajor: eng kichik subnet /28)':' (trenajor: VPC '+V.c.s+' ichida emas)'));return;}
+        for(var i=0;i<subs.length;i++){ if(c2.net<=subs[i].c.end&&subs[i].c.net<=c2.end){err('InvalidSubnet.Conflict','CreateSubnet','The CIDR \''+c2.s+'\' conflicts with another subnet');return;} }
+        var az=o['availability-zone']||'eu-central-1a'; if(!/^eu-central-1[abc]$/.test(az)){out('(trenajor) Region eu-central-1 zonalari: eu-central-1a, eu-central-1b, eu-central-1c');return;}
+        sc++; var id='subnet-0a11s00'+sc; subs.push({id:id,c:c2,az:az});
+        out('{\n    "Subnet": {\n        "AvailabilityZone": "'+az+'",\n        "AvailableIpAddressCount": '+(c2.size-5)+',\n        "CidrBlock": "'+c2.s+'",\n        "State": "available",\n        "SubnetId": "'+id+'",\n        "VpcId": "'+V.id+'"\n    }\n}');
+        ok('sub'); var zs={}; subs.forEach(function(x){zs[x.az]=1;}); if(Object.keys(zs).length>=2) ok('sub2'); return; }
+      if(s==='aws ec2 create-internet-gateway'){ igw='igw-0a11c0de'; att=false; out('{\n    "InternetGateway": {\n        "Attachments": [],\n        "InternetGatewayId": "igw-0a11c0de"\n    }\n}'); ok('igw'); return; }
+      if(head==='aws ec2 attach-internet-gateway'){ if(!igw||o['internet-gateway-id']!==igw){err('InvalidInternetGatewayID.NotFound','AttachInternetGateway','The internetGateway ID \''+(o['internet-gateway-id']||'')+'\' does not exist');return;}
+        if(!V||o['vpc-id']!==V.id){err('InvalidVpcID.NotFound','AttachInternetGateway','The vpc ID \''+(o['vpc-id']||'')+'\' does not exist');return;}
+        att=true; out('(chiqish yo‘q — muvaffaqiyatli bajarildi)'); ok('att'); return; }
+      if(head==='aws ec2 create-route-table'){ if(!V||o['vpc-id']!==V.id){err('InvalidVpcID.NotFound','CreateRouteTable','The vpc ID \''+(o['vpc-id']||'')+'\' does not exist');return;}
+        rtb='rtb-0a11r0071'; route=false; out('{\n    "RouteTable": {\n        "RouteTableId": "rtb-0a11r0071",\n        "Routes": [\n            {"DestinationCidrBlock": "'+V.c.s+'", "GatewayId": "local", "State": "active"}\n        ],\n        "VpcId": "'+V.id+'"\n    }\n}'); ok('rtb'); return; }
+      if(head==='aws ec2 create-route'){ if(!rtb||o['route-table-id']!==rtb){err('InvalidRouteTableID.NotFound','CreateRoute','The routeTable ID \''+(o['route-table-id']||'')+'\' does not exist');return;}
+        if(o['destination-cidr-block']!=='0.0.0.0/0'){out('(trenajor) Internetga chiqish uchun maqsad: 0.0.0.0/0 (barcha manzillar).');return;}
+        if(!igw||o['gateway-id']!==igw){err('InvalidGatewayID.NotFound','CreateRoute','The gateway ID \''+(o['gateway-id']||'')+'\' does not exist');return;}
+        if(!att){err('InvalidParameterValue','CreateRoute','route table '+rtb+' and network gateway '+igw+' belong to different networks (trenajor: avval IGW’ni VPC’ga ulang)');return;}
+        route=true; out('{\n    "Return": true\n}'); ok('rt'); return; }
+      if(head==='aws ec2 associate-route-table'){ if(!rtb||o['route-table-id']!==rtb){err('InvalidRouteTableID.NotFound','AssociateRouteTable','The routeTable ID \''+(o['route-table-id']||'')+'\' does not exist');return;}
+        var sn=null; subs.forEach(function(x){ if(x.id===o['subnet-id']) sn=x; }); if(!sn){err('InvalidSubnetID.NotFound','AssociateRouteTable','The subnet ID \''+(o['subnet-id']||'')+'\' does not exist');return;}
+        sn.pub=route; out('{\n    "AssociationId": "rtbassoc-0a11a00'+sc+'",\n    "AssociationState": {"State": "associated"}\n}'); if(!route) out('(trenajor) Jadvalda hali 0.0.0.0/0 marshruti yo‘q — subnet ommaviy bo‘lmadi.'); else { out('(trenajor) '+sn.id+' endi ommaviy subnet.'); ok('asc'); } return; }
+      if(s.indexOf('aws ec2 describe-vpcs')===0){ out(V?'{\n    "Vpcs": [\n        {"CidrBlock": "'+V.c.s+'", "State": "available", "VpcId": "'+V.id+'"}\n    ]\n}':'{\n    "Vpcs": []\n}'); return; }
+      if(s.indexOf('aws ec2 describe-subnets')===0){ if(!subs.length){out('{\n    "Subnets": []\n}');return;}
+        var t='-------------------------------------------------------------------------\n|  SubnetId           |  CidrBlock      |  AZ             |  Bo‘sh IP |  Tur      |\n-------------------------------------------------------------------------\n';
+        subs.forEach(function(x){ t+='|  '+(x.id+'          ').slice(0,18)+' |  '+(x.c.s+'               ').slice(0,14)+' |  '+(x.az+'               ').slice(0,14)+' |  '+((x.c.size-5)+'        ').slice(0,8)+' |  '+(x.pub?'ommaviy ':'xususiy ')+' |\n'; });
+        out(t+'-------------------------------------------------------------------------\n(trenajor: jadval soddalashtirilgan)'); ok('ds'); return; }
+      var m=/^gcloud compute networks create ([a-z][a-z0-9-]{1,61}[a-z0-9])( --subnet-mode=(custom|auto))?$/.exec(s);
+      if(m){ if(m[3]!=='custom'){ out('(trenajor) --subnet-mode=custom qo‘shing: auto rejimda har bir regionda avtomatik subnetlar yaratiladi, biz esa manzillarni o‘zimiz rejalashtiramiz.'); return; }
+        nets[m[1]]=true; out('Created [https://www.googleapis.com/compute/v1/projects/adu-bulut-lab/global/networks/'+m[1]+'].\nNAME          SUBNET_MODE  BGP_ROUTING_MODE\n'+m[1]+'   CUSTOM       REGIONAL'); if(m[1]==='talaba-net') ok('gn'); return; }
+      if(s.indexOf('gcloud compute networks subnets create ')===0){ var nm=tok[5]; if(!nm||nm.indexOf('--')===0){out('ERROR: (gcloud.compute.networks.subnets.create) subnet nomi ko‘rsatilmagan.');return;}
+        if(!nets[o.network]){out('ERROR: (gcloud.compute.networks.subnets.create) Could not fetch resource:\n - The resource \'projects/adu-bulut-lab/global/networks/'+(o.network||'')+'\' was not found');return;}
+        if(!/^(europe|us|asia|me|africa|australia|northamerica|southamerica)-[a-z]+[0-9]$/.test(o.region||'')){out('ERROR: --region noto‘g‘ri yoki yo‘q. Masalan: europe-west3');return;}
+        var c3=pc(o.range); if(!c3||!c3.ok||!priv(c3)){out('ERROR: --range xususiy CIDR blok bo‘lishi kerak, masalan 10.10.1.0/24');return;}
+        for(var j=0;j<gsubs.length;j++){ if(c3.net<=gsubs[j].end&&gsubs[j].net<=c3.end){out('ERROR: Requested CIDR '+c3.s+' overlaps with an existing subnet.');return;} }
+        gsubs.push(c3); out('Created [https://www.googleapis.com/compute/v1/projects/adu-bulut-lab/regions/'+o.region+'/subnetworks/'+nm+'].\nNAME     REGION        NETWORK     RANGE\n'+nm+'  '+o.region+'  '+o.network+'  '+c3.s+'\n(trenajor) Google Cloud’da tarmoq global, subnet esa regionga tegishli.'); ok('gs'); return; }
+      if(/^(aws|gcloud) /.test(s)){out('(trenajor) Buyruq tanilmadi yoki parametr yetishmaydi. help ni kiriting.');return;}
+      out('bash: '+tok[0]+': command not found  (trenajor: help)');
+    }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hi>0){hi--; inp.value=hist[hi]; e.preventDefault();} else if(e.key==='ArrowDown'&&hi<hist.length){hi++; inp.value=hist[hi]||'';} });
+    w.querySelector('.a11-run').addEventListener('click',go);
+    out('VPC CLI trenajori. Region: eu-central-1. Yordam: help'); tasks();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Subnet VPC’dan tashqarida","task":"<p>VPC: <code>10.0.0.0/16</code>. Talaba <code>aws ec2 create-subnet --cidr-block 10.1.0.0/24</code> buyrug‘ini berdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Subnet yaratiladi","InvalidSubnet.Range xatosi","VPC avtomatik kengayadi","Subnet boshqa VPC’da yaratiladi"],"a":1},"result":"<code>InvalidSubnet.Range</code>","why":"10.1.0.0/24 manzillari 10.0.0.0–10.0.255.255 oralig‘iga kirmaydi.","more":"Subnet har doim o‘z VPC’sining CIDR bloki ichida bo‘ladi. VPC’ga qo‘shimcha (secondary) CIDR blok qo‘shish mumkin, lekin bu alohida amal."},
+   {"t":"IGW bor, marshrut yo‘q","task":"<p>IGW yaratildi va VPC’ga ulandi. Veb-server ommaviy IP oldi. Lekin subnetning marshrut jadvalida faqat <code>10.0.0.0/16 → local</code> bor.</p>","predict":{"q":"Internetdan sayt ochiladimi?","o":["Ha, IGW ulangani yetarli","Yo‘q — 0.0.0.0/0 → IGW marshruti kerak","Faqat HTTPS ishlaydi","Faqat ping ishlaydi"],"a":1},"result":"Sayt ochilmaydi","why":"Javob paketlari internet manziliga ketishi kerak, lekin jadvalda bunday manzil uchun yo‘l yo‘q.","more":"Uch shart birgalikda: IGW ulangan + 0.0.0.0/0 → IGW marshruti + ommaviy IP (va firewall ruxsati)."},
+   {"t":"/27 subnet","task":"<p>Hemis’ning kichik hisobot xizmati uchun <code>10.0.5.32/27</code> subnet yaratildi (AWS).</p>","predict":{"q":"Nechta IP manzilni serverlarga berish mumkin?","o":["32","30","27","5"],"a":2},"result":"27 ta","why":"/27 → 2<sup>5</sup> = 32 manzil; AWS 5 tasini band qiladi: 32 − 5 = 27.","more":"An’anaviy tarmoqda 30 ta bo‘lardi (tarmoq va broadcast manzili ayiriladi)."},
+   {"t":"NAT xususiy subnetda","task":"<p>NAT gateway <code>private-a</code> subnetiga joylandi. <code>private-a</code> ning marshruti: <code>0.0.0.0/0 → NAT</code>.</p>","predict":{"q":"Baza serveri apt update qila oladimi?","o":["Ha","Yo‘q — NAT’ning o‘zi internetga chiqa olmaydi","Faqat kechasi","Ha, lekin sekin"],"a":1},"result":"Yo‘q","why":"NAT trafikni IGW’ga uzatishi kerak; buning uchun u marshrutida 0.0.0.0/0 → IGW bo‘lgan ommaviy subnetda turishi shart. Bu yerda trafik o‘ziga qaytadi.","more":"Qoida: NAT — ommaviy subnetda, NAT’ga yo‘naltiruvchi marshrut — xususiy subnetlarda."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">9 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring. <code>ipaddress</code> standart modulidan foydalanish mumkin, lekin 3 va 4-topshiriqlarni modulsiz, «qo‘lda» hisoblab ko‘ring — tushuncha mustahkamlanadi.</p>
+
+  <h3>1. VPC qurish ketma-ketligi</h3>
+  <div class="w-order" data-title="Ommaviy va xususiy subnetli VPC’ni qurish tartibi"><script type="application/json">
+  ["Manzil rejasini tuzish (RFC 1918 blok, kesishmaydigan subnetlar)","VPC’ni CIDR blok bilan yaratish","Zonalar bo‘yicha ommaviy va xususiy subnetlarni yaratish","Internet Gateway yaratish va VPC’ga ulash","Ommaviy marshrut jadvaliga 0.0.0.0/0 → IGW qo‘shib, ommaviy subnetlarni bog‘lash","NAT gateway’ni ommaviy subnetga joylash","Xususiy marshrut jadvaliga 0.0.0.0/0 → NAT qo‘shib, xususiy subnetlarni bog‘lash","Serverlarni joylash va ulanishni sinash"]
+  </script></div>
+
+  <h3>2. Komponent ↔ vazifa</h3>
+  <div class="w-match" data-title="Tarmoq komponentini uning vazifasi bilan moslang"><script type="application/json">
+  [["Internet Gateway","VPC va internet o‘rtasida ikki tomonlama aloqa"],["NAT gateway","Xususiy serverlarga faqat chiquvchi internet ulanishi"],["Marshrut jadvali","Paket qaysi «eshik» orqali ketishini belgilaydi"],["local marshrut","VPC ichidagi barcha subnetlarni o‘zaro bog‘laydi"],["Security Group","Server darajasidagi holatni eslovchi firewall"],["Network ACL","Subnet chegarasidagi holatsiz filtr"],["VPC Peering","Ikki VPC’ni xususiy manzillar orqali ulash"]]
+  </script></div>
+
+  <h3>3. Prefiks → manzillar soni</h3>
+  <div class="w-py" data-title="3. Manzillar soni" data-desc="Prefiks p (16–28) kiritiladi. Ikki qator chiqaring: «Jami manzillar: X» va «AWS: Y» (AWS har bir subnetda 5 ta manzilni band qiladi)." data-stdin="24">
+  <script type="text/plain" class="kod">
+p = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"24","out":"Jami manzillar: 256\nAWS: 251"},{"in":"28","out":"Jami manzillar: 16\nAWS: 11","nom":"eng kichik"},{"in":"16","out":"Jami manzillar: 65536\nAWS: 65531"},{"in":"20","out":"Jami manzillar: 4096\nAWS: 4091"},{"in":"27","out":"Jami manzillar: 32\nAWS: 27"}]</script>
+  <script type="text/plain" class="yechim">
+p = int(input())
+jami = 2 ** (32 - p)
+print(f"Jami manzillar: {jami}")
+print(f"AWS: {jami - 5}")
+  </script></div>
+
+  <h3>4. Prefiks → niqob</h3>
+  <div class="w-py" data-title="4. Tarmoq niqobi" data-desc="Prefiks p (0–32) kiritiladi. Unga mos niqobni nuqtali o‘nlik ko‘rinishda chiqaring, masalan 24 → 255.255.255.0." data-stdin="20">
+  <script type="text/plain" class="kod">
+p = int(input())
+# maslahat: "1" * p + "0" * (32 - p) — 32 bitli satr
+  </script>
+  <script type="application/json" class="testlar">[{"in":"24","out":"255.255.255.0"},{"in":"16","out":"255.255.0.0"},{"in":"20","out":"255.255.240.0"},{"in":"26","out":"255.255.255.192"},{"in":"28","out":"255.255.255.240"},{"in":"8","out":"255.0.0.0"},{"in":"0","out":"0.0.0.0","nom":"standart marshrut"}]</script>
+  <script type="text/plain" class="yechim">
+p = int(input())
+bitlar = "1" * p + "0" * (32 - p)
+oktetlar = [str(int(bitlar[i:i + 8], 2)) for i in range(0, 32, 8)]
+print(".".join(oktetlar))
+  </script></div>
+
+  <h3>5. Xost manzilidan tarmoq manzili</h3>
+  <div class="w-py" data-title="5. Tarmoq manzili" data-desc="«IP/prefiks» ko‘rinishidagi satr kiritiladi (masalan, 10.0.1.77/24). «Tarmoq: X/p» ko‘rinishida tarmoq manzilini chiqaring." data-stdin="172.16.37.200/20">
+  <script type="text/plain" class="kod">
+import ipaddress
+s = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10.0.1.77/24","out":"Tarmoq: 10.0.1.0/24"},{"in":"172.16.37.200/20","out":"Tarmoq: 172.16.32.0/20"},{"in":"192.168.5.130/26","out":"Tarmoq: 192.168.5.128/26"},{"in":"10.20.30.40/8","out":"Tarmoq: 10.0.0.0/8"},{"in":"10.0.0.0/16","out":"Tarmoq: 10.0.0.0/16","nom":"allaqachon tarmoq"}]</script>
+  <script type="text/plain" class="yechim">
+import ipaddress
+s = input().strip()
+tarmoq = ipaddress.ip_interface(s).network
+print(f"Tarmoq: {tarmoq}")
+  </script></div>
+
+  <h3>6. IP subnetga tegishlimi?</h3>
+  <div class="w-py" data-title="6. IP subnetda" data-desc="Birinchi qatorda subnet CIDR’i, ikkinchisida IP manzil. IP subnet ichida bo‘lsa «Ichida», aks holda «Tashqarida» chiqaring." data-stdin="10.0.11.0/24\n10.0.11.200">
+  <script type="text/plain" class="kod">
+import ipaddress
+subnet = input().strip()
+ip = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10.0.11.0/24\n10.0.11.200","out":"Ichida"},{"in":"10.0.11.0/24\n10.0.12.5","out":"Tashqarida"},{"in":"172.16.0.0/12\n172.31.255.255","out":"Ichida","nom":"oxirgi manzil"},{"in":"172.16.0.0/12\n172.32.0.1","out":"Tashqarida"},{"in":"192.168.1.64/26\n192.168.1.128","out":"Tashqarida","nom":"chegaradan keyin"}]</script>
+  <script type="text/plain" class="yechim">
+import ipaddress
+subnet = input().strip()
+ip = input().strip()
+if ipaddress.ip_address(ip) in ipaddress.ip_network(subnet):
+    print("Ichida")
+else:
+    print("Tashqarida")
+  </script></div>
+
+  <h3>7. Kesishish detektori (peering oldidan)</h3>
+  <div class="w-py" data-title="7. CIDR kesishuvi" data-desc="Ikki VPC’ning CIDR bloklari ikki qatorda kiritiladi. Ular umumiy manzilga ega bo‘lsa «Kesishadi — peering mumkin emas», aks holda «Kesishmaydi — peering mumkin» chiqaring." data-stdin="10.0.0.0/16\n10.0.5.0/24">
+  <script type="text/plain" class="kod">
+a = input().strip()
+b = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10.0.0.0/16\n10.0.5.0/24","out":"Kesishadi — peering mumkin emas","nom":"ichma-ich"},{"in":"10.0.0.0/16\n10.1.0.0/16","out":"Kesishmaydi — peering mumkin"},{"in":"192.168.0.0/24\n192.168.0.128/25","out":"Kesishadi — peering mumkin emas"},{"in":"172.16.0.0/12\n172.32.0.0/16","out":"Kesishmaydi — peering mumkin","nom":"chegara yonida"},{"in":"10.0.0.0/8\n10.200.0.0/16","out":"Kesishadi — peering mumkin emas"}]</script>
+  <script type="text/plain" class="yechim">
+import ipaddress
+a = ipaddress.ip_network(input().strip())
+b = ipaddress.ip_network(input().strip())
+if a.overlaps(b):
+    print("Kesishadi — peering mumkin emas")
+else:
+    print("Kesishmaydi — peering mumkin")
+  </script></div>
+
+  <h3>8. VPC’ni teng bo‘laklarga bo‘lish</h3>
+  <div class="w-py" data-title="8. Teng subnetlar" data-desc="VPC CIDR’i va N (2 ning darajasi: 2, 4, 8, …) kiritiladi. VPC’ni N ta teng subnetga bo‘lib, har birini alohida qatorda chiqaring." data-stdin="10.0.0.0/16\n4">
+  <script type="text/plain" class="kod">
+import ipaddress
+vpc = ipaddress.ip_network(input().strip())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10.0.0.0/16\n4","out":"10.0.0.0/18\n10.0.64.0/18\n10.0.128.0/18\n10.0.192.0/18"},{"in":"10.0.0.0/24\n2","out":"10.0.0.0/25\n10.0.0.128/25"},{"in":"192.168.0.0/16\n8","out":"192.168.0.0/19\n192.168.32.0/19\n192.168.64.0/19\n192.168.96.0/19\n192.168.128.0/19\n192.168.160.0/19\n192.168.192.0/19\n192.168.224.0/19"},{"in":"172.31.0.0/20\n1","out":"172.31.0.0/20","nom":"bo‘lmasdan"}]</script>
+  <script type="text/plain" class="yechim">
+import ipaddress
+vpc = ipaddress.ip_network(input().strip())
+n = int(input())
+qadam = n.bit_length() - 1      # 4 -> 2 bit, 8 -> 3 bit
+for s in vpc.subnets(prefixlen_diff=qadam):
+    print(s)
+  </script></div>
+
+  <h3>9. Broadcast va xostlar oralig‘i (modulsiz)</h3>
+  <div class="w-py" data-title="9. Xostlar oralig‘i" data-desc="Tarmoq manzili (masalan, 10.0.1.0) va prefiks alohida qatorlarda kiritiladi. AWS qoidasi bo‘yicha serverlarga beriladigan birinchi va oxirgi manzilni chiqaring: «Birinchi: X» (tarmoq + 4) va «Oxirgi: Y» (broadcast − 1). ipaddress modulisiz yeching." data-stdin="10.0.1.0\n24">
+  <script type="text/plain" class="kod">
+manzil = input().strip()
+p = int(input())
+# 1) manzilni songa aylantiring: a*256**3 + b*256**2 + c*256 + d
+# 2) teskari: son -> "a.b.c.d"
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10.0.1.0\n24","out":"Birinchi: 10.0.1.4\nOxirgi: 10.0.1.254"},{"in":"10.0.16.0\n20","out":"Birinchi: 10.0.16.4\nOxirgi: 10.0.31.254"},{"in":"192.168.1.64\n26","out":"Birinchi: 192.168.1.68\nOxirgi: 192.168.1.126"},{"in":"172.31.0.0\n16","out":"Birinchi: 172.31.0.4\nOxirgi: 172.31.255.254"},{"in":"10.0.5.32\n28","out":"Birinchi: 10.0.5.36\nOxirgi: 10.0.5.46"}]</script>
+  <script type="text/plain" class="yechim">
+manzil = input().strip()
+p = int(input())
+a, b, c, d = [int(x) for x in manzil.split(".")]
+son = a * 256 ** 3 + b * 256 ** 2 + c * 256 + d
+hajm = 2 ** (32 - p)
+broadcast = son + hajm - 1
+
+def ip(n):
+    return f"{n // 256 ** 3}.{n // 256 ** 2 % 256}.{n // 256 % 256}.{n % 256}"
+
+print(f"Birinchi: {ip(son + 4)}")
+print(f"Oxirgi: {ip(broadcast - 1)}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>VPC uchun juda kichik blok (<code>/24</code>)</td><td>Bir necha oydan keyin yangi subnet uchun joy qolmaydi; ko‘chirish og‘ir</td><td>VPC — <code>/16</code>, subnetlar — <code>/24</code> atrofida, zaxira joy bilan</td></tr>
+    <tr><td>Ofis yoki boshqa VPC bilan bir xil blok</td><td>Keyinchalik VPN yoki peering ulab bo‘lmaydi</td><td>Tashkilot bo‘yicha yagona manzil rejasi (IPAM jadvali)</td></tr>
+    <tr><td><code>10.0.1.7/24</code> kabi «xost» yozuvi</td><td>Konsol xato beradi yoki boshqa tarmoq tushuniladi</td><td>Tarmoq manzili: <code>10.0.1.0/24</code></td></tr>
+    <tr><td>IGW yaratilib, ulanmagan yoki marshrut qo‘shilmagan</td><td>Serverda ommaviy IP bor, lekin sayt ochilmaydi</td><td>IGW attach + <code>0.0.0.0/0 → IGW</code> + subnetni jadvalga bog‘lash</td></tr>
+    <tr><td>NAT’ni xususiy subnetga joylash</td><td>Xususiy serverlar internetga chiqa olmaydi</td><td>NAT — ommaviy subnetda</td></tr>
+    <tr><td>Ma’lumotlar bazasiga ommaviy IP berish</td><td>Baza internetdan skanerlanadi, parol tanlash hujumlari boshlanadi</td><td>Baza — xususiy subnetda, faqat veb-qatlamdan ruxsat</td></tr>
+    <tr><td>Barcha subnetlar bitta zonada</td><td>Zona ishdan chiqsa, butun xizmat to‘xtaydi</td><td>Har bir qatlam kamida 2 zonada</td></tr>
+    <tr><td>Rezerv qilingan 5 manzilni unutish</td><td>/28 subnetga 16 ta server sig‘adi deb rejalashtirish</td><td>AWS va Azure’da: 2<sup>32−p</sup> − 5</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: subnet hajmi kalkulyatori" data-desc="Dastur prefiksni o‘qib, «Jami: X» va «AWS: Y» ni chiqarishi kerak (AWS 5 ta manzilni band qiladi). Unda 3 ta xato bor. Toping va tuzating." data-stdin="24">
+  <script type="text/plain" class="kod">
+p = input()
+jami = 2 ** 32 - p
+aws = jami - 2
+print("Jami:", jami)
+print("AWS:", aws)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"24","out":"Jami: 256\nAWS: 251"},{"in":"28","out":"Jami: 16\nAWS: 11"},{"in":"20","out":"Jami: 4096\nAWS: 4091"}]</script>
+  <script type="text/plain" class="yechim">
+p = int(input())
+jami = 2 ** (32 - p)
+aws = jami - 5
+print("Jami:", jami)
+print("AWS:", aws)
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: IT Park startapi uchun VPC rejalashtiruvchi <span class="xp">+70 XP</span></h3>
+    <p>Andijondagi startap Uzum’ga o‘xshash kichik marketplace qurmoqda. Tarmoq muhandisi sifatida siz subnetlarni avtomatik ajratuvchi dastur yozasiz. Birinchi qatorda VPC CIDR’i (tarmoq manzili ko‘rinishida), keyingi qatorlarda «<code>nom prefiks</code>» (prefiks 16–28), oxirida <code>tamom</code>.</p>
+    <ul class="checklist">
+      <li data-pts="1">birinchi qator: VPC RFC 1918 diapazonlaridan (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) biri ichida bo‘lsa «<code>VPC: CIDR (xususiy)</code>», aks holda «<code>VPC: CIDR (xususiy emas!)</code>»;</li>
+      <li data-pts="1">subnetlar kiritilgan tartibda ajratiladi: har biri oldingisidan keyingi, o‘z hajmiga <b>tekislangan</b> (manzili hajmiga qoldiqsiz bo‘linadigan) eng kichik manzildan boshlanadi; chiqish «<code>nom: X/p, AWS: N IP</code>»;</li>
+      <li data-pts="1">subnet VPC’dan katta bo‘lsa yoki qolgan joyga sig‘masa — «<code>nom: joy yetmadi</code>» (ko‘rsatkich joyida qoladi);</li>
+      <li data-pts="1">oxirgi qator: «<code>Ajratildi: B / V IP</code>» — ajratilgan subnetlar hajmlari yig‘indisi va VPC hajmi.</li>
+    </ul>
+    <div class="w-py" data-title="VPC rejalashtiruvchi" data-stdin="10.0.0.0/24\na 26\nb 28\nc 26\ntamom" data-rows="18">
+    <script type="text/plain" class="kod">
+vpc = input().strip()
+# subnetlarni «tamom» kelguncha o‘qing va ajrating
+    </script>
+    <script type="application/json" class="testlar">[{"in":"10.0.0.0/16\nweb-a 24\nweb-b 24\ndb-a 23\ntamom","out":"VPC: 10.0.0.0/16 (xususiy)\nweb-a: 10.0.0.0/24, AWS: 251 IP\nweb-b: 10.0.1.0/24, AWS: 251 IP\ndb-a: 10.0.2.0/23, AWS: 507 IP\nAjratildi: 1024 / 65536 IP"},{"in":"10.0.0.0/24\na 26\nb 28\nc 26\ntamom","out":"VPC: 10.0.0.0/24 (xususiy)\na: 10.0.0.0/26, AWS: 59 IP\nb: 10.0.0.64/28, AWS: 11 IP\nc: 10.0.0.128/26, AWS: 59 IP\nAjratildi: 144 / 256 IP","nom":"tekislash"},{"in":"192.168.1.0/24\nbig 23\nx 25\ny 25\nz 28\ntamom","out":"VPC: 192.168.1.0/24 (xususiy)\nbig: joy yetmadi\nx: 192.168.1.0/25, AWS: 123 IP\ny: 192.168.1.128/25, AWS: 123 IP\nz: joy yetmadi\nAjratildi: 256 / 256 IP","nom":"joy yetmadi"},{"in":"8.8.0.0/16\napi 24\ntamom","out":"VPC: 8.8.0.0/16 (xususiy emas!)\napi: 8.8.0.0/24, AWS: 251 IP\nAjratildi: 256 / 65536 IP","nom":"ommaviy blok"},{"in":"172.20.0.0/16\npub 28\npriv 20\ntamom","out":"VPC: 172.20.0.0/16 (xususiy)\npub: 172.20.0.0/28, AWS: 11 IP\npriv: 172.20.16.0/20, AWS: 4091 IP\nAjratildi: 4112 / 65536 IP","nom":"katta tekislash"}]</script>
+    <script type="text/plain" class="yechim">
+def ip2n(s):
+    n = 0
+    for x in s.split("."):
+        n = n * 256 + int(x)
+    return n
+
+def n2ip(n):
+    return f"{n // 256 ** 3}.{n // 256 ** 2 % 256}.{n // 256 % 256}.{n % 256}"
+
+vpc = input().strip()
+manzil, p = vpc.split("/")
+p = int(p)
+bosh = ip2n(manzil)
+hajm = 2 ** (32 - p)
+oxir = bosh + hajm - 1
+
+xususiy = False
+for blok, bp in (("10.0.0.0", 8), ("172.16.0.0", 12), ("192.168.0.0", 16)):
+    b = ip2n(blok)
+    if bosh >= b and oxir <= b + 2 ** (32 - bp) - 1:
+        xususiy = True
+print(f"VPC: {vpc} (xususiy)" if xususiy else f"VPC: {vpc} (xususiy emas!)")
+
+kursor = bosh
+band = 0
+while True:
+    satr = input().strip()
+    if satr == "tamom":
+        break
+    nom, sp = satr.split()
+    sp = int(sp)
+    sz = 2 ** (32 - sp)
+    if sp < p:
+        print(f"{nom}: joy yetmadi")
+        continue
+    a = (kursor + sz - 1) // sz * sz
+    if a + sz - 1 > oxir:
+        print(f"{nom}: joy yetmadi")
+        continue
+    print(f"{nom}: {n2ip(a)}/{sp}, AWS: {sz - 5} IP")
+    kursor = a + sz
+    band += sz
+print(f"Ajratildi: {band} / {hajm} IP")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Manzillar soni = 2<sup>32 − prefiks</sup>; AWS va Azure subnetida undan 5 ta kam.</li>
+    <li>VPC — RFC 1918 blokidan (10/8, 172.16/12, 192.168/16), boshqa tarmoqlar bilan kesishmasin.</li>
+    <li>Ommaviy subnet = marshrutda <code>0.0.0.0/0 → IGW</code>; xususiy = IGW’ga to‘g‘ridan-to‘g‘ri yo‘l yo‘q.</li>
+    <li>NAT — ommaviy subnetda turadi, xususiy serverlarga faqat chiqishni beradi.</li>
+    <li>Har qatlam kamida 2 zonada; baza hech qachon ommaviy IP olmaydi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-uy:</span><b>Ko‘p qavatli uy</b>VPC — butun uy, subnetlar — podyezdlar, IGW — asosiy darvoza, NAT — faqat ichkaridan ochiladigan eshik, marshrut jadvali — liftdagi tugmalar.</div>
+    <div><span class="e">:ik-pul:</span><b>Payme / Click</b>Mijoz ilovasi ommaviy veb-qatlam bilan gaplashadi; hisob qoldiqlari saqlanadigan baza xususiy tarmoqda, tashqaridan ko‘rinmaydi.</div>
+    <div><span class="e">:ik-talaba:</span><b>HEMIS</b>Universitet ichki tarmog‘i bilan bulut VPC’si VPN orqali ulanishi uchun ularning manzil bloklari kesishmasligi kerak.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"<code>10.0.4.0/22</code> blokida nechta manzil bor?","o":["1024","512","4096","22"],"a":0,"e":"32 − 22 = 10 bit; 2<sup>10</sup> = 1024."},
+   {"q":"Subnetni ommaviy qiladigan narsa nima?","o":["Marshrut jadvalida 0.0.0.0/0 → Internet Gateway borligi","Nomida «public» so‘zi","Kattaligi /24 bo‘lishi","Unda NAT yo‘qligi"],"a":0,"e":"Faqat marshrut belgilaydi. Nom — shunchaki yorliq."},
+   {"q":"Qaysi blok VPC uchun yaroqli xususiy diapazon?","o":["172.20.0.0/16","172.40.0.0/16","8.8.0.0/16","11.0.0.0/16"],"a":0,"e":"172.16.0.0/12 diapazoni 172.16.0.0 dan 172.31.255.255 gacha."},
+   {"q":"Xususiy subnetdagi server internetdan yangilanish yuklashi uchun nima kerak?","o":["Ommaviy subnetdagi NAT gateway va 0.0.0.0/0 → NAT marshruti","Serverga ommaviy IP","Ikkinchi Internet Gateway","VPC Peering"],"a":0,"e":"NAT chiquvchi trafikni o‘z ommaviy IP’si orqali IGW’ga uzatadi."},
+   {"q":"Google Cloud VPC tarmog‘ining AWS VPC’dan asosiy farqi?","o":["Tarmoq global, subnetlar regional","Subnetlar yo‘q","Faqat IPv6 ishlaydi","Marshrut jadvallari yo‘q"],"a":0,"e":"Google Cloud’da bitta VPC tarmog‘i barcha regionlarni qamraydi, subnetlar esa regionlarga tegishli."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>VPC (VNet) nima va u an’anaviy ofis tarmog‘idan nimasi bilan farq qiladi?</summary><p>Provayder bulutida sizga ajratilgan, mantiqan izolyatsiyalangan virtual tarmoq. Jismoniy kommutator va kabellar o‘rniga dasturiy sozlanadi: subnet, marshrut, shlyuz va firewall bir necha daqiqada konsol, CLI yoki kod orqali yaratiladi.</p></details>
+    <details class="qa"><summary>CIDR yozuvi nimani bildiradi? <code>10.0.0.0/16</code> ni tushuntiring.</summary><p>Manzil va prefiks: birinchi 16 bit (10.0) — tarmoq, qolgan 16 bit — xostlar. Blok 10.0.0.0 dan 10.0.255.255 gacha, jami 65 536 manzil.</p></details>
+    <details class="qa"><summary>RFC 1918 qaysi diapazonlarni belgilaydi va nega VPC uchun aynan ular tanlanadi?</summary><p>10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Ular internetda marshrutlanmaydi, shuning uchun haqiqiy internet manzillari bilan to‘qnashmaydi.</p></details>
+    <details class="qa"><summary>AWS subnetida qaysi 5 ta manzil band qilinadi?</summary><p>Tarmoq manzili, VPC marshrutizatori (+1), DNS (+2), kelajak uchun zaxira (+3) va oxirgi (broadcast) manzil. Azure’da ham 5 ta manzil band qilinadi.</p></details>
+    <details class="qa"><summary>Ommaviy va xususiy subnet farqi nimada?</summary><p>Ommaviy subnetning marshrut jadvalida <code>0.0.0.0/0 → IGW</code> bor va undagi resurslar ommaviy IP bilan internetdan ko‘rinishi mumkin. Xususiy subnetda bunday yo‘l yo‘q; internetga faqat NAT orqali chiqiladi.</p></details>
+    <details class="qa"><summary>NAT gateway qanday ishlaydi va nega u ommaviy subnetda turadi?</summary><p>Xususiy serverlarning chiquvchi paketlarida manba manzilini o‘zining ommaviy IP’siga almashtiradi va javoblarni qaytaradi. Tashqaridan yangi ulanish boshlab bo‘lmaydi. Uning o‘zi internetga IGW orqali chiqishi kerak, shu sababli ommaviy subnetda joylashadi.</p></details>
+    <details class="qa"><summary>Nega subnetlar bir nechta mavjudlik zonalariga taqsimlanadi?</summary><p>Zona — alohida elektr va tarmoqqa ega ma’lumotlar markazi. Bitta zona ishdan chiqsa, boshqa zonadagi nusxalar xizmatni davom ettiradi (12-laboratoriyada Load Balancer bilan birlashtiramiz).</p></details>
+    <details class="qa"><summary>VPC Peering uchun qanday shart bajarilishi kerak?</summary><p>Ulanayotgan VPC’larning CIDR bloklari kesishmasligi kerak; marshrut jadvallariga qarama-qarshi VPC bloki uchun peering ulanishiga yo‘naltiruvchi marshrut qo‘shiladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Bajarilgan bandlarni belgilang — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi.</li>
+    <li data-pts="1">Manzil rejasi jadvali: VPC CIDR, har bir subnet (nom, CIDR, zona, ommaviy/xususiy, jami va AWS’da foydalanish mumkin bo‘lgan IP soni).</li>
+    <li data-pts="1">Tarmoq sxemasi (draw.io yoki qo‘lda): IGW, NAT, subnetlar, serverlar, marshrut jadvallari.</li>
+    <li data-pts="1">Tarmoq quruvchi simulyatorida 6 missiya va 4 ulanish sinovi bajarilgani skrinshoti.</li>
+    <li data-pts="1">Terminal trenajorida barcha buyruqlar bajarilgani skrinshoti va har bir buyruqning vazifasi (1 qatordan).</li>
+    <li data-pts="1">3–9-topshiriqlar va Boss level kodi hamda Tekshirish natijasi.</li>
+    <li data-pts="1">Xulosa: «Nega ma’lumotlar bazasi xususiy subnetda bo‘lishi kerak va u yangilanishlarni qanday oladi?» savoliga 4–6 gaplik javob.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli tarmoq infratuzilmasi: VPC, subnet, routing va load balancing qilish»</b> (6 soat). Bu laboratoriyada mavzuning VPC, subnet va routing qismini bajarasiz (load balancing — 12-laboratoriyada). Variantingizdagi tashkilot uchun: 1) VPC manzil blokini asoslab tanlang; 2) kamida 2 zona × 2 qatlam (ommaviy/xususiy) subnet rejasini tuzing, har biri uchun AWS’da foydalanish mumkin bo‘lgan IP sonini hisoblang; 3) marshrut jadvallarini yozing; 4) sxema chizing; 5) shartli narxlar bilan NAT gateway va ommaviy IP’larning oylik xarajatini baholang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Onlayn do‘kon (Uzum’dagi sotuvchi brendi): veb-sayt, buyurtmalar bazasi, rasm-kesh serveri. Universitet tarmog‘i 10.0.0.0/16 bilan VPN ulanishi rejalashtirilgan.","HEMIS bilan integratsiyalashgan fakultet hisobot tizimi: veb-panel, hisobot generatori, PostgreSQL bazasi.","To‘lov xizmati (Payme/Click’ga o‘xshash startap): API shlyuzi, tranzaksiya xizmati, ikki zonali baza replikasi.","Telegram-bot orqali taksi chaqirish xizmati: webhook serveri, navbat (queue) xizmati, baza.","Shahar poliklinikasi: navbatga onlayn yozilish sayti va bemorlar ma’lumotlari bazasi (maxfiylik yuqori).","IT Park startapi: mobil ilova backend’i, 3 ta mikroxizmat, kesh (Redis) va baza.","my.gov.uz’ga o‘xshash murojaatlar portali: ommaviy forma, ichki ko‘rib chiqish paneli, hujjatlar arxivi.","Masofaviy ta’lim platformasi (LMS): video striming serveri, test tizimi, baza; kelajakda 10 baravar o‘sish kutilmoqda.","Fermer xo‘jaligi IoT tizimi: datchiklardan ma’lumot qabul qiluvchi server, tahlil serveri, baza (internetga faqat chiqish).","Bank filiali uchun ichki tizim: faqat VPN orqali kiriladigan ilova, ommaviy subnetsiz arxitektura.","Onlayn kinoteatr: veb-front, tavsiya xizmati, foydalanuvchilar bazasi; ikki regionda VPC (peering uchun kesishmaydigan bloklar).","Sport klubi a’zolik tizimi: sayt, to‘lov integratsiyasi, kichik baza; minimal xarajat talab qilinadi (/24 VPC)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>VPC bloki to‘g‘ri tanlangan va asoslangan (RFC 1918, kesishmaslik, o‘sish zaxirasi)</td><td>1</td></tr>
+    <tr><td>Subnet rejasi: CIDR’lar to‘g‘ri, kesishmaydi, IP soni to‘g‘ri hisoblangan</td><td>1</td></tr>
+    <tr><td>Marshrut jadvallari (IGW, NAT, local) to‘liq va to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Sxema aniq, zonalar va qatlamlar ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Shartli xarajat hisob-kitobi va xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Reja birinchi</b>Manzil bloki keyin o‘zgartirilishi qiyin — VPC uchun keng, kesishmaydigan RFC 1918 blok oling.</div>
+    <div><b>Formula</b>Manzillar = 2<sup>32 − p</sup>; AWS va Azure subnetida − 5.</div>
+    <div><b>Ommaviylikni marshrut belgilaydi</b><code>0.0.0.0/0 → IGW</code> bo‘lsa — ommaviy, bo‘lmasa — xususiy.</div>
+    <div><b>Uch shart</b>Internetdan kirish uchun: IGW ulangan + marshrut + ommaviy IP (va firewall ruxsati).</div>
+    <div><b>NAT — bir tomonlama eshik</b>Ommaviy subnetda turadi, xususiy serverlarga faqat chiqishni beradi.</div>
+    <div><b>Qatlamlar va zonalar</b>Veb — ommaviy, baza — xususiy; har qatlam kamida ikki zonada.</div>
+    <div><b>Kod bilan takrorlanadi</b>Konsolda qilingan har bir qadam <code>aws ec2</code> yoki <code>gcloud</code> buyrug‘i bilan ham bajariladi.</div>
+  </div>
+</section>

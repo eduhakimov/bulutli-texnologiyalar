@@ -1,0 +1,461 @@
+<!--meta
+{
+  "lead": "Bank mijozlar ma’lumotini begona serverda saqlay oladimi? Uzum «11.11» kuni o‘z serverlari yetmay qolsa nima qiladi? Universitetlar bitta umumiy bulutni birgalikda ishlata oladimi? Bu savollarning javobi — joylashtirish modellarida. Bugun Public, Private, Hybrid (va Community) modellarini <b>yuklama, xarajat va ma’lumot turi</b> nuqtai nazaridan amalda solishtirasiz: hybrid «burst» simulyatorida xususiy bulut quvvatini tanlab, cho‘qqi yuklamani ommaviy bulutga chiqarasiz va eng arzon strategiyani topasiz.",
+  "goals": [
+    "Public, Private, Hybrid va Community bulut modellarini egalik, joylashuv, foydalanuvchilar va boshqaruv bo‘yicha farqlay olasiz",
+    "ma’lumot turi va qonunchilik talablari asosida ma’lumotni qaysi modelda saqlash kerakligini asoslay olasiz",
+    "xususiy bulut quriladigan vositalarni (OpenStack, VMware, Proxmox VE) va gibrid ulanish usullarini (VPN, maxsus kanal) ayta olasiz",
+    "cloud bursting tamoyilini simulyatorda sinab, xususiy quvvat va ommaviy bulut xarajati o‘rtasidagi muvozanatni topa olasiz",
+    "uch strategiya (faqat private, faqat public, hybrid) xarajatini Python’da hisoblab, eng maqbulini tanlay olasiz"
+  ],
+  "z": "Ma’lumot qayerda yashaydi?",
+  "pyto": "Joylashtirish modeli — bu «qaysi provayder?» degan savol emas, balki «resurslar <b>kimga tegishli</b>, <b>qayerda</b> turadi va <b>kim bilan</b> bo‘lishiladi?» degan savol. Bitta AWS ham public, ham (Outposts kabi xizmatlar orqali) hybrid yechimning bir qismi bo‘lishi mumkin."
+}
+-->
+<style>
+  #a05-bur .a05-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end}
+  #a05-bur label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:3px}
+  #a05-bur input[type=range]{width:100%;accent-color:#0EA5E9}
+  #a05-bur select{width:100%}
+  #a05-bur svg{width:100%;height:auto;display:block;margin-top:10px;background:var(--surface-2);border-radius:12px;border:1px solid var(--line)}
+  #a05-bur svg text{font-family:var(--f-body)}
+  #a05-bur .a05-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+  #a05-bur .a05-kpi div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a05-bur .a05-kpi small{display:block;color:var(--muted);font-size:.72rem}
+  #a05-bur .a05-kpi b{font:700 1.05rem var(--f-mono)}
+  #a05-bur .a05-kpi b.bad{color:var(--bad)}
+  #a05-bur .a05-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:6px}
+  #a05-bur .a05-leg span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+  #a05-bur .a05-best{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.9rem}
+  #a05-pl .a05-item{font:700 1.02rem var(--f-display);padding:10px 14px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);margin:8px 0}
+  #a05-pl .a05-opts{display:flex;flex-wrap:wrap;gap:8px}
+  #a05-pl .a05-out{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.9rem;min-height:1.4em}
+  .a05-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Bitta do‘kon — ikkita bulut. Bu qanday ishlaydi?</b><p>Tasavvur qiling: Andijondagi tez o‘sayotgan onlayn do‘kon o‘z ma’lumotlar markazida 10 ta server ushlaydi — yil davomida ular yetarli. Lekin chegirmalar kuni xaridorlar 5–7 barobar ko‘payadi. Yil bo‘yi bo‘sh turadigan 30 ta qo‘shimcha server sotib olish — pulni shamolga sovurish. Yechim: kundalik yuklama o‘z (xususiy) bulutda, cho‘qqi soatlarda esa qo‘shimcha quvvat ommaviy bulutdan soatbay ijaraga olinadi. Bu — <b>gibrid bulut</b> va uning eng mashhur ssenariysi <b>cloud bursting</b>. Bugun buni raqamlarda ko‘ramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Ommaviy bulut (Public Cloud)","d":"Provayderga tegishli, internet orqali ko‘plab mijozlarga bir vaqtda xizmat ko‘rsatuvchi infratuzilma: AWS, Azure, Google Cloud, Yandex Cloud va boshqalar."},
+   {"t":"Xususiy bulut (Private Cloud)","d":"Faqat bitta tashkilot uchun ajratilgan bulut infratuzilmasi: o‘z ma’lumotlar markazida yoki provayderda ajratilgan uskunada (hosted private cloud)."},
+   {"t":"Gibrid bulut (Hybrid Cloud)","d":"Xususiy va ommaviy bulutlar (yoki on-premise) bir tizim sifatida birlashtirilgan, ma’lumot va ilovalar ular o‘rtasida harakatlana oladigan model."},
+   {"t":"Hamjamiyat buluti (Community Cloud)","d":"Umumiy talablarga (xavfsizlik, qonunchilik, vazifa) ega bir guruh tashkilotlar birgalikda foydalanadigan bulut: masalan, davlat idoralari yoki universitetlar uchun."},
+   {"t":"Ko‘p ijarachilik (multi-tenancy)","d":"Bitta jismoniy infratuzilmada bir nechta mijozlar resurslari mantiqan ajratilgan holda ishlashi. Ommaviy bulutning asosi."},
+   {"t":"Cloud bursting","d":"Xususiy bulut quvvati yetmay qolganda qo‘shimcha yuklamani vaqtincha ommaviy bulutga chiqarish."},
+   {"t":"Ma’lumotlar lokalizatsiyasi (data residency)","d":"Ma’lumotlarni ma’lum mamlakat hududidagi serverlarda saqlash talabi. O‘zbekistonda fuqarolarning shaxsga doir ma’lumotlari bo‘yicha shunday talab qonunchilikda mavjud."},
+   {"t":"Maxsus ulanish kanali","d":"Xususiy ma’lumotlar markazini ommaviy bulutga internetni chetlab o‘tib ulovchi ajratilgan aloqa: AWS Direct Connect, Azure ExpressRoute, Google Cloud Interconnect. Arzonroq muqobil — VPN."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">5.1-jadval. Joylashtirish modellari (NIST SP 800-145 asosida)</div>
+  <table><thead><tr><th>Mezon</th><th>Public</th><th>Private</th><th>Hybrid</th><th>Community</th></tr></thead><tbody>
+    <tr><td>Kimga xizmat qiladi</td><td>Istalgan mijoz</td><td>Bitta tashkilot</td><td>Bitta tashkilot (ikki muhitda)</td><td>Umumiy maqsadli tashkilotlar guruhi</td></tr>
+    <tr><td>Uskuna egasi</td><td>Provayder</td><td>Tashkilot yoki ajratilgan provayder</td><td>Aralash</td><td>Guruh yoki uchinchi tomon</td></tr>
+    <tr><td>Boshlang‘ich xarajat</td><td>Juda past</td><td>Yuqori</td><td>O‘rtacha</td><td>Bo‘lishiladi</td></tr>
+    <tr><td>Masshtablash</td><td>Deyarli cheksiz, tez</td><td>Uskuna bilan cheklangan</td><td>Cho‘qqida public hisobiga</td><td>Guruh resurslari bilan cheklangan</td></tr>
+    <tr><td>Nazorat va moslashtirish</td><td>Past–o‘rta</td><td>Yuqori</td><td>Yuqori (private qism)</td><td>O‘rta</td></tr>
+    <tr><td>Kim uchun</td><td>Startaplar, veb-saytlar, test muhitlari</td><td>Banklar, davlat tizimlari, maxfiy ma’lumotlar</td><td>Mavsumiy yuklamali kompaniyalar, bosqichma-bosqich ko‘chish</td><td>Universitetlar, sog‘liqni saqlash, davlat idoralari</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a05-svg" viewBox="0 0 720 200" role="img" aria-label="Gibrid bulut: xususiy ma’lumotlar markazi VPN orqali ommaviy bulutga ulangan">
+      <rect x="20" y="30" width="250" height="140" rx="14" fill="rgba(234,88,12,.08)" stroke="#EA580C"/><text x="145" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Xususiy bulut (o‘z DC)</text>
+      <rect x="40" y="70" width="95" height="36" rx="8" fill="rgba(234,88,12,.16)" stroke="#EA580C"/><text x="87" y="93" text-anchor="middle" font-size="11.5" fill="currentColor">Mijozlar BD</text>
+      <rect x="155" y="70" width="95" height="36" rx="8" fill="rgba(234,88,12,.16)" stroke="#EA580C"/><text x="202" y="93" text-anchor="middle" font-size="11.5" fill="currentColor">Asosiy ilova</text>
+      <text x="145" y="135" text-anchor="middle" font-size="11" fill="currentColor">OpenStack / VMware / Proxmox</text>
+      <rect x="450" y="30" width="250" height="140" rx="14" fill="rgba(14,165,233,.08)" stroke="#0EA5E9"/><text x="575" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Ommaviy bulut</text>
+      <rect x="470" y="70" width="95" height="36" rx="8" fill="rgba(14,165,233,.16)" stroke="#0EA5E9"/><text x="517" y="93" text-anchor="middle" font-size="11.5" fill="currentColor">Burst serverlar</text>
+      <rect x="585" y="70" width="95" height="36" rx="8" fill="rgba(14,165,233,.16)" stroke="#0EA5E9"/><text x="632" y="93" text-anchor="middle" font-size="11.5" fill="currentColor">CDN, zaxira</text>
+      <text x="575" y="135" text-anchor="middle" font-size="11" fill="currentColor">soatbay to‘lov</text>
+      <path d="M270 100 L450 100" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="7 5"/>
+      <text x="360" y="90" text-anchor="middle" font-size="12" fill="currentColor">VPN yoki maxsus kanal</text>
+      <text x="360" y="120" text-anchor="middle" font-size="11" fill="currentColor">yagona boshqaruv va monitoring</text>
+    </svg>
+    <figcaption>5.1-rasm. Gibrid bulut: maxfiy ma’lumotlar va doimiy yuklama — xususiy qismda, o‘zgaruvchan yuklama, CDN va zaxira nusxalar — ommaviy qismda.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">Xususiy bulut qanday quriladi?</span><p>Jismoniy serverlar ustiga bulut platformasi o‘rnatiladi: ochiq kodli <b>OpenStack</b>, tijoriy <b>VMware vSphere</b> asosidagi yechimlar, kichik muhitlar uchun <b>Proxmox VE</b>. Ommaviy provayderlar ham mijoz binosiga o‘z uskunasini o‘rnatib beradigan gibrid xizmatlar taklif qiladi (masalan, AWS Outposts, Azure Stack oilasi, Google Distributed Cloud). Platforma foydalanuvchiga xuddi ommaviy buluttagidek o‘z-o‘ziga xizmat portali, API va kvotalar beradi — oddiy virtualizatsiyadan farqi ham shunda.</p></div>
+  <div class="callout warn"><span class="ct">Qonunchilik</span><p>O‘zbekistonda «Shaxsga doir ma’lumotlar to‘g‘risida»gi qonun bor va unga ko‘ra fuqarolarning shaxsga doir ma’lumotlari bilan ishlovchi tizimlar ularni respublika hududidagi texnik vositalarda saqlashi talab etiladi. Shuning uchun, masalan, talabalar pasport ma’lumotlari bilan ishlovchi tizim uchun model tanlashda bu talab hisobga olinadi. Amaldagi tahrirni har doim rasmiy manbadan (lex.uz) tekshiring.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Xususiy bulut har doim tashkilotning o‘z binosida joylashgan bo‘lishi shart.","a":false,"e":"Provayderning ajratilgan uskunasida ham bo‘lishi mumkin (hosted private cloud) — asosiysi, faqat bitta tashkilotga ajratilgan."},
+   {"s":"Cloud bursting — gibrid bulutning tipik ssenariysi.","a":true,"e":"Xususiy quvvat yetmaganda ortiqcha yuklama ommaviy bulutga chiqariladi."},
+   {"s":"Hamjamiyat buluti umumiy talablarga ega bir nechta tashkilot uchun mo‘ljallangan.","a":true,"e":"Masalan, sog‘liqni saqlash muassasalari yoki universitetlar."},
+   {"s":"Ommaviy bulutda bir mijozning resurslari boshqa mijozlarga ochiq ko‘rinadi.","a":false,"e":"Ko‘p ijarachilik mantiqiy ajratish bilan ishlaydi: mijozlar bir-birining resurslarini ko‘rmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="5-laboratoriya">
+  <h2>Public, Private va Hybrid Cloud modellarini o‘rganish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Ommaviy, xususiy va gibrid bulut modellarining tuzilishi, afzallik va kamchiliklarini amaliy ssenariylar orqali o‘rganish; ma’lumotlar turiga ko‘ra joylashtirish modelini tanlash; gibrid bulutda cho‘qqi yuklamani taqsimlash va strategiyalar xarajatini taqqoslash.</p></div>
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><table><thead><tr><th>Vosita</th><th>Vazifasi</th></tr></thead><tbody>
+    <tr><td>Darslikdagi burst simulyatori va joylashtirish o‘yini</td><td>Asosiy tajribalar</td></tr>
+    <tr><td>Ommaviy provayder narx kalkulyatorlari (AWS Pricing Calculator, Azure Pricing Calculator, Google Cloud Pricing Calculator)</td><td>Uyda real narxlar bilan solishtirish (hisob ochmasdan ishlaydi)</td></tr>
+    <tr><td>VirtualBox + Proxmox VE yoki OpenStack sinov o‘rnatmasi (masalan, DevStack)</td><td>Ixtiyoriy: kichik xususiy bulutni sinab ko‘rish (kuchli kompyuter talab qiladi)</td></tr>
+    <tr><td>Python (brauzerda)</td><td>Strategiyalar xarajatini hisoblash</td></tr>
+  </tbody></table></div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Modellarni xaritalash</div><p>5.1-jadval asosida har bir model uchun bittadan O‘zbekistondagi mumkin bo‘lgan misol yozing (masalan, startap veb-sayti — public; bank asosiy tizimi — private).</p></li>
+    <li><div class="st-title">Ma’lumotlarni tasniflash</div><p>«Joylashtirish o‘yini»da 10 ta ma’lumot/ilova turini mos modelga joylang va izohlarni o‘qing.</p></li>
+    <li><div class="st-title">Yuklama profilini o‘rganing</div><p>Burst simulyatorida «Onlayn do‘kon: chegirmalar kuni» profilini tanlang. Cho‘qqi soatni va eng past soatni yozib oling.</p></li>
+    <li><div class="st-title">Faqat private</div><p>Burst’ni o‘chiring. Xususiy quvvatni cho‘qqigacha oshiring: xarajat va o‘rtacha bandlik qanday?</p></li>
+    <li><div class="st-title">Faqat public</div><p>Xususiy quvvatni 0 ga tushiring va burst’ni yoqing — hamma yuklama ommaviy bulutda. Xarajatni yozing.</p></li>
+    <li><div class="st-title">Hybrid optimumi</div><p>Burst yoqilgan holda xususiy quvvatni 0 dan 40 gacha o‘zgartirib, umumiy xarajat eng kichik bo‘ladigan qiymatni toping. Boshqa profillar uchun ham takrorlang.</p></li>
+    <li><div class="st-title">Ulanish va xavfsizlik</div><p>Gibrid ssenariy uchun xususiy va ommaviy qismlar qanday ulanadi (VPN yoki maxsus kanal), qaysi ma’lumotlar ommaviy qismga hech qachon chiqmasligi kerakligini yozing.</p></li>
+    <li><div class="st-title">Hisob-kitob</div><p>Mustaqil topshiriqlar va Boss level dasturlari bilan natijalaringizni tekshiring.</p></li>
+  </ol>
+
+  <h3>Simulyator: hybrid cloud bursting</h3>
+  <p>Grafikda bir sutkalik yuklama (har soatda kerakli serverlar soni) ko‘rsatilgan. Moviy — xususiy bulut qoplagan qism, to‘q sariq — ommaviy bulutga chiqarilgan qism, qizil — xizmat ko‘rsatilmagan so‘rovlar. Narxlar <b>shartli</b>: xususiy server — oyiga 36 $ (kuniga 1,2 $, ishlasa ham, ishlamasa ham), ommaviy server — soatiga 0,10 $.</p>
+  <div class="card" id="a05-bur">
+    <div class="a05-ctl">
+      <div><label>Yuklama profili</label><select class="a05-p"><option value="0">Onlayn do‘kon: chegirmalar kuni</option><option value="1">Universitet portali: sessiya kuni</option><option value="2">Bank ichki tizimi: tunu kun ishlov</option></select></div>
+      <div><label>Xususiy bulut quvvati: <b class="a05-cv">10</b> server</label><input type="range" class="a05-c" min="0" max="40" value="10"></div>
+      <div><label>Ommaviy bulutga burst</label><select class="a05-b"><option value="1">Yoqilgan</option><option value="0">O‘chirilgan</option></select></div>
+    </div>
+    <svg class="a05-ch" viewBox="0 0 720 230" role="img" aria-label="Sutkalik yuklama grafigi"></svg>
+    <div class="a05-leg"><span style="--c:#0EA5E9">Xususiy bulut</span><span style="--c:#EA580C">Ommaviy bulut (burst)</span><span style="--c:#DC2626">Xizmat ko‘rsatilmadi</span></div>
+    <div class="a05-kpi"><div><small>Xususiy xarajat / kun</small><b class="a05-k1">—</b></div><div><small>Ommaviy xarajat / kun</small><b class="a05-k2">—</b></div><div><small>Jami / kun</small><b class="a05-k3">—</b></div><div><small>Xususiy bandlik</small><b class="a05-k4">—</b></div><div><small>Xizmat ko‘rsatilmagan</small><b class="a05-k5">—</b></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary a05-opt" type="button">Eng arzon quvvatni topish</button></div>
+    <div class="a05-best">Slayderni suring yoki «Eng arzon quvvatni topish»ni bosing.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a05-bur'); if(!w) return;
+    var P=[[3,2,2,2,2,3,5,8,12,15,18,22,25,24,20,18,20,26,32,35,30,20,10,5],[2,1,1,1,1,2,4,9,16,20,22,21,18,19,21,20,15,10,8,7,6,5,4,3],[10,10,10,10,10,10,11,13,13,13,13,13,13,13,13,13,13,13,13,13,12,11,10,10]];
+    var PD=1.2, PH=0.10;
+    function q(s){return w.querySelector(s);}
+    function calc(C,burst,d){ var pub=0,miss=0,used=0; d.forEach(function(x){ used+=Math.min(x,C); var ex=Math.max(0,x-C); if(burst) pub+=ex; else miss+=ex; }); return {priv:C*PD,pub:pub*PH,tot:C*PD+pub*PH,util:C?used/(C*24):0,miss:miss,pubh:pub}; }
+    function draw(){ var d=P[+q('.a05-p').value], C=+q('.a05-c').value, b=q('.a05-b').value==='1'; q('.a05-cv').textContent=C;
+      var svg=q('.a05-ch'), H=190, top=15, bw=26, x0=50, mx=40, h='';
+      for(var g=0;g<=40;g+=10){ var y=top+H-(g/mx)*H; h+='<line x1="'+(x0-4)+'" x2="710" y1="'+y+'" y2="'+y+'" stroke="#94A3B8" stroke-opacity=".3"/><text x="'+(x0-8)+'" y="'+(y+4)+'" font-size="10" text-anchor="end" fill="currentColor">'+g+'</text>'; }
+      d.forEach(function(x,i){ var xx=x0+i*27.5, pv=Math.min(x,C), ex=Math.max(0,x-C);
+        var y1=top+H-(pv/mx)*H; h+='<rect x="'+xx+'" y="'+y1+'" width="'+bw+'" height="'+(pv/mx)*H+'" fill="#0EA5E9"/>';
+        if(ex){ var y2=y1-(ex/mx)*H; h+='<rect x="'+xx+'" y="'+y2+'" width="'+bw+'" height="'+(ex/mx)*H+'" fill="'+(b?'#EA580C':'#DC2626')+'"'+(b?'':' fill-opacity=".75"')+'/>'; }
+        if(i%3===0) h+='<text x="'+(xx+bw/2)+'" y="'+(top+H+14)+'" font-size="10" text-anchor="middle" fill="currentColor">'+i+':00</text>'; });
+      var yc=top+H-(C/mx)*H; h+='<line x1="'+x0+'" x2="710" y1="'+yc+'" y2="'+yc+'" stroke="#0369A1" stroke-width="2" stroke-dasharray="6 4"/><text x="706" y="'+(yc-4)+'" font-size="10.5" text-anchor="end" fill="currentColor">xususiy quvvat = '+C+'</text>';
+      svg.innerHTML=h;
+      var r=calc(C,b,d); q('.a05-k1').textContent=r.priv.toFixed(2)+' $'; q('.a05-k2').textContent=r.pub.toFixed(2)+' $ ('+r.pubh+' s-soat)'; q('.a05-k3').textContent=r.tot.toFixed(2)+' $'; q('.a05-k4').textContent=C?(r.util*100).toFixed(1)+'%':'—';
+      var k5=q('.a05-k5'); k5.textContent=r.miss+' server-soat'; k5.className='a05-k5'+(r.miss?' bad':''); }
+    ['.a05-p','.a05-b'].forEach(function(s){q(s).addEventListener('change',function(){draw(); q('.a05-best').textContent='Profil yoki rejim o‘zgardi.';});});
+    q('.a05-c').addEventListener('input',draw);
+    q('.a05-opt').addEventListener('click',function(){ var d=P[+q('.a05-p').value], best=0, bv=1e9, mx=Math.max.apply(null,d);
+      for(var C=0;C<=40;C++){ var t=calc(C,true,d).tot; if(t<bv-1e-9){bv=t;best=C;} }
+      var onlyPriv=mx*PD, onlyPub=calc(0,true,d).tot;
+      q('.a05-c').value=best; q('.a05-b').value='1'; draw();
+      q('.a05-best').innerHTML='<b>Hybrid optimum:</b> xususiy quvvat = '+best+' server, jami '+bv.toFixed(2)+' $/kun.<br>Faqat private (cho‘qqiga, '+mx+' server): '+onlyPriv.toFixed(2)+' $/kun. Faqat public: '+onlyPub.toFixed(2)+' $/kun.<br>Xulosa: '+(bv<Math.min(onlyPriv,onlyPub)-0.005?'gibrid strategiya eng arzon — doimiy yuklama xususiyda, cho‘qqi ommaviyda.':(onlyPriv<=onlyPub?'yuklama deyarli tekis — xususiy bulut o‘zini oqlaydi.':'yuklama juda notekis — ommaviy bulut arzonroq.')); });
+    draw();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Nimani kuzatish kerak?</span><p>Notekis yuklamada (do‘kon, sessiya) optimum odatda cho‘qqidan ancha past bo‘ladi — xususiy serverlar ko‘p soatlar band ishlaydi, kam uchraydigan cho‘qqi esa ommaviy bulutga beriladi. Deyarli tekis yuklamada (bank ichki tizimi) esa xususiy quvvat ustun keladi. Real hayotda bu tenglamaga xavfsizlik, qonunchilik va tarmoq kechikishi ham qo‘shiladi.</p></div>
+
+  <h3>O‘yin: ma’lumotni qayerga joylaymiz?</h3>
+  <p>Har bir holat uchun eng mos modelni tanlang. Bitta to‘g‘ri javob bo‘lmagan holatlar ham bor — izohni albatta o‘qing.</p>
+  <div class="card" id="a05-pl">
+    <div class="row"><span>Holat <b class="a05-n">1</b> / 10</span><span class="a05-s" style="margin-left:auto;font:700 .95rem var(--f-mono);color:var(--accent)">0 ball</span></div>
+    <div class="a05-item">—</div>
+    <div class="a05-opts"><button class="btn sm" type="button" data-m="Public">Public</button><button class="btn sm" type="button" data-m="Private">Private</button><button class="btn sm" type="button" data-m="Hybrid">Hybrid</button><button class="btn sm" type="button" data-m="Community">Community</button></div>
+    <div class="a05-out"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary a05-nx" type="button">Keyingi holat →</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a05-pl'); if(!w) return;
+    var D=[['IT Park startapining marketing sayti va bloglari','Public','Ma’lumot ommaviy, yuklama o‘zgaruvchan, byudjet kichik — ommaviy bulutning ideal holati.'],
+      ['Bankning asosiy hisob-kitob (core banking) tizimi','Private','Moliyaviy ma’lumotlar, qat’iy regulyator talablari va to‘liq nazorat zarurati.'],
+      ['Onlayn do‘kon: mijozlar bazasi o‘zida, chegirmalar kunida qo‘shimcha web serverlar ijarada','Hybrid','Doimiy qism xususiyda, cho‘qqi — ommaviyda (cloud bursting).'],
+      ['Viloyat shifoxonalarining umumiy elektron tibbiy karta tizimi','Community','Bir xil qonuniy talablarga ega muassasalar guruhi infratuzilmani birgalikda ishlatadi.'],
+      ['Dasturchilarning vaqtinchalik test muhitlari','Public','Tez yaratiladi va o‘chiriladi, maxfiy ma’lumotsiz — soatbay to‘lov eng qulay.'],
+      ['Davlat idorasining fuqarolar shaxsiy ma’lumotlari bazasi','Private','Shaxsga doir ma’lumotlar respublika hududida, qat’iy nazorat ostida saqlanishi talab etiladi.'],
+      ['Universitetlar konsorsiumining umumiy ilmiy hisoblash klasteri','Community','Bir nechta OTM umumiy maqsad uchun resurslarni birlashtiradi.'],
+      ['Kompaniya ma’lumotlari o‘zida, zaxira nusxalari esa ommaviy bulutdagi arxiv saqlashda','Hybrid','Asosiy tizim xususiy, zaxira (DR) — arzon ommaviy saqlashda.'],
+      ['Mobil o‘yin serveri: global auditoriya, kutilmagan ommalashuv','Public','Global regionlar va deyarli cheksiz masshtablash kerak.'],
+      ['Zavodning ishlab chiqarish uskunalarini boshqaruvchi tizimi (internet uzilsa ham ishlashi shart)','Private','Past kechikish va internetga bog‘liqlikning yo‘qligi muhim; tahliliy hisobotlarni esa ommaviy bulutga yuborish mumkin (gibrid kengayish).']];
+    var i=0, sc=0, ans=false;
+    function show(){ w.querySelector('.a05-n').textContent=i+1; w.querySelector('.a05-item').textContent=D[i][0]; w.querySelector('.a05-out').textContent=''; ans=false; }
+    w.querySelectorAll('.a05-opts button').forEach(function(b){ b.addEventListener('click',function(){ if(ans) return; ans=true; var m=b.getAttribute('data-m'), ok=m===D[i][1]; if(ok) sc++; w.querySelector('.a05-s').textContent=sc+' ball';
+      w.querySelector('.a05-out').innerHTML=(ok?':ik-ok: <b>To‘g‘ri!</b> ':':ik-yoq: <b>Tavsiya etilgani — '+D[i][1]+'.</b> ')+D[i][2]; }); });
+    var fin=false;
+    w.querySelector('.a05-nx').addEventListener('click',function(){
+      if(fin){ fin=false; i=0; sc=0; w.querySelector('.a05-s').textContent='0 ball'; w.querySelector('.a05-nx').textContent='Keyingi holat →'; show(); return; }
+      if(i<D.length-1){ i++; show(); return; }
+      fin=true; ans=true; w.querySelector('.a05-item').textContent='O‘yin tugadi: '+sc+' / 10';
+      w.querySelector('.a05-out').innerHTML=sc>=8?':ik-kubok: Ajoyib! Siz ma’lumotlar joylashuvini yaxshi his qilasiz.':'Izohlarni qayta o‘qib, yana bir marta urinib ko‘ring.';
+      w.querySelector('.a05-nx').textContent='Qaytadan boshlash'; });
+    show();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Bo‘sh turgan quvvat","task":"<p>Do‘kon xususiy bulutni cho‘qqiga (35 server) moslab qurdi. Sutka davomida jami 359 server-soat ish bajarildi.</p>","predict":{"q":"Xususiy serverlarning o‘rtacha bandligi taxminan qancha?","o":["≈ 43%","≈ 90%","100%","≈ 10%"],"a":0},"result":"≈ 42,7%","why":"359 / (35 × 24) = 359 / 840 ≈ 0,427.","more":"Yarmidan ko‘pi bo‘sh turadi, lekin pul to‘liq to‘lanadi — gibrid model aynan shuni tejaydi."},
+   {"t":"Burst o‘chirilgan","task":"<p>Xususiy quvvat 20 server, burst o‘chirilgan, cho‘qqi soatda 35 server kerak.</p>","predict":{"q":"Shu soatda nima bo‘ladi?","o":["Hamma so‘rovlarga xizmat ko‘rsatiladi","15 server-soatlik so‘rovlar xizmatsiz qoladi (sekinlashuv, xatolar)","Ommaviy bulut avtomatik yoqiladi","Serverlar soni o‘zi ikki barobar oshadi"],"a":1},"result":"Xizmat ko‘rsatilmaydi","why":"Qo‘shimcha quvvat manbai yo‘q: talab 35, quvvat 20.","more":"Foydalanuvchi buni «sayt qotdi» deb his qiladi — sotuvlar yo‘qoladi."},
+   {"t":"Tekis yuklama","task":"<p>Yuklama sutka davomida doim 20 server. Xususiy server kuniga 1 $, ommaviy server soatiga 0,10 $ (kuniga 2,4 $).</p>","predict":{"q":"Qaysi strategiya arzon?","o":["Faqat private","Faqat public","Farqi yo‘q","Hybrid har doim arzon"],"a":0},"result":"Faqat private: 20 $ vs 48 $","why":"Server doim band — soatbay to‘lovning afzalligi yo‘qoladi.","more":"Shuning uchun ommaviy provayderlar uzoq muddatli band qilish chegirmalarini ham taklif qiladi."},
+   {"t":"Ulanish","task":"<p>Gibrid bulutning xususiy va ommaviy qismlari oddiy internet orqali, shifrlashsiz ulandi.</p>","predict":{"q":"Asosiy xavf?","o":["Ma’lumotlar uzatishda tutib olinishi mumkin","Narx oshadi","Serverlar sekin yonadi","Hech qanday xavf yo‘q"],"a":0},"result":"Ma’lumot ochiq kanalda","why":"Ochiq internet orqali shifrlanmagan trafikni tutib olish mumkin.","more":"To‘g‘risi: IPsec VPN yoki ajratilgan maxsus kanal + TLS."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq. Python topshiriqlarida narxlar <b>shartli</b>; natijani aynan namunadagidek chiqaring. Sutkalik yuklama bitta qatorda 24 ta butun son sifatida beriladi.</p>
+
+  <h3>1. Model ↔ xususiyat</h3>
+  <div class="w-match" data-title="Joylashtirish modellari"><script type="application/json">
+  [["Public Cloud","Ko‘plab mijozlar bitta provayder infratuzilmasini mantiqan ajratilgan holda ishlatadi"],["Private Cloud","Infratuzilma faqat bitta tashkilotga ajratilgan"],["Hybrid Cloud","Xususiy va ommaviy muhitlar yagona tizim sifatida ishlaydi"],["Community Cloud","Umumiy talablarga ega tashkilotlar guruhi birgalikda foydalanadi"],["Cloud bursting","Cho‘qqi yuklamani vaqtincha ommaviy bulutga chiqarish"],["VPN / maxsus kanal","Xususiy va ommaviy qismlarni xavfsiz bog‘lash"]]
+  </script></div>
+
+  <h3>2. Gibrid ulanishni sozlash tartibi</h3>
+  <div class="w-order" data-title="Site-to-site VPN orqali gibrid bulut qurish"><script type="application/json">
+  ["Xususiy va ommaviy tarmoqlar uchun bir-biri bilan kesishmaydigan IP diapazonlarini rejalashtirish","Ommaviy bulutda virtual tarmoq (VPC/VNet) va subnetlar yaratish","Ommaviy bulutda VPN shlyuzini (gateway) yaratish","Xususiy ma’lumotlar markazidagi marshrutizator yoki firewall’da VPN tunnelini sozlash","Ikkala tomonda marshrutlash jadvallarini yangilash","Xavfsizlik qoidalarida faqat kerakli portlarga ruxsat berish","Tunnelni sinash (ping, ilova so‘rovi) va monitoringni yoqish"]
+  </script></div>
+
+  <h3>3. Private yoki Public?</h3>
+  <div class="w-py" data-title="3. Oylik taqqoslash" data-desc="Kiritiladi: xususiy bulutning oylik qat’iy narxi F ($), ommaviy server soatlik narxi p ($), kerakli serverlar soni n va kuniga ishlash soati h. Ommaviy narx = n × p × h × 30 (2 xonagacha yaxlitlang). Uch qator chiqaring: «Private: X.XX $», «Public: Y.YY $», «Arzon: Private», «Arzon: Public» yoki «Arzon: Teng»." data-stdin="360\n0.1\n10\n24">
+  <script type="text/plain" class="kod">
+F = float(input())
+p = float(input())
+n = int(input())
+h = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"360\n0.1\n10\n24","out":"Private: 360.00 $\nPublic: 720.00 $\nArzon: Private"},{"in":"360\n0.1\n10\n8","out":"Private: 360.00 $\nPublic: 240.00 $\nArzon: Public"},{"in":"360\n0.1\n10\n12","out":"Private: 360.00 $\nPublic: 360.00 $\nArzon: Teng"},{"in":"500\n0.25\n4\n20","out":"Private: 500.00 $\nPublic: 600.00 $\nArzon: Private"}]</script>
+  <script type="text/plain" class="yechim">
+F = float(input())
+p = float(input())
+n = int(input())
+h = int(input())
+pub = round(n * p * h * 30, 2)
+print(f"Private: {F:.2f} $")
+print(f"Public: {pub:.2f} $")
+if pub == round(F, 2):
+    print("Arzon: Teng")
+elif F < pub:
+    print("Arzon: Private")
+else:
+    print("Arzon: Public")
+  </script></div>
+
+  <h3>4. Burst hajmi</h3>
+  <div class="w-py" data-title="4. Burst server-soatlari" data-desc="Birinchi qatorda xususiy quvvat C, ikkinchisida ommaviy server soatlik narxi p, uchinchisida 24 soatlik talab (bo‘sh joy bilan). Har soatda C dan oshgan qism ommaviy bulutga chiqadi. «Burst: X server-soat» va «Narx: Y.YY $» chiqaring." data-stdin="10\n0.1\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5">
+  <script type="text/plain" class="kod">
+C = int(input())
+p = float(input())
+talab = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n0.1\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"Burst: 177 server-soat\nNarx: 17.70 $"},{"in":"40\n0.1\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"Burst: 0 server-soat\nNarx: 0.00 $","nom":"quvvat yetarli"},{"in":"20\n0.25\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"Burst: 54 server-soat\nNarx: 13.50 $"}]</script>
+  <script type="text/plain" class="yechim">
+C = int(input())
+p = float(input())
+talab = list(map(int, input().split()))
+burst = sum(max(0, x - C) for x in talab)
+print(f"Burst: {burst} server-soat")
+print(f"Narx: {burst * p:.2f} $")
+  </script></div>
+
+  <h3>5. Xususiy bulut bandligi</h3>
+  <div class="w-py" data-title="5. Bandlik va bo‘sh quvvat" data-desc="Xususiy quvvat C va soatlik talablar qatori kiritiladi (soatlar soni istalgancha). Har soatda xususiy qism min(talab, C) ni bajaradi. «O‘rtacha bandlik: X.X%» va «Bo‘sh server-soat: Y» chiqaring." data-stdin="35\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5">
+  <script type="text/plain" class="kod">
+C = int(input())
+talab = list(map(int, input().split()))
+  </script>
+  <script type="application/json" class="testlar">[{"in":"35\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"O‘rtacha bandlik: 42.7%\nBo‘sh server-soat: 481","nom":"cho‘qqiga moslangan"},{"in":"10\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"O‘rtacha bandlik: 75.8%\nBo‘sh server-soat: 58"},{"in":"4\n1 2 3 4","out":"O‘rtacha bandlik: 62.5%\nBo‘sh server-soat: 6"}]</script>
+  <script type="text/plain" class="yechim">
+C = int(input())
+talab = list(map(int, input().split()))
+ishlatildi = sum(min(x, C) for x in talab)
+jami = C * len(talab)
+print(f"O‘rtacha bandlik: {ishlatildi / jami * 100:.1f}%")
+print(f"Bo‘sh server-soat: {jami - ishlatildi}")
+  </script></div>
+
+  <h3>6. Ma’lumot toifasi → model</h3>
+  <div class="w-py" data-title="6. Joylashtirish maslahatchisi" data-desc="Ma’lumot toifasi kiritiladi: ommaviy, test, shaxsiy, tijorat, zaxira, tibbiy. Chiqish: ommaviy va test — «Public»; shaxsiy — «Private (O‘zbekiston hududida)»; tijorat — «Private yoki Hybrid»; zaxira — «Hybrid»; tibbiy — «Community yoki Private»; boshqa — «Noma’lum toifa». Katta-kichik harf va chetdagi bo‘sh joylar hisobga olinmasin." data-stdin="shaxsiy">
+  <script type="text/plain" class="kod">
+t = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"shaxsiy","out":"Private (O‘zbekiston hududida)"},{"in":"Ommaviy","out":"Public"},{"in":"test","out":"Public"},{"in":"  ZAXIRA ","out":"Hybrid"},{"in":"tijorat","out":"Private yoki Hybrid"},{"in":"tibbiy","out":"Community yoki Private"},{"in":"maxfiy","out":"Noma’lum toifa"}]</script>
+  <script type="text/plain" class="yechim">
+t = input().strip().lower()
+xarita = {"ommaviy": "Public", "test": "Public",
+          "shaxsiy": "Private (O‘zbekiston hududida)",
+          "tijorat": "Private yoki Hybrid", "zaxira": "Hybrid",
+          "tibbiy": "Community yoki Private"}
+print(xarita.get(t, "Noma’lum toifa"))
+  </script></div>
+
+  <h3>7. Hamjamiyat bulutida xarajatni bo‘lish</h3>
+  <div class="w-py" data-title="7. Community cloud ulushlari" data-desc="Birinchi qatorda oylik umumiy xarajat T ($), ikkinchisida a’zolar soni n, keyin n qatorda «nom foydalanuvchilar_soni». Har bir a’zo ulushi foydalanuvchilar soniga proporsional: «nom: X.XX $»." data-stdin="1000\n3\nADU 4000\nAndMI 3000\nADTI 3000">
+  <script type="text/plain" class="kod">
+T = float(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1000\n3\nADU 4000\nAndMI 3000\nADTI 3000","out":"ADU: 400.00 $\nAndMI: 300.00 $\nADTI: 300.00 $"},{"in":"900\n2\nA 1\nB 2","out":"A: 300.00 $\nB: 600.00 $"},{"in":"100\n3\nX 1\nY 1\nZ 1","out":"X: 33.33 $\nY: 33.33 $\nZ: 33.33 $"}]</script>
+  <script type="text/plain" class="yechim">
+T = float(input())
+n = int(input())
+azolar = []
+for i in range(n):
+    nom, u = input().split()
+    azolar.append((nom, int(u)))
+jami = sum(u for _, u in azolar)
+for nom, u in azolar:
+    print(f"{nom}: {T * u / jami:.2f} $")
+  </script></div>
+
+  <h3>8. Tezkor savollar</h3>
+  <div class="w-quiz" data-title="Amaliy vaziyatlar"><script type="application/json">
+  [{"q":"Qaysi vosita xususiy bulut qurish uchun ochiq kodli platforma?","o":["OpenStack","Gmail","Google Forms","Zoom"],"a":0,"e":"OpenStack — IaaS darajasidagi xususiy bulutlar uchun ochiq kodli platforma."},
+   {"q":"Gibrid bulutda xususiy DC ni ommaviy bulutga internetni chetlab o‘tib ulovchi xizmat?","o":["Azure ExpressRoute / AWS Direct Connect","CDN","DNS","Load balancer"],"a":0,"e":"Bu ajratilgan maxsus ulanish xizmatlari."},
+   {"q":"Talabalarning pasport ma’lumotlari bilan ishlaydigan tizim uchun eng muhim qo‘shimcha talab?","o":["Ma’lumotlarni O‘zbekiston hududidagi serverlarda saqlash","Eng arzon regionni tanlash","Faqat SaaS ishlatish","Ma’lumotni CDN orqali tarqatish"],"a":0,"e":"Shaxsga doir ma’lumotlar bo‘yicha lokalizatsiya talabi mavjud."},
+   {"q":"Yuklama sutka davomida deyarli o‘zgarmaydi. Qaysi model iqtisodiy jihatdan ko‘pincha yutadi?","o":["Private (yoki uzoq muddatli band qilingan quvvat)","Faqat soatbay public","Cloud bursting","Hech biri"],"a":0,"e":"Doim band uskunada soatbay to‘lovning ustunligi yo‘qoladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>«Private = xavfsiz, Public = xavfli» deb o‘ylash</td><td>Noto‘g‘ri sozlangan xususiy bulut ham buziladi; ommaviy provayderlar kuchli himoyaga ega</td><td>Xavfsizlik — model emas, sozlash va jarayonlar masalasi</td></tr>
+    <tr><td>Xususiy bulutni cho‘qqiga moslab qurish</td><td>Uskunaning katta qismi yil bo‘yi bo‘sh turadi</td><td>Doimiy yuklama — xususiy, cho‘qqi — ommaviy (bursting)</td></tr>
+    <tr><td>Oddiy virtualizatsiyani «xususiy bulut» deb atash</td><td>O‘z-o‘ziga xizmat, API, kvotalar, hisob yo‘q — bulut afzalliklari olinmaydi</td><td>Bulut platformasi (OpenStack va h.k.) va o‘z-o‘ziga xizmat portali</td></tr>
+    <tr><td>Gibrid qismlarni ochiq internet orqali shifrlashsiz ulash</td><td>Trafikni tutib olish xavfi</td><td>IPsec VPN yoki maxsus kanal, ichida TLS</td></tr>
+    <tr><td>IP diapazonlari kesishishi</td><td>Marshrutlash ishlamaydi, VPN ulansa ham serverlar bir-birini ko‘rmaydi</td><td>Manzillar rejasini oldindan tuzish (11-laboratoriya)</td></tr>
+    <tr><td>Qonunchilikni tekshirmasdan shaxsiy ma’lumotni xorijiy regionga joylash</td><td>Qonun buzilishi, jarima, tizimni ko‘chirishga majburlik</td><td>Ma’lumotlarni tasniflash va lokalizatsiya talablarini tekshirish</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: burst hisoblagichi" data-desc="Dastur xususiy quvvat C va 24 soatlik talab qatorini o‘qib, ommaviy bulutga chiqadigan server-soatlarni «Burst: X» ko‘rinishida chiqarishi kerak. 3 ta xato bor." data-stdin="10\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5">
+  <script type="text/plain" class="kod">
+C = input()
+talab = input().split()
+burst = 0
+for x in talab:
+    burst += x - C
+print(f"Burst: {burst}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"Burst: 177"},{"in":"5\n1 2 3","out":"Burst: 0"},{"in":"2\n5 5 1","out":"Burst: 6"}]</script>
+  <script type="text/plain" class="yechim">
+C = int(input())
+talab = list(map(int, input().split()))
+burst = 0
+for x in talab:
+    burst += max(0, x - C)
+print(f"Burst: {burst}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: uch strategiya — bitta qaror <span class="xp">+70 XP</span></h3>
+    <p>Kompaniya direktori so‘raydi: «Serverlarni sotib olamizmi, ijaraga olamizmi yoki aralash qilamizmi?». Kiritiladi: xususiy quvvat C (gibrid strategiya uchun), xususiy serverning oylik narxi PM ($), ommaviy serverning soatlik narxi p ($) va 24 soatlik talab qatori. Bir kunlik xarajatni hisoblang (xususiy server kuniga PM / 30 turadi).</p>
+    <ul class="checklist">
+      <li data-pts="1">«<code>Faqat Private: X.XX $</code>» — xususiy quvvat cho‘qqiga teng (max talab) serverlar.</li>
+      <li data-pts="1">«<code>Faqat Public: X.XX $</code>» — barcha server-soatlar ommaviy narxda.</li>
+      <li data-pts="1">«<code>Hybrid: X.XX $</code>» — C ta xususiy server + C dan oshgan qism ommaviy narxda.</li>
+      <li data-pts="1">«<code>Eng arzon: …</code>» — teng bo‘lsa yuqoridagi tartibda birinchisi.</li>
+    </ul>
+    <div class="w-py" data-title="Strategiya kalkulyatori" data-stdin="10\n36\n0.1\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5" data-rows="16">
+    <script type="text/plain" class="kod">
+C = int(input())
+PM = float(input())
+p = float(input())
+talab = list(map(int, input().split()))
+    </script>
+    <script type="application/json" class="testlar">[{"in":"10\n36\n0.1\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"Faqat Private: 42.00 $\nFaqat Public: 35.90 $\nHybrid: 29.70 $\nEng arzon: Hybrid"},{"in":"5\n36\n0.5\n3 2 2 2 2 3 5 8 12 15 18 22 25 24 20 18 20 26 32 35 30 20 10 5","out":"Faqat Private: 42.00 $\nFaqat Public: 179.50 $\nHybrid: 133.50 $\nEng arzon: Faqat Private","nom":"ommaviy juda qimmat"},{"in":"4\n36\n0.02\n4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4","out":"Faqat Private: 4.80 $\nFaqat Public: 1.92 $\nHybrid: 4.80 $\nEng arzon: Faqat Public"},{"in":"20\n30\n0.1\n20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20","out":"Faqat Private: 20.00 $\nFaqat Public: 48.00 $\nHybrid: 20.00 $\nEng arzon: Faqat Private","nom":"teng — birinchisi"}]</script>
+    <script type="text/plain" class="yechim">
+C = int(input())
+PM = float(input())
+p = float(input())
+talab = list(map(int, input().split()))
+kun = PM / 30
+narx = {
+    "Faqat Private": max(talab) * kun,
+    "Faqat Public": sum(talab) * p,
+    "Hybrid": C * kun + sum(max(0, x - C) for x in talab) * p,
+}
+for k, v in narx.items():
+    print(f"{k}: {v:.2f} $")
+print("Eng arzon:", min(narx, key=lambda k: narx[k]))
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Public — ko‘p mijoz, provayder uskunasi; Private — bitta tashkilot; Hybrid — ikkalasi bir tizimda; Community — umumiy maqsadli guruh.</li>
+    <li>Notekis yuklama → gibrid (bursting); tekis yuklama → xususiy yoki uzoq muddatli band qilish.</li>
+    <li>Gibrid ulanish: VPN yoki maxsus kanal; IP diapazonlari kesishmasin.</li>
+    <li>Shaxsga doir ma’lumotlar uchun lokalizatsiya talabini tekshiring.</li>
+    <li>Xavfsizlik modelga emas, to‘g‘ri sozlashga bog‘liq.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-uy:</span><b>Uy va mehmonxona</b>Doim yashaydigan joy — o‘z uyingiz (private), to‘y mehmonlari ko‘payganda qo‘shimcha xonalar mehmonxonadan (public) — bu gibrid.</div>
+    <div><span class="e">:ik-avtobus:</span><b>Shahar transporti</b>Avtobus — ko‘pchilik uchun umumiy (public), shaxsiy mashina — faqat sizniki (private), universitet avtobusi — ma’lum guruh uchun (community).</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum va Payme kabi xizmatlar</b>Aksiya kunlari yuklama keskin oshadi — bunday kompaniyalar uchun elastik quvvat hayotiy zarurat.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Cloud bursting qaysi modelga xos?","o":["Hybrid","Faqat Private","Faqat Community","On-premise"],"a":0,"e":"Xususiy quvvat yetmaganda ommaviy bulutdan foydalanish — gibrid ssenariy."},
+   {"q":"Xususiy bulut 20 server, sutkada jami 240 server-soat ish bajarildi. O‘rtacha bandlik?","o":["50%","20%","100%","12%"],"a":0,"e":"240 / (20 × 24) = 0,5."},
+   {"q":"Bir nechta viloyat shifoxonalari umumiy tibbiy tizim uchun birgalikda foydalanadigan bulut?","o":["Community","Public","Hybrid","SaaS"],"a":0,"e":"Umumiy talablarga ega tashkilotlar guruhi."},
+   {"q":"Qaysi biri xususiy bulutning kamchiligi?","o":["Yuqori boshlang‘ich xarajat va cheklangan masshtablash","To‘liq nazorat","Moslashtirish imkoniyati","Ma’lumotlar joylashuvini bilish"],"a":0,"e":"Uskuna sotib olinadi va uning hajmi bilan cheklanasiz."},
+   {"q":"Gibrid bulut qismlarini ulashda IP diapazonlari kesishsa nima bo‘ladi?","o":["Marshrutlash buziladi, serverlar bir-birini topa olmaydi","Tezlik oshadi","Narx kamayadi","Hech narsa"],"a":0,"e":"Bir xil manzil ikki joyda bo‘lsa, paket qayerga borishini aniqlab bo‘lmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>NIST bo‘yicha bulutni joylashtirishning qanday modellari bor?</summary><p>Public (ommaviy), Private (xususiy), Hybrid (gibrid) va Community (hamjamiyat) bulutlari.</p></details>
+    <details class="qa"><summary>Ommaviy bulutning afzallik va kamchiliklari?</summary><p>Afzallik: boshlang‘ich xarajat yo‘q, tez masshtablash, global regionlar. Kamchilik: nazorat cheklangan, lock-in, uzoq muddatda doimiy yuklama uchun qimmat bo‘lishi mumkin, qonunchilik cheklovlari.</p></details>
+    <details class="qa"><summary>Xususiy bulut oddiy virtualizatsiyadan nimasi bilan farq qiladi?</summary><p>O‘z-o‘ziga xizmat portali, API, avtomatlashtirilgan resurs ajratish, kvotalar va hisob — ya’ni NIST xususiyatlari mavjud; oddiy virtualizatsiyada esa VM’larni administrator qo‘lda yaratadi.</p></details>
+    <details class="qa"><summary>Gibrid bulutning tipik ssenariylarini sanang.</summary><p>Cloud bursting, zaxira nusxa va falokatdan tiklash (DR) ommaviy bulutda, maxfiy ma’lumot xususiyda — tahlil ommaviyda, bosqichma-bosqich bulutga ko‘chish.</p></details>
+    <details class="qa"><summary>Hamjamiyat buluti qachon qo‘llaniladi? Misol keltiring.</summary><p>Umumiy talab va maqsadga ega tashkilotlar xarajat va infratuzilmani bo‘lishmoqchi bo‘lganda: davlat idoralari, shifoxonalar, universitetlar konsorsiumi.</p></details>
+    <details class="qa"><summary>Gibrid bulut qismlari qanday ulanadi?</summary><p>Internet orqali shifrlangan site-to-site VPN yoki ajratilgan maxsus kanal (Direct Connect, ExpressRoute, Interconnect) orqali; IP manzillar rejasi kesishmasligi kerak.</p></details>
+    <details class="qa"><summary>Ma’lumotlar lokalizatsiyasi model tanlashga qanday ta’sir qiladi?</summary><p>Agar ma’lumot muayyan mamlakat hududida saqlanishi shart bo‘lsa, shu hududdagi xususiy bulut yoki mahalliy ma’lumotlar markazi/provayder tanlanadi; xorijiy regionlar faqat ruxsat etilgan ma’lumotlar uchun.</p></details>
+    <details class="qa"><summary>Qaysi yuklama profilida gibrid strategiya eng katta tejamkorlik beradi?</summary><p>Past bazaviy yuklama va qisqa, baland cho‘qqilar bo‘lganda: bazaviy qism xususiy quvvatda arzon, kam uchraydigan cho‘qqi esa soatbay ommaviy bulutda.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <ul class="checklist">
+    <li data-pts="1">Titul va ishning maqsadi.</li>
+    <li data-pts="1">To‘rt model bo‘yicha O‘zbekistondagi mumkin bo‘lgan misollar jadvali.</li>
+    <li data-pts="1">Joylashtirish o‘yini natijasi (kamida 8/10) va ikki munozarali holat bo‘yicha o‘z fikringiz.</li>
+    <li data-pts="1">Burst simulyatori: uch profil uchun «faqat private», «faqat public» va «hybrid optimum» xarajatlari jadvali.</li>
+    <li data-pts="1">Optimum quvvat nima uchun cho‘qqidan past ekanini tushuntirish (2–3 gap).</li>
+    <li data-pts="1">Gibrid ulanish sxemasi (VPN, IP diapazonlari) va ommaviy qismga chiqmasligi kerak bo‘lgan ma’lumotlar ro‘yxati.</li>
+    <li data-pts="1">3–7-topshiriqlar va Boss level kodi, Tekshirish natijalari.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Public, Private, Hybrid va Community Cloud modellarining afzallik va kamchiliklarini tahlil qilish»</b> (6 soat). Variantingizdagi tashkilot uchun: 1) ma’lumotlarni toifalarga ajrating; 2) to‘rt modelning har biri bo‘yicha afzallik va kamchiliklar jadvalini tuzing; 3) yuklama profilini taxmin qilib, shartli narxlarda uch strategiya xarajatini hisoblang; 4) yakuniy modelni tanlang va gibrid bo‘lsa — qismlar orasidagi ulanishni tavsiflang.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Tijorat banki filiallari tarmog‘i: mijozlar hisoblari va mobil ilova.","Viloyat hokimligi: fuqarolar murojaatlari va ochiq ma’lumotlar portali.","Universitet: HEMIS’ga o‘xshash tizim, masofaviy ta’lim videolari va ilmiy hisoblashlar.","Onlayn do‘kon: yil davomida tekis savdo, ikki marta keskin aksiya.","Telemeditsina startapi: shifokor konsultatsiyalari videosi va tibbiy yozuvlar.","Sug‘urta kompaniyasi: polislar bazasi va onlayn kalkulyator.","Logistika firmasi: yuk mashinalari GPS ma’lumotlari va mijozlar portali.","Telekom operatori: abonentlar bazasi va shaxsiy kabinet sayti.","Yangiliklar agentligi: kundalik maqolalar va saylov kunlaridagi cho‘qqi.","Davlat soliq xizmati uchun hisobot qabul qilish moduli (chorak oxirlarida cho‘qqi).","Uchta shifoxonaning umumiy laboratoriya natijalari tizimi.","Ishlab chiqarish zavodi: uskunalar boshqaruvi va bosh ofis hisobotlari."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumotlar to‘g‘ri tasniflangan (qonunchilik hisobga olingan)</td><td>1</td></tr>
+    <tr><td>To‘rt model afzallik/kamchilik jadvali to‘liq</td><td>1</td></tr>
+    <tr><td>Uch strategiya xarajati hisob-kitobi to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Tanlangan model asoslangan, gibrid ulanish tavsiflangan</td><td>1</td></tr>
+    <tr><td>Rasmiylashtirish va xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>To‘rt model</b>Public, Private, Hybrid, Community — egalik va bo‘lishish bo‘yicha farqlanadi.</div>
+    <div><b>Ma’lumot belgilaydi</b>Maxfiylik va lokalizatsiya talabi modelni tanlashning birinchi mezoni.</div>
+    <div><b>Yuklama profili</b>Notekis yuklama — gibrid; tekis — xususiy yoki band qilingan quvvat.</div>
+    <div><b>Bursting</b>Bazaviy qism xususiyda, cho‘qqi ommaviyda — optimum cho‘qqidan past.</div>
+    <div><b>Ulanish</b>VPN yoki maxsus kanal; IP rejasi oldindan.</div>
+    <div><b>Xususiy ≠ virtualizatsiya</b>Bulut — bu o‘z-o‘ziga xizmat, API va avtomatlashtirish.</div>
+    <div><b>Raqamlar bilan qaror</b>Uch strategiyani hisoblab, keyin tanlang.</div>
+  </div>
+</section>

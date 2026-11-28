@@ -1,0 +1,622 @@
+<!--meta
+{
+  "lead": "Zaxira nusxasi kerak bo‘lgan kun hech qachon oldindan ogohlantirmaydi: disk yonadi, kimdir jadvalni o‘chirib yuboradi, shifrlovchi virus (ransomware) serverni qulflaydi yoki butun region uziladi. Bugun <b>3-2-1 qoidasi</b>, <b>RPO va RTO</b>, to‘liq, inkremental va differensial zaxiralarni simulyatorda «halokat» bilan sinab ko‘rasiz, <b>restic</b> va disk snapshotlarini terminal trenajorida mashq qilasiz.",
+  "goals": [
+    "3-2-1 va 3-2-1-1-0 qoidalarini tushuntirib, berilgan zaxira sxemasini shu qoidalar bo‘yicha baholay olasiz",
+    "RPO va RTO ko‘rsatkichlarini biznes talabidan aniqlab, zaxira jadvali va tiklash tezligi bilan bog‘lay olasiz",
+    "to‘liq, inkremental va differensial zaxiralarni saqlash hajmi va tiklash zanjiri bo‘yicha taqqoslay olasiz",
+    "saqlash muddati (retention) va GFS aylanishini sozlab, eng eski tiklash nuqtasini hisoblay olasiz",
+    "o‘zgarmas (immutable) zaxira va boshqa regionga nusxalash ransomware hamda region uzilishidan qanday himoya qilishini simulyatorda ko‘rsata olasiz",
+    "restic, rclone va bulut snapshotlari bilan zaxira yaratish, ro‘yxatini ko‘rish va tiklash buyruqlarini bajara olasiz",
+    "tiklash sinovini o‘tkazib, uning natijasini hisobotda rasmiylashtira olasiz"
+  ],
+  "z": "Tekshirilmagan zaxira — zaxira emas",
+  "pyto": "Zaxira — bu fayl nusxasi emas, <b>tiklash imkoniyati</b>. Shuning uchun bugungi laboratoriyada har bir zaxirani albatta qayta tiklab ko‘ramiz. Simulyator va terminal brauzerda ishlaydi, haqiqiy hisob shart emas. Narxlar <b>shartli</b>."
+}
+-->
+<style>
+  #a10-sim .a10-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+  #a10-sim label{display:block;font-size:.8rem;color:var(--muted);margin:6px 0 3px}
+  #a10-sim select{width:100%}
+  #a10-sim .a10-sw{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 4px;font-size:.9rem}
+  #a10-sim .a10-sw label{display:inline-flex;gap:6px;align-items:center;color:var(--text);font-size:.9rem;margin:0}
+  #a10-sim input[type=range]{width:100%;accent-color:#0EA5E9}
+  #a10-sim .a10-hr{font:700 1.2rem var(--f-mono);color:var(--accent)}
+  #a10-sim .a10-tl{position:relative;height:46px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);margin:10px 0;overflow:hidden}
+  #a10-sim .a10-tl i{position:absolute;top:6px;width:3px;height:34px;border-radius:2px}
+  #a10-sim .a10-tl i.f{background:#0EA5E9}
+  #a10-sim .a10-tl i.n{background:#EA580C;height:20px;top:20px;width:2px}
+  #a10-sim .a10-tl i.x{background:#DC2626;width:4px;top:0;height:46px}
+  #a10-sim .a10-tl i.p{background:#059669;width:4px;top:0;height:46px}
+  #a10-sim .a10-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--muted)}
+  #a10-sim .a10-leg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  #a10-sim .a10-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+  #a10-sim .a10-kpi div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a10-sim .a10-kpi small{display:block;color:var(--muted);font-size:.72rem}
+  #a10-sim .a10-kpi b{font:700 1.02rem var(--f-mono)}
+  #a10-sim .a10-ver{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--surface-2);font-size:.92rem;white-space:pre-wrap;border:1px solid var(--line)}
+  #a10-sim .a10-ver.ok{border-color:#059669}
+  #a10-sim .a10-ver.bad{border-color:#DC2626}
+  #a10-sim .a10-mis{list-style:none;padding:0;margin:10px 0 0;font-size:.88rem}
+  #a10-sim .a10-mis li{padding:2px 0;color:var(--text-2)}
+  #a10-sim .a10-mis li.ok{color:var(--ok);font-weight:600}
+  #a10-cli .a10-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a10-cli .a10-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a10-cli .a10-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a10-cli .a10-in input{flex:1;font-family:var(--f-mono)}
+  #a10-cli .a10-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 14px}
+  #a10-cli .a10-tasks li{color:var(--text-2)}
+  #a10-cli .a10-tasks li.ok{color:var(--ok);font-weight:600}
+  #a10-cli .a10-tasks code{font-size:.78rem}
+  .a10-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Zaxira bor edi. Nega baribir hamma narsa yo‘qoldi?</b><p>Kichik kompaniya har kecha ma’lumotlar bazasini nusxalab, o‘sha serverning ikkinchi papkasiga qo‘yardi. Bir kuni ransomware serverga kirdi va… ikkala papkani ham shifrlab qo‘ydi. Boshqa kompaniyada zaxira bulutda edi, lekin uni hech kim tiklab ko‘rmagan: kerakli kuni ma’lum bo‘ldiki, bir necha oy davomida faqat bo‘sh fayl nusxalangan ekan. Bunday hikoyalar IT olamida juda ko‘p uchraydi. Xulosa oddiy: <b>zaxira boshqa joyda bo‘lishi</b>, <b>o‘chirib bo‘lmasligi</b> va <b>tiklab sinalgan bo‘lishi</b> kerak. Bugun aynan shuni amalda tekshiramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval ta’rifni o‘zingiz ayting, keyin kartani aylantiring. Bu atamalar bugungi simulyator va terminalda doim uchraydi.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Zaxira nusxasi (backup)","d":"Ma’lumotlarning asl tizimdan alohida saqlanadigan va kerak bo‘lganda qayta tiklash mumkin bo‘lgan nusxasi. Sinxronlash (sync) zaxira emas: o‘chirilgan fayl sinxron nusxadan ham o‘chadi."},
+   {"t":"RPO (Recovery Point Objective)","d":"Ruxsat etilgan eng katta ma’lumot yo‘qotilishi, vaqt bilan o‘lchanadi. RPO = 1 soat — halokatda ko‘pi bilan oxirgi 1 soatlik o‘zgarishlar yo‘qolishi mumkin. Zaxira oralig‘i RPO dan katta bo‘lmasligi kerak."},
+   {"t":"RTO (Recovery Time Objective)","d":"Halokatdan keyin xizmat qayta ishlashi kerak bo‘lgan eng uzoq vaqt. U tiklash tezligi, zanjir uzunligi va tayyor rejaga bog‘liq."},
+   {"t":"To‘liq zaxira (full backup)","d":"Barcha ma’lumotlarning to‘liq nusxasi. Tiklash eng sodda (bitta nusxa), lekin eng ko‘p joy va vaqt oladi."},
+   {"t":"Inkremental zaxira (incremental)","d":"Oxirgi har qanday (to‘liq yoki inkremental) zaxiradan keyingi o‘zgarishlar. Kichik va tez, lekin tiklashda to‘liq + barcha keyingi inkrementallar zanjiri kerak."},
+   {"t":"Differensial zaxira (differential)","d":"Oxirgi to‘liq zaxiradan keyingi barcha o‘zgarishlar. Kun sayin kattalashadi, ammo tiklashda faqat ikkita nusxa kerak: to‘liq + oxirgi differensial."},
+   {"t":"Snapshot (lahzali nusxa)","d":"Disk yoki virtual mashinaning ma’lum lahzadagi holati. Bulutda odatda inkremental saqlanadi va tez yaratiladi. Lekin o‘sha hisob ichida turgan snapshot yagona zaxira bo‘lmasligi kerak."},
+   {"t":"O‘zgarmas zaxira (immutable backup)","d":"Belgilangan muddat davomida hech kim, hatto administrator ham o‘zgartira yoki o‘chira olmaydigan nusxa (WORM, Object Lock). Ransomware’ga qarshi asosiy himoya."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>6-ma’ruzada (6.3-mavzu) zaxiralash va tiklash texnologiyalari bilan tanishgan edik. Laboratoriyadan oldin eng muhim uchta g‘oyani eslaymiz: <b>qancha ma’lumot yo‘qotishga rozimiz</b> (RPO), <b>qancha vaqt ishsiz tura olamiz</b> (RTO) va <b>nusxalar qayerda turibdi</b> (3-2-1).</p>
+  <div class="table-wrap"><div class="cap">10.1-jadval. Zaxira turlarini taqqoslash (bazaviy hajm 200 GB, kunlik o‘zgarish 10 GB — shartli)</div>
+  <table><thead><tr><th>Tur</th><th>Har kuni nima nusxalanadi</th><th>Bir haftalik hajm</th><th>Payshanba kuni tiklash uchun kerak</th><th>Qachon qulay</th></tr></thead><tbody>
+    <tr><td><b>Faqat to‘liq</b></td><td>Hamma narsa: 200 GB</td><td>7 × 200 = 1400 GB</td><td>Payshanbadagi to‘liq nusxa (1 ta)</td><td>Kichik hajmli ma’lumotlar, oddiy tiklash muhim bo‘lsa</td></tr>
+    <tr><td><b>To‘liq + inkremental</b></td><td>Yakshanba 200 GB, keyin har kuni faqat 10 GB</td><td>200 + 6 × 10 = 260 GB</td><td>Yakshanba to‘liq + Du, Se, Chor, Pay inkrementallari (5 ta)</td><td>Katta hajm, tor kanal, joyni tejash</td></tr>
+    <tr><td><b>To‘liq + differensial</b></td><td>Yakshanba 200 GB, keyin 10, 20, 30… GB</td><td>200 + (10+20+…+60) = 410 GB</td><td>Yakshanba to‘liq + Payshanba differensiali (2 ta)</td><td>Tiklash tez va ishonchli bo‘lishi kerak bo‘lsa</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a10-svg" viewBox="0 0 720 230" role="img" aria-label="3-2-1-1-0 qoidasi: uch nusxa, ikki xil saqlash turi, bitta boshqa joyda, bitta o‘zgarmas, nol xato">
+      <defs><marker id="a10-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="80" width="150" height="70" rx="14" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/>
+      <text x="85" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Asl ma’lumot</text>
+      <text x="85" y="128" text-anchor="middle" font-size="11.5" fill="currentColor">HEMIS bazasi (1-nusxa)</text>
+      <path d="M160 100 L260 45" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a10-ar)"/>
+      <path d="M160 115 L260 115" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a10-ar)"/>
+      <path d="M160 130 L260 185" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a10-ar)"/>
+      <rect x="262" y="20" width="200" height="52" rx="12" fill="rgba(14,165,233,.08)" stroke="#0EA5E9"/>
+      <text x="362" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">2-nusxa: disk snapshoti</text>
+      <text x="362" y="60" text-anchor="middle" font-size="11" fill="currentColor">o‘sha region, blok saqlash</text>
+      <rect x="262" y="90" width="200" height="52" rx="12" fill="rgba(234,88,12,.10)" stroke="#EA580C"/>
+      <text x="362" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">3-nusxa: obyekt saqlash</text>
+      <text x="362" y="130" text-anchor="middle" font-size="11" fill="currentColor">boshqa region (offsite)</text>
+      <rect x="262" y="160" width="200" height="52" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/>
+      <text x="362" y="182" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Object Lock: 30 kun</text>
+      <text x="362" y="200" text-anchor="middle" font-size="11" fill="currentColor">o‘zgarmas (immutable)</text>
+      <rect x="500" y="20" width="210" height="192" rx="14" fill="none" stroke="#94A3B8" stroke-dasharray="5 4"/>
+      <text x="605" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">3-2-1-1-0</text>
+      <text x="515" y="74" font-size="12" fill="currentColor">3 — kamida uchta nusxa</text>
+      <text x="515" y="100" font-size="12" fill="currentColor">2 — ikki xil saqlash turi</text>
+      <text x="515" y="126" font-size="12" fill="currentColor">1 — bittasi boshqa joyda</text>
+      <text x="515" y="152" font-size="12" fill="currentColor">1 — bittasi o‘zgarmas/oflayn</text>
+      <text x="515" y="178" font-size="12" fill="currentColor">0 — tiklash sinovida</text>
+      <text x="530" y="196" font-size="12" fill="currentColor">nol xato</text>
+    </svg>
+    <figcaption>10.1-rasm. Klassik 3-2-1 qoidasi ransomware davrida yana ikki band bilan kengaydi: bitta nusxa o‘zgarmas (yoki oflayn) bo‘lishi va tiklash sinovida xato bo‘lmasligi kerak.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">Bulutdagi zaxira vositalari</span><p>Yirik provayderlarda markazlashgan zaxira xizmatlari bor: masalan, <b>AWS Backup</b>, <b>Azure Backup</b>, Google Cloud’da disk snapshotlari va Backup and DR xizmati; Yandex Cloud va mahalliy provayderlarda ham disk snapshotlari va obyekt saqlash taklif etiladi. Ochiq kodli vositalar: <b>restic</b> (shifrlangan, deduplikatsiyali zaxira), <b>rclone</b> (bulut saqlashlar bilan nusxalash va sinxronlash), <b>rsync</b> (fayllarni samarali nusxalash). Korporativ sektorda maxsus zaxira platformalari (Veeam kabi) ham keng tarqalgan. Aniq funksiyalar va narxlarni provayder hujjatlaridan tekshiring.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Google Drive yoki OneDrive bilan sinxronlangan papka to‘liq qiymatli zaxira hisoblanadi.","a":false,"e":"Sinxronlash o‘chirish va shifrlashni ham «sinxronlaydi». Versiyalar tarixi yordam beradi, lekin alohida, mustaqil zaxira kerak."},
+   {"s":"RPO = 4 soat bo‘lsa, zaxira kamida har 4 soatda olinishi kerak.","a":true,"e":"Ikki zaxira orasidagi oraliq — halokatdagi eng yomon yo‘qotish. U RPO dan oshmasligi kerak."},
+   {"s":"Differensial zaxiradan tiklash uchun barcha differensial nusxalar kerak.","a":false,"e":"Faqat oxirgi to‘liq va oxirgi differensial nusxa kerak. Barcha bo‘g‘inlar zanjiri — inkremental usulga xos."},
+   {"s":"Administrator kaliti o‘g‘irlansa, oddiy zaxiralar ham o‘chirilishi mumkin; o‘zgarmas zaxira esa saqlanib qoladi.","a":true,"e":"Object Lock (compliance rejimi) belgilangan muddat tugaguncha o‘chirishni hech kimga ruxsat bermaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="10-laboratoriya">
+  <h2>Bulutli ma’lumotlarni zaxiralash va qayta tiklash</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulutdagi ma’lumotlar uchun RPO va RTO talablariga mos zaxira strategiyasini tanlash; to‘liq, inkremental va differensial zaxiralar, snapshotlar, saqlash muddati, boshqa regionga nusxalash va o‘zgarmas zaxiralarning rolini amalda tekshirish; zaxiradan tiklash jarayonini bajarib, natijani hujjatlashtirish ko‘nikmasini hosil qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">10.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer</td><td>Darslikdagi simulyator va terminal trenajori</td><td>Ha</td></tr>
+    <tr><td><b>restic</b> (Windows, Linux, macOS uchun bitta bajariluvchi fayl)</td><td>Shifrlangan, deduplikatsiyali zaxira va tiklash</td><td>Uy vazifasi uchun tavsiya etiladi</td></tr>
+    <tr><td><b>rclone</b> yoki <b>rsync</b></td><td>Fayllarni bulut saqlashga yoki boshqa diskka nusxalash</td><td>Ixtiyoriy</td></tr>
+    <tr><td>VirtualBox’dagi Linux VM (6–7-laboratoriyalardan)</td><td>Zaxiralanadigan «server» va tiklash uchun toza muhit</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Bulut hisobi (bepul daraja yoki talaba dasturi)</td><td>Disk snapshoti, obyekt saqlash, boshqa regionga nusxalash</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Ehtiyot bo‘ling</span><p>1) Tiklashni <b>hech qachon</b> ishlab turgan asl papka ustiga birinchi marta qilmang — avval alohida papkaga (<code>--target /tmp/tiklash</code>) tiklab, solishtiring. 2) restic omborining parolini yo‘qotsangiz, zaxirani hech kim, hatto siz ham ocha olmaysiz — parolni parol menejerida saqlang. 3) Snapshot va obyekt saqlash ham pul turadi: ish tugagach keraksiz nusxalarni o‘chiring (o‘zgarmas qulf muddati tugagandan keyin).</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Talablarni yozing: RPO va RTO</div><p>Tizim egasidan so‘rang: «Qancha vaqtlik ma’lumotni yo‘qotishga rozisiz?» va «Necha soat xizmatsiz tura olasiz?». Masalan, universitet HEMIS bazasi uchun sessiya davrida RPO = 1 soat, RTO = 4 soat; to‘lov tizimi tranzaksiyalari uchun RPO deyarli nolga teng bo‘lishi kerak (bunday tizimlarda zaxiradan tashqari replikatsiya ham ishlatiladi).</p></li>
+    <li><div class="st-title">Nimani zaxiralashni aniqlang</div><p>Ma’lumotlar bazasi, foydalanuvchi yuklagan fayllar, konfiguratsiya fayllari, sertifikatlar va maxfiy kalitlar (alohida, shifrlangan holda). Operatsion tizimni qayta o‘rnatish oson bo‘lsa, uni emas, uni qayta yaratish skriptini saqlash kifoya.</p></li>
+    <li><div class="st-title">Jadval va turni tanlang</div><p>Masalan: haftada bir to‘liq, har kuni inkremental, ma’lumotlar bazasi uchun qo‘shimcha ravishda har soatlik tranzaksiya jurnali. Jadval RPO dan kelib chiqadi.</p></li>
+    <li><div class="st-title">Saqlash muddati (retention) va GFS</div><p>Masalan: 7 ta kunlik, 4 ta haftalik, 12 ta oylik nusxa (Grandfather–Father–Son). Ba’zi xatolar (o‘chirilgan fayl, yashirin virus) bir necha kun keyin aniqlanadi — muddat shuni qoplashi kerak.</p></li>
+    <li><div class="st-title">Boshqa joy va o‘zgarmaslik</div><p>Kamida bitta nusxani boshqa regionga yoki boshqa provayderga yuboring va unga Object Lock (yoki shunga o‘xshash o‘zgarmaslik) yoqing. Zaxira hisobining kalitlari ishchi serverda turmasin.</p></li>
+    <li><div class="st-title">Zaxirani yarating</div><p>restic bilan: <code>restic -r ombor init</code>, keyin <code>restic -r ombor backup /papka</code>. Bulutda: disk snapshoti (<code>aws ec2 create-snapshot …</code>) va uni boshqa regionga nusxalash (<code>copy-snapshot</code>).</p></li>
+    <li><div class="st-title">Yaxlitlikni tekshiring</div><p><code>restic check</code> ombor tuzilishini tekshiradi. Snapshot holati <i>completed</i> bo‘lganini kuting.</p></li>
+    <li><div class="st-title">Tiklash sinovi</div><p>Zaxirani alohida papkaga yoki yangi VM’ga tiklang, fayllar sonini va nazorat yig‘indisini (checksum) asl bilan solishtiring, sarflangan vaqtni o‘lchang — bu sizning haqiqiy RTO’ingiz.</p></li>
+    <li><div class="st-title">Hujjatlashtiring</div><p>Tiklash yo‘riqnomasi (runbook): kim, qaysi buyruq bilan, qaysi tartibda tiklaydi. Halokat kuni o‘ylashga vaqt bo‘lmaydi.</p></li>
+  </ol>
+
+  <h3>Simulyator: zaxira strategiyasi va «halokat» tugmasi</h3>
+  <p>Fakultetning 200 GB lik ma’lumotlar bazasi bulutda ishlaydi, kuniga taxminan 10 GB o‘zgaradi (hajmlar va narxlar <b>shartli</b>). Vaqt shkalasi — ikki hafta (336 soat), 0-soat — dushanba 00:00, shu paytda birinchi to‘liq zaxira olingan. Strategiyani tanlang, halokat soatini suring va <b>«Halokat!»</b> tugmasini bosing. Simulyator qaysi nusxadan tiklanishini, qancha ma’lumot yo‘qolishini (haqiqiy RPO) va qancha vaqt ketishini (haqiqiy RTO) hisoblaydi. Missiyalarni bajaring.</p>
+  <div class="card" id="a10-sim">
+    <div class="a10-g">
+      <div><label>Zaxira jadvali</label><select class="a10-sch">
+        <option value="fd">Har kuni to‘liq (00:00)</option>
+        <option value="wi" selected>Haftada to‘liq + har kuni inkremental</option>
+        <option value="wd">Haftada to‘liq + har kuni differensial</option>
+        <option value="hi">Haftada to‘liq + har soatda inkremental</option>
+      </select></div>
+      <div><label>Saqlash muddati (retention)</label><select class="a10-ret">
+        <option value="3">3 kun</option><option value="7" selected>7 kun</option><option value="14">14 kun</option><option value="30">30 kun</option>
+      </select></div>
+      <div><label>Halokat turi</label><select class="a10-dis">
+        <option value="disk">Disk ishdan chiqdi</option>
+        <option value="ransom">Ransomware (30 soat yashirin turgan)</option>
+        <option value="region">Butun region uzildi</option>
+        <option value="del">Papka 5 kun oldin o‘chirilgan, bugun aniqlandi</option>
+      </select></div>
+    </div>
+    <div class="a10-sw">
+      <label><input type="checkbox" class="a10-xr"> Boshqa regionga nusxalash</label>
+      <label><input type="checkbox" class="a10-im"> O‘zgarmas zaxira (Object Lock, muddat = retention)</label>
+    </div>
+    <label style="font-size:.8rem;color:var(--muted)">Halokat soati: <span class="a10-hr">150</span> <span class="a10-day" style="font-size:.85rem;color:var(--muted)"></span></label>
+    <input type="range" class="a10-h" min="1" max="335" value="150" aria-label="Halokat soati">
+    <div class="a10-tl"></div>
+    <div class="a10-leg"><span><b style="background:#0EA5E9"></b>to‘liq zaxira</span><span><b style="background:#EA580C"></b>inkremental / differensial</span><span><b style="background:#DC2626"></b>halokat</span><span><b style="background:#059669"></b>tiklash nuqtasi</span></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm primary a10-go" type="button">Halokat!</button></div>
+    <div class="a10-kpi">
+      <div><small>Saqlash hajmi</small><b class="a10-gb">—</b></div>
+      <div><small>Oylik narx (shartli)</small><b class="a10-usd">—</b></div>
+      <div><small>Yo‘qotilgan ma’lumot</small><b class="a10-loss">—</b></div>
+      <div><small>Tiklash vaqti</small><b class="a10-rto">—</b></div>
+    </div>
+    <div class="a10-ver">Strategiyani tanlang va «Halokat!» tugmasini bosing.</div>
+    <ul class="a10-mis"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a10-sim'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var FULL=200, CH=10, SPEED=400, PRICE=0.02;
+    var MIS=[['m1','Disk nosozligida 1 soatdan ko‘p bo‘lmagan ma’lumot yo‘qotib tiklaning'],['m2','Ransomware hujumidan keyin ma’lumotni tiklang'],['m3','Region uzilishida xizmatni 4 soatdan tez tiklang (RTO ≤ 4 soat)'],['m4','5 kun oldin o‘chirilgan papkani qaytaring'],['m5','Ransomware’dan tiklaning va oylik narx 20 $ dan oshmasin (shartli)'],['m6','Bitta sozlama bilan to‘rtala halokat turidan ham tiklaning']];
+    var done={}, cfgWins={};
+    function S(){return {sch:q('.a10-sch').value,R:+q('.a10-ret').value,dis:q('.a10-dis').value,xr:q('.a10-xr').checked,im:q('.a10-im').checked,H:+q('.a10-h').value};}
+    function last(s,t){ if(t<0) return -1; return s.sch==='hi'?Math.floor(t):Math.floor(t/24)*24; }
+    function chain(s,p){ var ws=Math.floor(p/168)*168, d=(p-ws)/24, c=[];
+      if(s.sch==='fd'){ c.push({n:'To‘liq ('+(p/24+1)+'-kun)',gb:FULL,o:0.1}); return c; }
+      c.push({n:'To‘liq ('+(ws/24+1)+'-kun)',gb:FULL,o:0.1});
+      if(s.sch==='wi'){ for(var k=1;k<=d;k++) c.push({n:'Ink '+(ws/24+1+k)+'-kun',gb:CH,o:0.1}); }
+      if(s.sch==='wd' && d>0){ c.push({n:'Diff '+(ws/24+1+d)+'-kun ('+(d*CH)+' GB)',gb:d*CH,o:0.1}); }
+      if(s.sch==='hi'){ var h=p-ws; for(var j=1;j<=h;j++) c.push({n:'Ink '+j+'-soat',gb:CH/24,o:0.02}); }
+      return c; }
+    function rt(c){ var t=0.5; c.forEach(function(x){t+=x.gb/SPEED+x.o;}); return t; }
+    function store(s){ var wk=Math.ceil(s.R/7), g;
+      if(s.sch==='fd') g=s.R*FULL;
+      else if(s.sch==='wi') g=(wk+1)*FULL+s.R*CH;
+      else if(s.sch==='wd') g=(wk+1)*FULL+wk*210;
+      else g=(wk+1)*FULL+s.R*CH+s.R*24*0.05;
+      return s.xr?g*2:g; }
+    function cname(c){ if(c.length<=6) return c.map(function(x){return x.n;}).join(' + '); return c[0].n+' + '+(c.length-1)+' ta inkremental ('+c[1].n+' … '+c[c.length-1].n+')'; }
+    function hrs(x){ return x.toFixed(1)+' soat'; }
+    function dayname(h){ var D=['dushanba','seshanba','chorshanba','payshanba','juma','shanba','yakshanba']; var d=Math.floor(h/24); return '('+(d+1)+'-kun, '+D[d%7]+', '+(h%24)+':00)'; }
+    function marks(s,H,p){ var tl=q('.a10-tl'), hs=''; function pos(t){return (t/336*100).toFixed(2)+'%';}
+      for(var t=0;t<336;t++){ var full=(s.sch==='fd')?(t%24===0):(t%168===0); var part=!full && ((s.sch==='hi')||(t%24===0));
+        if(full) hs+='<i class="f" style="left:'+pos(t)+'"></i>'; else if(part) hs+='<i class="n" style="left:'+pos(t)+(s.sch==='hi'?';opacity:.45':'')+'"></i>'; }
+      if(p!==null && p>=0) hs+='<i class="p" style="left:'+pos(p)+'"></i>';
+      hs+='<i class="x" style="left:'+pos(H)+'"></i>'; tl.innerHTML=hs; }
+    function mis(){ var ul=q('.a10-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]]) c++; });
+      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.textContent=':ik-kubok: Barcha missiyalar bajarildi! Yakuniy sozlamani hisobotga yozing.'; ul.appendChild(li);} }
+    function upd(){ var s=S(); q('.a10-hr').textContent=s.H; q('.a10-day').textContent=dayname(s.H); var g=store(s); q('.a10-gb').textContent=g.toFixed(0)+' GB'; q('.a10-usd').textContent=(g*PRICE).toFixed(2)+' $'; marks(s,s.H,null); }
+    function go(){ var s=S(), H=s.H, v=q('.a10-ver'), p=null, loss=null, rto=null, ok=false, txt='';
+      var cost=store(s)*PRICE;
+      if(s.dis==='disk'){ p=last(s,H); var c=chain(s,p); loss=H-p; rto=rt(c); ok=true;
+        txt=':ik-ok: Disk almashtirildi, ma’lumot zaxiradan tiklandi.\nTiklash nuqtasi: '+p+'-soat. Kerakli zanjir: '+cname(c)+' ('+c.length+' ta nusxa).'; }
+      else if(s.dis==='del'){ if(H<121){ v.className='a10-ver bad'; v.textContent='O‘chirish 5 kun (120 soat) oldin bo‘lgan. Halokat soatini kamida 121 ga qo‘ying.'; return; }
+        p=last(s,H-120); var age=H-p;
+        if(age>s.R*24){ txt=':ik-xato: Kerakli nusxa saqlash muddati tugagani uchun allaqachon o‘chirilgan ('+Math.ceil(age/24)+' kunlik nusxa kerak edi, retention '+s.R+' kun). Papka butunlay yo‘qoldi.\nSaboq: xatolar ko‘pincha kechikib aniqlanadi — retention shuni qoplashi kerak.'; p=null; }
+        else { var c2=chain(s,p); loss=(H-120)-p; rto=0.3; ok=true; txt=':ik-ok: Papka o‘chirilishidan oldingi holatda ('+p+'-soat) alohida tiklandi.\nZanjir: '+cname(c2)+'. Faqat bitta papka tiklangani uchun vaqt qisqa.'; } }
+      else if(s.dis==='ransom'){ if(!s.im){ txt=':ik-xato: Hujumchi administrator kaliti bilan avval zaxira omborini'+(s.xr?' va boshqa regiondagi nusxani ham':'')+' o‘chirdi, keyin ma’lumotlarni shifrladi. Tiklash imkonsiz.\nSaboq: boshqa regiondagi nusxa yetarli emas — u o‘zgarmas (immutable) bo‘lishi kerak.'; }
+        else { p=last(s,H-30);
+          if(p<0){ txt=':ik-xato: Virus kuzatuv boshlanishidan oldin kirgan — toza nusxa yo‘q. Halokat soatini oshiring.'; p=null; }
+          else if(H-p>s.R*24){ txt=':ik-xato: Toza nusxa qulf muddati va retention tugagani uchun o‘chirilgan. Retentionni oshiring.'; p=null; }
+          else { var c3=chain(s,p); loss=H-p; rto=rt(c3)+2; ok=true; txt=':ik-ok: Zaxiralarni o‘chirishga urinish rad etildi (Object Lock). Virus 30 soat yashirin turgani uchun undan oldingi toza nusxa tanlandi: '+p+'-soat.\nZanjir: '+cname(c3)+'. Toza muhit tayyorlash uchun +2 soat qo‘shildi.'; } } }
+      else if(s.dis==='region'){ if(!s.xr){ p=null; rto=36; txt=':ik-xato: Asosiy region uzildi, zaxiralar ham o‘sha regionda. Region qayta ishlashini kutishga to‘g‘ri keladi (shartli 36+ soat). SLA buzildi.\nSaboq: kamida bitta nusxa boshqa regionda bo‘lsin.'; }
+        else { p=last(s,H-1); var c4=chain(s,p); loss=H-p; rto=rt(c4)+1; ok=true; txt=':ik-ok: Ikkinchi regiondagi nusxadan yangi server ko‘tarildi, DNS yangi manzilga yo‘naltirildi (+1 soat).\nNusxalash ~1 soat kechikadi, shuning uchun tiklash nuqtasi: '+p+'-soat. Zanjir: '+cname(c4)+'.'; } }
+      q('.a10-loss').textContent=loss===null?'—':(loss+' soat'); q('.a10-rto').textContent=rto===null?'—':hrs(rto)+(ok?'':'+');
+      v.className='a10-ver '+(ok?'ok':'bad'); v.textContent=txt; marks(s,H,p);
+      if(ok){ if(s.dis==='disk' && loss<=1) done.m1=true; if(s.dis==='ransom'){ done.m2=true; if(cost<=20) done.m5=true; } if(s.dis==='region' && rto<=4) done.m3=true; if(s.dis==='del') done.m4=true;
+        var key=s.sch+'|'+s.R+'|'+s.xr+'|'+s.im; cfgWins[key]=cfgWins[key]||{}; cfgWins[key][s.dis]=true; if(Object.keys(cfgWins[key]).length===4) done.m6=true; }
+      mis(); }
+    ['.a10-sch','.a10-ret','.a10-dis','.a10-xr','.a10-im'].forEach(function(x){ q(x).addEventListener('change',upd); });
+    q('.a10-h').addEventListener('input',upd); q('.a10-go').addEventListener('click',go);
+    upd(); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>«Har kuni to‘liq» va «haftada to‘liq + har kuni inkremental»ni bir xil halokatda solishtiring: yo‘qotish bir xil (kunlik jadval), lekin saqlash hajmi bir necha barobar farq qiladi, inkremental zanjir esa uzunroq. Har soatlik inkremental RPO ni 1 soatga tushiradi. Ransomware’dan faqat <b>o‘zgarmas</b> zaxira qutqaradi, region uzilishidan esa faqat <b>boshqa regiondagi</b> nusxa.</p></div>
+
+  <h3>Terminal trenajori: restic va bulut snapshotlari</h3>
+  <p>Endi zaxirani buyruq satridan yaratamiz. <b>restic</b> — ochiq kodli zaxira dasturi: ma’lumotni bo‘laklarga ajratadi, takrorlarini bir marta saqlaydi (deduplikatsiya) va hammasini parol bilan shifrlaydi. Ombor (repository) lokal papkada, SFTP serverda yoki obyekt saqlashda (<code>s3:…</code>, <code>rclone:…</code>) bo‘lishi mumkin. Trenajorda parol <code>RESTIC_PASSWORD</code> muhit o‘zgaruvchisida oldindan berilgan deb hisoblanadi. Barcha restic buyruqlarida bir xil omborni <code>-r</code> bilan ko‘rsating. Yordam: <code>help</code>.</p>
+  <div class="card" id="a10-cli">
+    <ul class="a10-tasks"></ul>
+    <div class="a10-scr" aria-live="polite"></div>
+    <div class="a10-in"><span>admin@hemis-db:~$</span><input type="text" class="a10-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a10-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a10-cli'); if(!w) return;
+    var scr=w.querySelector('.a10-scr'), inp=w.querySelector('.a10-cmd');
+    var T=[['init','<code>restic -r /mnt/zaxira/hemis init</code> — ombor yarating'],['b1','<code>restic -r … backup /var/lib/hemis</code> — birinchi zaxira'],['b2','Yana bir marta <code>backup</code> — deduplikatsiyani ko‘ring'],['snap','<code>restic -r … snapshots</code> — nusxalar ro‘yxati'],['rest','<code>restic -r … restore latest --target /tmp/tiklash</code>'],['forget','<code>restic -r … forget --keep-daily 7 --keep-weekly 4 --prune</code>'],['check','<code>restic -r … check</code> — ombor yaxlitligi'],['csnap','<code>aws ec2 create-snapshot --volume-id vol-0a1b2c3d4e5f60718</code>'],['copy','<code>aws ec2 copy-snapshot --source-region eu-central-1 --source-snapshot-id SNAP --region eu-north-1</code>']];
+    var done={}, repo=null, snaps=[], sid=null, n=0;
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a10-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Hammasi bajarildi — zaxira, tiklash va regionlararo nusxa tayyor!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    function hex(k){var s='',h='0123456789abcdef'; for(var i=0;i<k;i++) s+=h[Math.floor(Math.random()*16)]; return s;}
+    function opt(a,name){var i=a.indexOf(name); return i>=0&&i+1<a.length?a[i+1]:null;}
+    function restic(a,raw){
+      if(a[1]==='version'){out('restic 0.17.x compiled with go (trenajor)');return;}
+      var r=opt(a,'-r')||opt(a,'--repo');
+      if(!r){out('Fatal: Please specify repository location (-r or --repository-file)');return;}
+      var rest=a.filter(function(x,i){return !(x==='-r'||x==='--repo'||a[i-1]==='-r'||a[i-1]==='--repo');});
+      var cmd=rest[1];
+      if(cmd==='init'){ if(repo===r){out('Fatal: create repository at '+r+' failed: config file already exists');return;}
+        if(!/^(\/|s3:|rclone:|sftp:|[A-Za-z]:\\)/.test(r)){out('(trenajor) Ombor manzili mutlaq yo‘l (/mnt/…) yoki s3:, rclone:, sftp: bilan boshlansin.');return;}
+        repo=r; out('created restic repository '+hex(10)+' at '+r+'\n\nPlease note that knowledge of your password is required to access\nthe repository. Losing your password means that your data is\nirrecoverably lost.'); ok('init'); return; }
+      if(repo!==r){out('Fatal: unable to open config file: Stat: stat '+r+'/config: no such file or directory\nIs there a repository at the following location?\n'+r);return;}
+      if(cmd==='backup'){ var p=rest[2]; if(!p||p.charAt(0)!=='/'){out('Fatal: nothing to backup, please specify source files/dirs');return;}
+        var id=hex(8); n++;
+        if(n===1){out('no parent snapshot found, will read all files\n\nFiles:        1240 new,     0 changed,     0 unmodified\nDirs:           86 new,     0 changed,     0 unmodified\nAdded to the repository: 2.143 GiB (1.507 GiB stored)\n\nprocessed 1240 files, 2.381 GiB in 0:41\nsnapshot '+id+' saved'); ok('b1');}
+        else {out('using parent snapshot '+snaps[snaps.length-1].id+'\n\nFiles:           3 new,    12 changed,  1225 unmodified\nDirs:            0 new,     4 changed,    82 unmodified\nAdded to the repository: 18.412 MiB (9.871 MiB stored)\n\nprocessed 1240 files, 2.390 GiB in 0:03\nsnapshot '+id+' saved\n(trenajor) Diqqat: faqat o‘zgargan qismlar qo‘shildi — bu deduplikatsiya.'); ok('b2');}
+        snaps.push({id:id,t:'2026-11-2'+(Math.min(n,9))+' 0'+(n%10)+':00:00',p:p}); return; }
+      if(cmd==='snapshots'){ if(!snaps.length){out('repository '+r+' opened\nNo snapshots found.');return;}
+        var s='ID        Time                 Host        Tags        Paths\n---------------------------------------------------------------\n';
+        snaps.forEach(function(x){s+=x.id+'  '+x.t+'  hemis-db                '+x.p+'\n';}); s+='---------------------------------------------------------------\n'+snaps.length+' snapshots'; out(s); ok('snap'); return; }
+      if(cmd==='restore'){ var which=rest[2], tg=opt(rest,'--target');
+        if(!which){out('Fatal: no snapshot ID specified, specify snapshot ID or use special ID "latest"');return;}
+        var f=null; if(which==='latest') f=snaps[snaps.length-1]; else snaps.forEach(function(x){ if(x.id.indexOf(which)===0) f=x; });
+        if(!f){out('Fatal: failed to find snapshot: no matching ID found for prefix "'+which+'"');return;}
+        if(!tg){out('Fatal: Please specify a directory to restore to (--target)');return;}
+        if(tg===f.p){out('(trenajor) To‘xtang! Asl papka ustiga tiklash hozirgi ma’lumotlarni ustidan yozadi. Avval alohida papkaga tiklang, masalan --target /tmp/tiklash.');return;}
+        out('restoring <Snapshot '+f.id+' of ['+f.p+'] at '+f.t+'> to '+tg+'\nSummary: Restored 1326 files/dirs (2.390 GiB) in 0:37\n(trenajor) Endi asl va tiklangan papkani solishtiring: diff -r yoki sha256sum.'); ok('rest'); return; }
+      if(cmd==='forget'){ var keep=rest.filter(function(x){return /^--keep-(last|hourly|daily|weekly|monthly|yearly)$/.test(x);});
+        if(!keep.length){out('(trenajor) forget uchun saqlash siyosati kerak: --keep-daily 7 --keep-weekly 4 --keep-monthly 12 …');return;}
+        var bad=keep.some(function(k){var v=opt(rest,k); return !v||!/^[0-9]+$/.test(v);}); if(bad){out('Fatal: invalid argument: --keep-* qiymati butun son bo‘lishi kerak');return;}
+        out('Applying Policy: keep '+keep.map(function(k){return opt(rest,k)+' '+k.replace('--keep-','');}).join(', ')+' snapshots\nkeep '+snaps.length+' snapshots\n'+(rest.indexOf('--prune')>=0?'\n[0:00] 100.00%  pack files checked\nthis removes 0 B of unused data\n':'(trenajor) --prune qo‘shilmasa, keraksiz ma’lumot diskdan o‘chirilmaydi — faqat ro‘yxatdan chiqadi.'));
+        if(rest.indexOf('--prune')>=0) ok('forget'); return; }
+      if(cmd==='check'){out('using temporary cache\nload indexes\ncheck all packs\ncheck snapshots, trees and blobs\n[0:01] 100.00%  '+snaps.length+' / '+snaps.length+' snapshots\nno errors were found'); ok('check'); return; }
+      out('(trenajor) restic buyrug‘i tanilmadi: init, backup, snapshots, restore, forget, check, version.');
+    }
+    function aws(a){
+      if(a[1]!=='ec2'){out('(trenajor) Faqat aws ec2 create-snapshot / describe-snapshots / copy-snapshot buyruqlari mavjud.');return;}
+      if(a[2]==='create-snapshot'){ var v=opt(a,'--volume-id'); if(!v){out('aws: error: the following arguments are required: --volume-id');return;}
+        if(!/^vol-[0-9a-f]{8,17}$/.test(v)){out('An error occurred (InvalidParameterValue): Value ('+v+') for parameter volumeId is invalid. Expected: \'vol-...\'.');return;}
+        sid='snap-0'+hex(16); out('{\n    "Description": "",\n    "SnapshotId": "'+sid+'",\n    "VolumeId": "'+v+'",\n    "State": "pending",\n    "VolumeSize": 50,\n    "Encrypted": true\n}\n(trenajor) SnapshotId ni nusxalab oling — copy-snapshot uchun kerak.'); ok('csnap'); return; }
+      if(a[2]==='describe-snapshots'){ if(!sid){out('{\n    "Snapshots": []\n}');return;} out('{\n    "Snapshots": [\n        {\n            "SnapshotId": "'+sid+'",\n            "State": "completed",\n            "Progress": "100%",\n            "VolumeSize": 50,\n            "Encrypted": true\n        }\n    ]\n}'); return; }
+      if(a[2]==='copy-snapshot'){ var sr=opt(a,'--source-region'), ss=opt(a,'--source-snapshot-id'), rg=opt(a,'--region');
+        if(!sr||!ss){out('aws: error: the following arguments are required: --source-region, --source-snapshot-id');return;}
+        if(!sid||ss!==sid){out('An error occurred (InvalidSnapshot.NotFound): The snapshot \''+ss+'\' does not exist.');return;}
+        if(!rg){out('(trenajor) Nusxa qaysi regionga borishini --region bilan ko‘rsating (masalan, eu-north-1).');return;}
+        if(rg===sr){out('(trenajor) Nusxa o‘sha regionga qilinyapti — region uzilishidan himoya bermaydi. Boshqa region tanlang.');return;}
+        out('{\n    "SnapshotId": "snap-0'+hex(16)+'"\n}\n(trenajor) Nusxa '+rg+' regionida yaratilmoqda. Endi 3-2-1 dagi «1 — boshqa joyda» bandi bajarildi.'); ok('copy'); return; }
+      out('(trenajor) Bu ec2 buyrug‘i trenajorda yo‘q.');
+    }
+    function run(c){ out('admin@hemis-db:~$ '+c); var s=c.trim().replace(/\s+/g,' '); if(!s) return;
+      var a=s.split(' ').map(function(x){return x.replace(/^["']|["']$/g,'');});
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('restic -r OMBOR init | backup /YO‘L | snapshots | restore latest|ID --target PAPKA | forget --keep-daily N [--keep-weekly N] --prune | check | restic version\naws ec2 create-snapshot --volume-id vol-… | aws ec2 describe-snapshots --owner-ids self | aws ec2 copy-snapshot --source-region R1 --source-snapshot-id snap-… --region R2\nclear');return;}
+      if(a[0]==='restic'){restic(a,s);return;} if(a[0]==='aws'){aws(a);return;}
+      if(a[0]==='ls'){out('hemis  backup.log');return;}
+      out('bash: '+a[0]+': command not found  (trenajor: help)'); }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+    w.querySelector('.a10-run').addEventListener('click',go);
+    out('Zaxira trenajori. Server: hemis-db (shartli). Topshiriqlarni tartib bilan bajaring. Yordam: help'); tasks();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Sinxronlash va o‘chirish","task":"<p>Talaba diplom ishini noutbukdagi papkada yozadi, papka bulut diskiga avtomatik sinxronlanadi. Bir kuni u xato bilan butun papkani o‘chirib yubordi.</p>","predict":{"q":"Bulutdagi nusxa bilan nima bo‘ladi?","o":["Bulutda saqlanib qoladi, chunki u zaxira","Bulutdan ham o‘chadi (lekin vaqtincha «Savat»/versiyalar tarixida turishi mumkin)","Bulut o‘chirishni avtomatik rad etadi","Bulut nusxasi ikki baravar ko‘payadi"],"a":1},"result":"Sinxron nusxa ham o‘chadi","why":"Sinxronlash ikki joyni bir xil holatda ushlaydi — o‘chirish ham ko‘chiriladi. Faqat savat va versiyalar tarixi vaqtincha qutqaradi.","more":"Shuning uchun sinxronlashdan tashqari alohida, versiyali zaxira kerak (9-laboratoriya bilan solishtiring)."},
+   {"t":"Inkremental zanjir uzildi","task":"<p>Yakshanba — to‘liq zaxira, dushanbadan shanbagacha — inkremental. Chorshanbadagi inkremental fayl buzilgan (o‘qib bo‘lmaydi). Juma kuni halokat bo‘ldi.</p>","predict":{"q":"Qaysi holatgacha ishonchli tiklash mumkin?","o":["Juma holatigacha","Seshanba holatigacha","Faqat yakshanba holati","Hech qanday holat"],"a":1},"result":"Seshanba oxiridagi holatgacha","why":"Inkremental nusxalar zanjir: chorshanba bo‘g‘ini yo‘q bo‘lsa, payshanba va juma nusxalarini qo‘llab bo‘lmaydi.","more":"Differensial sxemada payshanba differensiali chorshanbaga bog‘liq emas edi. Muntazam <code>check</code> va tiklash sinovi zanjir buzilishini oldindan topadi."},
+   {"t":"Snapshot qayerda?","task":"<p>Kompaniya har soatda disk snapshotini oladi. Snapshotlar o‘sha bulut hisobida, o‘sha regionda saqlanadi. Hujumchi administrator kalitini o‘g‘irladi.</p>","predict":{"q":"Snapshotlar xavfsizmi?","o":["Ha, snapshotni o‘chirib bo‘lmaydi","Yo‘q, administrator huquqi bilan ular ham o‘chirilishi mumkin","Faqat juft soatdagilar o‘chadi","Snapshot faqat provayder ruxsati bilan o‘chadi"],"a":1},"result":"Xavf ostida","why":"Oddiy snapshot hisob egasi (yoki kalitni o‘g‘irlagan) tomonidan o‘chirilishi mumkin.","more":"Yechim: alohida zaxira hisobiga nusxalash, o‘chirishdan himoya (Object Lock, backup vault lock kabi), MFA va eng kam huquq."},
+   {"t":"RPO hisob-kitobi","task":"<p>Payme-ga o‘xshash to‘lov xizmatining hisobot bazasi har 6 soatda zaxiralanadi: 00:00, 06:00, 12:00, 18:00. Server 17:40 da ishdan chiqdi.</p>","predict":{"q":"Qancha vaqtlik ma’lumot yo‘qoladi?","o":["40 daqiqa","5 soat 40 daqiqa","6 soat","Hech qancha"],"a":1},"result":"5 soat 40 daqiqa (12:00 dan 17:40 gacha)","why":"Oxirgi zaxira 12:00 da olingan; undan keyingi hamma o‘zgarish yo‘qoladi.","more":"Eng yomon holatda yo‘qotish zaxira oralig‘iga (6 soat) teng. To‘lov tizimlarida bu qabul qilinmaydi — u yerda tranzaksiyalar jurnali va sinxron replikatsiya ishlatiladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring — Tekshirish tugmasi bir nechta testni avtomatik sinaydi. Hajm va narxlar <b>shartli</b>.</p>
+
+  <h3>1. Halokatdan keyingi tiklash tartibi</h3>
+  <div class="w-order" data-title="Ransomware hujumidan keyin to‘g‘ri tiklash ketma-ketligi"><script type="application/json">
+  ["Zararlangan serverlarni tarmoqdan ajratish (izolyatsiya)","Hujumchi foydalangan kalit va parollarni bekor qilib, yangilarini yaratish","Infeksiya boshlangan vaqtni aniqlash va undan oldingi toza zaxirani tanlash","Toza muhitda (yangi VM yoki yangi hisobda) zaxirani tiklash","Tiklangan ma’lumotlar yaxlitligini va to‘liqligini tekshirish","Xizmatni foydalanuvchilarga qayta ochish va monitoringni kuchaytirish","Hodisa hisobotini yozib, zaxira rejasini yangilash"]
+  </script></div>
+
+  <h3>2. Atama ↔ ta’rif</h3>
+  <div class="w-match" data-title="Mos juftlarni toping"><script type="application/json">
+  [["RPO","Qancha vaqtlik ma’lumot yo‘qolishiga rozimiz"],["RTO","Xizmat qancha vaqtda qayta ishlashi kerak"],["Inkremental zaxira","Oxirgi istalgan zaxiradan keyingi o‘zgarishlar"],["Differensial zaxira","Oxirgi to‘liq zaxiradan keyingi barcha o‘zgarishlar"],["Object Lock","Muddat tugaguncha nusxani o‘chirib bo‘lmaydi"],["GFS aylanishi","Kunlik, haftalik va oylik nusxalarni turli muddat saqlash"],["Snapshot","Disk yoki VM ning ma’lum lahzadagi holati"],["restic forget --prune","Siyosatdan tashqari nusxalarni o‘chirib, joyni bo‘shatish"]]
+  </script></div>
+
+  <h3>3. Haqiqiy yo‘qotish va RPO</h3>
+  <div class="w-py" data-title="3. RPO tekshiruvchi" data-desc="Uch butun son kiritiladi: zaxira oralig‘i N (daqiqa), halokat vaqti T (birinchi zaxiradan keyin necha daqiqa o‘tgan), RPO maqsadi R (daqiqa). Chiqaring: «Yo‘qotildi: X daqiqa» (oxirgi zaxiradan keyingi vaqt), «Eng yomon holat: N daqiqa» va N ≤ R bo‘lsa «RPO bajariladi», aks holda «RPO buzilishi mumkin»." data-stdin="60\n135\n60">
+  <script type="text/plain" class="kod">
+n = int(input())
+t = int(input())
+r = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"60\n135\n60","out":"Yo‘qotildi: 15 daqiqa\nEng yomon holat: 60 daqiqa\nRPO bajariladi"},{"in":"360\n1060\n60","out":"Yo‘qotildi: 340 daqiqa\nEng yomon holat: 360 daqiqa\nRPO buzilishi mumkin"},{"in":"30\n90\n60","out":"Yo‘qotildi: 0 daqiqa\nEng yomon holat: 30 daqiqa\nRPO bajariladi","nom":"aynan zaxira paytida"},{"in":"240\n239\n240","out":"Yo‘qotildi: 239 daqiqa\nEng yomon holat: 240 daqiqa\nRPO bajariladi","nom":"chegara N = R"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+t = int(input())
+r = int(input())
+print(f"Yo‘qotildi: {t % n} daqiqa")
+print(f"Eng yomon holat: {n} daqiqa")
+if n <= r:
+    print("RPO bajariladi")
+else:
+    print("RPO buzilishi mumkin")
+  </script></div>
+
+  <h3>4. Inkremental va differensial hajm</h3>
+  <div class="w-py" data-title="4. Saqlash hajmi" data-desc="Kiritiladi: to‘liq zaxira hajmi F (GB), kunlik o‘zgarish C (GB), to‘liq zaxiradan keyingi kunlar soni n. Har kuni bitta zaxira olinadi. Ikki qator chiqaring: «Inkremental: X GB» (F + n·C) va «Differensial: Y GB» (F + C + 2C + … + nC)." data-stdin="200\n10\n6">
+  <script type="text/plain" class="kod">
+f = int(input())
+c = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"200\n10\n6","out":"Inkremental: 260 GB\nDifferensial: 410 GB"},{"in":"50\n5\n0","out":"Inkremental: 50 GB\nDifferensial: 50 GB","nom":"faqat to‘liq"},{"in":"1000\n20\n29","out":"Inkremental: 1580 GB\nDifferensial: 9700 GB","nom":"oylik zanjir"},{"in":"80\n4\n1","out":"Inkremental: 84 GB\nDifferensial: 84 GB","nom":"1 kun — farq yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+f = int(input())
+c = int(input())
+n = int(input())
+print(f"Inkremental: {f + n * c} GB")
+print(f"Differensial: {f + c * n * (n + 1) // 2} GB")
+  </script></div>
+
+  <h3>5. Tiklash zanjiri</h3>
+  <div class="w-py" data-title="5. Qaysi nusxalar kerak?" data-desc="1-kuni to‘liq zaxira (F), 2–7-kunlari esa inkremental (I) yoki differensial (D) zaxira olinadi. Kiritiladi: halokatdan oldingi oxirgi zaxira kuni d (1–7) va sxema turi (inc yoki diff). Chiqaring: «Kerak: F, I2, I3» (inkremental) yoki «Kerak: F, D3» (differensial; d = 1 bo‘lsa faqat F) va «Soni: k»." data-stdin="4\ninc">
+  <script type="text/plain" class="kod">
+d = int(input())
+tur = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\ninc","out":"Kerak: F, I2, I3, I4\nSoni: 4"},{"in":"4\ndiff","out":"Kerak: F, D4\nSoni: 2"},{"in":"1\ninc","out":"Kerak: F\nSoni: 1","nom":"faqat to‘liq"},{"in":"1\ndiff","out":"Kerak: F\nSoni: 1"},{"in":"7\ninc","out":"Kerak: F, I2, I3, I4, I5, I6, I7\nSoni: 7"},{"in":"2\ndiff","out":"Kerak: F, D2\nSoni: 2"}]</script>
+  <script type="text/plain" class="yechim">
+d = int(input())
+tur = input().strip()
+kerak = ["F"]
+if d > 1:
+    if tur == "inc":
+        for k in range(2, d + 1):
+            kerak.append("I" + str(k))
+    else:
+        kerak.append("D" + str(d))
+print("Kerak: " + ", ".join(kerak))
+print(f"Soni: {len(kerak)}")
+  </script></div>
+
+  <h3>6. GFS saqlash siyosati</h3>
+  <div class="w-py" data-title="6. GFS kalkulyatori" data-desc="Bir qatorda to‘rtta butun son: kunlik, haftalik, oylik, yillik saqlanadigan nusxalar soni. Chiqaring: «Jami nuqtalar: S» (yig‘indi) va «Eng eski nuqta: X kun», bu yerda X = max(kunlik, haftalik·7, oylik·30, yillik·365) (shartli: oy = 30, yil = 365 kun)." data-stdin="7 4 12 0">
+  <script type="text/plain" class="kod">
+d, w, m, y = map(int, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7 4 12 0","out":"Jami nuqtalar: 23\nEng eski nuqta: 360 kun"},{"in":"14 0 0 0","out":"Jami nuqtalar: 14\nEng eski nuqta: 14 kun","nom":"faqat kunlik"},{"in":"7 4 0 0","out":"Jami nuqtalar: 11\nEng eski nuqta: 28 kun"},{"in":"7 4 12 3","out":"Jami nuqtalar: 26\nEng eski nuqta: 1095 kun"},{"in":"30 8 6 1","out":"Jami nuqtalar: 45\nEng eski nuqta: 365 kun"}]</script>
+  <script type="text/plain" class="yechim">
+d, w, m, y = map(int, input().split())
+print(f"Jami nuqtalar: {d + w + m + y}")
+print(f"Eng eski nuqta: {max(d, w * 7, m * 30, y * 365)} kun")
+  </script></div>
+
+  <h3>7. Tiklash vaqti va RTO</h3>
+  <div class="w-py" data-title="7. RTO kalkulyatori" data-desc="Kiritiladi: zaxira hajmi (GB, butun), tiklash tezligi (MB/s, butun), RTO maqsadi (soat, butun). 1 GB = 1024 MB. Vaqtni daqiqaga yuqoriga yaxlitlang (math.ceil). Chiqaring: «Tiklash vaqti: H soat M daqiqa» va «RTO bajariladi» yoki «RTO buziladi»." data-stdin="200\n100\n1">
+  <script type="text/plain" class="kod">
+import math
+hajm = int(input())
+tezlik = int(input())
+rto = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"200\n100\n1","out":"Tiklash vaqti: 0 soat 35 daqiqa\nRTO bajariladi"},{"in":"500\n50\n2","out":"Tiklash vaqti: 2 soat 51 daqiqa\nRTO buziladi"},{"in":"1024\n200\n4","out":"Tiklash vaqti: 1 soat 28 daqiqa\nRTO bajariladi"},{"in":"60\n1024\n1","out":"Tiklash vaqti: 0 soat 1 daqiqa\nRTO bajariladi","nom":"juda tez kanal"},{"in":"450\n128\n1","out":"Tiklash vaqti: 1 soat 0 daqiqa\nRTO bajariladi","nom":"aynan 60 daqiqa"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+hajm = int(input())
+tezlik = int(input())
+rto = int(input())
+daqiqa = math.ceil(hajm * 1024 / tezlik / 60)
+print(f"Tiklash vaqti: {daqiqa // 60} soat {daqiqa % 60} daqiqa")
+if daqiqa <= rto * 60:
+    print("RTO bajariladi")
+else:
+    print("RTO buziladi")
+  </script></div>
+
+  <h3>8. 3-2-1 qoidasi tekshiruvchisi</h3>
+  <div class="w-py" data-title="8. 3-2-1 auditori" data-desc="Birinchi qatorda nusxalar soni n (asl ma’lumot ham hisoblanadi). Keyingi n qatorda «nom media joy»: media — saqlash turi (ssd, hdd, obyekt, lenta …), joy — lokal yoki tashqi. Uch qator chiqaring: «3 nusxa: ha/yo‘q», «2 xil media: ha/yo‘q», «1 tashqi: ha/yo‘q», oxirida «Natija: 3-2-1 bajarildi» yoki «Natija: bajarilmadi»." data-stdin="3\nasl ssd lokal\nsnapshot ssd lokal\nbucket obyekt tashqi">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\nasl ssd lokal\nsnapshot ssd lokal\nbucket obyekt tashqi","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: ha\nNatija: 3-2-1 bajarildi"},{"in":"2\nasl ssd lokal\nnusxa ssd lokal","out":"3 nusxa: yo‘q\n2 xil media: yo‘q\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"bir serverda ikki papka"},{"in":"3\nasl ssd lokal\nusb hdd lokal\nnas hdd lokal","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"hammasi bir binoda"},{"in":"4\nasl ssd tashqi\nb1 ssd tashqi\nb2 ssd tashqi\nb3 ssd tashqi","out":"3 nusxa: ha\n2 xil media: yo‘q\n1 tashqi: ha\nNatija: bajarilmadi","nom":"bir xil media"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+medialar = set()
+tashqi = False
+for i in range(n):
+    nom, media, joy = input().split()
+    medialar.add(media)
+    if joy == "tashqi":
+        tashqi = True
+a = n >= 3
+b = len(medialar) >= 2
+c = tashqi
+print("3 nusxa: " + ("ha" if a else "yo‘q"))
+print("2 xil media: " + ("ha" if b else "yo‘q"))
+print("1 tashqi: " + ("ha" if c else "yo‘q"))
+if a and b and c:
+    print("Natija: 3-2-1 bajarildi")
+else:
+    print("Natija: bajarilmadi")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Zaxirani o‘sha serverda yoki o‘sha diskda saqlash</td><td>Disk yonsa yoki ransomware kirsa — asl va nusxa birga yo‘qoladi</td><td>3-2-1: boshqa media va boshqa joy (region, provayder)</td></tr>
+    <tr><td>Sinxronlashni zaxira deb hisoblash</td><td>O‘chirish va shifrlash ham darhol nusxaga ko‘chadi</td><td>Versiyali, mustaqil zaxira + saqlash muddati</td></tr>
+    <tr><td>Tiklashni hech qachon sinab ko‘rmaslik</td><td>Kerakli kuni nusxa bo‘sh, buzilgan yoki paroli unutilgan bo‘lib chiqadi</td><td>Muntazam (masalan, oyda bir) tiklash sinovi va <code>restic check</code></td></tr>
+    <tr><td>Juda qisqa retention (masalan, 3 kun)</td><td>Kechikib aniqlangan xato yoki yashirin virusdan oldingi toza nusxa qolmaydi</td><td>GFS: kunlik + haftalik + oylik nusxalar</td></tr>
+    <tr><td>Zaxira kalitlari ishchi serverda turadi, o‘chirish huquqi cheklanmagan</td><td>Hujumchi zaxiralarni birinchi bo‘lib o‘chiradi</td><td>Alohida zaxira hisobi, eng kam huquq, Object Lock / o‘zgarmas vault</td></tr>
+    <tr><td>Ma’lumotlar bazasini ishlab turgan holda oddiy fayl sifatida nusxalash</td><td>Nomuvofiq (consistent bo‘lmagan) nusxa, tiklashda baza ochilmaydi</td><td>Bazaning o‘z vositasi (<code>pg_dump</code>, <code>mysqldump</code>), tranzaksiyalar jurnali yoki bazaga mos snapshot</td></tr>
+    <tr><td>Shifrlash parolini zaxira bilan birga saqlash yoki yo‘qotish</td><td>Birinchi holatda himoya yo‘q, ikkinchisida tiklash imkonsiz</td><td>Parol menejeri yoki kalitlarni boshqarish xizmati (KMS), alohida joyda</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: tiklash vaqti" data-desc="Dastur zaxira hajmini (GB) va tiklash tezligini (MB/s) o‘qib, tiklash vaqtini daqiqada (yuqoriga yaxlitlab, butun son) «Tiklash: X daqiqa» ko‘rinishida chiqarishi kerak. 1 GB = 1024 MB. Dasturda 3 ta xato bor." data-stdin="200\n100">
+  <script type="text/plain" class="kod">
+hajm = input()
+tezlik = int(input())
+sekund = hajm * 1000 / tezlik
+daqiqa = sekund // 60
+print(f"Tiklash: {daqiqa} daqiqa")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"200\n100","out":"Tiklash: 35 daqiqa"},{"in":"10\n1024","out":"Tiklash: 1 daqiqa","nom":"10 soniya ham 1 daqiqa"},{"in":"60\n60","out":"Tiklash: 18 daqiqa"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+hajm = int(input())
+tezlik = int(input())
+sekund = hajm * 1024 / tezlik
+daqiqa = math.ceil(sekund / 60)
+print(f"Tiklash: {daqiqa} daqiqa")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: klinika uchun 3-2-1-1-0 auditi <span class="xp">+60 XP</span></h3>
+    <p>Andijondagi xususiy klinika bemorlar kartalarini bulutdagi bazada saqlaydi. Rahbar sizdan zaxira tizimi auditini so‘radi. Birinchi qatorda nusxalar soni <code>n</code> (asl ma’lumot ham kiradi), keyingi <code>n</code> qatorda «<code>nom media joy ozgarmas xatolar</code>»: <code>joy</code> — <code>lokal</code>/<code>tashqi</code>, <code>ozgarmas</code> — <code>ha</code>/<code>yoq</code>, <code>xatolar</code> — oxirgi tiklash sinovidagi xatolar soni (butun son).</p>
+    <ul class="checklist">
+      <li data-pts="1">beshta qator chiqaring: «<code>3 nusxa: ha</code>», «<code>2 media: ha</code>», «<code>1 tashqi: ha</code>», «<code>1 o‘zgarmas: ha</code>», «<code>0 xato: ha</code>» (bajarilmasa — <code>yo‘q</code>); «0 xato» — barcha qatorlardagi xatolar yig‘indisi 0;</li>
+      <li data-pts="1">so‘ng «<code>Ball: k/5</code>» (bajarilgan bandlar soni);</li>
+      <li data-pts="1">oxirgi qator: 5 ball — «<code>Xulosa: ishonchli</code>», 3–4 — «<code>Xulosa: yaxshilash kerak</code>», 0–2 — «<code>Xulosa: xavfli</code>».</li>
+    </ul>
+    <div class="w-py" data-title="3-2-1-1-0 auditori" data-stdin="4\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi ha 0\nnas hdd lokal yoq 0" data-rows="18">
+    <script type="text/plain" class="kod">
+n = int(input())
+# har bir nusxani o‘qib, 5 ta qoidani tekshiring
+    </script>
+    <script type="application/json" class="testlar">[{"in":"4\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi ha 0\nnas hdd lokal yoq 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"},{"in":"3\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi yoq 2","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: yo‘q\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"2\nasl ssd lokal yoq 0\npapka ssd lokal yoq 0","out":"3 nusxa: yo‘q\n2 media: yo‘q\n1 tashqi: yo‘q\n1 o‘zgarmas: yo‘q\n0 xato: ha\nBall: 1/5\nXulosa: xavfli","nom":"bir serverda ikki papka"},{"in":"3\nasl ssd tashqi yoq 0\nb1 ssd tashqi ha 0\nb2 ssd tashqi ha 1","out":"3 nusxa: ha\n2 media: yo‘q\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"5\nasl ssd lokal yoq 0\nb1 obyekt tashqi ha 0\nb2 lenta lokal yoq 0\nb3 hdd tashqi yoq 0\nb4 obyekt tashqi ha 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"}]</script>
+    <script type="text/plain" class="yechim">
+n = int(input())
+medialar = set()
+tashqi = False
+ozgarmas = False
+xato = 0
+for i in range(n):
+    nom, media, joy, im, x = input().split()
+    medialar.add(media)
+    if joy == "tashqi":
+        tashqi = True
+    if im == "ha":
+        ozgarmas = True
+    xato += int(x)
+bandlar = [("3 nusxa", n >= 3), ("2 media", len(medialar) >= 2), ("1 tashqi", tashqi), ("1 o‘zgarmas", ozgarmas), ("0 xato", xato == 0)]
+ball = 0
+for nom, ok in bandlar:
+    print(nom + ": " + ("ha" if ok else "yo‘q"))
+    if ok:
+        ball += 1
+print(f"Ball: {ball}/5")
+if ball == 5:
+    print("Xulosa: ishonchli")
+elif ball >= 3:
+    print("Xulosa: yaxshilash kerak")
+else:
+    print("Xulosa: xavfli")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>RPO — qancha ma’lumot yo‘qotamiz (zaxira oralig‘i); RTO — qancha vaqtda tiklaymiz (tiklash tezligi va reja).</li>
+    <li>To‘liq — oddiy tiklash, ko‘p joy; inkremental — kam joy, uzun zanjir; differensial — o‘rtacha joy, 2 bo‘g‘inli tiklash.</li>
+    <li>3-2-1-1-0: 3 nusxa, 2 media, 1 boshqa joyda, 1 o‘zgarmas, 0 xato tiklash sinovida.</li>
+    <li>Ransomware’ga qarshi — o‘zgarmas zaxira; region uzilishiga qarshi — boshqa regiondagi nusxa.</li>
+    <li>Tekshirilmagan zaxira — zaxira emas: tiklash sinovi muntazam o‘tkaziladi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-telefon:</span><b>Telegram «Saqlangan xabarlar»</b>Telefon yo‘qolsa ham yozishmalar bulutda qoladi — bu sizning shaxsiy «offsite nusxangiz». Lekin o‘zingiz o‘chirgan xabar u yerdan ham o‘chadi.</div>
+    <div><span class="e">:ik-talaba:</span><b>HEMIS va sessiya</b>Imtihon natijalari kiritilayotgan kunlarda bir soatlik yo‘qotish ham yuzlab baholarni qayta kiritish demakdir — shuning uchun bu davrda RPO qisqaroq bo‘lishi kerak.</div>
+    <div><span class="e">:ik-pul:</span><b>Click va Payme</b>To‘lov tizimlarida bitta tranzaksiyani ham yo‘qotib bo‘lmaydi: ular zaxiradan tashqari bir vaqtda bir necha joyga yoziladigan replikatsiyadan foydalanadi.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Zaxira har 4 soatda olinadi. Eng yomon holatda qancha vaqtlik ma’lumot yo‘qolishi mumkin?","o":["Taxminan 4 soat","4 daqiqa","24 soat","Hech qancha"],"a":0,"e":"Halokat navbatdagi zaxiradan sal oldin yuz bersa, deyarli butun oraliq yo‘qoladi."},
+   {"q":"Haftalik to‘liq + kunlik inkremental sxemada shanba kuni tiklash uchun nima kerak?","o":["Yakshanba to‘liq + dushanbadan shanbagacha barcha inkrementallar","Faqat shanba inkrementali","Yakshanba to‘liq + shanba inkrementali","Faqat yakshanba to‘liq"],"a":0,"e":"Inkremental nusxalar zanjir hosil qiladi — har bir bo‘g‘in kerak."},
+   {"q":"Ransomware zaxiralarni ham o‘chirishga urinmoqda. Qaysi chora eng samarali?","o":["O‘zgarmas zaxira (Object Lock / vault lock)","Zaxirani o‘sha serverning boshqa papkasiga qo‘yish","Zaxira faylini qayta nomlash","Disk hajmini oshirish"],"a":0,"e":"O‘zgarmas nusxani muddat tugaguncha hatto administrator ham o‘chira olmaydi."},
+   {"q":"<code>restic forget --keep-daily 7</code> dan keyin disk joyi bo‘shamadi. Sabab?","o":["--prune qo‘shilmagan","Parol noto‘g‘ri","restic deduplikatsiya qilmaydi","Snapshotlar o‘zgarmas emas"],"a":0,"e":"forget nusxalarni ro‘yxatdan chiqaradi, keraksiz ma’lumot bo‘laklarini esa prune o‘chiradi."},
+   {"q":"Nega zaxira nusxasining bir qismi boshqa regionga nusxalanadi?","o":["Butun region uzilsa ham tiklay olish uchun","Zaxira tezroq olinishi uchun","Shifrlash shart bo‘lmasligi uchun","Retentionni qisqartirish uchun"],"a":0,"e":"Bir regiondagi barcha nusxalar regional halokatda birga yo‘qoladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>RPO va RTO nima? Ular zaxira strategiyasiga qanday ta’sir qiladi?</summary><p>RPO — ruxsat etilgan ma’lumot yo‘qotilishi (vaqtda), u zaxira chastotasini belgilaydi. RTO — xizmatni tiklashga ajratilgan eng ko‘p vaqt, u tiklash tezligi, zanjir uzunligi, tayyor infratuzilma va yo‘riqnomaga bog‘liq.</p></details>
+    <details class="qa"><summary>To‘liq, inkremental va differensial zaxiralarning farqi nimada?</summary><p>To‘liq — hamma ma’lumot; inkremental — oxirgi istalgan zaxiradan keyingi o‘zgarishlar (kichik, lekin tiklashda butun zanjir kerak); differensial — oxirgi to‘liq zaxiradan keyingi o‘zgarishlar (kun sayin kattalashadi, tiklashda faqat to‘liq + oxirgi differensial).</p></details>
+    <details class="qa"><summary>3-2-1 qoidasini tushuntiring. 3-2-1-1-0 unga nima qo‘shadi?</summary><p>3 nusxa (asl bilan birga), 2 xil saqlash muhiti, 1 nusxa boshqa joyda. Kengaytmada yana 1 nusxa o‘zgarmas yoki oflayn bo‘lishi va tiklash sinovida 0 xato bo‘lishi talab qilinadi.</p></details>
+    <details class="qa"><summary>Nega sinxronlash (Google Drive, OneDrive, rclone sync) zaxira o‘rnini bosa olmaydi?</summary><p>Sinxronlash manbadagi o‘zgarishlarni, jumladan o‘chirish va shifrlanishni ham nusxaga ko‘chiradi. Zaxira esa tarixiy holatlarni mustaqil saqlaydi va avvalgi lahzaga qaytish imkonini beradi.</p></details>
+    <details class="qa"><summary>Snapshot va zaxira nusxasi o‘rtasida qanday farq bor?</summary><p>Snapshot — disk yoki VM holatining tezkor nusxasi, odatda o‘sha provayder va hisob ichida saqlanadi, tez tiklashga qulay. To‘liq qiymatli zaxira strategiyasida snapshotlar boshqa hisob/regionga nusxalanadi va o‘chirishdan himoyalanadi; aks holda ular yagona himoya bo‘la olmaydi.</p></details>
+    <details class="qa"><summary>GFS aylanishi nima va u qanday muammoni hal qiladi?</summary><p>Grandfather–Father–Son: kunlik nusxalar qisqa, haftaliklar o‘rtacha, oyliklar uzoq saqlanadi. Bu kam joy bilan uzoq o‘tmishdagi holatlarga qaytish (kechikib aniqlangan xatolar, audit talablari) imkonini beradi.</p></details>
+    <details class="qa"><summary>Ransomware hujumidan keyin tiklashda nimalarga e’tibor berish kerak?</summary><p>Avval tizimni izolyatsiya qilish va kalitlarni almashtirish; infeksiya boshlangan vaqtni aniqlab, undan oldingi toza nusxani tanlash; toza muhitga tiklash; yaxlitlikni tekshirish. O‘zgarmas va alohida hisobdagi zaxiralar bo‘lmasa, hujumchi ularni ham o‘chirgan bo‘lishi mumkin.</p></details>
+    <details class="qa"><summary>Tiklash sinovi qanday o‘tkaziladi va natijasi qanday baholanadi?</summary><p>Zaxira alohida papka yoki yangi VM’ga tiklanadi, fayllar soni va nazorat yig‘indilari asl bilan solishtiriladi, ilova (masalan, ma’lumotlar bazasi) ishga tushiriladi, sarflangan vaqt o‘lchanib RTO bilan taqqoslanadi. Natija va topilgan muammolar hujjatlashtiriladi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi; tanlangan tizim uchun RPO va RTO talablari (asoslab).</li>
+    <li data-pts="1">Simulyatorda bajarilgan missiyalar skrinshoti va 4 xil halokat bo‘yicha natijalar jadvali (sozlama, yo‘qotish, tiklash vaqti, saqlash hajmi).</li>
+    <li data-pts="1">To‘liq, inkremental va differensial sxemalarni hajm va tiklash zanjiri bo‘yicha taqqoslovchi jadval (o‘z raqamlaringiz bilan).</li>
+    <li data-pts="1">Terminal trenajoridagi 9 ta topshiriq skrinshoti; har bir buyruqning vazifasi 1 qatordan (yoki haqiqiy restic bilan bajarilgan ish natijasi).</li>
+    <li data-pts="1">3–8-mustaqil topshiriqlar va Boss level kodi, Tekshirish natijasi.</li>
+    <li data-pts="1">Tiklash sinovi bayonnomasi: nima tiklandi, qayerga, qancha vaqt ketdi, asl bilan solishtirish natijasi.</li>
+    <li data-pts="1">Xulosa: 3-2-1-1-0 qoidasining har bir bandi sizning sxemangizda qanday bajarilishi, 4–6 gap.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli ma’lumotlarni saqlash texnologiyalari va zamonaviy Cloud Storage xizmatlaridan foydalanish»</b> (6 soat). Bu laboratoriyada mavzuning zaxiralash va tiklash qismini chuqurlashtiramiz. Variantingizdagi tashkilot uchun <b>zaxiralash va tiklash rejasi</b>ni tayyorlang: 1) zaxiralanadigan ma’lumotlar ro‘yxati va hajmi (shartli); 2) RPO va RTO, ularning asoslanishi; 3) zaxira turi, jadvali va GFS saqlash siyosati; 4) 3-2-1-1-0 bo‘yicha nusxalar joylashuvi (qaysi saqlash turi, qaysi region, qaysi nusxa o‘zgarmas); 5) shartli narxlar bilan oylik saqlash xarajati; 6) tiklash yo‘riqnomasi (runbook) — 6–10 qadam.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet: HEMIS bilan integratsiyalashgan fakultet hisobot bazasi (sessiya davrida intensiv yoziladi).","IT Park rezidenti startap: Telegram-bot orqali buyurtma qabul qiluvchi xizmatning bazasi va rasm fayllari.","Xususiy klinika: bemorlar elektron kartalari va rentgen tasvirlari (maxfiy tibbiy ma’lumotlar).","Onlayn do‘kon (Uzum’da ham sotadigan brend): o‘z sayti, buyurtmalar bazasi va mahsulot rasmlari.","Kichik to‘lov agregatori: tranzaksiyalar jurnali va hisobotlar (RPO deyarli nol talab qilinadi).","Maktab: o‘quvchilarning elektron jurnali va uy vazifalari portali.","Shahar kutubxonasi: elektron kitoblar fondi (katta hajm, kam o‘zgaradi).","Logistika kompaniyasi: yuk kuzatuv tizimi va GPS ma’lumotlari (har daqiqada yangilanadi).","Mahalliy yangiliklar sayti: maqolalar bazasi, video va rasm arxivi.","Buxgalteriya firmasi: mijozlar hisobotlari va 1C bazalari (qonun bo‘yicha uzoq saqlash).","Fermer xo‘jaliklari kooperativi: dala datchiklari ma’lumotlari va hosil hisobi.","Turizm agentligi: bron qilish tizimi va mijozlar pasport nusxalari (shaxsiy ma’lumotlar)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>RPO va RTO tashkilot faoliyatidan kelib chiqib asoslangan</td><td>1</td></tr>
+    <tr><td>Zaxira turi, jadvali va GFS siyosati RPO bilan mos, hajm hisoblangan</td><td>1</td></tr>
+    <tr><td>3-2-1-1-0 bandlarining har biri aniq bajarilgan (sxema chizilgan)</td><td>1</td></tr>
+    <tr><td>Xarajat hisob-kitobi (shartli narxlar, formula ko‘rsatilgan)</td><td>1</td></tr>
+    <tr><td>Tiklash yo‘riqnomasi to‘liq va tushunarli, tiklash sinovi rejasi bor</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Avval talab</b>RPO va RTO biznesdan so‘raladi — jadval va texnologiya shundan keyin tanlanadi.</div>
+    <div><b>Uch tur — uch muvozanat</b>To‘liq: oddiy tiklash; inkremental: kam joy, uzun zanjir; differensial: ikki bo‘g‘inli tiklash.</div>
+    <div><b>3-2-1-1-0</b>Uch nusxa, ikki media, bittasi boshqa joyda, bittasi o‘zgarmas, sinovda nol xato.</div>
+    <div><b>Retention — vaqt mashinasi</b>GFS kam joy bilan uzoq o‘tmishga qaytishni ta’minlaydi.</div>
+    <div><b>Ransomware</b>Faqat o‘zgarmas va alohida huquqli zaxira qutqaradi.</div>
+    <div><b>Region ham uziladi</b>Boshqa regiondagi nusxa RTO ni soatlardan daqiqalarga tushiradi.</div>
+    <div><b>Sinab ko‘ring</b>Tekshirilmagan zaxira — zaxira emas: muntazam tiklash sinovi va hujjat.</div>
+  </div>
+</section>

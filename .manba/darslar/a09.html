@@ -1,0 +1,696 @@
+<!--meta
+{
+  "lead": "Telegram-bot foydalanuvchilari yuborgan rasmlar, HEMIS’dagi buyruq nusxalari, Uzum’dagi mahsulot suratlari — hammasi qayerdadir «yotadi». Bugun shu «qayerdadir»ning ichiga kiramiz: <b>obyektli saqlash</b> (bucket, obyekt, kalit), fayllarni <b>xavfsiz ulashish</b> (muddatli havola), <b>versiyalash</b> va ikki qurilma o‘rtasida <b>sinxronlash</b>. Bucket simulyatori, sinxronlash ziddiyati o‘yini va CLI trenajori sizni kutmoqda.",
+  "goals": [
+    "obyektli saqlashning tuzilishini (bucket, obyekt, kalit, prefiks, metama’lumot) tushuntirib, to‘g‘ri bucket nomini tanlay olasiz",
+    "fayl ulashishning uch darajasini (yopiq, ochiq, muddatli havola) farqlab, vaziyatga mosini asoslay olasiz",
+    "muddatli (presigned) havola yaratib, uning amal qilish muddatini hisoblay olasiz",
+    "versiyalash qanday ishlashini va u saqlash hajmiga qanday ta’sir qilishini ko‘rsata olasiz",
+    "bir tomonlama va ikki tomonlama sinxronlashni, ziddiyatlar (conflict) va ularni hal qilish usullarini farqlay olasiz",
+    "aws s3, gsutil/gcloud storage va rclone buyruqlari bilan fayllarni yuklash, ro‘yxatlash va sinxronlashni bajara olasiz",
+    "saqlash sinfi va hajm bo‘yicha oylik xarajatni Python’da hisoblay olasiz"
+  ],
+  "z": "Yopiq saqla, muddatli ulash",
+  "pyto": "Eng ko‘p uchraydigan bulut «falokati» — serverning buzilishi emas, balki <b>ochiq qolib ketgan bucket</b>. Bugungi qoida: hamma narsa sukut bo‘yicha yopiq, ulashish esa faqat <b>muddatli havola</b> orqali. Narxlar darslikda <b>shartli</b>."
+}
+-->
+<style>
+  #a09-bkt .a09-top,#a09-sync .a09-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a09-bkt .a09-top b,#a09-sync .a09-top b{font-family:var(--f-display)}
+  #a09-bkt .a09-top label,#a09-sync .a09-top label{max-width:100%;min-width:0}
+  #a09-bkt .a09-mode,#a09-sync .a09-mode{max-width:100%;min-width:0}
+  #a09-bkt .a09-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:760px){#a09-bkt .a09-cols{grid-template-columns:1fr}}
+  #a09-bkt .a09-box{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+  #a09-bkt .a09-box h4{margin:0 0 8px}
+  #a09-bkt label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a09-bkt input[type=text],#a09-bkt select,#a09-bkt input[type=number]{width:100%;max-width:300px}
+  #a09-bkt table{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:8px}
+  #a09-bkt th,#a09-bkt td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #a09-bkt th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+  #a09-bkt .a09-tag{display:inline-block;padding:2px 8px;border-radius:99px;font:600 .72rem var(--f-mono)}
+  #a09-bkt .a09-tag.pv{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a09-bkt .a09-tag.pb{background:rgba(220,38,38,.14);color:#DC2626}
+  #a09-bkt .a09-tag.vr{background:rgba(var(--accent-rgb),.15);color:var(--accent)}
+  #a09-bkt .a09-link{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--surface-2);font:12px/1.5 var(--f-mono);word-break:break-all}
+  #a09-bkt .a09-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem}
+  #a09-bkt .a09-mis li{padding:3px 0;color:var(--text-2)}
+  #a09-bkt .a09-mis li.ok{color:var(--ok);font-weight:600}
+  #a09-bkt .a09-log,#a09-sync .a09-log{margin-top:10px;max-height:160px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a09-sync .a09-dev{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media (max-width:760px){#a09-sync .a09-dev{grid-template-columns:1fr}}
+  #a09-sync .a09-dev>div{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+  #a09-sync .a09-dev h4{margin:0 0 6px;font-size:.95rem}
+  #a09-sync .a09-f{font:12.5px/1.6 var(--f-mono);margin:4px 0}
+  #a09-sync .a09-f b{color:var(--accent)}
+  #a09-sync .a09-f.cf{color:#DC2626;font-weight:600}
+  #a09-sync .a09-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #a09-cli .a09-scr{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);height:300px;overflow:auto;white-space:pre-wrap}
+  #a09-cli .a09-in{display:flex;gap:8px;align-items:center;margin-top:8px}
+  #a09-cli .a09-in span{font:600 13px var(--f-mono);color:var(--accent)}
+  #a09-cli .a09-in input{flex:1;font-family:var(--f-mono)}
+  #a09-cli .a09-tasks{list-style:none;padding:0;margin:0 0 10px;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 14px}
+  #a09-cli .a09-tasks li{color:var(--text-2)}
+  #a09-cli .a09-tasks li.ok{color:var(--ok);font-weight:600}
+  #a09-cli .a09-tasks code{font-size:.8rem}
+  .a09-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Nega bitta noto‘g‘ri bosilgan «Public» tugmasi kompaniyani gazeta sarlavhasiga olib chiqadi?</b><p>Dunyoda bir necha marta shunday bo‘lgan: kompaniya mijozlar hujjatlarini bulut saqlashda (bucket’da) saqlagan, kimdir «tezroq ishlashi uchun» uni ochiq qilib qo‘ygan — va millionlab shaxsiy fayllar internetga chiqib ketgan. Hech kim «buzib kirmagan» — eshik shunchaki ochiq qolgan. Boshqa tomondan, talaba kurs ishining yakuniy variantini telefonda tahrirlaydi, noutbukda esa eski nusxasi bor — sinxronlash noto‘g‘ri sozlangani uchun bir kechalik mehnat yo‘qoladi. Bugun ikkala muammoning ildiziga tushamiz: <b>kim fayllarni ko‘ra oladi</b> va <b>qaysi nusxa haqiqiy</b>.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring. Bu atamalar 10-laboratoriyada (zaxiralash) ham ishlatiladi.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Obyektli saqlash (Object Storage)","d":"Fayllarni papkalar daraxti emas, balki «kalit → obyekt» juftligi sifatida saqlaydigan xizmat. Misollar: Amazon S3, Azure Blob Storage, Google Cloud Storage, Yandex Object Storage."},
+   {"t":"Bucket (savat, konteyner)","d":"Obyektlar saqlanadigan eng yuqori «idish». Nomi ko‘pincha butun provayder bo‘yicha noyob bo‘lishi kerak; region va kirish sozlamalari bucket darajasida beriladi. Azure’da bunga «container» mos keladi."},
+   {"t":"Obyekt va kalit (object, key)","d":"Obyekt — fayl mazmuni + metama’lumot. Kalit — uning bucket ichidagi to‘liq nomi, masalan <code>rasmlar/2026/avatar.png</code>."},
+   {"t":"Prefiks (prefix)","d":"Kalitning boshlang‘ich qismi (<code>rasmlar/2026/</code>). Konsol uni papka kabi ko‘rsatadi, lekin aslida bu shunchaki nomning bir qismi."},
+   {"t":"Muddatli havola (presigned URL, SAS)","d":"Yopiq obyektga vaqtinchalik ruxsat beruvchi imzolangan havola. Muddat tugagach ishlamaydi. Azure’da — SAS token, Google’da — signed URL."},
+   {"t":"Versiyalash (versioning)","d":"Bucket sozlamasi: bir xil kalitga yangi fayl yozilganda eskisi o‘chmaydi, balki eski versiya sifatida saqlanadi. Tasodifiy o‘chirish va ustiga yozishdan himoya qiladi."},
+   {"t":"Sinxronlash (sync)","d":"Ikki joydagi fayllar to‘plamini bir xil holatga keltirish. Bir tomonlama (manba → nishon) yoki ikki tomonlama (ikkala tomondagi o‘zgarishlar bir-biriga o‘tadi)."},
+   {"t":"Saqlash sinfi (storage class)","d":"Narx va tezlik bo‘yicha saqlash darajasi: tez-tez ishlatiladigan (Standard / Hot), kam ishlatiladigan (Infrequent / Cool) va arxiv (Archive / Glacier). Arzonroq sinfda o‘qish qimmatroq va sekinroq."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>6-ma’ruzada saqlashning uch turini ko‘rdik: <b>blokli</b> (virtual server diski), <b>faylli</b> (umumiy tarmoq papkasi) va <b>obyektli</b>. Bugungi laboratoriya obyektli saqlashga bag‘ishlangan, chunki zamonaviy ilovalarning rasm, video, hujjat va zaxiralarining asosiy qismi aynan shu yerda yotadi. Google Drive yoki OneDrive kabi «oddiy foydalanuvchi» xizmatlarining orqasida ham shunga o‘xshash obyektli saqlash tizimlari ishlaydi.</p>
+  <div class="table-wrap"><div class="cap">9.1-jadval. Uch yirik provayderda bir xil tushunchalar</div>
+  <table><thead><tr><th>Tushuncha</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Obyektli saqlash xizmati</td><td>Amazon S3</td><td>Blob Storage (Storage Account ichida)</td><td>Cloud Storage</td></tr>
+    <tr><td>Idish</td><td>bucket</td><td>container</td><td>bucket</td></tr>
+    <tr><td>Muddatli havola</td><td>presigned URL</td><td>SAS (Shared Access Signature)</td><td>signed URL</td></tr>
+    <tr><td>Buyruq satri</td><td><code>aws s3 …</code></td><td><code>az storage blob …</code>, <code>azcopy</code></td><td><code>gcloud storage …</code> (eski: <code>gsutil</code>)</td></tr>
+    <tr><td>Saqlash sinflari (misollar)</td><td>Standard, Standard-IA, Glacier</td><td>Hot, Cool, Cold, Archive</td><td>Standard, Nearline, Coldline, Archive</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a09-svg" viewBox="0 0 720 230" role="img" aria-label="Bucket ichidagi obyektlar, kalitlar va ularga kirish yo‘llari">
+      <defs><marker id="a09-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="250" y="14" width="300" height="200" rx="16" fill="rgba(14,165,233,.08)" stroke="#0EA5E9" stroke-dasharray="6 4"/>
+      <text x="400" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">bucket: adu-bot-rasmlar</text>
+      <rect x="268" y="52" width="264" height="32" rx="8" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="280" y="73" font-size="12" fill="currentColor">rasmlar/2026/avatar-501.jpg</text>
+      <rect x="268" y="92" width="264" height="32" rx="8" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="280" y="113" font-size="12" fill="currentColor">rasmlar/2026/avatar-502.jpg</text>
+      <rect x="268" y="132" width="264" height="32" rx="8" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="280" y="153" font-size="12" fill="currentColor">hujjatlar/buyruq-17.pdf (v1, v2, v3)</text>
+      <text x="400" y="190" text-anchor="middle" font-size="11.5" fill="currentColor">«papka» = kalitning prefiksi, haqiqiy papka emas</text>
+      <rect x="14" y="40" width="190" height="40" rx="10" fill="rgba(5,150,105,.12)" stroke="#059669"/><text x="109" y="65" text-anchor="middle" font-size="12.5" fill="currentColor">Ilova (IAM ruxsati bilan)</text>
+      <rect x="14" y="100" width="190" height="40" rx="10" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="109" y="125" text-anchor="middle" font-size="12.5" fill="currentColor">Muddatli havola (15 daq)</text>
+      <rect x="14" y="160" width="190" height="40" rx="10" fill="rgba(220,38,38,.10)" stroke="#DC2626"/><text x="109" y="185" text-anchor="middle" font-size="12.5" fill="currentColor">Begona odam (ruxsatsiz)</text>
+      <path d="M204 60 L265 68" stroke="#059669" stroke-width="1.8" marker-end="url(#a09-ar)"/>
+      <path d="M204 120 L265 146" stroke="#EA580C" stroke-width="1.8" marker-end="url(#a09-ar)"/>
+      <path d="M204 180 L240 180" stroke="#DC2626" stroke-width="1.8"/><text x="236" y="186" font-size="16" font-weight="700" fill="#DC2626">✗</text>
+      <rect x="570" y="70" width="140" height="90" rx="12" fill="rgba(14,165,233,.10)" stroke="#0EA5E9"/><text x="640" y="98" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Har bir obyekt</text><text x="640" y="118" text-anchor="middle" font-size="11.5" fill="currentColor">kalit + mazmun</text><text x="640" y="136" text-anchor="middle" font-size="11.5" fill="currentColor">+ metama’lumot</text>
+      <path d="M532 108 L566 112" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a09-ar)"/>
+    </svg>
+    <figcaption>9.1-rasm. Obyektli saqlash: bucket ichida «papkalar» yo‘q — faqat to‘liq kalitlar. Kirish esa uch yo‘l bilan: ruxsatga ega ilova, muddatli havola yoki (ruxsat bo‘lmasa) rad etish.</figcaption>
+  </figure>
+  <h3>Ulashishning uch darajasi</h3>
+  <div class="grid c3">
+    <div class="card"><h4 style="margin-top:0">:ik-qulf: Yopiq (private)</h4><p>Sukut bo‘yicha holat. Obyektni faqat IAM orqali ruxsat berilgan foydalanuvchi yoki xizmat o‘qiy oladi. HEMIS hujjatlari, pasport nusxalari, to‘lov cheklari — faqat shu.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-soat: Muddatli havola</h4><p>Yopiq obyekt uchun imzolangan vaqtinchalik havola: «15 daqiqa davomida shu bitta faylni yuklab olish mumkin». Telegram-bot foydalanuvchiga chek yuborishi uchun ideal.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-globus: Ochiq (public-read)</h4><p>Havolani bilgan har kim o‘qiy oladi. Faqat haqiqatan ommaviy fayllar uchun: sayt logotipi, Uzum’dagi mahsulot rasmi, ochiq dars materiali. Ko‘p provayderlarda yangi bucket uchun ochiq kirish sukut bo‘yicha bloklangan.</p></div>
+  </div>
+  <h3>Sinxronlash: bir tomonlama va ikki tomonlama</h3>
+  <p><b>Bir tomonlama</b> (one-way) sinxronlashda manba «haqiqat» hisoblanadi: nishonda yetishmagan yoki o‘zgargan fayllar manbadan ko‘chiriladi (<code>aws s3 sync ./sayt s3://bucket</code>). <code>--delete</code> bayrog‘i bo‘lsa, manbada yo‘q fayllar nishondan o‘chiriladi — ehtiyot bo‘ling! <b>Ikki tomonlama</b> (two-way) sinxronlashda (Google Drive, OneDrive, Dropbox mijoz dasturlari, <code>rclone bisync</code>) ikkala tomondagi o‘zgarishlar bir-biriga o‘tadi; agar bitta fayl ikkala tomonda ham o‘zgargan bo‘lsa — <b>ziddiyat</b> (conflict) yuzaga keladi va dastur odatda ikkinchi nusxani «conflicted copy» nomi bilan saqlaydi.</p>
+  <div class="callout info"><span class="ct">Fayl o‘zgarganini qanday biladi?</span><p>Sinxronlash vositalari fayllarni odatda <b>o‘lcham</b>, <b>o‘zgartirilgan vaqt</b> va/yoki <b>xesh</b> (nazorat yig‘indisi, masalan MD5 yoki ETag) bo‘yicha solishtiradi. Hajm va vaqt tez, lekin aldanishi mumkin; xesh ishonchliroq, lekin hisoblash uchun faylni to‘liq o‘qish kerak.</p></div>
+  <div class="w-tf" data-title="Isinish: 5 ta fikr"><script type="application/json">
+  [{"s":"Obyektli saqlashda <code>rasmlar/2026/</code> — haqiqiy papka bo‘lib, uni alohida yaratish shart.","a":false,"e":"Bu shunchaki kalitning prefiksi. Konsol uni papka ko‘rinishida chiqaradi, lekin obyekt yuklanganda u avtomatik «paydo bo‘ladi»."},
+   {"s":"Muddatli havola yopiq obyektni bucket’ni ochiq qilmasdan ulashish imkonini beradi.","a":true,"e":"Havola imzolangan va muddatli: bucket yopiq qoladi, faqat shu obyektga vaqtincha ruxsat beriladi."},
+   {"s":"Versiyalash yoqilgan bo‘lsa, faylni 10 marta ustidan yozish saqlash hajmini o‘zgartirmaydi.","a":false,"e":"Har bir eski versiya ham joy egallaydi va to‘lanadi. Shuning uchun eski versiyalarni o‘chirish qoidalari (lifecycle) sozlanadi."},
+   {"s":"<code>aws s3 sync --delete</code> manbada yo‘q fayllarni nishondan o‘chirib yuborishi mumkin.","a":true,"e":"--delete nishonni manbaning aniq nusxasiga aylantiradi — avval --dryrun bilan sinab ko‘ring."},
+   {"s":"Arxiv saqlash sinfi eng arzon, shuning uchun tez-tez ochiladigan avatar rasmlari uchun ham eng yaxshi tanlov.","a":false,"e":"Arxivda saqlash arzon, ammo o‘qish qimmat va sekin (ba’zan soatlab). Tez-tez o‘qiladigan fayllar — Standard/Hot sinfida."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="9-laboratoriya">
+  <h2>Bulutli fayllarni saqlash, ulashish va sinxronlashtirish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Obyektli bulut saqlash xizmatida bucket yaratish, fayllarni prefikslar bilan tartibli yuklash, kirish darajalarini to‘g‘ri sozlash, muddatli havola orqali xavfsiz ulashish, versiyalashni yoqish va lokal papkani bulut bilan sinxronlash ko‘nikmalarini hosil qilish; sinxronlash ziddiyatlarini aniqlash va hal qilishni o‘rganish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">9.2-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer</td><td>Darslikdagi bucket simulyatori, sinxronlash o‘yini va CLI trenajori</td><td>Ha</td></tr>
+    <tr><td>AWS CLI, Google Cloud CLI (<code>gcloud storage</code>) yoki Azure CLI / AzCopy</td><td>Buyruq satridan yuklash va sinxronlash</td><td>Uy vazifasi uchun ixtiyoriy</td></tr>
+    <tr><td><b>rclone</b> (bepul, ochiq kodli)</td><td>Ko‘plab bulut saqlash xizmatlari (S3, Google Drive, OneDrive, Yandex va boshqalar) bilan bir xil buyruqlar orqali ishlash</td><td>Ixtiyoriy, juda tavsiya etiladi</td></tr>
+    <tr><td>Bulut provayderi hisobi (bepul daraja yoki talaba dasturi) yoki S3 bilan mos lokal server (masalan, MinIO)</td><td>Haqiqiy bucket bilan ishlash</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+    <tr><td>Ikki qurilma (kompyuter + telefon) va Google Drive / OneDrive mijoz ilovasi</td><td>Ikki tomonlama sinxronlash va ziddiyatni amalda ko‘rish</td><td>Ixtiyoriy</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Xavfsizlik qoidalari</span><p>1) Shaxsiy hujjatlarni (pasport, diplom, to‘lov cheklari) <b>hech qachon</b> ochiq bucket’ga yuklamang. 2) Muddatli havolani imkon qadar qisqa muddat bilan yarating. 3) <code>sync --delete</code> dan oldin har doim <code>--dryrun</code> bilan nima o‘chishini tekshiring. 4) Ish tugagach, sinov bucket’ini bo‘shatib, o‘chiring — saqlangan har bir gigabayt to‘lanadi.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Bucket nomini tanlash</div><p>Nom qoidalari (S3 misolida, soddalashtirilgan): 3–63 belgi, faqat kichik lotin harflari, raqamlar va chiziqcha (<code>-</code>), harf yoki raqam bilan boshlanib-tugaydi. Nom provayder bo‘yicha noyob bo‘lgani uchun loyiha va tashkilot nomini qo‘shing: <code>adu-bt-lab09-aliyev</code>.</p></li>
+    <li><div class="st-title">Bucket yaratish va region</div><p>Konsolda yoki <code>aws s3 mb s3://NOM --region eu-central-1</code> bilan yarating. Region — foydalanuvchilarga yaqin va qonunchilik talablariga mos bo‘lsin. Ochiq kirishni bloklash (Block Public Access) yoqilganligini tekshiring.</p></li>
+    <li><div class="st-title">Prefikslar bilan tartibli yuklash</div><p>Fayllarni mantiqiy prefikslar bilan yuklang: <code>rasmlar/2026/…</code>, <code>hujjatlar/…</code>, <code>sayt/…</code>. Kalitlarda bo‘sh joy va o‘zbekcha maxsus belgilardan qoching — havolalarda muammo chiqaradi.</p></li>
+    <li><div class="st-title">Versiyalashni yoqish</div><p>Bucket xususiyatlarida <i>Versioning → Enable</i>. Bitta faylni 2–3 marta o‘zgartirib qayta yuklang va versiyalar ro‘yxatini ko‘ring. Eski versiyani tiklab ko‘ring.</p></li>
+    <li><div class="st-title">Muddatli havola yaratish</div><p><code>aws s3 presign s3://NOM/hujjatlar/fayl.pdf --expires-in 900</code> — 900 soniya (15 daqiqa) amal qiladigan havola. Uni boshqa brauzerda oching, 15 daqiqadan keyin yana urinib ko‘ring.</p></li>
+    <li><div class="st-title">Ommaviy faylni ochish (ehtiyotkorlik bilan)</div><p>Faqat <code>sayt/logo.png</code> kabi ommaviy fayl uchun bucket siyosati (policy) orqali o‘qishga ruxsat bering. Butun bucket’ni emas, faqat kerakli prefiksni oching.</p></li>
+    <li><div class="st-title">Lokal papkani sinxronlash</div><p><code>aws s3 sync ./sayt s3://NOM/sayt/ --dryrun</code> → natijani o‘qing → <code>--dryrun</code> siz bajaring. Bitta faylni o‘zgartirib, sync’ni qayta bajaring: faqat o‘zgargan fayl ko‘chiriladi.</p></li>
+    <li><div class="st-title">Ikki tomonlama sinxronlash va ziddiyat</div><p>Bir faylni ikki qurilmada oflayn holatda turlicha o‘zgartiring, keyin ikkalasini ham internetga ulang. Mijoz dasturi qanday nusxa yaratganini kuzating va qaysi biri «haqiqiy» ekanini hal qiling.</p></li>
+    <li><div class="st-title">Tozalash</div><p><code>aws s3 rm s3://NOM --recursive</code> (versiyalash yoqilgan bo‘lsa, eski versiyalar ham o‘chirilishi kerak), so‘ng <code>aws s3 rb s3://NOM</code>. Billing’da saqlash xarajatini tekshiring.</p></li>
+  </ol>
+
+  <h3>Simulyator 1: obyektli saqlash konsoli</h3>
+  <p>Quyidagi konsol S3, Blob Storage va Cloud Storage panellaridan soddalashtirilgan. Bucket yarating, fayllarni prefikslar bilan yuklang, versiyalashni yoqing, muddatli havola yarating va <b>soatni oldinga surib</b> havola muddati tugashini kuzating. «Begona odam» tugmasi obyektni imzosiz ochishga urinadi — xuddi internetdagi tasodifiy foydalanuvchi kabi. O‘lcham va narxlar <b>shartli</b>.</p>
+  <div class="card" id="a09-bkt">
+    <div class="a09-top"><b>:ik-bulut: BulutKonsol · Object Storage</b><span class="a09-bn" style="font:600 .82rem var(--f-mono)">bucket: yo‘q</span><span class="a09-clock" style="font:600 .82rem var(--f-mono)">vaqt: 00:00</span></div>
+    <div class="a09-cols">
+      <div class="a09-box">
+        <h4>1. Bucket yaratish</h4>
+        <label>Bucket nomi (3–63 belgi: a–z, 0–9, chiziqcha)</label>
+        <input type="text" class="a09-name" placeholder="masalan, adu-bt-lab09-aliyev" autocomplete="off" spellcheck="false">
+        <label>Region</label>
+        <select class="a09-reg"><option>eu-central-1 (Frankfurt)</option><option>eu-north-1 (Stokgolm)</option><option>me-central-1 (BAA)</option><option>us-east-1 (Virjiniya)</option></select>
+        <div class="row" style="margin-top:8px"><button class="btn sm primary a09-mk" type="button">Yaratish</button><button class="btn sm a09-ver" type="button">Versiyalash: o‘chiq</button></div>
+        <h4 style="margin-top:14px">2. Fayl yuklash</h4>
+        <label>Obyekt kaliti (prefiks bilan)</label>
+        <input type="text" class="a09-key" placeholder="masalan, hujjatlar/buyruq-17.pdf" autocomplete="off" spellcheck="false">
+        <label>Hajmi, MB</label>
+        <input type="number" class="a09-size" min="0.01" step="0.1" value="2" style="max-width:120px">
+        <div class="row" style="margin-top:8px"><button class="btn sm primary a09-up" type="button">Yuklash (PUT)</button></div>
+      </div>
+      <div class="a09-box">
+        <h4>Vaqt va missiyalar</h4>
+        <div class="row"><button class="btn sm a09-t5" type="button">+5 daqiqa</button><button class="btn sm a09-t15" type="button">+15 daqiqa</button><button class="btn sm a09-t60" type="button">+1 soat</button></div>
+        <label>Muddatli havola muddati</label>
+        <select class="a09-exp" style="max-width:200px"><option value="5">5 daqiqa</option><option value="15" selected>15 daqiqa</option><option value="60">1 soat</option><option value="1440">1 kun</option><option value="10080">7 kun</option></select>
+        <ul class="a09-mis"></ul>
+        <p class="a09-sum" style="font:600 .82rem var(--f-mono);color:var(--accent);margin:8px 0 0"></p>
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Kalit</th><th>Versiyalar</th><th>Kirish</th><th>Amallar</th></tr></thead><tbody class="a09-tb"><tr><td colspan="4" style="color:var(--muted)">Bucket bo‘sh</td></tr></tbody></table></div>
+    <div class="a09-link" style="display:none"></div>
+    <div class="a09-log">Object Storage konsoliga xush kelibsiz. Avval bucket yarating.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a09-bkt'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var S={b:null,reg:'',ver:false,min:0,obj:{},order:[],links:[]};
+    var MIS=[['NAME','Qoidalarga mos nom bilan bucket yarating'],['PFX','Bitta prefiks ichiga kamida 2 ta fayl yuklang (masalan, rasmlar/...)'],['VER','Versiyalashni yoqib, bitta faylni qayta yuklang (2+ versiya)'],['LINK','Yopiq faylga muddatli havola yarating va uni ochib ko‘ring'],['EXP','Vaqtni surib, muddati o‘tgan havola rad etilishini ko‘ring'],['PUB','Faqat sayt/ prefiksidagi bitta faylni ochiq (public) qiling'],['STR','Begona odam yopiq faylni ocholmasligini tekshiring']];
+    var done={};
+    function hhmm(m){var d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return (d?d+' kun ':'')+(h<10?'0':'')+h+':'+(mi<10?'0':'')+mi;}
+    function log(t){var l=q('.a09-log'); l.textContent+='\n['+hhmm(S.min)+'] '+t; l.scrollTop=l.scrollHeight;}
+    function mis(){var ul=q('.a09-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Konsol holatini skrinshot qilib, hisobotga qo‘shing.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function nameErr(n){
+      if(n.length<3||n.length>63) return 'uzunlik 3–63 belgi bo‘lishi kerak (hozir '+n.length+')';
+      if(/[A-Z]/.test(n)) return 'katta harf mumkin emas';
+      if(/[^a-z0-9-]/.test(n)) return 'faqat a–z, 0–9 va chiziqcha (-) mumkin; nuqta, pastki chiziq, bo‘sh joy va o‘zbekcha belgilar bu simulyatorda taqiqlangan';
+      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return 'harf yoki raqam bilan boshlanib-tugashi kerak';
+      if(n.indexOf('--')>=0) return 'ketma-ket ikki chiziqcha tavsiya etilmaydi';
+      if(['test','bucket','my-bucket','rasmlar','backup'].indexOf(n)>=0) return 'bu nom allaqachon boshqa foydalanuvchi tomonidan band (nom butun provayder bo‘yicha noyob!)';
+      return '';
+    }
+    function totalMB(){var t=0; S.order.forEach(function(k){S.obj[k].v.forEach(function(v){t+=v.mb;});}); return t;}
+    function table(){
+      var tb=q('.a09-tb'); tb.innerHTML='';
+      if(!S.order.length){tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">Bucket bo‘sh</td></tr>';}
+      S.order.forEach(function(k){ var o=S.obj[k], tr=document.createElement('tr');
+        var vs=o.v.map(function(v,i){return (i===o.v.length-1?'<b>v'+v.id+'</b>':'v'+v.id)+' ('+v.mb+' MB)';}).join(', ');
+        tr.innerHTML='<td><code>'+k+'</code></td><td>'+vs+(o.v.length>1?' <span class="a09-tag vr">'+o.v.length+' versiya</span>':'')+'</td><td>'+(o.pub?'<span class="a09-tag pb">ochiq</span>':'<span class="a09-tag pv">yopiq</span>')+'</td>'+
+          '<td><button class="btn sm" type="button" data-a="pub" data-k="'+k+'">'+(o.pub?'Yopish':'Ochiq qilish')+'</button> <button class="btn sm" type="button" data-a="sign" data-k="'+k+'">Muddatli havola</button> <button class="btn sm" type="button" data-a="anon" data-k="'+k+'">Begona odam</button> <button class="btn sm" type="button" data-a="del" data-k="'+k+'">O‘chirish</button></td>';
+        tb.appendChild(tr); });
+      q('.a09-sum').textContent=S.b?('Jami saqlanmoqda: '+totalMB().toFixed(2)+' MB · oyiga ≈ '+(totalMB()/1024*0.023).toFixed(5)+' $ (shartli 0.023 $/GB)'):'';
+    }
+    function showLinks(){ var d=q('.a09-link'); if(!S.links.length){d.style.display='none';return;} d.style.display='';
+      d.innerHTML=''; S.links.forEach(function(L,i){ var left=L.exp-S.min; var p=document.createElement('div'); p.style.margin='4px 0';
+        p.innerHTML='https://'+S.b+'.storage.example/'+L.key+'?X-Expires='+L.dur*60+'&amp;X-Signature='+L.sig+'... <br><span style="color:'+(left>0?'var(--ok)':'#DC2626')+'">'+(left>0?'amal qiladi: yana '+left+' daqiqa':'muddati tugagan')+'</span> <button class="btn sm" type="button" data-l="'+i+'">Havolani ochish</button>';
+        d.appendChild(p); }); }
+    q('.a09-mk').addEventListener('click',function(){ if(S.b){log('Bu simulyatorda bitta bucket yetarli: '+S.b);return;} var n=q('.a09-name').value.trim(), e=nameErr(n);
+      if(e){log('Xato: «'+n+'» — '+e+'.');return;} S.b=n; S.reg=q('.a09-reg').value; q('.a09-bn').textContent='bucket: '+n; log('Bucket «'+n+'» yaratildi, region: '+S.reg+'. Ochiq kirishni bloklash: yoqilgan (sukut bo‘yicha).'); ok('NAME'); table(); });
+    q('.a09-ver').addEventListener('click',function(){ if(!S.b){log('Avval bucket yarating.');return;} S.ver=!S.ver; this.textContent='Versiyalash: '+(S.ver?'yoqilgan':'o‘chiq'); log(S.ver?'Versiyalash yoqildi. Endi ustidan yozilgan fayllar eski versiya sifatida saqlanadi.':'Versiyalash to‘xtatildi (mavjud versiyalar saqlanib qoladi).'); });
+    q('.a09-up').addEventListener('click',function(){ if(!S.b){log('Avval bucket yarating.');return;}
+      var k=q('.a09-key').value.trim(), mb=Math.round(parseFloat(q('.a09-size').value)*100)/100;
+      if(!k){log('Kalitni kiriting.');return;} if(!(mb>0)){log('Hajm musbat bo‘lishi kerak.');return;}
+      if(k.charAt(0)==='/'){log('Kalit «/» bilan boshlanmaydi — bu fayl tizimi yo‘li emas. Masalan: hujjatlar/fayl.pdf');return;}
+      if(/\s/.test(k)) log('Ogohlantirish: kalitda bo‘sh joy bor — havolalarda %20 ga aylanadi, chalkashlik bo‘ladi. Chiziqcha ishlating.');
+      if(S.obj[k]){ if(S.ver){ S.obj[k].v.push({id:S.obj[k].v.length+1,mb:mb}); log('PUT '+k+' → yangi versiya v'+S.obj[k].v.length+'. Eski versiyalar saqlandi.'); if(S.obj[k].v.length>=2) ok('VER'); }
+        else { S.obj[k].v=[{id:1,mb:mb}]; log('PUT '+k+' → versiyalash o‘chiq: eski fayl QAYTARIB BO‘LMAS darajada ustidan yozildi!'); } }
+      else { S.obj[k]={v:[{id:1,mb:mb}],pub:false}; S.order.push(k); log('PUT '+k+' ('+mb+' MB) — yuklandi, kirish: yopiq.'); }
+      var pf={}; S.order.forEach(function(x){var i=x.lastIndexOf('/'); if(i>0){var p=x.slice(0,i+1); pf[p]=(pf[p]||0)+1;}}); for(var p in pf){ if(pf[p]>=2) ok('PFX'); }
+      table(); });
+    q('.a09-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var k=b.getAttribute('data-k'), a=b.getAttribute('data-a'), o=S.obj[k]; if(!o) return;
+      if(a==='pub'){ o.pub=!o.pub; if(o.pub){ log('Obyekt «'+k+'» ochiq qilindi: endi havolani bilgan HAR KIM uni o‘qiy oladi.'); if(/^(hujjat|shaxsiy|pasport|chek|private)/.test(k)) log('XAVF! Shaxsiy hujjatlar prefiksi ochildi. Real hayotda bu — ma’lumotlar sizib chiqishi. Darhol yoping va muddatli havoladan foydalaning.'); }
+        else log('Obyekt «'+k+'» yopildi.');
+        var pubs=S.order.filter(function(x){return S.obj[x].pub;}); if(pubs.length===1 && pubs[0].indexOf('sayt/')===0) ok('PUB'); }
+      if(a==='sign'){ var d=parseInt(q('.a09-exp').value,10); S.links.push({key:k,exp:S.min+d,dur:d,sig:Math.random().toString(16).slice(2,10)}); log('Muddatli havola yaratildi: '+k+', muddat '+d+' daqiqa (tugaydi: '+hhmm(S.min+d)+').'+(d>=1440?' Maslahat: shaxsiy fayl uchun 1 kun va undan ko‘p — juda uzoq.':'')); showLinks(); }
+      if(a==='anon'){ if(o.pub) log('Begona odam: GET '+k+' → 200 OK. Fayl ochildi (obyekt ochiq).'); else { log('Begona odam: GET '+k+' → 403 AccessDenied. Yopiq obyektni imzosiz ochib bo‘lmaydi.'); ok('STR'); } }
+      if(a==='del'){ if(S.ver){ log('DELETE '+k+' → versiyalash yoqilgan: «o‘chirish belgisi» (delete marker) qo‘yildi, '+o.v.length+' ta versiya hali ham saqlanmoqda va to‘lanmoqda. (Simulyatorda ro‘yxatdan olib tashlandi.)'); } else log('DELETE '+k+' → butunlay o‘chirildi, tiklab bo‘lmaydi.');
+        delete S.obj[k]; S.order=S.order.filter(function(x){return x!==k;}); }
+      table(); });
+    q('.a09-link').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var L=S.links[+b.getAttribute('data-l')];
+      if(!S.obj[L.key]){log('GET (imzoli) '+L.key+' → 404 NoSuchKey: obyekt o‘chirilgan.');return;}
+      if(S.min<L.exp){ log('GET (imzoli) '+L.key+' → 200 OK. Bucket yopiq qolgan holda fayl ulashildi.'); ok('LINK'); }
+      else { log('GET (imzoli) '+L.key+' → 403 AccessDenied: Request has expired. Havola muddati '+hhmm(L.exp)+' da tugagan.'); if(done.LINK) ok('EXP'); } });
+    function tick(m){ S.min+=m; q('.a09-clock').textContent='vaqt: '+hhmm(S.min); log('Vaqt '+m+' daqiqaga surildi.'); showLinks(); }
+    q('.a09-t5').addEventListener('click',function(){tick(5);}); q('.a09-t15').addEventListener('click',function(){tick(15);}); q('.a09-t60').addEventListener('click',function(){tick(60);});
+    mis(); table();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>Versiyalash <b>o‘chiq</b> holda faylni qayta yuklang — eski variant izsiz yo‘qoladi. Keyin versiyalashni yoqib, xuddi shuni takrorlang va jami hajm qanday o‘sishini kuzating: himoya bepul emas. Muddatli havola bilan esa bucket umuman ochilmaydi — begona odam baribir 403 oladi.</p></div>
+
+  <h3>Simulyator 2: sinxronlash ziddiyati</h3>
+  <p>Talaba Dilnoza kurs ishini noutbukda yozadi, avtobusda esa telefonda tuzatadi. Fayl Google Drive yoki OneDrive kabi xizmat orqali sinxronlanadi. Qurilmalarni <b>oflayn</b> qilib, ikkalasida ham faylni tahrirlang, keyin sinxronlang — ziddiyat qanday paydo bo‘lishini va uni qanday hal qilishni ko‘ring. So‘ng rejimni «bir tomonlama»ga o‘tkazib, farqni solishtiring.</p>
+  <div class="card" id="a09-sync">
+    <div class="a09-top"><b>:ik-takror: Sinxronlash laboratoriyasi · kurs-ishi.docx</b>
+      <label style="font-size:.85rem">Rejim: <select class="a09-mode"><option value="two">Ikki tomonlama (Drive / OneDrive)</option><option value="one">Bir tomonlama: noutbuk → bulut → telefon (ko‘zgu)</option></select></label></div>
+    <div class="a09-dev">
+      <div data-d="nb"><h4>:ik-noutbuk: Noutbuk</h4><div class="a09-st"></div><div class="a09-btns"><button class="btn sm" type="button" data-a="edit">Tahrirlash</button><button class="btn sm" type="button" data-a="net">Oflayn qilish</button><button class="btn sm primary" type="button" data-a="sync">Sinxronlash</button></div></div>
+      <div data-d="cl"><h4>:ik-bulut: Bulut</h4><div class="a09-st"></div><div class="a09-res" style="display:none"><p style="font-size:.85rem;margin:6px 0">Ziddiyat! Qaysi nusxa qoladi?</p><div class="a09-btns"><button class="btn sm" type="button" data-r="nb">Noutbuk nusxasi</button><button class="btn sm" type="button" data-r="tf">Telefon nusxasi</button><button class="btn sm primary" type="button" data-r="mg">Qo‘lda birlashtirish</button></div></div></div>
+      <div data-d="tf"><h4>:ik-telefon: Telefon</h4><div class="a09-st"></div><div class="a09-btns"><button class="btn sm" type="button" data-a="edit">Tahrirlash</button><button class="btn sm" type="button" data-a="net">Oflayn qilish</button><button class="btn sm primary" type="button" data-a="sync">Sinxronlash</button></div></div>
+    </div>
+    <ul class="a09-mis" style="list-style:none;padding:0;margin:10px 0 0;font-size:.88rem"></ul>
+    <div class="a09-log">Hammasi sinxron: uchala joyda kurs-ishi.docx (v1).</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a09-sync'); if(!w) return;
+    var N={nb:'Noutbuk',tf:'Telefon'};
+    var D={nb:{on:true,base:1,mod:false,txt:'v1'},tf:{on:true,base:1,mod:false,txt:'v1'}};
+    var C={v:1,txt:'v1',conf:null}, edits=0, done={};
+    var MIS=[['FLOW','Noutbukda tahrirlab, noutbuk → bulut → telefon zanjiri bilan sinxronlang'],['CONF','Ikkala qurilmada oflayn tahrir qilib, ziddiyat hosil qiling'],['RES','Ziddiyatni qo‘lda birlashtirish bilan hal qiling'],['LOST','Bir tomonlama rejimda telefondagi tahrir yo‘qolishini kuzating']];
+    function log(t){var l=w.querySelector('.a09-log'); l.textContent+='\n'+t; l.scrollTop=l.scrollHeight;}
+    function mis(){var ul=w.querySelector('.a09-mis'); ul.innerHTML=''; MIS.forEach(function(m){var li=document.createElement('li'); li.style.color=done[m[0]]?'var(--ok)':'var(--text-2)'; li.style.fontWeight=done[m[0]]?'600':'400'; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li);}); }
+    function ok(k){ if(!done[k]){done[k]=true; log('>> Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function mode(){return w.querySelector('.a09-mode').value;}
+    function draw(){
+      ['nb','tf'].forEach(function(k){ var d=D[k], box=w.querySelector('[data-d="'+k+'"]');
+        box.querySelector('.a09-st').innerHTML='<div class="a09-f">holat: <b>'+(d.on?'onlayn':'oflayn')+'</b></div><div class="a09-f">nusxa: <b>'+d.txt+'</b></div><div class="a09-f">asos versiya: v'+d.base+(d.mod?' · <b>o‘zgartirilgan</b>':' · o‘zgarishsiz')+'</div>';
+        box.querySelector('[data-a="net"]').textContent=d.on?'Oflayn qilish':'Onlayn qilish'; });
+      var cb=w.querySelector('[data-d="cl"]');
+      cb.querySelector('.a09-st').innerHTML='<div class="a09-f">joriy versiya: <b>v'+C.v+'</b></div><div class="a09-f">mazmun: <b>'+C.txt+'</b></div>'+(C.conf?'<div class="a09-f cf">kurs-ishi (conflicted copy, '+N[C.conf.from]+').docx</div>':'');
+      cb.querySelector('.a09-res').style.display=C.conf?'':'none';
+    }
+    function sync(k){ var d=D[k], o=k==='nb'?'tf':'nb';
+      if(!d.on){log(N[k]+': oflayn — sinxronlash imkonsiz. O‘zgarishlar navbatda kutadi.');return;}
+      if(C.conf){log(N[k]+': avval bulutdagi ziddiyatni hal qiling.');return;}
+      if(mode()==='one'){
+        if(k==='nb'){ if(d.mod){C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log('Noutbuk → bulut: yuklandi (v'+C.v+'). Bir tomonlama rejimda noutbuk — yagona «haqiqat manbai».');} else log('Noutbuk: o‘zgarish yo‘q, yuklanadigan narsa yo‘q.'); }
+        else { if(d.mod){ log('Bulut → telefon (ko‘zgu): telefondagi «'+d.txt+'» o‘chirilib, bulutdagi v'+C.v+' bilan almashtirildi. TAHRIR YO‘QOLDI!'); d.txt=C.txt; d.base=C.v; d.mod=false; ok('LOST'); }
+          else if(C.v>d.base){d.txt=C.txt; d.base=C.v; log('Bulut → telefon: v'+C.v+' yuklab olindi.');} else log('Telefon: allaqachon yangi.'); }
+        draw(); return; }
+      if(d.mod && C.v===d.base){ C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log(N[k]+' → bulut: yangi versiya v'+C.v+' yuklandi.'); if(k==='nb') done._up=true; }
+      else if(!d.mod && C.v>d.base){ d.txt=C.txt; d.base=C.v; log('Bulut → '+N[k]+': v'+C.v+' yuklab olindi.'); if(k==='tf' && done._up) ok('FLOW'); }
+      else if(d.mod && C.v>d.base){ C.conf={from:k,txt:d.txt}; log('ZIDDIYAT! '+N[k]+' v'+d.base+' asosida tahrir qilgan, lekin bulutda allaqachon v'+C.v+' bor. Ikkala o‘zgarish ham saqlanib qolishi uchun «conflicted copy» yaratildi.'); d.mod=false; d.txt=C.txt; d.base=C.v; ok('CONF'); }
+      else log(N[k]+': hammasi sinxron, o‘zgarish yo‘q.');
+      draw(); }
+    w.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
+      if(b.hasAttribute('data-r')){ var r=b.getAttribute('data-r'), cf=C.conf; C.v++;
+        if(r==='mg'){ C.txt='v'+C.v+' (birlashtirilgan: '+C.txt+' + '+cf.txt+')'; log('Qo‘lda birlashtirildi: ikkala tahrir ham saqlandi → v'+C.v+'. Endi har ikkala qurilmani sinxronlang.'); ok('RES'); }
+        else { var keep=(r===cf.from)?cf.txt:C.txt; C.txt=keep; log(N[r]+' nusxasi tanlandi → v'+C.v+'. Ikkinchi nusxadagi tahrirlar yo‘qoldi (agar ularni qo‘lda ko‘chirmagan bo‘lsangiz).'); }
+        C.conf=null; draw(); return; }
+      var box=b.closest('[data-d]'); if(!box) return; var k=box.getAttribute('data-d'), a=b.getAttribute('data-a'); if(!D[k]) return; var d=D[k];
+      if(a==='edit'){ edits++; d.mod=true; d.txt='v'+d.base+' + '+N[k].toLowerCase()+' tahriri #'+edits; log(N[k]+': fayl tahrirlandi ('+(d.on?'onlayn':'oflayn')+').'); }
+      if(a==='net'){ d.on=!d.on; log(N[k]+': '+(d.on?'internetga ulandi.':'internet uzildi (avtobusda, metroda...).')); }
+      if(a==='sync') sync(k);
+      draw(); });
+    w.querySelector('.a09-mode').addEventListener('change',function(){ log('Rejim o‘zgardi: '+(mode()==='one'?'bir tomonlama ko‘zgu (masalan, aws s3 sync --delete yoki rclone sync).':'ikki tomonlama (masalan, Drive/OneDrive mijozi yoki rclone bisync).')); });
+    draw(); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Ziddiyatlardan qanday qochiladi?</span><p>1) Tahrirlashdan oldin <b>sinxronlang</b> (yangi versiyani oling). 2) Bitta faylni bir vaqtda ikki joyda tahrirlamang yoki onlayn hamkorlik muharriridan (Google Docs, Word Online) foydalaning — ular o‘zgarishlarni real vaqtda birlashtiradi. 3) Versiyalash yoqilgan bo‘lsin — noto‘g‘ri tanlangan nusxani ham qaytarish mumkin bo‘ladi.</p></div>
+
+  <h3>Terminal trenajori: aws s3, gcloud storage, rclone</h3>
+  <p>Terminalda lokal <code>sayt/</code> papkasi (<code>index.html</code>, <code>style.css</code>, <code>logo.png</code>) va <code>hisobot.pdf</code> fayli bor. Topshiriqlarni tartib bilan bajaring. <code>help</code> — yordam, <code>ls</code> — lokal fayllar, <code>clear</code> — tozalash. Bucket nomi sifatida <code>adu-lab09</code> dan foydalaning.</p>
+  <div class="card" id="a09-cli">
+    <ul class="a09-tasks"></ul>
+    <div class="a09-scr" aria-live="polite"></div>
+    <div class="a09-in"><span>talaba@lab:~$</span><input type="text" class="a09-cmd" autocomplete="off" spellcheck="false" aria-label="Buyruq"><button class="btn sm primary a09-run" type="button">Enter</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a09-cli'); if(!w) return;
+    var scr=w.querySelector('.a09-scr'), inp=w.querySelector('.a09-cmd');
+    var T=[['mb','<code>aws s3 mb s3://adu-lab09</code> — bucket yaratish'],['cp','<code>aws s3 cp hisobot.pdf s3://adu-lab09/hujjatlar/</code>'],['ls','<code>aws s3 ls s3://adu-lab09 --recursive</code>'],['dry','<code>aws s3 sync ./sayt s3://adu-lab09/sayt --dryrun</code>'],['sync','<code>aws s3 sync ./sayt s3://adu-lab09/sayt</code>'],['inc','<code>echo "yangilik" &gt;&gt; sayt/index.html</code>, so‘ng sync’ni qayta bajaring — faqat 1 fayl ketadi'],['pre','<code>aws s3 presign s3://adu-lab09/hujjatlar/hisobot.pdf --expires-in 900</code>'],['rc','<code>rclone ls bulut:adu-lab09</code> yoki <code>gcloud storage ls gs://adu-lab09</code>']];
+    var done={}, B=null, R={}, L={'sayt/index.html':{s:2140,h:1},'sayt/style.css':{s:980,h:1},'sayt/logo.png':{s:15320,h:1},'hisobot.pdf':{s:412000,h:1}}, changed=false;
+    function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
+    function tasks(){var ul=w.querySelector('.a09-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha topshiriqlar bajarildi!'; ul.appendChild(li);} }
+    function ok(k){done[k]=true; tasks();}
+    function need(){ if(!B){out('make_bucket failed: An error occurred (NoSuchBucket): The specified bucket does not exist\n(trenajor) Avval aws s3 mb s3://adu-lab09');return true;} return false; }
+    function syncPlan(){ var p=[]; Object.keys(L).forEach(function(f){ if(f.indexOf('sayt/')!==0) return; var key='sayt/'+f.slice(5); var r=R[key]; if(!r||r.s!==L[f].s||r.h!==L[f].h) p.push([f,key]); }); return p; }
+    function run(c){
+      var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return;
+      if(s==='clear'){scr.textContent='';return;}
+      if(s==='help'){out('aws s3 mb s3://NOM | aws s3 cp FAYL s3://NOM/PREFIKS/ | aws s3 ls s3://NOM [--recursive] | aws s3 sync ./sayt s3://NOM/sayt [--dryrun] [--delete] | aws s3 presign s3://NOM/KALIT --expires-in SONIYA | aws s3 rm s3://NOM/KALIT | gcloud storage ls gs://NOM | rclone ls bulut:NOM | ls | echo "matn" >> sayt/index.html | clear');return;}
+      if(s==='ls'||s==='ls -l'){out('hisobot.pdf\nsayt/\n  index.html  style.css  logo.png');return;}
+      var m=s.match(/^aws s3 mb s3:\/\/([^\s\/]+)$/);
+      if(m){ if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(m[1])){out('make_bucket failed: s3://'+m[1]+' An error occurred (InvalidBucketName)\n(trenajor) Nom: 3–63 belgi, kichik harf, raqam, chiziqcha.');return;}
+        if(B){out('make_bucket failed: BucketAlreadyOwnedByYou');return;} B=m[1]; out('make_bucket: '+B); if(B==='adu-lab09') ok('mb'); else out('(trenajor) Topshiriqda adu-lab09 nomi so‘ralgan, lekin bucket yaratildi.'); return; }
+      m=s.match(/^aws s3 cp (\S+) s3:\/\/([^\/\s]+)\/(\S*)$/);
+      if(m){ if(need()) return; if(m[2]!==B){out('upload failed: NoSuchBucket');return;} if(!L[m[1]]){out('The user-provided path '+m[1]+' does not exist.');return;}
+        var key=m[3]===''||/\/$/.test(m[3])?m[3]+m[1].split('/').pop():m[3]; R[key]={s:L[m[1]].s,h:L[m[1]].h}; out('upload: ./'+m[1]+' to s3://'+B+'/'+key); if(key==='hujjatlar/hisobot.pdf') ok('cp'); return; }
+      m=s.match(/^aws s3 ls s3:\/\/([^\/\s]+)\/?( --recursive)?$/);
+      if(m){ if(need()) return; var ks=Object.keys(R).sort(); if(!ks.length){out('(bucket bo‘sh)');return;}
+        if(m[2]){ ks.forEach(function(k){var sz=String(R[k].s); out('2026-11-28 10:15:0'+(k.length%10)+' '+('          '+sz).slice(-10)+' '+k);}); ok('ls'); }
+        else { var pf={}; ks.forEach(function(k){var i=k.indexOf('/'); if(i>0) pf[k.slice(0,i+1)]=1; else out('2026-11-28 10:15:00 '+R[k].s+' '+k);}); Object.keys(pf).forEach(function(p){out('                           PRE '+p);}); out('(trenajor) Prefikslar «PRE» deb ko‘rsatiladi. Barcha obyektlar uchun --recursive qo‘shing.'); }
+        return; }
+      m=s.match(/^aws s3 sync \.?\/?sayt\/? s3:\/\/([^\/\s]+)\/sayt\/?((?: --dryrun| --delete)*)$/);
+      if(m){ if(need()) return; if(m[1]!==B){out('fatal error: NoSuchBucket');return;} var dry=m[2].indexOf('--dryrun')>=0, p=syncPlan();
+        if(!p.length){out('(o‘zgarish yo‘q — hech narsa yuklanmadi)');return;}
+        p.forEach(function(x){ out((dry?'(dryrun) ':'')+'upload: '+x[0]+' to s3://'+B+'/'+x[1]); if(!dry) R[x[1]]={s:L[x[0]].s,h:L[x[0]].h}; });
+        if(dry){ok('dry'); out('(trenajor) --dryrun: hech narsa yuklanmadi, faqat reja ko‘rsatildi.');}
+        else { if(changed && p.length===1) ok('inc'); else ok('sync'); }
+        return; }
+      if(/^echo ["'][^"']*["'] >> sayt\/index\.html$/.test(s)){ L['sayt/index.html'].s+=s.split(/["']/)[1].length+1; L['sayt/index.html'].h++; changed=true; out(''); return; }
+      m=s.match(/^aws s3 presign s3:\/\/([^\/\s]+)\/(\S+)( --expires-in (\d+))?$/);
+      if(m){ if(need()) return; if(!R[m[2]]){out('(trenajor) Diqqat: bunday obyekt yo‘q, lekin presign baribir havola yasaydi — u ochilganda 404 beradi. Avval faylni yuklang.');return;}
+        var sec=m[4]?parseInt(m[4],10):3600; if(sec>604800){out('An error occurred: Presigned URLs cannot be valid for more than 7 days (604800 seconds).');return;}
+        out('https://'+B+'.s3.eu-central-1.amazonaws.com/'+m[2]+'?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE...&X-Amz-Expires='+sec+'&X-Amz-Signature=7c1e...');
+        if(!m[3]) out('(trenajor) --expires-in berilmadi: sukut bo‘yicha 3600 soniya (1 soat).');
+        if(sec===900 && m[2]==='hujjatlar/hisobot.pdf') ok('pre'); return; }
+      m=s.match(/^aws s3 rm s3:\/\/([^\/\s]+)\/(\S+)$/); if(m){ if(need()) return; if(R[m[2]]){delete R[m[2]]; out('delete: s3://'+B+'/'+m[2]);} else out('(obyekt topilmadi)'); return; }
+      m=s.match(/^(gcloud storage ls gs:\/\/|rclone ls bulut:)([a-z0-9-]+)\/?$/);
+      if(m){ if(need()) return; var ks2=Object.keys(R).sort(); if(m[1].indexOf('gcloud')===0) ks2.forEach(function(k){out('gs://'+B+'/'+k);}); else ks2.forEach(function(k){out(('         '+R[k].s).slice(-9)+' '+k);});
+        out('(trenajor) Boshqa vosita, boshqa provayder — lekin «bucket + kalit» g‘oyasi bir xil.'); ok('rc'); return; }
+      if(/^(aws|gcloud|rclone)\b/.test(s)){out('(trenajor) Buyruq tanilmadi yoki xato yozilgan. help ni kiriting.');return;}
+      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+    }
+    function go(){ run(inp.value); inp.value=''; inp.focus(); }
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+    w.querySelector('.a09-run').addEventListener('click',go);
+    out('Object Storage CLI trenajori. Yordam: help'); tasks();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Muddatli havola va yopiq bucket","task":"<p>Bucket yopiq. Talaba <code>aws s3 presign … --expires-in 600</code> bilan havola yaratib, uni do‘stiga Telegram’da yubordi. Do‘sti havolani 20 daqiqadan keyin ochdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Fayl ochiladi","403: havola muddati tugagan","Bucket ochiq bo‘lib qoladi","Fayl o‘chib ketadi"],"a":1},"result":"<code>403 AccessDenied — Request has expired</code>","why":"600 soniya = 10 daqiqa. 20 daqiqadan keyin imzo kuchini yo‘qotgan.","more":"Muddat tugagach, yangi havola yaratish kerak. Bucket esa butun vaqt davomida yopiq qoladi."},
+   {"t":"Versiyalash va o‘chirish","task":"<p>Versiyalash yoqilgan bucket’dagi <code>hujjatlar/shartnoma.pdf</code> (3 ta versiya, har biri 2 MB) konsolda «Delete» qilindi.</p>","predict":{"q":"Saqlash hajmi qancha bo‘ladi?","o":["0 MB","2 MB","6 MB (versiyalar saqlanib qoladi)","Faqat o‘chirish belgisi, 0 MB"],"a":2},"result":"Taxminan 6 MB qoladi","why":"Versiyalangan bucket’da oddiy o‘chirish faqat «o‘chirish belgisi» (delete marker) qo‘yadi; eski versiyalar joyida turadi va to‘lanadi.","more":"Butunlay o‘chirish uchun aniq versiyalarni o‘chirish yoki lifecycle qoidasi bilan eski versiyalarni muddatidan keyin tozalash kerak."},
+   {"t":"sync --delete","task":"<p>Lokal <code>sayt/</code> papkasida 3 ta fayl bor. Bulutdagi <code>sayt/</code> prefiksida 5 ta fayl (2 tasini boshqa dasturchi qo‘shgan). Talaba <code>aws s3 sync ./sayt s3://bucket/sayt --delete</code> ni bajardi.</p>","predict":{"q":"Bulutda nechta fayl qoladi?","o":["5 ta","3 ta","8 ta","0 ta"],"a":1},"result":"3 ta","why":"--delete nishonni manbaning aniq nusxasiga aylantiradi: manbada yo‘q 2 ta fayl o‘chiriladi.","more":"Shuning uchun avval <code>--dryrun</code>: u «delete: …» qatorlarini ko‘rsatadi, lekin hech narsani o‘chirmaydi."},
+   {"t":"Ikki tomonlama sinxronlash","task":"<p>Dilnoza oflayn holatda telefonda va noutbukda bitta <code>referat.docx</code> faylini turlicha tahrirladi. Keyin avval noutbuk, so‘ng telefon internetga ulandi.</p>","predict":{"q":"Odatda nima bo‘ladi?","o":["Telefon nusxasi jimgina noutbuknikini o‘chiradi","Ziddiyat: ikkinchi nusxa «conflicted copy» nomi bilan saqlanadi","Ikkala tahrir avtomatik birlashadi","Fayl o‘chib ketadi"],"a":1},"result":"«conflicted copy» paydo bo‘ladi","why":"Mijoz dasturi ikkala o‘zgarishni yo‘qotmaslik uchun ikkinchisini alohida fayl qilib saqlaydi; qaysi biri to‘g‘ri ekanini inson hal qiladi.","more":"Google Docs kabi onlayn muharrirlar esa o‘zgarishlarni real vaqtda birlashtiradi, shuning uchun bunday ziddiyat deyarli bo‘lmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">8 ta topshiriq: oson → qiyin. Python topshiriqlarida <code>input()</code> ni taklif matnisiz yozing va natijani aynan namunadagidek chiqaring — Tekshirish tugmasi bir nechta testni avtomatik sinaydi. Narxlar <b>shartli</b>.</p>
+
+  <h3>1. Faylni xavfsiz ulashish tartibi</h3>
+  <div class="w-order" data-title="Telegram-bot foydalanuvchiga to‘lov chekini yuborishi"><script type="application/json">
+  ["Bot chekni PDF ko‘rinishida yaratadi","PDF yopiq bucket’ga cheklar/2026/ID.pdf kaliti bilan yuklanadi","Bot IAM ruxsati bilan shu obyekt uchun 10 daqiqalik muddatli havola yaratadi","Havola faqat chek egasiga Telegram’da yuboriladi","Foydalanuvchi havola orqali chekni yuklab oladi","10 daqiqadan keyin havola ishlamay qoladi, bucket esa doim yopiq turadi"]
+  </script></div>
+
+  <h3>2. Vaziyat ↔ to‘g‘ri yechim</h3>
+  <div class="w-match" data-title="Qaysi vaziyatga qaysi sozlama mos?"><script type="application/json">
+  [["Uzum’dagi do‘kon mahsulot rasmlari saytda hamma uchun ko‘rinishi kerak","Faqat shu prefiks uchun ommaviy o‘qish (public-read)"],["Talabaning HEMIS’dan olingan ma’lumotnomasini bir martalik yuborish","Muddatli havola (presigned URL)"],["Dasturchi xato bilan muhim faylni ustidan yozib yubordi","Versiyalash — eski versiyani tiklash"],["Ikki yildan beri ochilmagan eski video darslar","Arxiv saqlash sinfi"],["Sayt fayllarini kompyuterdan bulutga aynan ko‘chirish","Bir tomonlama sinxronlash (aws s3 sync)"],["Bir faylni ikki qurilmada oflayn tahrirlash natijasi","Ziddiyat — «conflicted copy»"]]
+  </script></div>
+
+  <h3>3. Saqlash sinfi bo‘yicha xarajat</h3>
+  <div class="w-py" data-title="3. Saqlash xarajati" data-desc="Kiritiladi: saqlanadigan hajm (GB, kasr), saqlash sinfi (standard, ia yoki arxiv), oyiga o‘qiladigan hajm (GB, kasr). Shartli tariflar: standard — saqlash 0.023 $/GB, o‘qish bepul; ia — saqlash 0.0125 $/GB, o‘qish 0.01 $/GB; arxiv — saqlash 0.004 $/GB, o‘qish 0.03 $/GB. «Oylik: X.XX $» chiqaring. Noma’lum sinf bo‘lsa — «Noma’lum sinf»." data-stdin="100\nia\n50">
+  <script type="text/plain" class="kod">
+hajm = float(input())
+sinf = input().strip()
+oqish = float(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"100\nstandard\n50","out":"Oylik: 2.30 $"},{"in":"100\nia\n50","out":"Oylik: 1.75 $"},{"in":"100\narxiv\n50","out":"Oylik: 1.90 $","nom":"arxivni tez-tez o‘qish qimmat"},{"in":"500\narxiv\n0","out":"Oylik: 2.00 $"},{"in":"20\nia\n30","out":"Oylik: 0.55 $"},{"in":"10\nglacier\n1","out":"Noma’lum sinf"}]</script>
+  <script type="text/plain" class="yechim">
+hajm = float(input())
+sinf = input().strip()
+oqish = float(input())
+tarif = {"standard": (0.023, 0.0), "ia": (0.0125, 0.01), "arxiv": (0.004, 0.03)}
+if sinf not in tarif:
+    print("Noma’lum sinf")
+else:
+    s, o = tarif[sinf]
+    print(f"Oylik: {hajm * s + oqish * o:.2f} $")
+  </script></div>
+
+  <h3>4. Bucket nomi tekshiruvchisi</h3>
+  <div class="w-py" data-title="4. Bucket nomi" data-desc="Soddalashtirilgan qoidalar: uzunlik 3–63; faqat kichik lotin harflari, raqamlar, chiziqcha va nuqta; birinchi va oxirgi belgi harf yoki raqam; ketma-ket ikki nuqta (..) bo‘lmaydi. Mos bo‘lsa «To‘g‘ri», aks holda «Noto‘g‘ri» chiqaring." data-stdin="adu-bt-lab09">
+  <script type="text/plain" class="kod">
+nom = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"adu-bt-lab09","out":"To‘g‘ri"},{"in":"Adu-Lab","out":"Noto‘g‘ri","nom":"katta harf"},{"in":"ab","out":"Noto‘g‘ri","nom":"2 belgi"},{"in":"uzum.rasmlar.2026","out":"To‘g‘ri","nom":"nuqtalar"},{"in":"lab..09","out":"Noto‘g‘ri","nom":"ikki nuqta"},{"in":"-lab09","out":"Noto‘g‘ri","nom":"chiziqcha bilan boshlanadi"},{"in":"lab09-","out":"Noto‘g‘ri"},{"in":"my_bucket","out":"Noto‘g‘ri","nom":"pastki chiziq"},{"in":"abc","out":"To‘g‘ri","nom":"aynan 3"}]</script>
+  <script type="text/plain" class="yechim">
+nom = input().strip()
+ruxsat = "abcdefghijklmnopqrstuvwxyz0123456789-."
+alnum = "abcdefghijklmnopqrstuvwxyz0123456789"
+if (3 <= len(nom) <= 63 and all(c in ruxsat for c in nom)
+        and nom[0] in alnum and nom[-1] in alnum and ".." not in nom):
+    print("To‘g‘ri")
+else:
+    print("Noto‘g‘ri")
+  </script></div>
+
+  <h3>5. Muddatli havola qachon tugaydi?</h3>
+  <div class="w-py" data-title="5. Havola muddati" data-desc="Havola yaratilgan vaqt «SS:DD» (24 soatlik) va muddat soniyada kiritiladi. Muddat 604800 soniyadan (7 kun) oshsa «Xato: 7 kundan oshmasin». Aks holda tugash vaqtini «Tugaydi: SS:DD» ko‘rinishida chiqaring (soniyalarning butun daqiqalari qo‘shiladi); agar keyingi kun(lar)ga o‘tsa, oxiriga « (+N kun)» qo‘shing." data-stdin="10:00\n900">
+  <script type="text/plain" class="kod">
+vaqt = input().strip()
+soniya = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10:00\n900","out":"Tugaydi: 10:15"},{"in":"08:30\n3600","out":"Tugaydi: 09:30"},{"in":"23:50\n1200","out":"Tugaydi: 00:10 (+1 kun)","nom":"yarim tundan o‘tadi"},{"in":"09:00\n90","out":"Tugaydi: 09:01","nom":"90 soniya = 1 daqiqa + qoldiq"},{"in":"12:00\n604800","out":"Tugaydi: 12:00 (+7 kun)","nom":"aynan 7 kun"},{"in":"12:00\n700000","out":"Xato: 7 kundan oshmasin"}]</script>
+  <script type="text/plain" class="yechim">
+vaqt = input().strip()
+soniya = int(input())
+if soniya > 604800:
+    print("Xato: 7 kundan oshmasin")
+else:
+    s, d = map(int, vaqt.split(":"))
+    jami = s * 60 + d + soniya // 60
+    kun = jami // 1440
+    jami %= 1440
+    natija = f"Tugaydi: {jami // 60:02d}:{jami % 60:02d}"
+    if kun > 0:
+        natija += f" (+{kun} kun)"
+    print(natija)
+  </script></div>
+
+  <h3>6. Versiyalash hajmga qanday ta’sir qiladi?</h3>
+  <div class="w-py" data-title="6. Versiyalar hajmi" data-desc="Birinchi qatorda yuklashlar soni n, keyingi n qatorda «kalit hajm_MB» (butun son). Bir xil kalit qayta yuklansa — bu yangi versiya. Ikki qator chiqaring: «Versiyalash bilan: X MB» (barcha versiyalar saqlanadi) va «Versiyalashsiz: Y MB» (har kalitning faqat oxirgi versiyasi)." data-stdin="4\nreferat.docx 2\nlogo.png 1\nreferat.docx 3\nreferat.docx 4">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nreferat.docx 2\nlogo.png 1\nreferat.docx 3\nreferat.docx 4","out":"Versiyalash bilan: 10 MB\nVersiyalashsiz: 5 MB"},{"in":"2\na.txt 5\nb.txt 7","out":"Versiyalash bilan: 12 MB\nVersiyalashsiz: 12 MB","nom":"takrorsiz"},{"in":"3\nvideo.mp4 300\nvideo.mp4 300\nvideo.mp4 310","out":"Versiyalash bilan: 910 MB\nVersiyalashsiz: 310 MB"},{"in":"1\nx 0","out":"Versiyalash bilan: 0 MB\nVersiyalashsiz: 0 MB"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+jami = 0
+oxirgi = {}
+for _ in range(n):
+    kalit, hajm = input().split()
+    hajm = int(hajm)
+    jami += hajm
+    oxirgi[kalit] = hajm
+print(f"Versiyalash bilan: {jami} MB")
+print(f"Versiyalashsiz: {sum(oxirgi.values())} MB")
+  </script></div>
+
+  <h3>7. Qaysi fayllarni yuklash kerak?</h3>
+  <div class="w-py" data-title="7. Sinxronlash rejasi (bir tomonlama)" data-desc="Birinchi qatorda lokal fayllar soni n, so‘ng n qatorda «nom xesh». Keyin bulutdagi fayllar soni m, so‘ng m qatorda «nom xesh». Lokal papka — manba. Lokal tartibda: bulutda yo‘q fayl uchun «yangi: nom», xeshi farq qiluvchi uchun «yangilash: nom» chiqaring. Oxirida «Yuklanadi: K ta». Hech narsa yuklanmasa — faqat «Hammasi sinxron»." data-stdin="3\nindex.html a1\nstyle.css b2\nlogo.png c3\n2\nindex.html a1\nstyle.css b0">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"3\nindex.html a1\nstyle.css b2\nlogo.png c3\n2\nindex.html a1\nstyle.css b0","out":"yangilash: style.css\nyangi: logo.png\nYuklanadi: 2 ta"},{"in":"2\na.txt 11\nb.txt 22\n2\nb.txt 22\na.txt 11","out":"Hammasi sinxron","nom":"tartibi boshqacha, lekin bir xil"},{"in":"2\na.txt 11\nb.txt 22\n0","out":"yangi: a.txt\nyangi: b.txt\nYuklanadi: 2 ta","nom":"bulut bo‘sh"},{"in":"1\nreferat.docx ff\n3\nreferat.docx ff\neski.txt 01\nx.png 02","out":"Hammasi sinxron","nom":"bulutda ortiqcha fayllar (o‘chirilmaydi)"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+lokal = []
+for _ in range(n):
+    nom, xesh = input().split()
+    lokal.append((nom, xesh))
+m = int(input())
+bulut = {}
+for _ in range(m):
+    nom, xesh = input().split()
+    bulut[nom] = xesh
+k = 0
+for nom, xesh in lokal:
+    if nom not in bulut:
+        print("yangi:", nom)
+        k += 1
+    elif bulut[nom] != xesh:
+        print("yangilash:", nom)
+        k += 1
+if k == 0:
+    print("Hammasi sinxron")
+else:
+    print(f"Yuklanadi: {k} ta")
+  </script></div>
+
+  <h3>8. Prefikslar bo‘yicha hajm</h3>
+  <div class="w-py" data-title="8. Prefiks hisoboti" data-desc="Birinchi qatorda obyektlar soni n, so‘ng n qatorda «kalit hajm_KB». Har bir obyekt kalitining birinchi «/» gacha bo‘lgan qismi — yuqori prefiks (masalan, rasmlar/). «/» bo‘lmasa, prefiks — «(ildiz)». Prefikslarni alifbo tartibida «prefiks: X KB, Y ta obyekt» ko‘rinishida chiqaring." data-stdin="4\nrasmlar/2026/a.jpg 300\nhujjatlar/b.pdf 120\nrasmlar/2025/c.jpg 250\nindex.html 4">
+  <script type="text/plain" class="kod">
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"4\nrasmlar/2026/a.jpg 300\nhujjatlar/b.pdf 120\nrasmlar/2025/c.jpg 250\nindex.html 4","out":"(ildiz): 4 KB, 1 ta obyekt\nhujjatlar/: 120 KB, 1 ta obyekt\nrasmlar/: 550 KB, 2 ta obyekt"},{"in":"2\nsayt/index.html 3\nsayt/css/s.css 2","out":"sayt/: 5 KB, 2 ta obyekt"},{"in":"3\nb/x 1\na/y 2\nb/z 3","out":"a/: 2 KB, 1 ta obyekt\nb/: 4 KB, 2 ta obyekt"}]</script>
+  <script type="text/plain" class="yechim">
+n = int(input())
+hisob = {}
+for _ in range(n):
+    kalit, kb = input().split()
+    if "/" in kalit:
+        p = kalit.split("/")[0] + "/"
+    else:
+        p = "(ildiz)"
+    h, s = hisob.get(p, (0, 0))
+    hisob[p] = (h + int(kb), s + 1)
+for p in sorted(hisob):
+    h, s = hisob[p]
+    print(f"{p}: {h} KB, {s} ta obyekt")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Butun bucket’ni «tezroq ishlashi uchun» ochiq qilish</td><td>Shaxsiy hujjatlar internetga chiqadi; qidiruv botlari ochiq bucket’larni muntazam skanerlaydi</td><td>Bucket yopiq; ommaviy fayllar — alohida prefiks yoki alohida bucket; shaxsiy fayllar — muddatli havola</td></tr>
+    <tr><td>Muddatli havolani 7 kunga yaratish</td><td>Havola tarqalib ketsa, bir hafta davomida istalgan odam faylni ocha oladi</td><td>Iloji boricha qisqa muddat: daqiqalar, kerak bo‘lsa — yangi havola</td></tr>
+    <tr><td>Versiyalashsiz muhim ma’lumot saqlash</td><td>Ustidan yozilgan yoki o‘chirilgan fayl qaytmaydi</td><td>Versiyalash + eski versiyalarni N kundan keyin o‘chiruvchi lifecycle qoidasi</td></tr>
+    <tr><td><code>sync --delete</code> ni tekshirmasdan ishlatish</td><td>Nishondagi boshqa odamlar fayllari o‘chib ketadi</td><td>Avval <code>--dryrun</code>, natijani o‘qish, so‘ng bajarish</td></tr>
+    <tr><td>Kalitlarda bo‘sh joy va maxsus belgilar (<code>Kurs ishi oxirgi(2).docx</code>)</td><td>Havolalar buziladi, skriptlarda qo‘shtirnoq muammolari</td><td><code>kurs-ishi-v2.docx</code> kabi kichik harf, chiziqcha, raqam</td></tr>
+    <tr><td>Kam o‘qiladi deb hamma narsani arxiv sinfiga qo‘yish</td><td>Har bir o‘qish qimmat va sekin; minimal saqlash muddati uchun ham to‘lov olinishi mumkin</td><td>Tez-tez ishlatiladigan — Standard; eski, kam kerakli — Infrequent/Archive</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: havola muddati" data-desc="Dastur havola yaratilgan daqiqani (kun boshidan, butun son) va muddatni daqiqada o‘qiydi, so‘ng tekshirilayotgan daqiqani o‘qiydi. Havola hali amal qilsa (tekshiruv vaqti tugash vaqtidan qat’iy kichik) «200 OK», aks holda «403 Expired». Dasturda 3 ta xato bor." data-stdin="600\n15\n610">
+  <script type="text/plain" class="kod">
+yaratildi = int(input())
+muddat = input()
+tekshir = int(input())
+tugash = yaratildi - muddat
+if tekshir <= tugash:
+    print("200 OK")
+else:
+    print("403 Expired")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"600\n15\n610","out":"200 OK"},{"in":"600\n15\n615","out":"403 Expired","nom":"aynan tugash daqiqasi"},{"in":"600\n15\n700","out":"403 Expired"},{"in":"0\n1440\n1439","out":"200 OK"}]</script>
+  <script type="text/plain" class="yechim">
+yaratildi = int(input())
+muddat = int(input())
+tekshir = int(input())
+tugash = yaratildi + muddat
+if tekshir < tugash:
+    print("200 OK")
+else:
+    print("403 Expired")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: ikki tomonlama sinxronlash rejalashtiruvchisi <span class="xp">+60 XP</span></h3>
+    <p>IT Park’dagi startap jamoasi noutbuk va bulut papkasini ikki tomonlama sinxronlaydigan kichik vosita yozmoqda (<code>rclone bisync</code> g‘oyasi asosida, soddalashtirilgan). Birinchi qatorda lokal fayllar soni n, so‘ng n qatorda «<code>nom vaqt xesh</code>» (vaqt — butun son). Keyin bulutdagi fayllar soni m va m qatorda xuddi shunday ma’lumot.</p>
+    <ul class="checklist">
+      <li data-pts="1">nomlarni <b>alifbo tartibida</b> ko‘rib chiqing; faqat lokalda bor — «<code>yuklash: nom</code>», faqat bulutda bor — «<code>yuklab olish: nom</code>»;</li>
+      <li data-pts="1">ikkalasida bor va xesh bir xil — hech narsa chiqarmang; xesh farqli bo‘lsa: lokal vaqti katta — «<code>yuklash: nom</code>», bulutniki katta — «<code>yuklab olish: nom</code>», vaqt teng — «<code>ziddiyat: nom</code>»;</li>
+      <li data-pts="1">oxirida «<code>Amallar: K</code>» (ziddiyatlar ham sanaladi); hech qanday amal bo‘lmasa — faqat «<code>Sinxron</code>».</li>
+    </ul>
+    <div class="w-py" data-title="Bisync rejasi" data-stdin="3\nreja.docx 10 aa\nlogo.png 5 bb\nbudjet.xlsx 7 cc\n3\nreja.docx 12 ax\nlogo.png 5 bb\nshartnoma.pdf 9 dd" data-rows="16">
+    <script type="text/plain" class="kod">
+n = int(input())
+# lokal va bulut ro‘yxatlarini lug‘atlarga o‘qing
+    </script>
+    <script type="application/json" class="testlar">[{"in":"3\nreja.docx 10 aa\nlogo.png 5 bb\nbudjet.xlsx 7 cc\n3\nreja.docx 12 ax\nlogo.png 5 bb\nshartnoma.pdf 9 dd","out":"yuklash: budjet.xlsx\nyuklab olish: reja.docx\nyuklab olish: shartnoma.pdf\nAmallar: 3"},{"in":"2\na.txt 1 x\nb.txt 2 y\n2\nb.txt 2 y\na.txt 1 x","out":"Sinxron"},{"in":"1\nreferat.docx 20 k1\n1\nreferat.docx 20 k2","out":"ziddiyat: referat.docx\nAmallar: 1","nom":"teng vaqt, turli xesh"},{"in":"2\nz.txt 9 q1\nm.txt 30 w2\n1\nm.txt 25 w1","out":"yuklash: m.txt\nyuklash: z.txt\nAmallar: 2","nom":"lokal yangiroq"},{"in":"0\n2\nb 1 h\na 1 g","out":"yuklab olish: a\nyuklab olish: b\nAmallar: 2","nom":"lokal bo‘sh"}]</script>
+    <script type="text/plain" class="yechim">
+def oqi():
+    k = int(input())
+    d = {}
+    for _ in range(k):
+        nom, vaqt, xesh = input().split()
+        d[nom] = (int(vaqt), xesh)
+    return d
+
+lokal = oqi()
+bulut = oqi()
+amallar = 0
+for nom in sorted(set(lokal) | set(bulut)):
+    if nom not in bulut:
+        print("yuklash:", nom)
+    elif nom not in lokal:
+        print("yuklab olish:", nom)
+    elif lokal[nom][1] == bulut[nom][1]:
+        continue
+    elif lokal[nom][0] > bulut[nom][0]:
+        print("yuklash:", nom)
+    elif lokal[nom][0] < bulut[nom][0]:
+        print("yuklab olish:", nom)
+    else:
+        print("ziddiyat:", nom)
+    amallar += 1
+if amallar == 0:
+    print("Sinxron")
+else:
+    print(f"Amallar: {amallar}")
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Obyektli saqlash: bucket → obyekt (kalit + mazmun + metama’lumot). «Papka» — kalit prefiksi.</li>
+    <li>Sukut bo‘yicha hamma narsa yopiq; ulashish — muddatli havola; ommaviy — faqat haqiqatan ommaviy fayllar.</li>
+    <li>Versiyalash ustidan yozish va o‘chirishdan himoya qiladi, lekin har bir versiya joy egallaydi.</li>
+    <li>Bir tomonlama sync — manba haqiqat; <code>--delete</code> oldidan <code>--dryrun</code>.</li>
+    <li>Ikki tomonlama sync’da bir faylni ikki joyda o‘zgartirish — ziddiyat.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-robot:</span><b>Telegram-bot</b>Foydalanuvchi yuborgan rasm yopiq bucket’ga tushadi, bot esa uni faqat egasiga muddatli havola bilan qaytaradi.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum Market</b>Mahsulot rasmlari hamma uchun ochiq va CDN orqali tarqatiladi — bu ommaviy o‘qishning to‘g‘ri qo‘llanilishi.</div>
+    <div><span class="e">:ik-talaba:</span><b>HEMIS va my.gov.uz</b>Ma’lumotnomalar va shaxsiy hujjatlar hech qachon ochiq havolada turmaydi — faqat avtorizatsiyadan keyin yoki vaqtinchalik ruxsat bilan.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Obyektli saqlashda <code>rasmlar/2026/a.jpg</code> kalitidagi <code>rasmlar/2026/</code> qismi nima?","o":["Kalit prefiksi","Alohida yaratiladigan papka","Bucket nomi","Fayl versiyasi"],"a":0,"e":"Obyektli saqlashda haqiqiy papkalar yo‘q — konsol prefiksni papka ko‘rinishida chiqaradi."},
+   {"q":"Shaxsiy hujjatni bucket’ni ochmasdan 10 daqiqaga ulashishning eng to‘g‘ri usuli?","o":["Muddatli havola (presigned URL / SAS)","Bucket’ni public qilish","Faylni e-pochtaga parol bilan yozish","Bucket nomini do‘stga aytish"],"a":0,"e":"Imzolangan muddatli havola faqat bitta obyektga va faqat belgilangan muddatga ruxsat beradi."},
+   {"q":"Versiyalash yoqilgan bucket’ga 5 MB fayl 4 marta (har gal 5 MB) qayta yuklandi. Taxminan qancha joy egallanadi?","o":["20 MB","5 MB","0 MB","4 MB"],"a":0,"e":"Barcha 4 versiya saqlanadi: 4 × 5 = 20 MB."},
+   {"q":"<code>aws s3 sync ./sayt s3://b/sayt --dryrun</code> nima qiladi?","o":["Nima ko‘chirilishini ko‘rsatadi, lekin hech narsani o‘zgartirmaydi","Hamma fayllarni o‘chiradi","Faylni arxiv sinfiga o‘tkazadi","Bucket yaratadi"],"a":0,"e":"--dryrun — «quruq yugurish»: reja chiqadi, amallar bajarilmaydi."},
+   {"q":"Ikki yildan beri hech kim ochmagan, lekin qonun bo‘yicha saqlanishi kerak bo‘lgan arxiv fayllar uchun qaysi saqlash sinfi mos?","o":["Arxiv (Archive / Glacier)","Standard (Hot)","Virtual server diski","Brauzer keshi"],"a":0,"e":"Saqlash juda arzon; kamdan-kam o‘qilgani uchun o‘qishning qimmatligi muammo emas."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Obyektli saqlash faylli saqlashdan nimasi bilan farq qiladi?</summary><p>Faylli saqlashda papkalar daraxti va fayl tizimi operatsiyalari (ochish, qisman yozish, qulflash) bor. Obyektli saqlashda esa tekis nomlar fazosi: har bir obyekt to‘liq kalit bilan HTTP orqali butunligicha yoziladi va o‘qiladi; deyarli cheksiz masshtablanadi va arzon.</p></details>
+    <details class="qa"><summary>Bucket nomiga qanday talablar qo‘yiladi va nega u noyob bo‘lishi kerak?</summary><p>Odatda 3–63 belgi, kichik harflar, raqamlar, chiziqcha (ba’zan nuqta), harf yoki raqam bilan boshlanib-tugashi. Nom provayder bo‘yicha noyob, chunki u obyektlarning internet manzili (domen yoki yo‘l) qismiga aylanadi.</p></details>
+    <details class="qa"><summary>Ulashishning uch darajasini tushuntiring va har biriga misol keltiring.</summary><p>Yopiq — faqat IAM ruxsati bilan (HEMIS hujjatlari). Muddatli havola — vaqtinchalik imzolangan ruxsat (bot yuboradigan chek). Ommaviy — hamma o‘qiy oladi (sayt logotipi, Uzum mahsulot rasmi).</p></details>
+    <details class="qa"><summary>Muddatli havola qanday ishlaydi va uning xavfsizligi nimaga bog‘liq?</summary><p>Havolaga obyekt nomi, muddat va maxfiy kalit bilan hisoblangan imzo qo‘shiladi. Server imzo va muddatni tekshiradi. Xavfsizlik muddatning qisqaligi va havolani kimga yuborishingizga bog‘liq: havolani olgan har kim muddat ichida faylni ocha oladi.</p></details>
+    <details class="qa"><summary>Versiyalash nimadan himoya qiladi va qanday kamchiligi bor?</summary><p>Tasodifiy ustidan yozish va o‘chirishdan, ba’zan to‘lov talab qiluvchi zararli dasturlardan ham. Kamchiligi — har bir eski versiya joy egallaydi va to‘lanadi, shuning uchun lifecycle qoidalari bilan tozalanadi.</p></details>
+    <details class="qa"><summary>Bir tomonlama va ikki tomonlama sinxronlash farqi nimada?</summary><p>Bir tomonlamada manba — yagona haqiqat, o‘zgarishlar faqat nishonga o‘tadi (<code>aws s3 sync</code>, <code>rclone sync</code>). Ikki tomonlamada ikkala tomondagi o‘zgarishlar almashinadi (Drive/OneDrive mijozi, <code>rclone bisync</code>) va ziddiyatlar ehtimoli bor.</p></details>
+    <details class="qa"><summary>Sinxronlash ziddiyati qanday paydo bo‘ladi va qanday hal qilinadi?</summary><p>Bitta fayl oxirgi sinxronlashdan keyin ikki joyda turlicha o‘zgartirilganda. Odatda ikkinchi nusxa «conflicted copy» sifatida saqlanadi; inson qaysi biri to‘g‘ri ekanini tanlaydi yoki qo‘lda birlashtiradi.</p></details>
+    <details class="qa"><summary>Saqlash sinfini tanlashda qaysi omillar hisobga olinadi?</summary><p>Ma’lumot qanchalik tez-tez o‘qiladi, qanchalik tez kerak bo‘ladi, qancha vaqt saqlanadi. Arzon sinflarda saqlash arzon, lekin o‘qish qimmat va sekin, minimal saqlash muddati bo‘lishi mumkin.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Bucket simulyatorida 7 missiya bajarilgani skrinshoti va tanlangan bucket nomining qoidalarga mosligi izohi.</li>
+    <li data-pts="1">Versiyalash tajribasi: versiyalash o‘chiq va yoqilgan holatlarda qayta yuklash natijasi va jami hajm.</li>
+    <li data-pts="1">Muddatli havola: yaratilgan vaqt, muddat, tugash vaqti va muddatdan keyin olingan 403 javobi.</li>
+    <li data-pts="1">Sinxronlash simulyatori: ziddiyat hosil qilish va hal qilish jarayoni; bir tomonlama rejimda tahrir yo‘qolishi tahlili.</li>
+    <li data-pts="1">Terminal trenajoridagi 8 topshiriq skrinshoti va 3–8-mustaqil topshiriqlar (Python) kodi, Tekshirish natijasi.</li>
+    <li data-pts="1">Xulosa: o‘z loyihangiz uchun qaysi fayllar yopiq, qaysilari ommaviy bo‘lishi va qanday sinxronlash ishlatilishi (4–6 gap).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli ma’lumotlarni saqlash texnologiyalari va zamonaviy Cloud Storage xizmatlaridan foydalanish»</b> (6 soat). Variantingizdagi tashkilot uchun fayllarni saqlash va ulashish rejasini tuzing: 1) qanday fayllar saqlanadi va ularning taxminiy hajmi; 2) bucket(lar) nomi va prefikslar tuzilmasi; 3) qaysi fayllar yopiq, qaysilari ommaviy, qaysilari muddatli havola bilan ulashiladi (muddatlari bilan); 4) versiyalash va saqlash sinflari bo‘yicha qaror; 5) sinxronlash sxemasi (kim, qayerdan, qaysi yo‘nalishda); 6) shartli narxlar bilan oylik xarajat hisob-kitobi.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Telegram-bot orqali buyurtma qabul qiluvchi gulfurush do‘koni: mijozlar rasmlari va cheklar.","Universitet kafedrasi: HEMIS’dan eksport qilingan hisobotlar, o‘quv uslubiy majmualar va video ma’ruzalar.","Uzum Market’da sotuvchi kiyim brendi: mahsulot rasmlari, narx-navo jadvallari, yetkazib beruvchilar bilan shartnomalar.","Xususiy klinika: rentgen tasvirlari, tahlil natijalari va bemorlarga natijani yuborish.","IT Park rezidenti — mobil o‘yin startapi: o‘yin resurslari (grafika, ovoz) va beta-testerlarga build ulashish.","Maktab: o‘quvchilar uy vazifalari (rasm, PDF) va ota-onalarga baholar hisoboti.","Nashriyot: kitob qo‘lyozmalari versiyalari, muqova dizaynlari va bosmaxonaga fayl yuborish.","Notarial idora: skanerlangan hujjatlar va mijozga tayyor hujjatni vaqtinchalik ulashish.","Viloyat yangiliklar sayti: maqola rasmlari, video reportajlar va arxiv.","Qurilish kompaniyasi: chizmalar (CAD), obyektdan olingan fotosuratlar, muhandislar planshetlari bilan sinxronlash.","To‘y videostudiyasi: katta hajmli xom videolar, montaj qilingan filmni mijozga yuborish.","Talabalar ijodiy jamoasi: podkast audio fayllari, ssenariylar va ijtimoiy tarmoqlar uchun rasmlar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Fayllar turlari, hajmlari va bucket/prefiks tuzilmasi aniq va mantiqiy</td><td>1</td></tr>
+    <tr><td>Kirish darajalari (yopiq / ommaviy / muddatli havola) asoslangan, muddatlar ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Versiyalash va saqlash sinflari bo‘yicha qaror sabablari bilan</td><td>1</td></tr>
+    <tr><td>Sinxronlash sxemasi (yo‘nalish, vosita, ziddiyatlarning oldini olish)</td><td>1</td></tr>
+    <tr><td>Shartli narxlar bilan xarajat hisob-kitobi, rasmiylashtirish va manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bucket + kalit</b>Obyektli saqlashda papkalar yo‘q — faqat to‘liq kalitlar va prefikslar.</div>
+    <div><b>Sukut bo‘yicha yopiq</b>Ochiq bucket — eng keng tarqalgan bulut xatosi.</div>
+    <div><b>Muddatli havola</b>Bucket’ni ochmasdan, bitta faylni, qisqa muddatga ulashish.</div>
+    <div><b>Versiyalash</b>Xatolardan himoya, lekin har bir versiya to‘lanadi — lifecycle bilan tozalang.</div>
+    <div><b>Bir tomonlama sync</b>Manba — haqiqat; <code>--delete</code> dan oldin <code>--dryrun</code>.</div>
+    <div><b>Ikki tomonlama sync</b>Bir faylni ikki joyda tahrirlash ziddiyat beradi — avval sinxronlang.</div>
+    <div><b>Saqlash sinfi</b>Tez-tez kerak — Standard; kam kerak — Infrequent; arxiv — Archive.</div>
+  </div>
+</section>

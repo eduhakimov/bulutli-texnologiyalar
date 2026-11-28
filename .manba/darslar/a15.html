@@ -1,0 +1,622 @@
+<!--meta
+{
+  "lead": "Ma’lumotlar bazasini serverga o‘zingiz o‘rnatib, yangilab, zaxiralab, tunda ishdan chiqsa uyg‘onib tuzatishingiz mumkin. Yoki bularning hammasini bulut provayderiga topshirib, faqat <b>jadvallar va so‘rovlar</b> bilan shug‘ullanasiz. Bugun boshqariladigan SQL bazasi (Cloud SQL, Amazon RDS, Azure SQL) konsoli simulyatorida instansiya yaratasiz, yuqori mavjudlik va zaxirani sozlaysiz, so‘ng brauzerdagi SQL muharririda universitet bazasini qurib, so‘rovlar yozasiz.",
+  "goals": [
+    "o‘zi boshqariladigan (VM’dagi) va boshqariladigan (managed) SQL bazasi o‘rtasidagi mas’uliyat chegarasini tushuntira olasiz",
+    "bulutda SQL instansiyasini yaratishda dvigatel, sinf, disk, yuqori mavjudlik (HA), zaxira va tarmoq parametrlarini asoslab tanlay olasiz",
+    "o‘qish replikasi, snapshot va vaqt nuqtasiga tiklash (PITR) farqini amalda ko‘rsata olasiz",
+    "ulanish satrini (connection string) tuzib, bazaga xavfsiz ulanish qoidalarini qo‘llay olasiz",
+    "jadval yaratish, ma’lumot qo‘shish, JOIN, GROUP BY, tranzaksiya, indeks va VIEW bo‘yicha SQL so‘rovlarini yoza olasiz",
+    "boshqariladigan bazaning oylik xarajatini (shartli narxlarda) Python’da hisoblay olasiz"
+  ],
+  "z": "Baza bulutda — mas’uliyat sizda",
+  "pyto": "Provayder serverni, yangilanishlarni va zaxirani o‘z zimmasiga oladi, lekin <b>sxema, so‘rovlar, parollar va kim ulanishi</b> — hamon sizning ishingiz. Bugungi narxlar <b>shartli</b>: real tariflar provayder va regionga qarab farq qiladi."
+}
+-->
+<style>
+  #a15-con{--a15-or:#EA580C}
+  #a15-con .a15-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a15-con .a15-top b{font-family:var(--f-display)}
+  #a15-con label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a15-con label.a15-chk{display:flex;gap:6px;align-items:center;color:var(--text);font-size:.86rem;margin:10px 0 0}
+  #a15-con select,#a15-con input[type=number],#a15-con input[type=text]{width:100%}
+  #a15-con .a15-quote{font:600 .85rem var(--f-mono);color:var(--accent);margin:10px 0}
+  #a15-con table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+  #a15-con th,#a15-con td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #a15-con th{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.04em}
+  #a15-con .a15-st{display:inline-block;padding:2px 8px;border-radius:99px;font:600 .72rem var(--f-mono)}
+  #a15-con .a15-st.run{background:rgba(5,150,105,.15);color:var(--ok)}
+  #a15-con .a15-st.wait{background:rgba(180,83,9,.15);color:var(--warn)}
+  #a15-con .a15-st.del{background:rgba(120,120,120,.15);color:var(--muted)}
+  #a15-con .a15-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  #a15-con .a15-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+  #a15-con .a15-kpi div{padding:9px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #a15-con .a15-kpi small{display:block;color:var(--muted);font-size:.72rem}
+  #a15-con .a15-kpi b{font:700 1.02rem var(--f-mono)}
+  #a15-con .a15-log{margin-top:10px;max-height:170px;overflow:auto;background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #a15-con .a15-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a15-con .a15-mis li{color:var(--text-2)}
+  #a15-con .a15-mis li.ok{color:var(--ok);font-weight:600}
+  #a15-con .a15-ep{font:600 .8rem var(--f-mono);word-break:break-all}
+  #a15-cs .a15-out{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:10px 12px;font:13px/1.55 var(--f-mono);white-space:pre-wrap;min-height:60px;margin-top:10px}
+  #a15-cs label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a15-cs select,#a15-cs input{width:100%}
+  #a15-cs .a15-ok{color:#86EFAC}
+  #a15-cs .a15-bad{color:#FCA5A5}
+  .a15-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">Imtihon natijalari e’lon qilingan kechasi 20 ming talaba bir vaqtda tizimga kirdi. Baza «yiqildi». Kim aybdor — server, baza yoki uni sozlagan odam?</b><p>Har bir semestr oxirida universitet axborot tizimlarida, my.gov.uz’da yoki Uzum’dagi katta chegirma kunida aynan shunday yuklama bo‘ladi. Agar baza bitta virtual mashinada, bitta diskda, zaxirasiz tursa — bitta nosozlik butun tizimni to‘xtatadi. Bulut provayderlari bunga tayyor yechim taklif qiladi: <b>boshqariladigan ma’lumotlar bazasi</b>. Unda ikkinchi zonada «zaxira egizak» (standby) kutib turadi, har kecha avtomatik zaxira olinadi, o‘qish so‘rovlari esa replikalarga yuboriladi. Bugun shu xizmatni konsolda tugmalar bilan, keyin SQL so‘rovlari bilan qo‘lda sinab ko‘ramiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Kartani ochishdan oldin ta’rifni o‘zingiz aytib ko‘ring. Bu atamalar konsol simulyatorida ham, real provayder panelida ham uchraydi.</p>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Boshqariladigan MB (managed database, DBaaS)","d":"Provayder serverni, operatsion tizimni, MBBT yangilanishlarini, zaxira va nosozlikdan tiklashni o‘z zimmasiga oladigan xizmat. Misollar: Google Cloud SQL, Amazon RDS, Azure SQL Database, Yandex Managed Service for PostgreSQL."},
+   {"t":"Instansiya (DB instance)","d":"Bulutdagi alohida baza serveri: unda MBBT dvigateli (PostgreSQL, MySQL, SQL Server) ishlaydi va bir nechta ma’lumotlar bazasi joylashishi mumkin. Instansiya sinfi (tier) — vCPU va RAM hajmi."},
+   {"t":"Yuqori mavjudlik (High Availability, HA)","d":"Boshqa zonada sinxron nusxa — kutib turuvchi (standby) server. Asosiy server ishdan chiqsa, avtomatik o‘tish (failover) bir necha soniya yoki daqiqada bajariladi. AWS’da Multi-AZ deb ataladi."},
+   {"t":"O‘qish replikasi (read replica)","d":"Asosiy bazadan asinxron nusxa olinadigan, faqat o‘qish uchun ishlatiladigan instansiya. Hisobotlar va ko‘p SELECT so‘rovlarini asosiy serverdan «tushiradi». Ozgina kechikishi (replication lag) bo‘lishi mumkin."},
+   {"t":"Avtomatik zaxira va PITR","d":"Provayder har kuni zaxira oladi va tranzaksiya jurnallarini saqlaydi. PITR (Point-in-Time Recovery) — saqlash muddati ichidagi istalgan daqiqaga bazani tiklash imkoniyati."},
+   {"t":"Snapshot","d":"Bazaning qo‘lda olingan to‘liq nusxasi. Avtomatik zaxiralardan farqli o‘laroq, siz o‘chirmaguningizcha saqlanadi (va saqlash uchun to‘lov olinadi)."},
+   {"t":"Ulanish satri (connection string)","d":"Ilova bazaga ulanishi uchun kerakli ma’lumotlar bir qatorda: protokol, foydalanuvchi, host (endpoint), port, baza nomi, SSL rejimi. Masalan: postgresql://app@10.0.2.5:5432/hemis?sslmode=require"},
+   {"t":"Ruxsat etilgan tarmoqlar (authorized networks)","d":"Bazaga ulanishga ruxsat berilgan IP manzillar diapazonlari (CIDR). 0.0.0.0/0 — butun internet, bu xavfli. Eng yaxshisi — bazani faqat xususiy tarmoqda (private IP) qoldirish."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>9-ma’ruzada bulutli ma’lumotlar bazalari turlarini ko‘rdik. Bugungi laboratoriyaning asosiy savoli: <b>SQL bazani bulutda qanday ishga tushiramiz va kim nima uchun javob beradi?</b> Buning ikki yo‘li bor.</p>
+  <div class="table-wrap"><div class="cap">15.1-jadval. Bazani VM’ga o‘zingiz o‘rnatish va boshqariladigan xizmat</div>
+  <table><thead><tr><th>Vazifa</th><th>VM’dagi baza (IaaS)</th><th>Boshqariladigan baza (DBaaS/PaaS)</th></tr></thead><tbody>
+    <tr><td>Server, disk, OT o‘rnatish</td><td>Siz</td><td>Provayder</td></tr>
+    <tr><td>MBBT versiyasini yangilash, xavfsizlik yamoqlari</td><td>Siz</td><td>Provayder (siz «texnik xizmat oynasi»ni tanlaysiz)</td></tr>
+    <tr><td>Kunlik zaxira, PITR</td><td>Siz skript yozasiz</td><td>Bir tugma bilan yoqiladi</td></tr>
+    <tr><td>Boshqa zonaga avtomatik o‘tish (failover)</td><td>Murakkab sozlash</td><td>HA parametri</td></tr>
+    <tr><td>Sxema, indekslar, so‘rovlar optimallashtirish</td><td>Siz</td><td><b>Baribir siz</b></td></tr>
+    <tr><td>Foydalanuvchilar, parollar, tarmoq ruxsatlari</td><td>Siz</td><td><b>Baribir siz</b></td></tr>
+    <tr><td>Erkinlik (istalgan kengaytma, OT darajasida kirish)</td><td>To‘liq</td><td>Cheklangan (masalan, superuser huquqi berilmaydi)</td></tr>
+  </tbody></table></div>
+  <div class="table-wrap"><div class="cap">15.2-jadval. Yirik provayderlarda boshqariladigan SQL xizmatlari (nomlar umumiy ma’lumot uchun)</div>
+  <table><thead><tr><th>Provayder</th><th>Xizmat</th><th>Dvigatellar</th></tr></thead><tbody>
+    <tr><td>Google Cloud</td><td>Cloud SQL</td><td>PostgreSQL, MySQL, SQL Server</td></tr>
+    <tr><td>Amazon Web Services</td><td>Amazon RDS, Amazon Aurora</td><td>PostgreSQL, MySQL, MariaDB, Oracle, SQL Server; Aurora — PostgreSQL/MySQL bilan mos</td></tr>
+    <tr><td>Microsoft Azure</td><td>Azure SQL Database, Azure Database for PostgreSQL / MySQL</td><td>SQL Server dvigateli, PostgreSQL, MySQL</td></tr>
+    <tr><td>Yandex Cloud</td><td>Managed Service for PostgreSQL / MySQL</td><td>PostgreSQL, MySQL</td></tr>
+  </tbody></table></div>
+  <figure class="fig">
+    <svg class="a15-svg" viewBox="0 0 740 260" role="img" aria-label="Boshqariladigan SQL bazasi arxitekturasi: ilova, endpoint, asosiy server, standby, replika va zaxira">
+      <defs><marker id="a15-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="95" width="120" height="54" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="70" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Ilova</text><text x="70" y="136" text-anchor="middle" font-size="11" fill="currentColor">bot, sayt, HEMIS</text>
+      <path d="M130 122 L190 122" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a15-ar)"/>
+      <rect x="192" y="98" width="120" height="48" rx="12" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="252" y="119" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Endpoint</text><text x="252" y="136" text-anchor="middle" font-size="10.5" fill="currentColor">bitta DNS nomi</text>
+      <rect x="350" y="20" width="370" height="105" rx="14" fill="rgba(14,165,233,.06)" stroke="#0EA5E9" stroke-dasharray="5 4"/>
+      <text x="362" y="38" font-size="11" fill="currentColor">Region: masalan, Frankfurt</text>
+      <rect x="370" y="50" width="150" height="60" rx="10" fill="rgba(5,150,105,.12)" stroke="#059669"/><text x="445" y="74" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Asosiy (primary)</text><text x="445" y="92" text-anchor="middle" font-size="10.5" fill="currentColor">zona A · o‘qish+yozish</text>
+      <rect x="555" y="50" width="150" height="60" rx="10" fill="rgba(148,163,184,.14)" stroke="#94A3B8"/><text x="630" y="74" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Standby (HA)</text><text x="630" y="92" text-anchor="middle" font-size="10.5" fill="currentColor">zona B · sinxron nusxa</text>
+      <path d="M520 80 L553 80" stroke="#059669" stroke-width="1.8" marker-end="url(#a15-ar)"/>
+      <path d="M312 115 L368 85" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a15-ar)"/>
+      <rect x="370" y="160" width="150" height="56" rx="10" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="445" y="183" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">O‘qish replikasi</text><text x="445" y="200" text-anchor="middle" font-size="10.5" fill="currentColor">asinxron · faqat SELECT</text>
+      <path d="M445 110 L445 158" stroke="#0EA5E9" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#a15-ar)"/>
+      <path d="M312 132 L368 180" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a15-ar)"/><text x="300" y="175" font-size="10" fill="currentColor">hisobotlar</text>
+      <rect x="555" y="160" width="150" height="56" rx="10" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="630" y="183" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Zaxiralar</text><text x="630" y="200" text-anchor="middle" font-size="10.5" fill="currentColor">kunlik + jurnallar (PITR)</text>
+      <path d="M500 110 L600 158" stroke="#EA580C" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a15-ar)"/>
+      <text x="370" y="245" font-size="11" fill="currentColor">Asosiy server ishdan chiqsa — endpoint avtomatik standby’ga yo‘naltiriladi (failover).</text>
+    </svg>
+    <figcaption>15.1-rasm. Ilova bitta endpoint’ni biladi. Uning ortida asosiy server, boshqa zonadagi standby, o‘qish replikasi va zaxiralar ishlaydi.</figcaption>
+  </figure>
+  <div class="callout info"><span class="ct">HA va replika — bir xil narsa emas</span><p><b>Standby</b> so‘rovlarga javob bermaydi: u faqat asosiy server yiqilganda o‘rnini egallash uchun kutib turadi (sinxron — ma’lumot yo‘qolmaydi). <b>Replika</b> esa SELECT so‘rovlariga javob beradi, lekin asinxron — bir necha soniya «orqada» qolishi mumkin. Ishonchlilik uchun — HA, yuklamani bo‘lish uchun — replika.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Boshqariladigan bazada indekslar va so‘rovlar tezligi uchun ham provayder javob beradi.","a":false,"e":"Provayder infratuzilma, yangilanish va zaxirani boshqaradi. Sxema, indeks va so‘rov sifati — mijozning mas’uliyati."},
+   {"s":"HA yoqilgan instansiya odatda HA’siz instansiyadan qimmatroq turadi.","a":true,"e":"Boshqa zonada yana bitta server (standby) ishlab turadi — hisoblash xarajati taxminan ikki baravar bo‘ladi."},
+   {"s":"O‘qish replikasiga INSERT so‘rovini yuborish mumkin.","a":false,"e":"Replika faqat o‘qish uchun. Barcha yozish amallari asosiy serverga boradi."},
+   {"s":"PITR yordamida bazani saqlash muddati ichidagi istalgan daqiqaga tiklash mumkin.","a":true,"e":"Kunlik zaxira + tranzaksiya jurnallari tufayli kerakli daqiqagacha bo‘lgan holat qayta tiklanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Laboratoriya ishi" data-sub="15-laboratoriya">
+  <h2>Bulutli SQL ma’lumotlar bazasini yaratish va boshqarish</h2>
+  <div class="callout def"><span class="ct">Ishning maqsadi</span><p>Bulut provayderida boshqariladigan relatsion ma’lumotlar bazasi instansiyasini yaratish, uning ishonchlilik (HA, zaxira, replika) va xavfsizlik (xususiy tarmoq, ruxsat etilgan IP, SSL) parametrlarini sozlash; bazaga ulanib, jadvallar yaratish, ma’lumot kiritish va so‘rovlar bajarish; resursni ortiqcha xarajatsiz to‘g‘ri o‘chirish ko‘nikmasini hosil qilish.</p></div>
+
+  <h3>Jihozlar va dasturiy ta’minot</h3>
+  <div class="table-wrap"><div class="cap">15.3-jadval. Ish uchun kerakli vositalar</div>
+  <table><thead><tr><th>Vosita</th><th>Vazifasi</th><th>Majburiymi?</th></tr></thead><tbody>
+    <tr><td>Kompyuter + zamonaviy brauzer</td><td>Darslikdagi konsol simulyatori va SQL muharriri (SQLite brauzerda ishlaydi)</td><td>Ha</td></tr>
+    <tr><td>SQL mijoz: <code>psql</code>, DBeaver yoki pgAdmin</td><td>Haqiqiy bazaga ulanish va so‘rov yuborish</td><td>Uy vazifasi uchun</td></tr>
+    <tr><td>Docker Desktop (<code>docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:16</code>)</td><td>Bulutsiz, o‘z kompyuteringizda PostgreSQL ishga tushirib mashq qilish</td><td>Ixtiyoriy</td></tr>
+    <tr><td>Bulut hisobi (bepul daraja yoki talaba dasturi): Cloud SQL, Amazon RDS, Azure Database, Yandex Managed PostgreSQL yoki mahalliy provayder</td><td>Haqiqiy boshqariladigan instansiya</td><td>Ixtiyoriy — darsda simulyator yetarli</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Pul va xavfsizlik qoidalari</span><p>Boshqariladigan baza — bulutdagi eng «jim qimmatlashadigan» resurslardan biri: u siz ishlatmasangiz ham sutkasiga 24 soat ishlaydi. Haqiqiy hisobda eng kichik sinfni tanlang, HA va replikani faqat sinash uchun qisqa muddat yoqing, ish oxirida instansiyani <b>o‘chiring</b> va keraksiz snapshotlarni ham o‘chiring. Baza parolini kod ichiga yozmang.</p></div>
+
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Xizmatni ochish</div><p>Konsolda <i>SQL</i> (Google Cloud), <i>RDS</i> (AWS) yoki <i>Azure Database for PostgreSQL</i> bo‘limini toping va «Instansiya yaratish» tugmasini bosing.</p></li>
+    <li><div class="st-title">Dvigatel va versiya</div><p>PostgreSQL yoki MySQL’ning provayder tavsiya qilgan barqaror versiyasini tanlang. Ilova qaysi dvigatelga yozilgan bo‘lsa, o‘shani tanlash kerak — keyin almashtirish qiyin.</p></li>
+    <li><div class="st-title">Instansiya nomi va administrator paroli</div><p>Nom: kichik harflar, raqam va chiziqcha (masalan, <code>hemis-lab-db</code>). Parol — kuchli, parol menejerida saqlanadi.</p></li>
+    <li><div class="st-title">Sinf (tier) va disk</div><p>Laboratoriya uchun eng kichik sinf (1 vCPU, 1–2 GB RAM) va 10–20 GB disk yetarli. Diskni avtomatik kengaytirish (storage autoscaling) imkoniyatini ko‘ring.</p></li>
+    <li><div class="st-title">Mavjudlik va zaxira</div><p>Production uchun HA (Multi-AZ) yoqiladi; laboratoriyada uni qisqa sinab ko‘rasiz. Avtomatik zaxira va PITR’ni yoqing, saqlash muddatini (masalan, 7 kun) belgilang.</p></li>
+    <li><div class="st-title">Tarmoq</div><p>Eng xavfsiz variant — faqat xususiy IP (VPC ichida). Agar ommaviy IP kerak bo‘lsa, «ruxsat etilgan tarmoqlar»ga faqat o‘z IP manzilingizni (masalan, <code>203.0.113.25/32</code>) qo‘shing, hech qachon <code>0.0.0.0/0</code> emas. SSL ulanishni majburiy qiling.</p></li>
+    <li><div class="st-title">Yaratish va ulanish</div><p>Instansiya bir necha daqiqada tayyor bo‘ladi. Endpoint (host) va portni oling, so‘ng: <code>psql "host=ENDPOINT port=5432 dbname=postgres user=admin sslmode=require"</code>.</p></li>
+    <li><div class="st-title">Baza, foydalanuvchi va jadvallar</div><p><code>CREATE DATABASE hemis;</code>, ilova uchun alohida, huquqi cheklangan foydalanuvchi yarating, so‘ng jadvallarni yarating va ma’lumot kiriting (quyidagi SQL topshiriqlari).</p></li>
+    <li><div class="st-title">Replika, snapshot, PITR</div><p>O‘qish replikasini qo‘shing, qo‘lda snapshot oling, PITR orqali bazani 10 daqiqa oldingi holatga yangi instansiya sifatida tiklashni sinab ko‘ring.</p></li>
+    <li><div class="st-title">To‘g‘ri o‘chirish</div><p>O‘chirishdan himoyani (deletion protection) o‘chiring, yakuniy snapshot oling (kerak bo‘lsa), instansiya va replikalarni o‘chiring, Billing sahifasini tekshiring.</p></li>
+  </ol>
+
+  <h3>Simulyator: boshqariladigan SQL konsoli</h3>
+  <p>Quyidagi konsol Cloud SQL, RDS va Azure panellaridan soddalashtirilgan. Formada parametrlarni tanlang, «Yaratish»ni bosing, so‘ng pastdagi amallar bilan <b>6 ta missiya</b>ni bajaring. Ishlab turgan instansiya sozlamalarini formada o‘zgartirib, «Sozlamalarni qo‘llash» bilan yangilash mumkin. Narxlar <b>shartli</b>.</p>
+  <div class="card" id="a15-con">
+    <div class="a15-top"><b>:ik-baza: BulutKonsol · SQL instansiyalari</b><span style="font:600 .82rem var(--f-mono)">loyiha: adu-bulut-lab</span></div>
+    <div class="grid c3">
+      <div><label>Instansiya nomi</label><input type="text" class="a15-name" value="hemis-lab-db"></div>
+      <div><label>Dvigatel</label><select class="a15-eng"><option value="PostgreSQL 16|5432|0">PostgreSQL 16</option><option value="MySQL 8.0|3306|0">MySQL 8.0</option><option value="SQL Server 2022 Express|1433|0.01">SQL Server 2022 Express</option></select></div>
+      <div><label>Sinf (tier)</label><select class="a15-tier"><option value="micro|1 vCPU (ulushli), 0.6 GB|0.012">micro · 0.6 GB RAM</option><option value="small|1 vCPU, 1.7 GB|0.03" selected>small · 1.7 GB RAM</option><option value="standard|2 vCPU, 7.5 GB|0.13">standard · 7.5 GB RAM</option><option value="highmem|4 vCPU, 26 GB|0.42">highmem · 26 GB RAM</option></select></div>
+      <div><label>Disk, GB (SSD)</label><input type="number" class="a15-gb" min="10" max="1000" step="10" value="20"></div>
+      <div><label>Avtomatik zaxira saqlash muddati</label><select class="a15-ret"><option value="0">o‘chirilgan</option><option value="1">1 kun</option><option value="7" selected>7 kun</option><option value="14">14 kun</option><option value="35">35 kun</option></select></div>
+      <div><label>Ruxsat etilgan tarmoq (CIDR, ommaviy IP uchun)</label><input type="text" class="a15-cidr" value="0.0.0.0/0"></div>
+    </div>
+    <label class="a15-chk"><input type="checkbox" class="a15-ha"> Yuqori mavjudlik (HA, boshqa zonada standby)</label>
+    <label class="a15-chk"><input type="checkbox" class="a15-pub" checked> Ommaviy IP manzil berish (internetdan ulanish)</label>
+    <label class="a15-chk"><input type="checkbox" class="a15-prot" checked> O‘chirishdan himoya (deletion protection)</label>
+    <p class="a15-quote"></p>
+    <div class="row"><button class="btn sm primary a15-create" type="button">Yaratish</button><button class="btn sm a15-mod" type="button">Sozlamalarni qo‘llash</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Nomi</th><th>Rol</th><th>Dvigatel / sinf</th><th>Holat</th><th>Endpoint</th></tr></thead><tbody class="a15-tb"><tr><td colspan="5" style="color:var(--muted)">Hali instansiya yo‘q</td></tr></tbody></table></div>
+    <div class="a15-act">
+      <button class="btn sm a15-fail" type="button">Failover testi (zona A o‘chadi)</button>
+      <button class="btn sm a15-rep" type="button">O‘qish replikasi qo‘shish</button>
+      <button class="btn sm a15-snap" type="button">Snapshot olish</button>
+      <button class="btn sm a15-pitr" type="button">PITR: 10 daqiqa oldingi holatga tiklash</button>
+      <button class="btn sm a15-del" type="button">Asosiy instansiyani o‘chirish</button>
+    </div>
+    <label class="a15-chk"><input type="checkbox" class="a15-final" checked> O‘chirishda yakuniy snapshot olish</label>
+    <div class="a15-kpi"><div><small>Soatlik xarajat (shartli)</small><b class="a15-ph">0.000 $</b></div><div><small>Oylik prognoz (730 soat)</small><b class="a15-pm">0.00 $</b></div><div><small>Snapshotlar</small><b class="a15-sn">0</b></div><div><small>Replikalar</small><b class="a15-rn">0</b></div></div>
+    <h4 style="margin:14px 0 4px">Missiyalar</h4>
+    <ul class="a15-mis"></ul>
+    <div class="a15-log">SQL instansiyalari bo‘limi ochildi. Hozircha resurs yo‘q.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a15-con'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    var P=null, reps=[], snaps=0, done={}, nrep=0;
+    var MIS=[['NEW','PostgreSQL instansiyasini ommaviy IP’siz yoki faqat bitta IP (/32) ruxsati bilan, zaxira kamida 7 kun qilib yarating'],['HA','HA yoqilgan holda failover testini o‘tkazing (to‘xtash 1 daqiqadan kam)'],['REP','Hisobotlar uchun o‘qish replikasi qo‘shing'],['SNAP','Qo‘lda snapshot oling'],['PITR','PITR bilan bazani 10 daqiqa oldingi holatga tiklang'],['DEL','Himoyani o‘chirib, yakuniy snapshot bilan asosiy instansiyani o‘chiring']];
+    function log(t){var l=q('.a15-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
+    function mis(){var ul=q('.a15-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Konsol holatini skrinshot qilib hisobotga qo‘shing.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function form(){var e=q('.a15-eng').value.split('|'), t=q('.a15-tier').value.split('|');
+      return {name:q('.a15-name').value.trim(),eng:e[0],port:+e[1],lic:+e[2],tier:t[0],spec:t[1],tp:+t[2],gb:Math.max(10,parseInt(q('.a15-gb').value,10)||10),ret:+q('.a15-ret').value,ha:q('.a15-ha').checked,pub:q('.a15-pub').checked,cidr:q('.a15-cidr').value.trim(),prot:q('.a15-prot').checked};}
+    function hourly(f){ if(!f) return 0; return (f.tp+f.lic)*(f.ha?2:1)+f.gb*0.00017*(f.ha?2:1)+(f.ret>0?f.gb*0.00004:0); }
+    function total(){ var c=0; if(P && P.st!=='del') c+=hourly(P); reps.forEach(function(r){ if(r.st!=='del') c+=r.tp+r.gb*0.00017; }); c+=snaps*0.002; return c; }
+    function kpi(){var h=total(); q('.a15-ph').textContent=h.toFixed(3)+' $'; q('.a15-pm').textContent=(h*730).toFixed(2)+' $'; q('.a15-sn').textContent=snaps; q('.a15-rn').textContent=reps.filter(function(r){return r.st!=='del';}).length;}
+    function quote(){var f=form(); q('.a15-quote').textContent='Narx (shartli): '+hourly(f).toFixed(3)+' $/soat ≈ '+(hourly(f)*730).toFixed(2)+' $/oy · '+f.spec+(f.ha?' · HA: hisoblash x2':'')+' · port '+f.port;}
+    function ep(x){return x.pub?(x.name+'.db.bulut.example (ommaviy: 198.51.100.'+(20+x.n)+')'):(x.name+'.private (10.0.2.'+(5+x.n)+')');}
+    function st(s){return s==='run'?'<span class="a15-st run">ishlamoqda</span>':s==='del'?'<span class="a15-st del">o‘chirilgan</span>':'<span class="a15-st wait">'+s+'</span>';}
+    function table(){var tb=q('.a15-tb'); tb.innerHTML=''; var all=(P?[P]:[]).concat(reps);
+      if(!all.length){tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Hali instansiya yo‘q</td></tr>';kpi();return;}
+      all.forEach(function(x){var tr=document.createElement('tr'); tr.innerHTML='<td>'+x.name+'</td><td>'+(x.role==='p'?'asosiy'+(x.ha?' + standby':''):'replika')+'</td><td>'+x.eng+' / '+x.tier+'</td><td>'+st(x.st)+'</td><td class="a15-ep">'+(x.st==='del'?'—':ep(x))+'</td>'; tb.appendChild(tr);}); kpi();}
+    function safeNet(f){ return !f.pub || /\/32$/.test(f.cidr); }
+    function cidrOk(c){ return /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(c); }
+    function netWarn(f){ if(f.pub && f.cidr==='0.0.0.0/0') log('XAVF: baza butun internetdan ulanishga ochiq (0.0.0.0/0)! Botlar 5432/3306 portlarini doimiy skanerlaydi. Faqat o‘z IP manzilingizni /32 bilan qo‘shing yoki ommaviy IP’ni o‘chiring.'); }
+    function live(){ return P && P.st==='run'; }
+    q('.a15-create').addEventListener('click',function(){
+      var f=form(); if(P && P.st!=='del'){log('Bu mashqda bitta asosiy instansiya yetarli. Avval uni o‘chiring yoki «Sozlamalarni qo‘llash»dan foydalaning.');return;}
+      if(!/^[a-z][a-z0-9-]{2,40}$/.test(f.name)){log('Nom: kichik lotin harfi bilan boshlanadi, 3–41 belgi, faqat a–z, 0–9 va chiziqcha.');return;}
+      if(f.pub && !cidrOk(f.cidr)){log('Ruxsat etilgan tarmoq CIDR formatida bo‘lishi kerak, masalan 203.0.113.25/32.');return;}
+      f.n=1; f.role='p'; f.st='yaratilmoqda'; P=f; reps=[]; table(); log(f.name+' yaratilmoqda: '+f.eng+', '+f.spec+', '+f.gb+' GB, zaxira '+(f.ret?f.ret+' kun':'O‘CHIQ')+(f.ha?', HA':'')+'.'); netWarn(f);
+      if(!f.ret) log('Diqqat: avtomatik zaxira o‘chiq — PITR ishlamaydi, ma’lumot yo‘qolsa tiklab bo‘lmaydi.');
+      setTimeout(function(){ if(P!==f) return; f.st='run'; table(); log(f.name+' tayyor. Endpoint: '+ep(f)+', port '+f.port+'.'); if(f.eng.indexOf('PostgreSQL')===0 && safeNet(f) && f.ret>=7) ok('NEW'); },1200);
+    });
+    q('.a15-mod').addEventListener('click',function(){ if(!live()){log('Avval ishlab turgan instansiya kerak.');return;} var f=form();
+      if(f.pub && !cidrOk(f.cidr)){log('CIDR formati noto‘g‘ri: masalan, 203.0.113.25/32');return;}
+      if(f.gb<P.gb){log('Disk hajmini kamaytirib bo‘lmaydi (faqat oshirish mumkin). '+P.gb+' GB qoldi.'); f.gb=P.gb; q('.a15-gb').value=P.gb;}
+      var ch=[]; ['tier','ha','ret','pub','cidr','prot','gb'].forEach(function(k){ if(P[k]!==f[k]) ch.push(k); });
+      if(!ch.length){log('O‘zgarish yo‘q.');return;}
+      ['tier','spec','tp','ha','ret','pub','cidr','prot','gb'].forEach(function(k){P[k]=f[k];}); table(); log('Sozlamalar qo‘llandi: '+ch.join(', ')+(ch.indexOf('tier')>=0?' (sinf o‘zgarishi qisqa qayta ishga tushishni talab qiladi)':'')+'.'); netWarn(P);
+      if(P.eng.indexOf('PostgreSQL')===0 && safeNet(P) && P.ret>=7) ok('NEW'); });
+    q('.a15-fail').addEventListener('click',function(){ if(!live()){log('Ishlab turgan asosiy instansiya yo‘q.');return;}
+      if(P.ha){ log('Zona A ishdan chiqdi... endpoint standby’ga (zona B) yo‘naltirildi. Ilova uchun to‘xtash ~40 soniya. Ma’lumot yo‘qolmadi (sinxron replikatsiya).'); ok('HA'); }
+      else log('Zona A ishdan chiqdi. HA yo‘q: provayder instansiyani qayta tiklaguncha baza ishlamaydi (shartli: 15–30 daqiqa yoki ko‘proq). Formada HA ni belgilab, «Sozlamalarni qo‘llash»ni bosing.'); });
+    q('.a15-rep').addEventListener('click',function(){ if(!live()){log('Replika faqat ishlab turgan asosiy instansiyadan olinadi.');return;}
+      if(P.ret===0){log('Replika yaratish uchun avtomatik zaxira (tranzaksiya jurnallari) yoqilgan bo‘lishi kerak.');return;}
+      nrep++; var r={name:P.name+'-replica-'+nrep,role:'r',eng:P.eng,tier:P.tier,tp:P.tp,gb:P.gb,pub:false,n:10+nrep,st:'yaratilmoqda'}; reps.push(r); table(); log(r.name+' yaratilmoqda (asinxron nusxa, faqat o‘qish).');
+      setTimeout(function(){ if(r.st==='del') return; r.st='run'; table(); log(r.name+' tayyor. Hisobot so‘rovlarini shu endpoint’ga yo‘naltiring. Replikatsiya kechikishi: ~0.4 s.'); ok('REP'); },1000); });
+    q('.a15-snap').addEventListener('click',function(){ if(!live()){log('Snapshot uchun ishlab turgan instansiya kerak.');return;} snaps++; kpi(); log('Snapshot '+P.name+'-snap-'+snaps+' olindi ('+P.gb+' GB). U siz o‘chirmaguningizcha saqlanadi va saqlash uchun to‘lov olinadi.'); ok('SNAP'); });
+    q('.a15-pitr').addEventListener('click',function(){ if(!live()){log('PITR uchun ishlab turgan instansiya kerak.');return;}
+      if(!P.ret){log('PITR mumkin emas: avtomatik zaxira o‘chirilgan. Zaxirani yoqsangiz ham, yoqilgan paytdan OLDINGI holatni tiklab bo‘lmaydi.');return;}
+      log('PITR: yangi instansiya '+P.name+'-restored 10 daqiqa oldingi holat bilan yaratildi (asl baza o‘zgarmadi). Tekshirib bo‘lgach, ilovani unga ulaysiz yoki kerakli jadvallarni ko‘chirasiz.'); ok('PITR'); });
+    q('.a15-del').addEventListener('click',function(){ if(!P||P.st==='del'){log('O‘chiriladigan asosiy instansiya yo‘q.');return;}
+      if(P.st!=='run'){log('Instansiya hali tayyor emas.');return;}
+      if(P.prot){log('Rad etildi: deletion protection yoqilgan. Formada belgini olib, «Sozlamalarni qo‘llash»ni bosing.');return;}
+      var fin=q('.a15-final').checked; if(fin){snaps++;}
+      P.st='del'; reps.forEach(function(r){r.st='del';}); table(); log(P.name+' va uning replikalari o‘chirildi.'+(fin?' Yakuniy snapshot saqlandi.':' Yakuniy snapshot OLINMADI — ma’lumotlarni qaytarib bo‘lmaydi.'));
+      if(fin && done.NEW) ok('DEL'); });
+    ['.a15-eng','.a15-tier','.a15-gb','.a15-ret','.a15-ha','.a15-pub','.a15-cidr'].forEach(function(s){ q(s).addEventListener('change',quote); q(s).addEventListener('input',quote); });
+    quote(); mis(); kpi();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Simulyatordan xulosa</span><p>Avval HA’siz instansiyada failover testini bosing, keyin HA bilan takrorlang — to‘xtash vaqti farqini hisobotga yozing. So‘ng «Oylik prognoz»ga qarang: HA va replika ishonchlilik beradi, lekin xarajatni ikki-uch baravar oshiradi. Muhandislik qarori — aynan shu muvozanat.</p></div>
+
+  <h3>Ulanish satri quruvchisi</h3>
+  <p>Ilova bazaga ulanish uchun bitta satrdan foydalanadi. Maydonlarni to‘ldiring — vosita satrni yig‘adi va xavfsizlik bo‘yicha tekshiradi. Parol satrga yozilmaydi: u muhit o‘zgaruvchisida (masalan, <code>PGPASSWORD</code>) yoki maxfiy ma’lumotlar xizmatida (Secret Manager, Key Vault) saqlanadi.</p>
+  <div class="card" id="a15-cs">
+    <div class="grid c3">
+      <div><label>Dvigatel</label><select class="a15-c-eng"><option value="postgresql|5432">PostgreSQL</option><option value="mysql|3306">MySQL</option></select></div>
+      <div><label>Foydalanuvchi</label><input type="text" class="a15-c-user" value="postgres"></div>
+      <div><label>Host (endpoint)</label><input type="text" class="a15-c-host" value="hemis-lab-db.db.bulut.example"></div>
+      <div><label>Port</label><input type="text" class="a15-c-port" value="5432"></div>
+      <div><label>Baza nomi</label><input type="text" class="a15-c-db" value="hemis"></div>
+      <div><label>SSL rejimi</label><select class="a15-c-ssl"><option value="disable" selected>disable</option><option value="require">require</option><option value="verify-full">verify-full</option></select></div>
+    </div>
+    <div class="a15-out"></div>
+    <p style="font-size:.86rem;color:var(--muted);margin:8px 0 0">Vazifa: barcha qatorlar yashil (✓) bo‘lguncha maydonlarni o‘zgartiring.</p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a15-cs'); if(!w) return;
+    function q(s){return w.querySelector(s);}
+    function upd(){ var e=q('.a15-c-eng').value.split('|'), u=q('.a15-c-user').value.trim(), h=q('.a15-c-host').value.trim(), p=q('.a15-c-port').value.trim(), d=q('.a15-c-db').value.trim(), s=q('.a15-c-ssl').value;
+      var url=e[0]+'://'+u+'@'+h+':'+p+'/'+d+(e[0]==='postgresql'?'?sslmode='+s:'?ssl-mode='+(s==='disable'?'DISABLED':s==='require'?'REQUIRED':'VERIFY_IDENTITY'));
+      var m=[];
+      if(u==='postgres'||u==='root'||u==='admin'||u==='sa') m.push(['bad','Ilova administrator ('+u+') nomidan ulanmasin: alohida, huquqi cheklangan foydalanuvchi yarating (masalan, hemis_app).']);
+      else if(!u) m.push(['bad','Foydalanuvchi nomi bo‘sh.']); else m.push(['ok','Ilova uchun alohida foydalanuvchi — yaxshi.']);
+      if(s==='disable') m.push(['bad','SSL o‘chiq: parol va ma’lumotlar tarmoqda shifrlanmagan holda uzatiladi.']); else m.push(['ok','Ulanish shifrlangan (SSL: '+s+').']);
+      if(!/^\d+$/.test(p)) m.push(['bad','Port raqam bo‘lishi kerak.']); else if(+p!==+e[1]) m.push(['bad','Diqqat: tanlangan dvigatel uchun standart port '+e[1]+'.']); else m.push(['ok','Port standart: '+p+'.']);
+      if(/\.private$|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) m.push(['ok','Xususiy manzil: baza internetga ochiq emas.']); else m.push(['bad','Ommaviy host: xususiy endpoint (masalan, hemis-lab-db.private yoki 10.0.2.5) afzal.']);
+      if(!/^[a-z_][a-z0-9_]*$/.test(d)) m.push(['bad','Baza nomida faqat kichik lotin harflari, raqam va pastki chiziq ishlating.']); else m.push(['ok','Baza nomi to‘g‘ri.']);
+      var o=q('.a15-out'); o.innerHTML=''; var a=document.createElement('div'); a.textContent=url; o.appendChild(a);
+      var good=0; m.forEach(function(x){var d2=document.createElement('div'); d2.className=x[0]==='ok'?'a15-ok':'a15-bad'; d2.textContent=(x[0]==='ok'?'✓ ':'✗ ')+x[1]; o.appendChild(d2); if(x[0]==='ok') good++;});
+      if(good===m.length){var f=document.createElement('div'); f.className='a15-ok'; f.innerHTML=':ik-kubok: Xavfsiz ulanish satri tayyor! Uni hisobotga ko‘chiring.'; o.appendChild(f);} }
+    w.querySelectorAll('input,select').forEach(function(x){x.addEventListener('input',upd); x.addEventListener('change',upd);});
+    q('.a15-c-eng').addEventListener('change',function(){ q('.a15-c-port').value=q('.a15-c-eng').value.split('|')[1]; upd(); });
+    upd();
+  })();
+  </script>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"HA’siz zona nosozligi","task":"<p>Instansiya bitta zonada, HA o‘chiq. Ma’lumotlar markazidagi elektr ta’minoti uzildi.</p>","predict":{"q":"Ilova uchun nima bo‘ladi?","o":["Hech narsa sezilmaydi","Baza instansiya qayta tiklanguncha ishlamaydi","Replika avtomatik asosiy bo‘ladi va yozishni qabul qiladi","Ma’lumotlar albatta o‘chib ketadi"],"a":1},"result":"Baza vaqtincha ishlamaydi","why":"Standby yo‘q — o‘rnini bosadigan server yo‘q. Provayder instansiyani tiklaydi, lekin bu daqiqalar talab qiladi.","more":"Ma’lumotlar odatda disk va zaxirada saqlanib qoladi; muammo — <b>mavjudlik</b>, yo‘qotish emas."},
+   {"t":"Replikaga yozish","task":"<p>Dasturchi xato qilib, ilovaning barcha so‘rovlarini o‘qish replikasi endpoint’iga yo‘naltirdi. Talaba «Ariza yuborish» tugmasini bosdi (INSERT).</p>","predict":{"q":"Natija qanday?","o":["Ariza saqlanadi","«read-only» xatosi qaytadi","Ariza ikki marta saqlanadi","Replika asosiy serverga aylanadi"],"a":1},"result":"Faqat o‘qish rejimi xatosi","why":"Replika faqat o‘qish uchun: PostgreSQL’da, masalan, «cannot execute INSERT in a read-only transaction» xabari chiqadi.","more":"Yozish so‘rovlari asosiy endpoint’ga, hisobotlar replikaga yuboriladi."},
+   {"t":"Zaxira o‘chiq","task":"<p>Instansiya avtomatik zaxirasiz yaratilgan. Kecha kimdir <code>DELETE FROM baholar;</code> buyrug‘ini WHERE’siz bajardi. Bugun zaxirani yoqdingiz.</p>","predict":{"q":"Kechagi holatni PITR bilan tiklab bo‘ladimi?","o":["Ha, istalgan daqiqaga","Yo‘q — zaxira yoqilgan paytdan oldingi holat yo‘q","Ha, lekin faqat 1 soatga","Provayder qo‘llab-quvvatlash xizmati albatta tiklab beradi"],"a":1},"result":"Tiklab bo‘lmaydi","why":"PITR faqat zaxira va jurnallar yozilgan davr ichida ishlaydi. Zaxira yoqilmaganda hech narsa saqlanmagan.","more":"Shuning uchun zaxira instansiya yaratilgan birinchi daqiqadan yoqiladi."},
+   {"t":"0.0.0.0/0","task":"<p>Ommaviy IP berilgan, ruxsat etilgan tarmoq: <code>0.0.0.0/0</code>, administrator paroli <code>123456</code>.</p>","predict":{"q":"Eng ehtimolli oqibat?","o":["Hech kim topa olmaydi","Qisqa vaqt ichida avtomatik skanerlar topib, parolni terib ko‘ra boshlaydi","Provayder ulanishni o‘zi bloklaydi","Faqat O‘zbekistondan ulanish mumkin bo‘ladi"],"a":1},"result":"Hujumga ochiq","why":"Internetdagi botlar ma’lum portlarni (5432, 3306, 1433) doimiy skanerlaydi va oddiy parollarni sinab ko‘radi.","more":"Xususiy IP, /32 ruxsat, kuchli parol va SSL — to‘rtta oddiy chora."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">10 ta topshiriq: oson → qiyin. SQL topshiriqlari brauzerdagi <b>SQLite</b>da bajariladi — u bulutdagi PostgreSQL/MySQL o‘rnini bosuvchi «mashq maydoni». Asosiy SQL sintaksisi (CREATE, INSERT, SELECT, JOIN, GROUP BY, UPDATE, INDEX, VIEW) barcha dvigatellarda deyarli bir xil. Har bir SQL vidjetida o‘z bazasi bor: talabalar, fanlar va baholar jadvallari (HEMIS’ga o‘xshash soddalashtirilgan model).</p>
+
+  <h3>1. Instansiya yaratish ketma-ketligi</h3>
+  <div class="w-order" data-title="Boshqariladigan SQL bazasini ishga tushirish tartibi"><script type="application/json">
+  ["Dvigatel va versiyani tanlash (masalan, PostgreSQL 16)","Instansiya nomi va administrator parolini belgilash","Sinf (vCPU/RAM) va disk hajmini tanlash","HA va avtomatik zaxira (saqlash muddati) parametrlarini yoqish","Tarmoqni sozlash: xususiy IP yoki faqat kerakli IP’ga ruxsat, SSL majburiy","Instansiyani yaratib, endpoint orqali ulanish","Ilova uchun alohida foydalanuvchi, baza va jadvallar yaratish","Ish tugagach himoyani o‘chirib, yakuniy snapshot bilan instansiyani o‘chirish"]
+  </script></div>
+
+  <h3>2. Tushuncha ↔ vazifa</h3>
+  <div class="w-match" data-title="Juftlarni toping"><script type="application/json">
+  [["Asosiy server yiqilganda boshqa zonadagi nusxaga avtomatik o‘tish","HA (Multi-AZ) va failover"],["Dekanat hisobotlarini asosiy serverni yuklamasdan olish","O‘qish replikasi"],["Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish","PITR"],["Yangi versiyaga o‘tishdan oldin qo‘lda olingan to‘liq nusxa","Snapshot"],["Bazaga faqat universitet IP manzilidan ulanish","Ruxsat etilgan tarmoqlar (CIDR)"],["Ilova kodida parol o‘rniga ishlatiladigan saqlash joyi","Maxfiy ma’lumotlar xizmati (Secret Manager, Key Vault)"]]
+  </script></div>
+
+  <h3>3. Davomat jadvalini yaratish (DDL)</h3>
+  <div class="w-sql" data-title="3. davomat jadvali" data-desc="davomat jadvalini yarating: id INTEGER PRIMARY KEY; talaba_id INTEGER NOT NULL REFERENCES talabalar(id); sana TEXT NOT NULL; holat TEXT NOT NULL CHECK(holat IN ('keldi','kelmadi','sababli')). So‘ng 3 ta qator qo‘shing: (1,1,'2026-11-02','keldi'), (2,2,'2026-11-02','kelmadi'), (3,3,'2026-11-02','sababli'). Tekshiruv ustunlar tuzilmasi va qatorlar sonini solishtiradi." data-rows="9" data-tekshir="SELECT name, upper(type), [notnull], pk, (SELECT COUNT(*) FROM davomat) FROM pragma_table_info('davomat') ORDER BY cid">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT NOT NULL, kurs INTEGER, stipendiya INTEGER);
+INSERT INTO talabalar VALUES (1,'Aliyev Jasur','AT-21',3,700000),(2,'Karimova Malika','AT-21',3,0),(3,'Toshpo‘latov Sardor','AT-22',3,700000),(4,'Yusupova Dilnoza','AT-22',3,850000);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE TABLE davomat (
+  id INTEGER PRIMARY KEY
+  -- qolgan ustunlarni yozing
+);
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE TABLE davomat (
+  id INTEGER PRIMARY KEY,
+  talaba_id INTEGER NOT NULL REFERENCES talabalar(id),
+  sana TEXT NOT NULL,
+  holat TEXT NOT NULL CHECK (holat IN ('keldi','kelmadi','sababli'))
+);
+INSERT INTO davomat VALUES (1,1,'2026-11-02','keldi'),(2,2,'2026-11-02','kelmadi'),(3,3,'2026-11-02','sababli');
+  </script></div>
+
+  <h3>4. Filtr va saralash</h3>
+  <div class="w-sql" data-title="4. Stipendiya oluvchilar" data-desc="AT-22 guruhidagi stipendiya oladigan (stipendiya &gt; 0) talabalarning fio va stipendiya ustunlarini fio bo‘yicha alifbo tartibida chiqaring.">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT NOT NULL, kurs INTEGER, stipendiya INTEGER);
+INSERT INTO talabalar VALUES (1,'Aliyev Jasur','AT-21',3,700000),(2,'Karimova Malika','AT-21',3,0),(3,'Toshpo‘latov Sardor','AT-22',3,700000),(4,'Yusupova Dilnoza','AT-22',3,850000),(5,'Rahimov Bekzod','AT-22',3,0),(6,'Ergasheva Nilufar','KI-21',3,700000),(7,'Qodirov Azizbek','KI-21',3,0),(8,'Sobirova Madina','AT-21',3,850000),(9,'Abdullayev Otabek','AT-22',3,700000);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT fio, stipendiya
+FROM talabalar
+-- shart va saralashni yozing
+;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT fio, stipendiya
+FROM talabalar
+WHERE guruh = 'AT-22' AND stipendiya > 0
+ORDER BY fio;
+  </script></div>
+
+  <h3>5. JOIN va GROUP BY: fanlar bo‘yicha statistika</h3>
+  <div class="w-sql" data-title="5. Fanlar reytingi" data-desc="Har bir fan uchun: fan nomi (nom), baholar soni (soni) va o‘rtacha ball (orta, ROUND(…,1)). O‘rtacha ball bo‘yicha kamayish tartibida saralang.">
+  <script type="text/plain" class="baza">
+CREATE TABLE fanlar (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, kredit INTEGER);
+CREATE TABLE baholar (talaba_id INTEGER, fan_id INTEGER, ball INTEGER);
+INSERT INTO fanlar VALUES (1,'Bulutli texnologiyalar',6),(2,'Ma’lumotlar bazasi',5),(3,'Kompyuter tarmoqlari',4);
+INSERT INTO baholar VALUES (1,1,92),(1,2,85),(1,3,78),(2,1,64),(2,2,71),(2,3,58),(3,1,88),(3,2,90),(3,3,81),(4,1,95),(4,2,93),(4,3,89),(5,1,55),(5,2,62),(5,3,60),(6,1,90),(6,2,76),(6,3,84),(7,1,70),(7,2,68),(7,3,73),(8,1,97),(8,2,88),(8,3,91);
+  </script>
+  <script type="text/plain" class="kod">
+SELECT f.nom, COUNT(*) AS soni
+FROM fanlar f
+JOIN baholar b ON b.fan_id = f.id
+-- guruhlash, o‘rtacha va saralash
+;
+  </script>
+  <script type="text/plain" class="yechim">
+SELECT f.nom, COUNT(*) AS soni, ROUND(AVG(b.ball), 1) AS orta
+FROM fanlar f
+JOIN baholar b ON b.fan_id = f.id
+GROUP BY f.id, f.nom
+ORDER BY orta DESC;
+  </script></div>
+
+  <h3>6. Tranzaksiya: stipendiyani oshirish</h3>
+  <div class="w-sql" data-title="6. Rag‘batlantirish (UPDATE)" data-desc="«Bulutli texnologiyalar» (fan_id = 1) fanidan 90 va undan yuqori ball olgan talabalarning stipendiyasini 10% ga oshiring (stipendiya * 11 / 10). Amalni BEGIN … COMMIT ichida bajaring. Tekshiruv barcha talabalar stipendiyasini solishtiradi." data-rows="8" data-tekshir="SELECT id, stipendiya FROM talabalar ORDER BY id">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT NOT NULL, kurs INTEGER, stipendiya INTEGER);
+CREATE TABLE baholar (talaba_id INTEGER, fan_id INTEGER, ball INTEGER);
+INSERT INTO talabalar VALUES (1,'Aliyev Jasur','AT-21',3,700000),(2,'Karimova Malika','AT-21',3,0),(3,'Toshpo‘latov Sardor','AT-22',3,700000),(4,'Yusupova Dilnoza','AT-22',3,850000),(5,'Rahimov Bekzod','AT-22',3,0),(6,'Ergasheva Nilufar','KI-21',3,700000),(7,'Qodirov Azizbek','KI-21',3,0),(8,'Sobirova Madina','AT-21',3,850000);
+INSERT INTO baholar VALUES (1,1,92),(1,2,85),(2,1,64),(3,1,88),(4,1,95),(5,1,55),(6,1,90),(7,1,70),(8,1,97),(3,2,95);
+  </script>
+  <script type="text/plain" class="kod">
+BEGIN;
+UPDATE talabalar
+SET stipendiya = stipendiya * 11 / 10
+WHERE id IN ( /* 1-fandan 90+ olganlar */ );
+COMMIT;
+  </script>
+  <script type="text/plain" class="yechim">
+BEGIN;
+UPDATE talabalar
+SET stipendiya = stipendiya * 11 / 10
+WHERE id IN (SELECT talaba_id FROM baholar WHERE fan_id = 1 AND ball >= 90);
+COMMIT;
+  </script></div>
+  <div class="callout note"><span class="ct">Diqqat: 3-talaba</span><p>Toshpo‘latov Sardor «Ma’lumotlar bazasi»dan 95 olgan, lekin 1-fandan 88. Agar shartda <code>fan_id = 1</code> ni unutsangiz, uning stipendiyasi ham noto‘g‘ri oshadi — tekshiruv buni ushlaydi. Haqiqiy bazada tranzaksiya ichida natijani tekshirib, xato bo‘lsa <code>ROLLBACK</code> qilinadi.</p></div>
+
+  <h3>7. Indeks: tez qidiruv</h3>
+  <div class="w-sql" data-title="7. Indeks yaratish" data-desc="baholar jadvalida talaba_id ustuni bo‘yicha qidiruv tez ishlashi uchun idx_baholar_talaba nomli indeks yarating. Tekshiruv indeks nomi, jadvali va ustunini solishtiradi." data-rows="5" data-tekshir="SELECT m.name, m.tbl_name, i.name FROM sqlite_master m, pragma_index_info(m.name) i WHERE m.type = 'index' AND m.name = 'idx_baholar_talaba'">
+  <script type="text/plain" class="baza">
+CREATE TABLE baholar (talaba_id INTEGER, fan_id INTEGER, ball INTEGER);
+INSERT INTO baholar VALUES (1,1,92),(1,2,85),(2,1,64),(3,1,88);
+  </script>
+  <script type="text/plain" class="kod">
+-- indeks yarating
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE INDEX idx_baholar_talaba ON baholar(talaba_id);
+  </script></div>
+
+  <h3>8. VIEW: replika uchun hisobot</h3>
+  <div class="w-sql" data-title="8. guruh_reyting ko‘rinishi" data-desc="guruh_reyting nomli VIEW yarating: har bir guruh (guruh) va uning o‘rtacha bali (orta, ROUND(AVG(ball),1)). Talabalar va baholar jadvallarini birlashtiring. Tekshiruv: SELECT * FROM guruh_reyting ORDER BY guruh." data-rows="8" data-tekshir="SELECT * FROM guruh_reyting ORDER BY guruh">
+  <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT NOT NULL, kurs INTEGER, stipendiya INTEGER);
+CREATE TABLE baholar (talaba_id INTEGER, fan_id INTEGER, ball INTEGER);
+INSERT INTO talabalar VALUES (1,'Aliyev Jasur','AT-21',3,700000),(2,'Karimova Malika','AT-21',3,0),(3,'Toshpo‘latov Sardor','AT-22',3,700000),(4,'Yusupova Dilnoza','AT-22',3,850000),(5,'Rahimov Bekzod','AT-22',3,0),(6,'Ergasheva Nilufar','KI-21',3,700000),(7,'Qodirov Azizbek','KI-21',3,0),(8,'Sobirova Madina','AT-21',3,850000);
+INSERT INTO baholar VALUES (1,1,92),(1,2,85),(1,3,78),(2,1,64),(2,2,71),(2,3,58),(3,1,88),(3,2,90),(3,3,81),(4,1,95),(4,2,93),(4,3,89),(5,1,55),(5,2,62),(5,3,60),(6,1,90),(6,2,76),(6,3,84),(7,1,70),(7,2,68),(7,3,73),(8,1,97),(8,2,88),(8,3,91);
+  </script>
+  <script type="text/plain" class="kod">
+CREATE VIEW guruh_reyting AS
+SELECT t.guruh
+FROM talabalar t
+-- JOIN, AVG va GROUP BY
+;
+  </script>
+  <script type="text/plain" class="yechim">
+CREATE VIEW guruh_reyting AS
+SELECT t.guruh AS guruh, ROUND(AVG(b.ball), 1) AS orta
+FROM talabalar t
+JOIN baholar b ON b.talaba_id = t.id
+GROUP BY t.guruh;
+  </script></div>
+
+  <h3>9. Oylik xarajat kalkulyatori</h3>
+  <div class="w-py" data-title="9. Boshqariladigan baza xarajati" data-desc="Kiritiladi: sinfning soatlik narxi ($), HA («ha» yoki «yoq»), disk hajmi (GB), replikalar soni. Nusxalar soni k = (HA bo‘lsa 2, aks holda 1) + replikalar. Oyda 730 soat; disk narxi 0.1 $/GB-oy (shartli). Chiqaring: «Hisoblash: X.XX $» (narx·730·k), «Disk: Y.YY $» (GB·0.1·k), «Jami: Z.ZZ $»." data-stdin="0.03\nyoq\n20\n0">
+  <script type="text/plain" class="kod">
+narx = float(input())
+ha = input().strip()
+gb = int(input())
+rep = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.03\nyoq\n20\n0","out":"Hisoblash: 21.90 $\nDisk: 2.00 $\nJami: 23.90 $","nom":"oddiy"},{"in":"0.03\nha\n20\n1","out":"Hisoblash: 65.70 $\nDisk: 6.00 $\nJami: 71.70 $","nom":"HA + 1 replika"},{"in":"0.13\nha\n100\n2","out":"Hisoblash: 379.60 $\nDisk: 40.00 $\nJami: 419.60 $"},{"in":"0.012\nyoq\n10\n0","out":"Hisoblash: 8.76 $\nDisk: 1.00 $\nJami: 9.76 $","nom":"eng kichik"}]</script>
+  <script type="text/plain" class="yechim">
+narx = float(input())
+ha = input().strip()
+gb = int(input())
+rep = int(input())
+k = (2 if ha == "ha" else 1) + rep
+hisob = narx * 730 * k
+disk = gb * 0.1 * k
+print(f"Hisoblash: {hisob:.2f} $")
+print(f"Disk: {disk:.2f} $")
+print(f"Jami: {hisob + disk:.2f} $")
+  </script></div>
+
+  <h3>10. Ulanish satrini tahlil qilish</h3>
+  <div class="w-py" data-title="10. Connection string tahlilchisi" data-desc="Ko‘rinishi: dvigatel://foydalanuvchi@host:port/baza yoki oxirida ?sslmode=… bo‘lgan satr kiritiladi. Qismlarni namunadagidek chiqaring. SSL qismi bo‘lmasa — «SSL: yo‘q (xavfli)»." data-stdin="postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=require">
+  <script type="text/plain" class="kod">
+s = input().strip()
+# maslahat: split("://"), split("@"), split("/"), split("?")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=require","out":"Dvigatel: postgresql\nFoydalanuvchi: hemis_app\nHost: 10.0.2.5\nPort: 5432\nBaza: hemis\nSSL: require"},{"in":"mysql://shop@db.uzshop.example:3306/orders","out":"Dvigatel: mysql\nFoydalanuvchi: shop\nHost: db.uzshop.example\nPort: 3306\nBaza: orders\nSSL: yo‘q (xavfli)","nom":"SSL’siz"},{"in":"postgresql://bot@hemis-lab-db.private:6432/telegram_bot?sslmode=verify-full","out":"Dvigatel: postgresql\nFoydalanuvchi: bot\nHost: hemis-lab-db.private\nPort: 6432\nBaza: telegram_bot\nSSL: verify-full"}]</script>
+  <script type="text/plain" class="yechim">
+s = input().strip()
+dvigatel, qolgan = s.split("://")
+user, qolgan = qolgan.split("@")
+manzil, qolgan = qolgan.split("/", 1)
+host, port = manzil.rsplit(":", 1)
+if "?" in qolgan:
+    baza, param = qolgan.split("?", 1)
+    ssl = param.split("=", 1)[1]
+else:
+    baza, ssl = qolgan, "yo‘q (xavfli)"
+print("Dvigatel:", dvigatel)
+print("Foydalanuvchi:", user)
+print("Host:", host)
+print("Port:", port)
+print("Baza:", baza)
+print("SSL:", ssl)
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bazani ommaviy IP va <code>0.0.0.0/0</code> bilan ochib qo‘yish</td><td>Avtomatik skanerlar topadi, parol terib ko‘riladi, ma’lumot sizib chiqishi mumkin</td><td>Xususiy IP; ommaviy bo‘lsa — faqat kerakli IP /32, SSL majburiy</td></tr>
+    <tr><td>Ilovani administrator (postgres, root) foydalanuvchisidan ulash</td><td>Ilovadagi bitta zaiflik (SQL injection) butun bazani o‘chirishga yo‘l ochadi</td><td>Ilova uchun alohida, minimal huquqli foydalanuvchi</td></tr>
+    <tr><td>Avtomatik zaxirani o‘chirib qo‘yish («arzonroq bo‘ladi»)</td><td>Xato DELETE yoki buzilishdan keyin tiklab bo‘lmaydi</td><td>Zaxira va PITR birinchi kundan; saqlash muddati talabga mos</td></tr>
+    <tr><td>HA’ni replika bilan adashtirish</td><td>Replika bor deb o‘ylab HA yoqilmaydi; nosozlikda yozish to‘xtaydi</td><td>HA — ishonchlilik uchun, replika — o‘qish yuklamasi uchun</td></tr>
+    <tr><td>Parolni ilova kodiga yoki Git’ga yozish</td><td>Repozitoriy ochiq bo‘lsa — baza hamma uchun ochiq</td><td>Muhit o‘zgaruvchisi yoki maxfiy ma’lumotlar xizmati</td></tr>
+    <tr><td>Laboratoriyadan keyin instansiyani «stop» qilib qo‘yish</td><td>Ba’zi provayderlarda to‘xtatilgan baza ma’lum muddatdan keyin avtomatik qayta yonadi; disk va snapshotlar baribir to‘lanadi</td><td>Keraksiz instansiyani o‘chirish, ortiqcha snapshotlarni tozalash</td></tr>
+    <tr><td><code>UPDATE</code>/<code>DELETE</code> ni WHERE’siz bajarish</td><td>Butun jadval o‘zgaradi</td><td>Avval o‘sha shart bilan SELECT, keyin tranzaksiya ichida UPDATE</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-bug data-title="Bug hunt: PITR oynasi" data-desc="Dastur zaxira saqlash muddatini (kun) va tiklash kerak bo‘lgan paytni (necha soat oldin) o‘qiydi. Soatlar saqlash muddati ichida bo‘lsa (chegarasi bilan) «Tiklash mumkin», aks holda «Tiklab bo‘lmaydi» chiqarishi kerak. Muddat 0 bo‘lsa — zaxira o‘chiq, doim «Tiklab bo‘lmaydi». Kodda 3 ta xato bor." data-stdin="7\n168">
+  <script type="text/plain" class="kod">
+muddat = input()
+soat = int(input())
+if soat < muddat * 60:
+    print("Tiklash mumkin")
+else:
+    print("Tiklab bo‘lmaydi")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"7\n168","out":"Tiklash mumkin","nom":"aynan chegara"},{"in":"7\n200","out":"Tiklab bo‘lmaydi"},{"in":"0\n0","out":"Tiklab bo‘lmaydi","nom":"zaxira o‘chiq"},{"in":"1\n5","out":"Tiklash mumkin"}]</script>
+  <script type="text/plain" class="yechim">
+muddat = int(input())
+soat = int(input())
+if muddat > 0 and soat <= muddat * 24:
+    print("Tiklash mumkin")
+else:
+    print("Tiklab bo‘lmaydi")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: dekanat uchun guruhlar hisoboti <span class="xp">+60 XP</span></h3>
+    <p>Dekanat har semestr oxirida guruhlar reytingini so‘raydi. So‘rov o‘qish replikasida bajariladi, shuning uchun u faqat SELECT bo‘lishi kerak. Bitta so‘rov yozing:</p>
+    <ul class="checklist">
+      <li data-pts="1">ustunlar: <code>guruh</code>, <code>talabalar</code> (guruhdagi turli talabalar soni), <code>orta</code> (ROUND(AVG(ball),1)), <code>eng_yuqori</code> (MAX(ball));</li>
+      <li data-pts="1">faqat o‘rtacha bali 78 va undan yuqori guruhlar (HAVING);</li>
+      <li data-pts="1">o‘rtacha bal bo‘yicha kamayish tartibida.</li>
+    </ul>
+    <div class="w-sql" data-title="Guruhlar reytingi" data-rows="9">
+    <script type="text/plain" class="baza">
+CREATE TABLE talabalar (id INTEGER PRIMARY KEY, fio TEXT NOT NULL, guruh TEXT NOT NULL, kurs INTEGER, stipendiya INTEGER);
+CREATE TABLE fanlar (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, kredit INTEGER);
+CREATE TABLE baholar (talaba_id INTEGER, fan_id INTEGER, ball INTEGER);
+INSERT INTO talabalar VALUES (1,'Aliyev Jasur','AT-21',3,700000),(2,'Karimova Malika','AT-21',3,0),(3,'Toshpo‘latov Sardor','AT-22',3,700000),(4,'Yusupova Dilnoza','AT-22',3,850000),(5,'Rahimov Bekzod','AT-22',3,0),(6,'Ergasheva Nilufar','KI-21',3,700000),(7,'Qodirov Azizbek','KI-21',3,0),(8,'Sobirova Madina','AT-21',3,850000);
+INSERT INTO fanlar VALUES (1,'Bulutli texnologiyalar',6),(2,'Ma’lumotlar bazasi',5),(3,'Kompyuter tarmoqlari',4);
+INSERT INTO baholar VALUES (1,1,92),(1,2,85),(1,3,78),(2,1,64),(2,2,71),(2,3,58),(3,1,88),(3,2,90),(3,3,81),(4,1,95),(4,2,93),(4,3,89),(5,1,55),(5,2,62),(5,3,60),(6,1,90),(6,2,76),(6,3,84),(7,1,70),(7,2,68),(7,3,73),(8,1,97),(8,2,88),(8,3,91);
+    </script>
+    <script type="text/plain" class="kod">
+SELECT t.guruh
+FROM talabalar t
+JOIN baholar b ON b.talaba_id = t.id
+-- davom ettiring
+;
+    </script>
+    <script type="text/plain" class="yechim">
+SELECT t.guruh AS guruh,
+       COUNT(DISTINCT t.id) AS talabalar,
+       ROUND(AVG(b.ball), 1) AS orta,
+       MAX(b.ball) AS eng_yuqori
+FROM talabalar t
+JOIN baholar b ON b.talaba_id = t.id
+GROUP BY t.guruh
+HAVING AVG(b.ball) >= 78
+ORDER BY orta DESC;
+    </script></div>
+    <p style="font-size:.9rem;color:var(--muted)">Qo‘shimcha (+10 XP): haqiqiy PostgreSQL’da (Docker yoki bulutda) xuddi shu so‘rovni <code>EXPLAIN ANALYZE</code> bilan bajarib, indeks bor va yo‘q holatlardagi rejalarni solishtiring.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Boshqariladigan baza: server, yangilanish, zaxira, failover — provayderda; sxema, so‘rov, foydalanuvchi va tarmoq ruxsatlari — sizda.</li>
+    <li>HA (standby, sinxron) — ishonchlilik; replika (asinxron, faqat o‘qish) — yuklamani bo‘lish.</li>
+    <li>Zaxira + PITR birinchi kundan; snapshot — qo‘lda, o‘chirmaguncha saqlanadi.</li>
+    <li>Tarmoq: xususiy IP yoki /32, SSL majburiy, ilovaga alohida minimal huquqli foydalanuvchi.</li>
+    <li>Xarajat ≈ (sinf narxi × nusxalar soni) + disk + snapshotlar; ish tugagach — o‘chirish.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-talaba:</span><b>HEMIS va baholar</b>Sessiya kunlari minglab talaba bir vaqtda baho ko‘radi — o‘qish so‘rovlarini replikalarga bo‘lish asosiy serverni yengillashtiradi.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum Market buyurtmalari</b>Buyurtma yo‘qolmasligi uchun yozish asosiy serverga, sinxron standby’ga nusxa bilan boradi.</div>
+    <div><span class="e">:ik-robot:</span><b>Telegram-bot</b>Kichik bot uchun eng kichik sinf va kunlik zaxira yetarli — HA keyinroq, foydalanuvchilar ko‘payganda.</div>
+  </div>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Boshqariladigan SQL bazasida qaysi ish baribir mijoz (siz) zimmasida qoladi?","o":["Indekslar va so‘rovlarni optimallashtirish","MBBT xavfsizlik yamoqlarini o‘rnatish","Serverning disklarini almashtirish","Ma’lumotlar markazini sovutish"],"a":0,"e":"Infratuzilma provayderda, lekin sxema va so‘rov sifati — mijozda."},
+   {"q":"Asosiy server yiqilganda yozishni davom ettirish uchun qaysi parametr kerak?","o":["HA (boshqa zonada standby)","O‘qish replikasi","Qo‘lda snapshot","Kattaroq disk"],"a":0,"e":"Standby sinxron nusxa bo‘lib, failover’da asosiy rolga o‘tadi."},
+   {"q":"Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish uchun nima ishlatiladi?","o":["PITR (vaqt nuqtasiga tiklash)","Replikani o‘chirish","Sinfni kattalashtirish","SSL’ni yoqish"],"a":0,"e":"PITR zaxira va jurnallar asosida istalgan daqiqani tiklaydi (saqlash muddati ichida)."},
+   {"q":"Qaysi ulanish satri eng xavfsiz?","o":["postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=verify-full","postgresql://postgres@203.0.113.7:5432/hemis?sslmode=disable","mysql://root@db.example:3306/hemis","postgresql://admin:123456@0.0.0.0:5432/hemis"],"a":0,"e":"Alohida foydalanuvchi, xususiy manzil, sertifikatni tekshiruvchi SSL; parol satrda yo‘q."},
+   {"q":"HA yoqilgan, 1 ta replikali instansiyada hisoblash uchun nechta server haqi to‘lanadi?","o":["3 ta","1 ta","2 ta","4 ta"],"a":0,"e":"Asosiy + standby + replika = 3 nusxa."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Boshqariladigan ma’lumotlar bazasi nima va u VM’ga o‘rnatilgan bazadan nimasi bilan farq qiladi?</summary><p>Provayder server, OT, MBBT yangilanishlari, zaxira va failover’ni boshqaradigan xizmat (DBaaS). VM’da bularning hammasini o‘zingiz qilasiz, lekin to‘liq erkinlikka egasiz. Boshqariladigan bazada OT darajasida kirish va ba’zi kengaytmalar cheklangan bo‘lishi mumkin.</p></details>
+    <details class="qa"><summary>Instansiya yaratishda qaysi asosiy parametrlar tanlanadi?</summary><p>Dvigatel va versiya, nom va administrator paroli, sinf (vCPU/RAM), disk turi va hajmi, HA, avtomatik zaxira va saqlash muddati, tarmoq (xususiy/ommaviy IP, ruxsat etilgan tarmoqlar), SSL, texnik xizmat oynasi, o‘chirishdan himoya.</p></details>
+    <details class="qa"><summary>HA (standby) va o‘qish replikasi farqini tushuntiring.</summary><p>Standby — boshqa zonadagi sinxron nusxa, so‘rovlarga javob bermaydi, faqat failover uchun. Replika — asinxron nusxa, faqat SELECT so‘rovlariga javob beradi, yuklamani bo‘ladi, ozgina kechikishi mumkin.</p></details>
+    <details class="qa"><summary>Avtomatik zaxira, PITR va snapshot qanday farqlanadi?</summary><p>Avtomatik zaxira — provayder har kuni oladi va saqlash muddati tugagach o‘chiradi. PITR — zaxira + jurnallar asosida istalgan daqiqaga tiklash. Snapshot — qo‘lda olingan nusxa, siz o‘chirmaguncha saqlanadi.</p></details>
+    <details class="qa"><summary>Bulutdagi bazani tarmoq jihatidan qanday himoyalash kerak?</summary><p>Iloji boricha faqat xususiy IP (VPC ichida); ommaviy IP bo‘lsa, ruxsat etilgan tarmoqlarga faqat kerakli manzillar (/32); SSL/TLS majburiy; xavfsizlik guruhida faqat kerakli port; kuchli parol yoki IAM orqali autentifikatsiya.</p></details>
+    <details class="qa"><summary>Ulanish satri qanday qismlardan iborat? Parol qayerda saqlanadi?</summary><p>Protokol (dvigatel), foydalanuvchi, host, port, baza nomi, parametrlar (masalan, sslmode). Parol satrga va kodga yozilmaydi — muhit o‘zgaruvchisi yoki maxfiy ma’lumotlar xizmatida saqlanadi.</p></details>
+    <details class="qa"><summary>Nima uchun ilova administrator foydalanuvchisi bilan ulanmasligi kerak?</summary><p>Eng kam huquq (least privilege) tamoyili: ilovada zaiflik bo‘lsa, hujumchi faqat ilova foydalanuvchisining cheklangan huquqlarini oladi, jadvallarni o‘chira yoki boshqa bazalarni ko‘ra olmaydi.</p></details>
+    <details class="qa"><summary>Tranzaksiya (BEGIN … COMMIT/ROLLBACK) nima uchun kerak?</summary><p>Bir nechta amalni «hammasi yoki hech biri» tamoyilida bajarish uchun. Xato aniqlansa, ROLLBACK bilan o‘zgarishlar bekor qilinadi va baza izchil holatda qoladi.</p></details>
+    <details class="qa"><summary>Boshqariladigan bazaning oylik xarajatiga nimalar ta’sir qiladi?</summary><p>Sinf narxi va ishlash soatlari, nusxalar soni (HA standby, replikalar), disk hajmi va turi, zaxira/snapshot hajmi, tarmoqdan chiquvchi trafik, litsenziya (masalan, SQL Server).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Hisobot shakli" data-sub="Topshirish">
+  <h2>Hisobot shakli</h2>
+  <p>Laboratoriya ishi hisoboti bitta PDF yoki DOCX fayl ko‘rinishida topshiriladi. Quyidagi bandlarni belgilab boring — ballar avtomatik yig‘iladi.</p>
+  <ul class="checklist">
+    <li data-pts="1">Titul: ish nomi, talaba F.I.Sh., guruh, sana; ishning maqsadi (1–2 gap).</li>
+    <li data-pts="1">Konsol simulyatorida 6 ta missiya bajarilgani skrinshoti va tanlangan parametrlar jadvali (dvigatel, sinf, disk, HA, zaxira, tarmoq) asoslanishi bilan.</li>
+    <li data-pts="1">Failover testi natijasi: HA bilan va HA’siz to‘xtash vaqti, oylik xarajat farqi (shartli narxlarda).</li>
+    <li data-pts="1">Barcha qatorlari yashil bo‘lgan xavfsiz ulanish satri va har bir qismining izohi.</li>
+    <li data-pts="1">3–8-SQL topshiriqlari so‘rovlari va natija jadvallari skrinshoti.</li>
+    <li data-pts="1">9–10-Python topshiriqlari kodi va tekshiruv natijasi; bug hunt’da topilgan 3 ta xato izohi.</li>
+    <li data-pts="1">Boss level so‘rovi va natijasi; xulosa: HA, replika va PITR qachon kerakligi haqida 4–6 gap.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Bulutli ma’lumotlar bazalari: SQL va NoSQL texnologiyalarini taqqoslash»</b> (6 soat). Bu laboratoriyada SQL tomoni bilan ishladingiz. Variantingizdagi tizim uchun: 1) ma’lumotlar modeli — kamida 4 ta jadval, ularning ustunlari va bog‘lanishlari (ER-diagramma); 2) boshqariladigan SQL instansiyasi parametrlari (dvigatel, sinf, HA, zaxira muddati, replika kerakmi) va asoslanishi; 3) shu tizimning qaysi qismi uchun NoSQL baza (keyingi laboratoriya mavzusi) qulayroq bo‘lishi mumkinligi haqida taxmin; 4) shartli narxlarda oylik xarajat hisob-kitobi.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Universitet HEMIS’iga o‘xshash tizim: talabalar, fanlar, baholar, davomat.","Uzum Market’dagi kichik do‘kon: mahsulotlar, buyurtmalar, mijozlar, omborlar.","Shahar poliklinikasi: bemorlar, shifokorlar, navbatlar, tashxislar.","Kutubxona: kitoblar, mualliflar, o‘quvchilar, ijaralar.","Avtobus parki: yo‘nalishlar, avtobuslar, haydovchilar, reyslar.","Telegram-bot orqali ovqat yetkazish: menyu, buyurtmalar, kuryerlar, manzillar.","Fitnes klub: a’zolar, abonementlar, murabbiylar, mashg‘ulotlar jadvali.","Payme/Click’ga o‘xshash to‘lov tizimining soddalashtirilgan modeli: hamyonlar, tranzaksiyalar, merchantlar.","Maktab elektron kundaligi: o‘quvchilar, sinflar, fanlar, baholar.","Mehmonxona: xonalar, mehmonlar, bronlar, to‘lovlar.","IT Park rezidentlari reyestri: kompaniyalar, loyihalar, xodimlar, hisobotlar.","Avtomobil ijarasi: avtomobillar, mijozlar, shartnomalar, jarimalar."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (mustaqil ish)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>ER-diagramma va jadvallar (kalitlar, cheklovlar) to‘g‘ri</td><td>1</td></tr>
+    <tr><td>Instansiya parametrlari asoslangan (HA, zaxira, replika, tarmoq)</td><td>1</td></tr>
+    <tr><td>Kamida 5 ta namunaviy SQL so‘rov (SELECT, JOIN, GROUP BY, UPDATE, INDEX)</td><td>1</td></tr>
+    <tr><td>SQL va NoSQL qo‘llanish sohalari taqqoslangan</td><td>1</td></tr>
+    <tr><td>Xarajat hisob-kitobi (shartli narxlar, formula), rasmiylashtirish va manbalar</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Mas’uliyat bo‘linadi</b>Provayder — server, yamoq, zaxira; siz — sxema, so‘rov, foydalanuvchi, tarmoq.</div>
+    <div><b>HA ≠ replika</b>Standby ishonchlilik uchun, replika o‘qish yuklamasi uchun.</div>
+    <div><b>Zaxira birinchi kundan</b>PITR faqat zaxira yoqilgan davr ichida ishlaydi.</div>
+    <div><b>Yopiq tarmoq</b>Xususiy IP, /32, SSL — ochiq 0.0.0.0/0 emas.</div>
+    <div><b>Minimal huquq</b>Ilova — alohida foydalanuvchi; parol — maxfiy ma’lumotlar xizmatida.</div>
+    <div><b>SQL bir xil</b>CREATE, JOIN, GROUP BY, tranzaksiya, indeks, VIEW — barcha dvigatellarda asosan bir xil.</div>
+    <div><b>Xarajat nazorati</b>Nusxalar soni × sinf narxi + disk; ish tugagach o‘chirish va snapshotlarni tozalash.</div>
+  </div>
+</section>
