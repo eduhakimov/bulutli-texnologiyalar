@@ -1,0 +1,1756 @@
+<!doctype html>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>报告6 . 云数据存储技术  云技术</title>
+<meta name="description" content="你的手机上有成千上万张照片，你收到的电报信息，你在Uzoom上看到的数百万张产品图片，你上传到my.gov.uz上的扫描文件，这些东西都存在于某个地方，或者是存储在某人的磁盘上.">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html">
+<meta name="theme-color" content="#F3F7FC">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('bt26:theme')||'light')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Bulut konsoli — provayder boshqaruv paneli» mavzusi */
+:root{--accent:#38BDF8;--accent-2:#FB923C;--accent-rgb:56,189,248;--bg:#0A1220;--bg-2:#101B2E;--text:#E8F1FC;--text-2:#A9BDD6;--muted:#7086A3;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Outfit","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Source Code Pro",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#0369A1;--accent-2:#EA580C;--accent-rgb:3,105,161;--bg:#F3F7FC;--bg-2:#E6EEF8;--text:#0D1B2E;--text-2:#3C506B;--muted:#6C7F99;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 85% -15%,rgba(56,189,248,.16),transparent 60%),radial-gradient(800px 380px at -10% 30%,rgba(251,146,60,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html">
+</head>
+<body data-prog="bulut">
+<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "bulut", "title": "云数据存储技术", "lead": "Telefoningizdagi minglab suratlar, Telegram’dagi «Saqlangan xabarlar», Uzum’dagi millionlab mahsulot rasmlari, my.gov.uz’ga yuklangan skan-hujjatlar — bularning hammasi qayerdadir, kimningdir diskida turibdi. Bu darsda bulut ma’lumotni qanday saqlashini, <b>object</b>, <b>block</b> va <b>file</b> saqlash nimasi bilan farqlanishini, zaxira nusxa va tiklash qanday rejalashtirilishini hamda saqlangan ma’lumot qanday himoyalanishini o‘rganasiz. Bucket simulyatorida o‘z «omboringiz»ni yaratib, fayl yuklab, versiyalab ko‘rasiz.", "duration": "2 个学时（80 分钟）", "goals": ["解释云存储的概念，它与传统存储有什么不同，以及它的基本特性 （耐用性，可用性和扩展性）", "您可以分辨出对象，块和文件存储类型，并为每个任务选择合适的", "您可以使用bucket，object key，前，版本和存储类 （hot，cool，archive）", "你可以使用完全，增量和差分储存以及3-2-1规则.", "计算RPO和RTO，并根据业务需求选择储备计划", "评估云存储的优势，风险和保护措施 （加密，访问政策，版本）"], "plan": ["云数据存储的概念", "对象存储，块存储和文件存储", "数据备份和恢复技术", "云存储系统的优势和安全性"], "file": "06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
+  <span class="crumb">/ 讲座课程 / 第6讲</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="目录">
+  <div class="toc-title">目录</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">掌握程度：<span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">讲座课程 · 云技术</span>
+  <h1>云数据存储技术</h1>
+  <p class="lead">Telefoningizdagi minglab suratlar, Telegram’dagi «Saqlangan xabarlar», Uzum’dagi millionlab mahsulot rasmlari, my.gov.uz’ga yuklangan skan-hujjatlar — bularning hammasi qayerdadir, kimningdir diskida turibdi. Bu darsda bulut ma’lumotni qanday saqlashini, <b>object</b>, <b>block</b> va <b>file</b> saqlash nimasi bilan farqlanishini, zaxira nusxa va tiklash qanday rejalashtirilishini hamda saqlangan ma’lumot qanday himoyalanishini o‘rganasiz. Bucket simulyatorida o‘z «omboringiz»ni yaratib, fayl yuklab, versiyalab ko‘rasiz.</p>
+  <div class="meta">
+    <span class="chip">：双册： <b>第六报告</b></span>
+    <span class="chip">⏱ <b>2个学术小时 （80分钟）</b></span>
+    <span class="chip">两个云： <b>云模拟器</b> · 控制台</span>
+    <span class="chip">永远不会丢失数据</span>
+  </div>
+  <div class="num">06</div>
+</header>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>解释云存储的概念，它与传统存储有什么不同，以及它的基本特性 （耐用性，可用性和扩展性）</li><li>您可以分辨出对象，块和文件存储类型，并为每个任务选择合适的</li><li>您可以使用bucket，object key，前，版本和存储类 （hot，cool，archive）</li><li>你可以使用完全，增量和差分储存以及3-2-1规则.</li><li>计算RPO和RTO，并根据业务需求选择储备计划</li><li>评估云存储的优势，风险和保护措施 （加密，访问政策，版本）</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>云数据存储的概念</li><li>对象存储，块存储和文件存储</li><li>数据备份和恢复技术</li><li>云存储系统的优势和安全性</li></ol></div></div><div class="pyto"><p>云不是天空中的磁盘，而是某个数据中心里面的数以千计的磁盘.今天我们来看一下它们是如何构成的.在模拟器上做错误很容易：没有什么会坏掉，也没有计算.</p></div></section>
+<div class="hook"><b class="q">如果手机掉进水里，你的照片会怎么样？</b><p>如果启动了Google Photos或iCloud，你就会登录到你的新手机上，所有的照片都在那里.而在Telegram中，这些信息是存储在Telegram的服务器上，而不是在手机上，所以可以从任何设备上访问它们.这意味着数据的"原始地址"已经不只是您的手机，而是您的电子邮件. <b>云存储系统</b>今天我们将深入了解这个系统：它是如何构建的，为什么它几乎不会丢失文件，以及为什么你仍然需要备份.</p></div>
+
+<section class="sec" data-toc="关键术语" data-sub="术语表">
+  <h2>关键术语</h2>
+  <p class="lead-p">首先，请记住这个词的意思，然后点击查看.</p>
+  <div class="w-flip" data-title="10 个核心术语"><script type="application/json">
+  [
+   {"t":"云存储","d":"存储数据在提供商的数据中心上的磁盘上，并通过互联网 （API，Web控制台，应用程序） 访问该服务. 付费是使用量和操作."},
+   {"t":"对象存储","d":"查看数据 <b>一个项目</b> 通过HTTP存储：数据本身+元数据+独一无二的密钥. 例如：亚马逊S3，Azure Blob Storage，谷歌云存储."},
+   {"t":"桶 （篮子，容器）","d":"在对象存储中的对象是仓库. 名称由提供商定义为全局唯一的. 在Azure中，它与容器相匹配."},
+   {"t":"对象密钥","d":"Obyektning bucket ichidagi to‘liq nomi: <code>rasmlar/2026/avatar.jpg</code>. Slash belgisi papkaga o‘xshatadi, lekin aslida bu nomning bir qismi (prefiks)."},
+   {"t":"区块存储","d":"连接到虚拟机的\"虚拟硬盘\"，将数据分成等级块，并自行构建操作系统文件系统.例如：亚马逊EBS，Azure Managed Disks，Google Persistent Disk."},
+   {"t":"文件存储","d":"一个共享的网络文件 （NFS或SMB协议），可以同时连接多台服务器. 例如：Amazon EFS，Azure Files，Google Filestore."},
+   {"t":"Durability (chidamlilik)","d":"存储的数据 <b>没有失踪</b> 例如，每年有99.999999999个物体消失的可能性几乎是不可能的."},
+   {"t":"可用性 （可用的）","d":"在数据库中 <b>现在</b> 数据不会丢失，但它可能会暂时存在.这是可用性问题而不是耐久性的问题."},
+   {"t":"备份（backup）","d":"数据的副本，存储在一个特定位置，以显示数据的状态. 它可以用于错误，病毒或删除后的恢复."},
+   {"t":"RPO 与 RTO","d":"<b>RPO</b> 恢复点目标 （Recovery Point Objective） 是我们愿意丢失的时间. <b>RTO</b> （恢复时间目标） 系统需要多少时间才能恢复."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="存储的概念" data-sub="主题 6.1">
+  <h2>云数据存储的概念</h2>
+  <p class="lead-p">在上一课 （第五讲） 中，我们看到虚拟化可以"分租"计算能力. 存储也是如此：提供商将数千个磁盘集成到一个巨大的存储池中，并为每个客户分配所需的容量.</p>
+
+  <div class="callout def"><span class="ct">定义</span><p><strong>在云端存储数据</strong> （云存储） 提供服务模式，可在供应商的数据中心内存储数据，并通过网络 （Web接口，API，专用协议） 在虚拟化存储资源上按需访问.用户不购买磁盘 <b>消耗量和执行操作</b> 这里是我的家.</p></div>
+
+  <h3>传统存储与云计算：有什么变化？</h3>
+  <p>想象一下：一个实验室将所有的实验报告都存储在一台计算机上的磁盘上.如果磁盘充满了，你必须购买新的，安装新的. 如果磁盘坏掉了，一切都会消失. 当建筑物被淹没时，它也会消失，因为它的备份也是在这个房间里. 在云中，这些问题是供应商负责的.</p>
+  <div class="table-wrap"><div class="cap">表6.1 . 在本地和云存储的比较</div>
+  <table><thead><tr><th>标准</th><th>本地磁盘 / 服务器</th><th>在云端存储</th></tr></thead><tbody>
+    <tr><td>体积</td><td>预购，限量</td><td>几乎无限，随着需求而增长</td></tr>
+    <tr><td>支付</td><td>资本支出 （CapEx）：磁盘，服务器和房间</td><td>当前开支 （OpEx）： GB × 月 + 操作</td></tr>
+    <tr><td>可靠性</td><td>如果 1 个磁盘故障 ，数据可能会受到威胁</td><td>多个副本在不同的磁盘，服务器和区域</td></tr>
+    <tr><td>入口</td><td>主要来自本地网络</td><td>通过互联网，从任何地方 （如果合法的）</td></tr>
+    <tr><td>服务</td><td>自己：替换，更新，冷却</td><td>供应商：设备，电力，冷却和物理保护</td></tr>
+    <tr><td>检测</td><td>完全由你自己</td><td>在部分提供商 （存储在哪里，如何存储）</td></tr>
+  </tbody></table></div>
+
+  <h3>云如何确保文件不会丢失？</h3>
+  <p>你上传一张图片，供应商就会把它偷偷掉. <b>在多份</b> 存储：在一个数据中心的不同磁盘上 ，通常是几千米远的地方 <b>存在区域</b>在一个独立的数据中心中，即使一块磁盘或整个建筑物都失效了，它仍然可以从其他副本中恢复.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 230" role="img" aria-label="在三个区域复制一个对象">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="13">
+        <rect x="14" y="88" width="120" height="56" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+        <text x="74" y="112" text-anchor="middle" fill="#0C4A6E" font-weight="700">电话</text>
+        <text x="74" y="130" text-anchor="middle" fill="#0C4A6E">avatar.jpg</text>
+        <line x1="134" y1="116" x2="230" y2="116" stroke="#EA580C" stroke-width="3" stroke-dasharray="6 5"/>
+        <polygon points="230,109 244,116 230,123" fill="#EA580C"/>
+        <text x="188" y="104" text-anchor="middle" fill="#9A3412" font-size="12">在 HTTPS PUT</text>
+        <rect x="248" y="78" width="130" height="76" rx="14" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+        <text x="313" y="108" text-anchor="middle" fill="#7C2D12" font-weight="700">存储服务</text>
+        <text x="313" y="128" text-anchor="middle" fill="#7C2D12">（API，bucket） 没有</text>
+        <line x1="378" y1="100" x2="470" y2="44" stroke="#0284C7" stroke-width="2"/>
+        <line x1="378" y1="116" x2="470" y2="116" stroke="#0284C7" stroke-width="2"/>
+        <line x1="378" y1="132" x2="470" y2="188" stroke="#0284C7" stroke-width="2"/>
+        <rect x="470" y="14" width="196" height="60" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="568" y="38" text-anchor="middle" fill="#0C4A6E" font-weight="700">区域 A</text><text x="568" y="58" text-anchor="middle" fill="#0C4A6E">第 1 份 （磁盘 1172）</text>
+        <rect x="470" y="86" width="196" height="60" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="568" y="110" text-anchor="middle" fill="#0C4A6E" font-weight="700">区域 B</text><text x="568" y="130" text-anchor="middle" fill="#0C4A6E">副本2 （磁盘0457）</text>
+        <rect x="470" y="158" width="196" height="60" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="568" y="182" text-anchor="middle" fill="#0C4A6E" font-weight="700">区域 C</text><text x="568" y="202" text-anchor="middle" fill="#0C4A6E">副本3 （磁盘2290）</text>
+      </g>
+    </svg>
+    <figcaption><b>图 6.1 这里</b> 一个加载对象存储在多个独立的区域 （简化了该方案;实体系统也支持erasure coding  分解数据，并使用多余的恢复区块来保存）</figcaption>
+  </figure>
+
+  <h3>耐久性和可用性：两个不同的承诺</h3>
+  <p>服务提供商发布了两个维护服务的指标 ，它们不应该被混：</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">耐久性会不会消失？</h4><p style="margin:0">例如，对于亚马逊S3的对象 <b>99,999999999%</b> 服务提供商自己解释说，如果你存储1000万个物体，平均每天会有100万个. <b>每万年有一次</b> 它们可能会消失.</p></div>
+    <div class="card"><h4 style="margin-top:0">可用性  现在打开吗？</h4><p style="margin:0">通常为 99.999.99%. 在网络故障期间，文件可能无法打开，但在未消失的故障结束后，它会重新打开.</p></div>
+  </div>
+  <p>试着计算出11的9个大小.通过对象数量变化，观察结果：</p>
+  <div class="w-py" id="py-1" data-title="十一的九是什么意思？" data-desc="尝试改变对象的数量 （n） 和持久性. 比如，比较99.99 （四九）.">
+  <script type="text/plain" class="kod">
+n = 10_000_000              # saqlangan obyektlar soni
+durability = 99.999999999   # foizda (11 ta to‘qqiz)
+
+p_yoqolish = 1 - durability / 100       # bitta obyektning yiliga yo‘qolish ehtimoli
+kutilgan = n * p_yoqolish               # yiliga o‘rtacha nechta obyekt yo‘qoladi
+print(f"Bitta obyekt uchun yillik yo‘qolish ehtimoli: {p_yoqolish:.0e}")
+print(f"Yiliga kutilgan yo‘qotish: {kutilgan:.6f} ta obyekt")
+if kutilgan > 0:
+    print(f"Ya’ni o‘rtacha har {1 / kutilgan:,.0f} yilda bitta obyekt")
+  </script></div>
+
+  <h3>保存类：温，冷和档案</h3>
+  <p>不是所有数据都会被打开同样的频率. 今天的Instagram帖子每分钟就能获得数千次浏览量，而2019年的银行账户可能不会在一年中被打开一次. <b>存储类别</b>存储类别，访问层次：越少的可打开数据，存储成本就越低，但读取速度更慢，而且成本也更高.</p>
+  <div class="table-wrap"><div class="cap">表6.2. 存储等级 （名称因提供商而异，价格比率有条件）</div>
+  <table><thead><tr><th>类</th><th>何时</th><th>存储成本</th><th>读取</th><th>示例</th></tr></thead><tbody>
+    <tr><td><b>热 的</b> （标准）</td><td>经常打开</td><td>最贵的</td><td>快速，便宜的</td><td>葡萄酒中的产品图片</td></tr>
+    <tr><td><b>很酷的</b> （不经常访问，近线）</td><td>每月一次或两次</td><td>更便宜的</td><td>立即，但每次阅读费用</td><td>上学期报告</td></tr>
+    <tr><td><b>在Cold</b> （冷线）</td><td>每季度，每年</td><td>价格也很便宜</td><td>实际上更大，存储时间也很短.</td><td>旧的视频课程</td></tr>
+    <tr><td><b>存档</b> （冰川， 档案）</td><td>几年来没有打开，法律要求</td><td>最便宜</td><td>可以等上几个小时</td><td>银行交易档案，旧文凭扫描</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">生活规则</span><p>在多个提供商中 <b>生命周期</b> 30天后放入冷藏，365天后存储，7年后删除. 它们会自动转移到更便宜的"通道".</p></div>
+
+  <div class="w-tf" data-title="快速检测：主题 6.1"><script type="application/json">
+  [{"s":"在云存储中，用户可以预先购买磁盘.","a":false,"e":"不，通常是按使用的容量 （GB × 月） 和所执行的操作付费."},
+   {"s":"如果持久性很高，即使在网络故障时，文件也会立即打开.","a":false,"e":"耐用性是指不丢失.可用性就是\"现在打开吗？\"的答案."},
+   {"s":"存档类是最便宜的，但是获取数据可能会更慢和昂贵.","a":true,"e":"档案中存储的数据很少被打开，保存成本低廉，恢复可能需要几分钟或几个小时."},
+   {"s":"存在区域是同一个建筑的另一个房间.","a":false,"e":"区域是独立的数据中心 （或集团），具有单独的电力，冷却和网络."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="对象，块，文件" data-sub="主题 6.2">
+  <h2>对象存储，块存储和文件存储</h2>
+  <p class="lead-p">在云中，有三种不同的disk. 区分它们的最简单方法是 <b>谁以及如何申请</b> 应用程序是通过HTTP传输的，操作系统是一个磁盘，还是多个服务器共享一个文件？</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 690 250" role="img" aria-label="对象，块和文件存储模式">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="13">
+        <rect x="10" y="10" width="216" height="230" rx="16" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+        <text x="118" y="36" text-anchor="middle" fill="#0C4A6E" font-weight="700" font-size="15">Object storage</text>
+        <rect x="30" y="52" width="176" height="44" rx="10" fill="#fff" stroke="#38BDF8"/>
+        <text x="118" y="70" text-anchor="middle" fill="#0C4A6E" font-size="12">关键是：图片/avatar.jpg</text>
+        <text x="118" y="87" text-anchor="middle" fill="#64748B" font-size="11">数据 + 大数据</text>
+        <rect x="30" y="104" width="176" height="44" rx="10" fill="#fff" stroke="#38BDF8"/>
+        <text x="118" y="122" text-anchor="middle" fill="#0C4A6E" font-size="12">键：视频/课程06.mp4</text>
+        <text x="118" y="139" text-anchor="middle" fill="#64748B" font-size="11">数据 + 大数据</text>
+        <text x="118" y="178" text-anchor="middle" fill="#0C4A6E">访问： HTTP API</text>
+        <text x="118" y="198" text-anchor="middle" fill="#0C4A6E">获取 /放入 /删除</text>
+        <text x="118" y="224" text-anchor="middle" fill="#0369A1" font-weight="700">S3 · Blob · GCS 没有</text>
+
+        <rect x="237" y="10" width="216" height="230" rx="16" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+        <text x="345" y="36" text-anchor="middle" fill="#7C2D12" font-weight="700" font-size="15">Block storage</text>
+        <rect x="257" y="52" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="301" y="52" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="345" y="52" width="38" height="30" rx="5" fill="#FDBA74"/><rect x="389" y="52" width="38" height="30" rx="5" fill="#FED7AA"/>
+        <rect x="257" y="88" width="38" height="30" rx="5" fill="#FDBA74"/><rect x="301" y="88" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="345" y="88" width="38" height="30" rx="5" fill="#FED7AA"/><rect x="389" y="88" width="38" height="30" rx="5" fill="#FDBA74"/>
+        <text x="345" y="140" text-anchor="middle" fill="#7C2D12" font-size="12">同等的块 （例如 4 KB）</text>
+        <text x="345" y="178" text-anchor="middle" fill="#7C2D12">将磁盘连接到一个虚拟机</text>
+        <text x="345" y="198" text-anchor="middle" fill="#7C2D12">操作系统：C：\ 或 /dev/sdb</text>
+        <text x="345" y="224" text-anchor="middle" fill="#C2410C" font-weight="700">EBS · 托管的磁盘 · PD</text>
+
+        <rect x="464" y="10" width="216" height="230" rx="16" fill="#F0FDF4" stroke="#059669" stroke-width="2"/>
+        <text x="572" y="36" text-anchor="middle" fill="#064E3B" font-weight="700" font-size="15">File storage</text>
+        <text x="572" y="64" text-anchor="middle" fill="#064E3B" font-size="12">/总体/报告/</text>
+        <text x="572" y="84" text-anchor="middle" fill="#064E3B" font-size="12">/总体/图片/</text>
+        <rect x="490" y="100" width="44" height="30" rx="6" fill="#BBF7D0"/><text x="512" y="120" text-anchor="middle" fill="#064E3B" font-size="11">VM1</text>
+        <rect x="550" y="100" width="44" height="30" rx="6" fill="#BBF7D0"/><text x="572" y="120" text-anchor="middle" fill="#064E3B" font-size="11">VM2</text>
+        <rect x="610" y="100" width="44" height="30" rx="6" fill="#BBF7D0"/><text x="632" y="120" text-anchor="middle" fill="#064E3B" font-size="11">VM3</text>
+        <text x="572" y="178" text-anchor="middle" fill="#064E3B">连接多个服务器</text>
+        <text x="572" y="198" text-anchor="middle" fill="#064E3B">协议： NFS / SMB</text>
+        <text x="572" y="224" text-anchor="middle" fill="#047857" font-weight="700">EFS · Azure 文件 · 文件库</text>
+      </g>
+    </svg>
+    <figcaption><b>图 6.2 这里</b> 三种存储方式：对象 （通过HTTP），块 （单个VM的磁盘），文件 （多服务器共享的文件）</figcaption>
+  </figure>
+
+  <div class="tabs">
+    <div class="tab" data-label="Object storage">
+      <p><b>存储对象</b> 存储的数据不是在文件树上，而是在一个平面空间中.每个对象有三个部分： <b>有关信息</b> （图像，视频，JSON）， <b>超级数据</b> （类型，大小，创建时间，您添加的标签） 和 <b>唯一的密钥</b>. 通过HTTP访问： <code>PUT</code> 上传 <code>GET</code> 获取 <code>DELETE</code> 删除</p>
+      <p><b>在：</b> 图像和视频，网站的静态文件，备份，日志，数据湖. 这种对象通常是"整体"的替换：你重新下载2GB的视频以编辑一个字节.</p>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>简化的 HTTP 请求</span></div><pre>PUT /图片/2026/avatar.jpg HTTP/1.1 主机：葡萄产品.s3.eu-central-1.amazonaws.com 内容类型： image/jpeg 内容长度：48213 HTTP/1.1 200 OK ETag： "9b2cf535f27731c974343645a3985328"</pre></div>
+    </div>
+    <div class="tab" data-label="Block storage">
+      <p><b>存储区块</b> 虚拟硬盘是"虚拟硬盘"，它将数据分成相同大小的块，每个块都有一个地址.操作系统会在磁盘上建立文件系统 （NTFS，ext4）. <b>快速的</b> 和第 <b>低延迟的</b>这对数据库来说是非常理想的.</p>
+      <p><b>在：</b> 虚拟机的系统磁盘，PostgreSQL/MySQL数据库，交易应用程序. 通常是同时 <b>一个VM</b>它会连接到磁盘，并保持在该区域. <b>快照的时间</b> 您可以将图像存储在一个文件中.</p>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>在Linux VM中新连接的磁盘</span></div><pre>$ lsblk
+NAME    SIZE TYPE MOUNTPOINT
+sda      30G disk
+└─sda1   30G part /
+sdb     100G disk            &lt;- bulutdan ulangan block storage
+$ sudo mkfs.ext4 /dev/sdb && sudo mount /dev/sdb /data</pre></div>
+    </div>
+    <div class="tab" data-label="File storage">
+      <p><b>文件存储</b> 文件树，就像普通计算机一样，但它通过网络连接到多个服务器. <b>NFS</b>在Windows中 <b>SMB</b>可以修改文件中的内容，锁定文件.</p>
+      <p><b>在：</b> 如果多个 Web 服务器都使用同一个文件，而该部门的员工则只能使用"文件"，那么老程序就会被删除.</p>
+      <div class="term"><div class="tbar"><i></i><i></i><i></i><span>在两个服务器上连接同一个文件</span></div><pre>web1$ sudo mount -t nfs 10.0.2.15：/通用 /var/www/uploads web2$ sudo mount-t nfs 10.0.2.15，//通用 /var/ www/uploads web1$ echo "你好" &gt; /var/www/uploads/test.txt web2$ cat 您好，我已经在网上找到一个</pre></div>
+    </div>
+  </div>
+
+  <div class="table-wrap"><div class="cap">表6.3 . 三种类型的比较</div>
+  <table><thead><tr><th>特性</th><th>Object</th><th>区块链</th><th>文件：</th></tr></thead><tbody>
+    <tr><td>存储单位</td><td>对象 （密钥 + 数据 + 超值数据）</td><td>块</td><td>文件和文件</td></tr>
+    <tr><td>访问</td><td>HTTP API （REST） 在</td><td>作为操作系统上的磁盘</td><td>NFS / SMB 网络协议</td></tr>
+    <tr><td>谁可以连接</td><td>任何应用程序，无论是在网上</td><td>通常是一个VM</td><td>多个同步服务器</td></tr>
+    <tr><td>体积</td><td>几乎无限</td><td>磁盘容量 （GBTB），可以预设</td><td>大，越来越大</td></tr>
+    <tr><td>速度</td><td>高传输，但每个请求的延迟更大</td><td>最低延迟</td><td>中等</td></tr>
+    <tr><td>编辑</td><td>完全替换对象</td><td>编写任意块</td><td>从文件中写入</td></tr>
+    <tr><td>价格 （有条件）</td><td>最便宜</td><td>价格更高</td><td>通常是最昂贵的</td></tr>
+    <tr><td>典型任务</td><td>媒体，备份，静态网站，日志</td><td>数据库，操作系统磁盘</td><td>共享文件，CMS 的下载</td></tr>
+  </tbody></table></div>
+
+  <h3>游戏：哪种存储方式更适合？</h3>
+  <p>阅读每一个情况，然后选择合适的存储类型.如果你在10个情况下中至少有8个是正确的，那么你现在可以向云架构师提出问题.</p>
+  <div class="card" id="m06-sort">
+    <style>
+      #m06-sort .m06-q{font-size:1.04rem;padding:14px 16px;border-radius:12px;background:var(--surface-2);min-height:66px}
+      #m06-sort .m06-b{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+      #m06-sort .m06-b button{min-width:120px;justify-content:center}
+      #m06-sort .m06-e{min-height:46px;font-size:.95rem}
+      #m06-sort .m06-e.ok{color:var(--ok)} #m06-sort .m06-e.no{color:var(--bad)}
+      #m06-sort .m06-s{font:700 .9rem var(--f-mono);color:var(--muted)}
+      #m06-sort .m06-pr{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-bottom:10px}
+      #m06-sort .m06-pr i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+    </style>
+    <h4 style="margin-top:0">：ik-pazl： 选择存储类型</h4>
+    <div class="m06-pr"><i></i></div>
+    <div class="m06-q"></div>
+    <div class="m06-b">
+      <button class="btn sm" type="button" data-v="obj">Object storage</button>
+      <button class="btn sm" type="button" data-v="blk">Block storage</button>
+      <button class="btn sm" type="button" data-v="fil">File storage</button>
+    </div>
+    <div class="m06-e"></div>
+    <div class="row"><span class="m06-s"></span><button class="btn sm primary m06-next" type="button">Keyingisi</button></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-sort'); if(!w) return;
+    var Q=[
+      ['网站上有数以百万计的产品图片，由葡萄酒市场的销售人员上传.','obj','传输通过HTTP的大量，大容量媒体物体存储 （通常是CDN）.'],
+      ['这是一个服务器的数据盘，它运行的是 Payme 的 PostgreSQL 交易库.','blk','每秒读写一个小块数据，需要较低的延迟.'],
+      ['三个 Web 服务器必须同时使用一个uploads文件 （旧的 CMS 只能使用该文件）.','fil','连接多个服务器到一个文件 （NFS/SMB）.'],
+      ['每日备份的大学服务器存储时间为5年.','obj','备份是经典的对象存储功能，旧的将转移到档案类.'],
+      ['Yangi Windows Server VM’ining C:\\ tizim diski.','blk','虚拟机的系统磁盘是块存储 （虚拟硬盘）.'],
+      ['Kafedra xodimlarining Windows’dagi umumiy «Hujjatlar» tarmoq diski (\\\\server\\kafedra).','fil','通过 SMB 协议，Windows 的共享文件是  file storage.'],
+      ['机器人会存储用户发送的语音消息，然后通过链接返回.','obj','文件通过API上传并通过链接获取 object storage.'],
+      ['静态网站 （HTML，CSS，JS） 可以在没有服务器的基础上进行托管.','obj','许多提供商可以直接从一个桶中提供静态网站.'],
+      ['快速的SSD驱动器，用于高负载MySQL复制.','blk','对于数据库来说，IOPS是重要的.'],
+      ['计算机集群中的20个节点可以阅读一个通用数据目录.','fil','多个节点使用一个文件系统 共享的文件存储 （NFS或专用并行文件系统）.']
+    ];
+    var o=Q.map(function(_,i){return i;}).sort(function(){return Math.random()-0.5;});
+    var i=0, ok=0, done=false;
+    var q=w.querySelector('.m06-q'), e=w.querySelector('.m06-e'), s=w.querySelector('.m06-s'), pr=w.querySelector('.m06-pr i'), nx=w.querySelector('.m06-next');
+    var B=w.querySelectorAll('.m06-b button');
+    function show(){
+      if(i>=Q.length){ q.innerHTML='<b>Natija: '+ok+' / '+Q.length+'</b>. '+(ok>=8?'很棒！你知道存储的不同.':'请重新查看表格并再次尝试.'); e.textContent=''; e.className='m06-e'; nx.textContent='Qaytadan'; [].forEach.call(B,function(b){b.disabled=true;}); return; }
+      done=false; q.textContent=(i+1)+'. '+Q[o[i]][0]; e.textContent=''; e.className='m06-e';
+      [].forEach.call(B,function(b){b.disabled=false;}); s.textContent='To‘g‘ri: '+ok; pr.style.width=(i/Q.length*100)+'%'; nx.textContent='Keyingisi';
+    }
+    [].forEach.call(B,function(b){ b.addEventListener('click',function(){
+      if(done) return; done=true; var t=Q[o[i]];
+      if(b.getAttribute('data-v')===t[1]){ ok++; e.className='m06-e ok'; e.textContent='To‘g‘ri. '+t[2]; }
+      else { e.className='m06-e no'; e.textContent='Noto‘g‘ri. '+t[2]; }
+      [].forEach.call(B,function(x){x.disabled=true;}); s.textContent='To‘g‘ri: '+ok;
+    }); });
+    nx.addEventListener('click',function(){ if(i>=Q.length){ i=0; ok=0; o.sort(function(){return Math.random()-0.5;}); show(); return; } if(!done){ e.className='m06-e no'; e.textContent='请先选择答案。'; return; } i++; show(); });
+    show();
+  })();
+  </script>
+
+  <h3>桶模拟器：创建自己的仓库</h3>
+  <p>现在我们可以使用"手动"的对象存储. 下面的控制台简化了实体提供商 （S3，Blob，GCS） 的逻辑：桶名规则，全球非公开性，前，版本和公共访问. <b>任务</b>让我们来看一下.</p>
+  <div class="callout info"><span class="ct">桶名规则 （采用S3方式）</span><p>363个字符;只有小拉丁字母，数字，点和缩写;以字母或数字开始和结束;不会有两个连续的点;不像IP地址. 名 <b>在所有客户中</b> 必须是唯一的 <code>测试时间</code> 或根据 <code>照片</code> 其他名字已经被使用了.</p></div>
+  <div class="card" id="m06-bkt">
+    <style>
+      #m06-bkt .m06-con{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+      #m06-bkt .m06-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(90deg,rgba(3,105,161,.10),rgba(234,88,12,.08));border-bottom:1px solid var(--line)}
+      #m06-bkt .m06-top b{font-family:var(--f-mono);color:var(--accent)}
+      #m06-bkt .m06-body{padding:12px}
+      #m06-bkt input[type=text],#m06-bkt input[type=number],#m06-bkt select{padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .9rem var(--f-mono)}
+      #m06-bkt .m06-msg{margin:8px 0;padding:8px 12px;border-radius:10px;font-size:.92rem;background:var(--surface-2);min-height:20px}
+      #m06-bkt .m06-msg.ok{border-left:4px solid var(--ok)} #m06-bkt .m06-msg.no{border-left:4px solid var(--bad)} #m06-bkt .m06-msg.wr{border-left:4px solid var(--warn)}
+      #m06-bkt .m06-bl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+      #m06-bkt .m06-bl button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+      #m06-bkt .m06-tg{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0;font-size:.92rem}
+      #m06-bkt .m06-tg label{display:flex;gap:6px;align-items:center;cursor:pointer}
+      #m06-bkt table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+      #m06-bkt td,#m06-bkt th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+      #m06-bkt td code{font-size:.85rem}
+      #m06-bkt .m06-url{font:500 .85rem var(--f-mono);word-break:break-all;padding:8px 12px;border-radius:10px;background:#0F172A;color:#CFFFE3;margin-top:8px;min-height:20px}
+      #m06-bkt .m06-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;margin-top:10px;font-size:.9rem}
+      #m06-bkt .m06-ms div{padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px dashed var(--line-2)}
+      #m06-bkt .m06-ms div.ok{border:1px solid var(--ok);background:rgba(5,150,105,.08)}
+      #m06-bkt .m06-pub{display:inline-block;padding:2px 8px;border-radius:8px;font:700 .75rem var(--f-mono);color:#fff;background:#DC2626}
+      #m06-bkt .m06-prv{display:inline-block;padding:2px 8px;border-radius:8px;font:700 .75rem var(--f-mono);color:#fff;background:#059669}
+    </style>
+    <h4 style="margin-top:0">：ik-cloud： Object存储控制台 （模拟器）</h4>
+    <div class="m06-con">
+      <div class="m06-top"><span>控制台</span><b>存储时间</b><span>/ 桶</span></div>
+      <div class="m06-body">
+        <div class="row">
+          <select class="m06-reg" aria-label="地区：">
+            <option value="eu-central-1">eu-central-1 （法兰克福） 的</option>
+            <option value="me-central-1">me-central-1 （中东地区）</option>
+            <option value="uz-tashkent-1">乌兹塔什干-1 （地方，有条件）</option>
+            <option value="us-east-1">us-east-1 （弗吉尼亚州）</option>
+          </select>
+          <input type="text" class="m06-name" placeholder="bucket-nomi" aria-label="桶名称" maxlength="70">
+          <button class="btn sm primary m06-create" type="button">创建一个 Bucket</button>
+        </div>
+        <div class="m06-msg">输入一个桶名 （例如 <code>部门报告</code>） 然后点击"创建桶".</div>
+        <div class="m06-bl"></div>
+        <div class="m06-panel" style="display:none">
+          <div class="m06-tg">
+            <label><input type="checkbox" class="m06-block" checked> 阻止公共访问</label>
+            <label><input type="checkbox" class="m06-public"> 桶策略：所有人都可以读 （public-read）</label>
+            <label><input type="checkbox" class="m06-ver"> 版本管理 （Versioning）</label>
+          </div>
+          <div class="row">
+            <input type="text" class="m06-key" placeholder="照片/2026/avatar.jpg" aria-label="对象密钥" style="flex:1;min-width:200px">
+            <input type="number" class="m06-size" value="2" min="0.01" step="0.5" aria-label="大小 （MB）" style="width:90px">
+            <span style="color:var(--muted);font-size:.85rem">MB</span>
+            <button class="btn sm primary m06-up" type="button">上传 （PUT）</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>键（key）</th><th>体积</th><th>版本：</th><th>操作</th></tr></thead><tbody class="m06-tb"></tbody></table></div>
+          <div class="m06-url">这里是匿名GET查询的结果.</div>
+          <p class="m06-st" style="margin:8px 0 0;font-size:.88rem;color:var(--text-2)"></p>
+        </div>
+      </div>
+    </div>
+    <div class="m06-ms">
+      <div data-m="1">1. 创建一个正确名称的桶</div>
+      <div data-m="2">2 . 载有前 （papkali） 的至少3个对象</div>
+      <div data-m="3">3. 启动版本检查并重新加载一个文件 （2+版本）</div>
+      <div data-m="4">4. 删除并恢复版本对象</div>
+      <div data-m="5">5. 匿名访问一个封闭的对象并得到 403 的回复</div>
+      <div data-m="6">6. 通过大众化一个对象，获得200个OK</div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-bkt'); if(!w) return;
+    var TAKEN=['test','photos','backup','my-bucket','data','images','uzum','payme','click','files','bucket','demo'];
+    var B={}, cur=null, M={};
+    function $(c){ return w.querySelector(c); }
+    function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+    function msg(t,k){ var m=$('.m06-msg'); m.innerHTML=t; m.className='m06-msg '+(k||''); }
+    function mission(n){ if(M[n]) return; M[n]=1; var d=w.querySelector('.m06-ms div[data-m="'+n+'"]'); if(d) d.classList.add('ok'); }
+    function vname(n){
+      if(n.length<3||n.length>63) return '名称必须长363个字符 （目前为 '+n.length+').';
+      if(/[A-Z]/.test(n)) return '不允许大写，只有小写.';
+      if(/_/.test(n)) return '不能使用底线 （_）.  使用 （-）';
+      if(!/^[a-z0-9.-]+$/.test(n)) return '只有小的拉丁字母，数字，点和缺点. 不允许空格，乌兹别克语符号等.';
+      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return '名称必须以字母或数字开始，并用字母或数字结束.';
+      if(/\.\./.test(n)) return '不可能有两个连续的点.';
+      if(/^\d+\.\d+\.\d+\.\d+$/.test(n)) return '名称不能与IP地址相似.';
+      return '';
+    }
+    function cur_b(){ return B[cur]; }
+    function latest(o){ return o[o.length-1]; }
+    function render(){
+      var bl=$('.m06-bl'); bl.innerHTML='';
+      Object.keys(B).forEach(function(n){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'+(n===cur?' on':''); b.textContent=n; b.addEventListener('click',function(){ cur=n; render(); }); bl.appendChild(b); });
+      var p=$('.m06-panel'); if(!cur){ p.style.display='none'; return; } p.style.display='';
+      var b=cur_b(); $('.m06-block').checked=b.block; $('.m06-public').checked=b.pub; $('.m06-ver').checked=b.ver==='on';
+      var tb=$('.m06-tb'); tb.innerHTML=''; var keys=Object.keys(b.obj).sort(), tot=0, nobj=0, pref={};
+      keys.forEach(function(k){
+        var o=b.obj[k], L=latest(o); o.forEach(function(v){ if(!v.del) tot+=v.size; });
+        if(!L.del){ nobj++; if(k.indexOf('/')>0) pref[k.slice(0,k.lastIndexOf('/')+1)]=1; }
+        var tr=document.createElement('tr');
+        var vs=o.filter(function(v){return !v.del;}).length;
+        var st=L.del?'<span style="color:var(--bad)">已删除的 （delete marker）</span>':(L.size+' MB');
+        tr.innerHTML='<td><code>'+esc(k)+'</code></td><td>'+st+'</td><td>'+vs+(b.ver!=='off'?' (versiyali)':'')+'</td><td></td>';
+        var td=tr.lastChild;
+        function bt(t,f){ var x=document.createElement('button'); x.type='button'; x.className='btn sm'; x.textContent=t; x.style.margin='2px'; x.addEventListener('click',f); td.appendChild(x); }
+        if(!L.del){ bt('Anonim GET',function(){ get(k); }); bt('O‘chirish',function(){ del(k); }); }
+        else { bt('Tiklash',function(){ restore(k); }); }
+        tb.appendChild(tr);
+      });
+      if(!keys.length) tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">桶是空的.输入密钥，然后点击"加载".</td></tr>';
+      var eff=b.pub&&!b.block;
+      var cost=(tot/1024)*0.023;
+      $('.m06-st').innerHTML='Region: <code>'+b.region+'</code> · Obyektlar: <b>'+nobj+'</b> · «Papkalar» (prefikslar): <b>'+Object.keys(pref).length+'</b> · 储存量 （包括所有版本）： <b>'+tot.toFixed(2)+' MB</b> · 估计价格： <b>'+cost.toFixed(4)+' $/oy</b> (shartli, 0,023 $/GB) · Holat: '+(eff?'<span class="m06-pub">OMMAVIY</span>':'<span class="m06-prv">YOPIQ</span>');
+      if(nobj>=3&&Object.keys(pref).length>=1){ var c=0; keys.forEach(function(k){ if(k.indexOf('/')>0&&!latest(b.obj[k]).del) c++; }); if(c>=3) mission(2); }
+    }
+    $('.m06-create').addEventListener('click',function(){
+      var n=$('.m06-name').value.trim(), e=vname(n);
+      if(e){ msg('<b>InvalidBucketName.</b> '+e,'no'); return; }
+      if(B[n]){ msg('Sizda <code>'+esc(n)+'</code> 这个名为 BucketAlreadyOwnedByYou 的一个 bucket 已经存在 .','wr'); return; }
+      if(TAKEN.indexOf(n)>=0){ msg('<b>BucketAlreadyExists.</b> <code>'+esc(n)+'</code> 名称属于另一个客户. 这个桶名必须在所有客户中是唯一的. 输入组织或项目的名称.','no'); return; }
+      B[n]={region:$('.m06-reg').value,block:true,pub:false,ver:'off',obj:{}}; cur=n; mission(1);
+      msg('Bucket <code>'+esc(n)+'</code> 据说，它是第一个 <b>已关闭</b>： 打开封锁公共访问，启动版本处理.','ok'); render();
+    });
+    $('.m06-block').addEventListener('change',function(){ var b=cur_b(); b.block=this.checked; msg(b.block?'启用Block Public Access：不管您的桶策略是什么，公共访问将被阻止.':'注意： 禁用公共访问已关闭. 桶策略现在可以允许公开访问.', b.block?'ok':'wr'); render(); });
+    $('.m06-public').addEventListener('change',function(){ var b=cur_b(); b.pub=this.checked; if(b.pub&&b.block) msg('该策略是"public-read"，但由于启用了Block Public Access，它可能会被删除 <b>目前没有</b>这是一个保护层.','wr'); else if(b.pub) msg('现在可以 <b>OMMAVIY</b>： 任何知道链接的人都可以读到这些对象.对于个人数据来说，这是一个严重的错误！','no'); else msg('大众阅读政策被取消了.','ok'); render(); });
+    $('.m06-ver').addEventListener('change',function(){ var b=cur_b(); if(this.checked){ b.ver='on'; msg('启用版本管理：现在每次重载都会创建一个新版本，删除将添加"删除标记".','ok'); } else { b.ver='suspended'; msg('版本编辑 <b>已停止</b> （suspended）. 在现实系统中，你无法完全删除它. 保留已有的版本.','wr'); } render(); });
+    $('.m06-up').addEventListener('click',function(){
+      var b=cur_b(), k=$('.m06-key').value.trim(), s=parseFloat($('.m06-size').value);
+      if(!k){ msg('Obyekt kalitini yozing, masalan <code>hisobotlar/lab06.pdf</code>.','no'); return; }
+      if(k.charAt(0)==='/'){ msg('密钥不会以/开头： <code>'+esc(k.replace(/^\/+/,''))+'</code> deb yozing.','no'); return; }
+      if(!(s>0)){ msg('让面积是一个正数.','no'); return; }
+      var o=b.obj[k], v={size:Math.round(s*100)/100,del:false};
+      if(!o){ b.obj[k]=[v]; msg('PUT <code>'+esc(k)+'</code> 200 OK. '+(k.indexOf('/')>0?'Slash 没有创建一个文件，它只是键的前置.控制台将其显示为文件.':''),'ok'); }
+      else if(b.ver==='on'){ o.push(v); msg('创建了一个新版本.旧版本也被保留了 （版本： '+o.filter(function(x){return !x.del;}).length+').','ok'); if(o.filter(function(x){return !x.del;}).length>=2) mission(3); }
+      else { b.obj[k]=[v]; msg('注意： 版本管理是开放的 ，所以已过时 <code>'+esc(k)+'</code> <b>已被替换为不可逆转</b>.','wr'); }
+      render();
+    });
+    function del(k){ var b=cur_b(), o=b.obj[k];
+      if(b.ver!=='off'){ o.push({size:0,del:true}); msg('在对象上 <b>删除标记</b> 已添加：未在列表中显示，但保留了之前的版本   可恢复.','wr'); }
+      else { delete b.obj[k]; msg('这是一个 <b>完全没有</b> 删除了.没有版本，无法恢复.','no'); }
+      render(); }
+    function restore(k){ var b=cur_b(), o=b.obj[k]; if(latest(o).del){ o.pop(); mission(4); msg('删除标记已被移除 <code>'+esc(k)+'</code> 版本保护可以防止意外删除和勒索软件.','ok'); } render(); }
+    function get(k){ var b=cur_b(), u='https://'+cur+'.s3.'+b.region+'.example-cloud.uz/'+k, r;
+      if(b.pub&&!b.block){ r='GET '+u+'\nHTTP/1.1 200 OK\nContent-Length: '+Math.round(latest(b.obj[k]).size*1048576); mission(6); }
+      else { r='GET '+u+'\nHTTP/1.1 403 Forbidden\n<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>'; mission(5); }
+      $('.m06-url').textContent=r; }
+    render();
+  })();
+  </script>
+  <p class="cap" style="color:var(--muted);font-size:.88rem">模拟器是为了学习而简化的：域名和价格是有条件的. 在实体提供商中，你也会默认地关闭一个新的bucket.</p>
+
+  <div class="w-match" data-title="服务和存储类型"><script type="application/json">
+  [["Amazon S3","Object storage"],["Amazon EBS","区块存储 （VM）"],["Azure Files","文件存储 （SMB/ NFS）"],["在 Google 云存储中","Object storage"],["在 Google 永久磁盘中","区块存储 （VM）"],["Amazon EFS","文件存储 （NFS）"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="备份与恢复" data-sub="主题 6.3">
+  <h2>数据备份和恢复技术</h2>
+  <p class="lead-p">云端存储3个副本，为什么要备份呢？ 最危险的问题是：复制可以防止磁盘损坏，但是你需要将文件 <b>如果您关闭</b> 或病毒将其 <b>如果加密</b>备份是过去的清洁状态，所以它会被传输到所有副本中.</p>
+
+  <div class="table-wrap"><div class="cap">表6.4 . 四个可以混的概念</div>
+  <table><thead><tr><th>概念</th><th>作用</th><th>防止什么</th><th>没有保护</th></tr></thead><tbody>
+    <tr><td><b>可以复制</b></td><td>将数据实时复制到另一个磁盘/区域</td><td>磁盘，服务器和区域故障</td><td>随机删除，病毒，错误更新 （也会被复制）</td></tr>
+    <tr><td><b>快照的时间</b></td><td>保存磁盘或数据库的当前状态</td><td>更新不当，更改错误</td><td>如果帐户因为 Snapshot 存在于该账户而被破坏</td></tr>
+    <tr><td><b>备份的时间</b></td><td>单独存储的副本历史</td><td>删除，勒索软件，错误，区域消失</td><td>如果从未检查过 ， 可能会在恢复中失效</td></tr>
+    <tr><td><b>档案</b></td><td>远距离存储在便宜的位置上不太需要的数据</td><td>法律要求，节省空间</td><td>快速恢复 （缓慢的归档）</td></tr>
+  </tbody></table></div>
+
+  <h3>备份类型：完全，增量和差异</h3>
+  <p>假设在服务器上有500GB的数据，每天大约会转换20GB. 每天完全复制500GB是时间和空间的浪费. 因此我们使用了三种不同的方法：</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 240" role="img" aria-label="完全，增量和微分储备">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+        <text x="10" y="22" fill="#0C4A6E" font-weight="700">日期：</text>
+        <text x="160" y="22" fill="#334155">一个</text><text x="240" y="22" fill="#334155">周一</text><text x="320" y="22" fill="#334155">周二</text><text x="400" y="22" fill="#334155">一个小组</text><text x="480" y="22" fill="#334155">分享</text><text x="560" y="22" fill="#334155">在</text>
+        <text x="10" y="70" fill="#0C4A6E" font-weight="700">完全</text>
+        <rect x="150" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="310" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="390" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="470" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="550" y="45" width="60" height="40" rx="6" fill="#0284C7"/>
+        <text x="10" y="135" fill="#0C4A6E" font-weight="700">增量</text>
+        <rect x="150" y="110" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="310" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="390" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="470" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="550" y="122" width="60" height="16" rx="4" fill="#EA580C"/>
+        <text x="10" y="200" fill="#0C4A6E" font-weight="700">差异</text>
+        <rect x="150" y="175" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="190" width="60" height="10" rx="3" fill="#F59E0B"/><rect x="310" y="186" width="60" height="18" rx="3" fill="#F59E0B"/><rect x="390" y="182" width="60" height="26" rx="3" fill="#F59E0B"/><rect x="470" y="178" width="60" height="34" rx="3" fill="#F59E0B"/><rect x="550" y="175" width="60" height="40" rx="3" fill="#F59E0B"/>
+        <text x="620" y="70" fill="#64748B">每天 总</text>
+        <text x="620" y="128" fill="#64748B">faqat</text><text x="620" y="142" fill="#64748B">kechagidan</text>
+        <text x="620" y="192" fill="#64748B">yakshanbadan</text><text x="620" y="206" fill="#64748B">截至2015年</text>
+      </g>
+    </svg>
+    <figcaption><b>6.3 图</b> 蓝色是完整的副本，黄是自上次备份以来变化的部分，黄色是自上次完整的副本以来变化的部分 （随着时间的推移而增加）</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">表6.5 . 储备类型的比较</div>
+  <table><thead><tr><th>类型</th><th>复制什么</th><th>备份速度和位置</th><th>恢复</th></tr></thead><tbody>
+    <tr><td><b>完全没有</b> （完全）</td><td>查看所有数据</td><td>最慢，最多的空间</td><td>最简单：只需一个副本</td></tr>
+    <tr><td><b>渐进式的</b></td><td>最后一个 <b>任何</b> 从备份开始的变化</td><td>最快，最少的空间</td><td>最复杂的： 整数 + 所有连续增量</td></tr>
+    <tr><td><b>差异性</b></td><td>最后一个 <b>完全没有</b> 从备份开始的变化</td><td>平均每天都会变大</td><td>平均：完全 + 最终差异</td></tr>
+  </tbody></table></div>
+
+  <p>现在我们可以计算出增量备份的总占用空间. 这项任务会自动进行检查.</p>
+  <div class="w-py" id="py-2" data-title="任务：增加储备量" data-desc="输入三个值：总储备量 F （GB），每日变化率 p （百分比），增量天数 n. 总量 = F + n × F × p / 100. 输出结果为 总量： X GB，精确度为一个房间. 使用 input （（）." data-stdin="500\n4\n6">
+  <script type="text/plain" class="kod">
+F = float(input())
+p = float(input())
+n = int(input())
+# jami hajmni hisoblang va chiqaring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"500\n4\n6","out":"Jami: 620.0 GB","nom":"500 GB, 4%, 6 kun"},{"in":"200\n10\n6","out":"Jami: 320.0 GB","nom":"200 GB, 10%, 6 kun"},{"in":"1000\n2.5\n29","out":"Jami: 1725.0 GB","nom":"1 TB, 2.5%, bir oy"}]</script>
+  <script type="text/plain" class="yechim">
+F = float(input())
+p = float(input())
+n = int(input())
+jami = F + n * F * p / 100
+print(f"Jami: {jami:.1f} GB")
+  </script></div>
+  <div class="w-py" id="py-3" data-title="三种策略的对比" data-desc="比较一周的整数，增量和微分储备容量. 试着把 f 和 p 交换起来.">
+  <script type="text/plain" class="kod">
+F = 500      # to‘liq zaxira, GB
+p = 4        # kunlik o‘zgarish, %
+kunlar = 6   # yakshanbadan keyingi kunlar
+
+c = F * p / 100                                   # bir kunlik o‘zgarish, GB
+toliq = F * (kunlar + 1)
+inkremental = F + kunlar * c
+differensial = F + sum(k * c for k in range(1, kunlar + 1))
+
+print(f"Har kuni to‘liq:   {toliq:8.1f} GB")
+print(f"Inkremental:       {inkremental:8.1f} GB")
+print(f"Differensial:      {differensial:8.1f} GB")
+print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa, diff=2 nusxa")
+  </script></div>
+
+  <h3>3-2-1 规则</h3>
+  <p>备份的黄金规则是简单易记：</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">3</div><h4>三个副本</h4><p>原始数据+至少两个备份.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>两种运输商</h4><p>例如服务器磁盘和对象存储 （或磁带）.</p></div>
+    <div class="feature"><div class="ic">1</div><h4>一个在另一个地方</h4><p>至少有一个在另一个建筑物，城市或地区 （offsite）.</p></div>
+  </div>
+  <div class="callout info"><span class="ct">最新的扩展</span><p>在勒索软件时代 ， <b>3-2-1-1-0</b> 表示： 额外 <b>1</b> 不能更改或已断网， <b>0</b> 在恢复试验中不会出现错误. 在云端，不可变的复制使用的是诸如"对象锁定" （WORM） 等功能.</p></div>
+
+  <h3>在RPO和RTO：商业语言备份</h3>
+  <p>丢失一个小时的交易是灾难性的，而一天内失去一份帖子却不那么可怕.所以备份计划从两个数字开始：</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 150" role="img" aria-label="在 RPO 和 RTO 时间线上">
+      <g font-family="Plus Jakarta Sans, sans-serif" font-size="13">
+        <line x1="20" y1="70" x2="660" y2="70" stroke="#94A3B8" stroke-width="3"/>
+        <circle cx="200" cy="70" r="9" fill="#0284C7"/><text x="200" y="45" text-anchor="middle" fill="#0C4A6E" font-weight="700">最后备份</text>
+        <line x1="380" y1="35" x2="380" y2="105" stroke="#DC2626" stroke-width="4"/><text x="380" y="28" text-anchor="middle" fill="#B91C1C" font-weight="700">发生事故</text>
+        <circle cx="590" cy="70" r="9" fill="#059669"/><text x="590" y="45" text-anchor="middle" fill="#047857" font-weight="700">已恢复系统</text>
+        <rect x="200" y="85" width="180" height="22" rx="6" fill="#FED7AA"/><text x="290" y="101" text-anchor="middle" fill="#7C2D12" font-weight="700">RPO： 丢失的数据</text>
+        <rect x="380" y="85" width="210" height="22" rx="6" fill="#BAE6FD"/><text x="485" y="101" text-anchor="middle" fill="#0C4A6E" font-weight="700">RTO： 停机时间</text>
+        <text x="290" y="135" text-anchor="middle" fill="#64748B">测量向</text><text x="485" y="135" text-anchor="middle" fill="#64748B">测量到前面</text>
+      </g>
+    </svg>
+    <figcaption><b>6.4 图</b> RPO 事故发生前的数据损失;RTO 灾后需要恢复的时间</figcaption>
+  </figure>
+  <div class="card" id="m06-rpo">
+    <style>
+      #m06-rpo select,#m06-rpo input[type=range]{accent-color:var(--accent)}
+      #m06-rpo select{padding:7px 10px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:500 .9rem var(--f-body)}
+      #m06-rpo .m06-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:8px 0}
+      #m06-rpo .m06-g label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--text-2)}
+      #m06-rpo input[type=range]{width:100%}
+      #m06-rpo svg{width:100%;height:auto;display:block;margin-top:6px}
+      #m06-rpo .m06-o{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+      @media (max-width:640px){#m06-rpo .m06-o{grid-template-columns:1fr}}
+      #m06-rpo .m06-o div{background:var(--surface-2);border-radius:12px;padding:10px 12px}
+      #m06-rpo .m06-o b{display:block;font:700 1.2rem var(--f-mono)}
+      #m06-rpo .m06-o .ok{color:var(--ok)} #m06-rpo .m06-o .no{color:var(--bad)}
+      #m06-rpo .m06-v{margin-top:8px;font-size:.93rem}
+    </style>
+    <h4 style="margin-top:0">时间：RPO/RTO模拟器：备份计划是否符合需求？</h4>
+    <div class="m06-g">
+      <label>系统 （业务需求）<select class="m06-sys">
+        <option value="0.25|1">支付系统 （如Pay/Click）： RPO 15 分钟，RTO 1 小时</option>
+        <option value="4|8">大学LMS （如HEMIS）： RPO 4小时，RTO 8小时</option>
+        <option value="24|24">在线商店目录：RPO24小时，RTO24小时</option>
+        <option value="168|72">个人博客： RPO 1周，RTO 3天</option>
+      </select></label>
+      <label>备份空间<select class="m06-int">
+        <option value="0.25">每15分钟一次</option><option value="1">每小时</option><option value="4">每4小时一次</option><option value="12">每12小时一次</option><option value="24" selected>每天一次</option><option value="168">每周一次</option>
+      </select></label>
+      <label>恢复源<select class="m06-src">
+        <option value="400|0">快照 / 快速复制 （≈400 GB/ 小时）</option>
+        <option value="150|0" selected>对象存储中的备份 （≈150 GB/小时）</option>
+        <option value="150|5">存档类 （≈150 GB/小时 + 5 小时的等待时间）</option>
+      </select></label>
+      <label>数据大小： <b class="m06-gbv"></b><input type="range" class="m06-gb" min="10" max="2000" step="10" value="300"></label>
+      <label>事故发生时间 （在2天窗口）： <b class="m06-crv"></b><input type="range" class="m06-cr" min="0.5" max="47.5" step="0.25" value="30.5"></label>
+    </div>
+    <svg viewBox="0 0 680 90" class="m06-tl" aria-label="时间轴"></svg>
+    <div class="m06-o">
+      <div><small>真正的 RPO （缺失数据）</small><b class="m06-r1"></b></div>
+      <div><small>真正的RTO （检测0.5小时 + 恢复）</small><b class="m06-r2"></b></div>
+    </div>
+    <p class="m06-v"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m06-rpo'); if(!w) return;
+    function $(c){ return w.querySelector(c); }
+    function fh(h){ if(h<1) return Math.round(h*60)+' daq'; if(h>=48) return (h/24).toFixed(1)+' kun'; return (Math.round(h*100)/100)+' soat'; }
+    function upd(){
+      var req=$('.m06-sys').value.split('|').map(Number), iv=+$('.m06-int').value, src=$('.m06-src').value.split('|').map(Number), gb=+$('.m06-gb').value, cr=+$('.m06-cr').value;
+      $('.m06-gbv').textContent=gb+' GB'; $('.m06-crv').textContent=Math.floor(cr/24+1)+'-kun, '+String(Math.floor(cr%24)).padStart(2,'0')+':'+String(Math.round((cr%1)*60)).padStart(2,'0');
+      var last=Math.floor(cr/iv)*iv, lost=cr-last, rto=0.5+src[1]+gb/src[0];
+      if(iv>=168){ last=-1; lost=cr+ (168-48); }
+      var X=function(h){ return 20+h/48*640; }, s='<line x1="20" y1="45" x2="660" y2="45" stroke="#94A3B8" stroke-width="2"/>';
+      for(var d=0; d<=48; d+=12){ s+='<text x="'+X(d)+'" y="84" text-anchor="middle" style="fill:var(--muted);font:11px var(--f-body)">'+d+' soat</text>'; }
+      if(iv<168){ for(var t=0; t<=48; t+=iv){ s+='<line x1="'+X(t)+'" y1="33" x2="'+X(t)+'" y2="57" stroke="#0284C7" stroke-width="'+(iv<1?1:2)+'"/>'; } }
+      var a=Math.max(0,last), rx=X(a);
+      s+='<rect x="'+rx+'" y="38" width="'+Math.max(2,X(cr)-rx)+'" height="14" fill="#FDBA74" opacity=".9"/>';
+      var re=Math.min(48,cr+rto); s+='<rect x="'+X(cr)+'" y="38" width="'+Math.max(2,X(re)-X(cr))+'" height="14" fill="#7DD3FC" opacity=".9"/>';
+      s+='<line x1="'+X(cr)+'" y1="18" x2="'+X(cr)+'" y2="66" stroke="#DC2626" stroke-width="3"/><text x="'+X(cr)+'" y="13" text-anchor="middle" style="fill:#B91C1C;font:700 11px var(--f-body)">avariya</text>';
+      $('.m06-tl').innerHTML=s;
+      var okR=lost<=req[0]+1e-9, okT=rto<=req[1]+1e-9;
+      $('.m06-r1').innerHTML='<span class="'+(okR?'ok':'no')+'">'+fh(lost)+'</span>'; $('.m06-r2').innerHTML='<span class="'+(okT?'ok':'no')+'">'+fh(rto)+'</span>';
+      var v=$('.m06-v');
+      if(okR&&okT) v.innerHTML=':ik-ok: Reja talabga javob beradi (talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'预测最坏的情况，即退出备份. <b>一个月前</b> 则是RPO等于备份空间.';
+      else { var t=[]; if(!okR) t.push('破坏了 RPO 经常备份或使用连续的复制/交易日志'); if(!okT) t.push('RTO 损坏了 ，需要更快的恢复源 （即时截图），更小的容量或热待机'); v.innerHTML=':ik-ogoh: Talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'. '+t.join('; ')+'.'; }
+    }
+    ['.m06-sys','.m06-int','.m06-src','.m06-gb','.m06-cr'].forEach(function(c){ $(c).addEventListener('input',upd); $(c).addEventListener('change',upd); });
+    upd();
+  })();
+  </script>
+  <p>记住：RPO越小，需要备份的频率就会越高 （或持续复制）; RTO越小，需要恢复的速度就越快 （待机备份系统）. <b>在货币</b> 云计算提供商的建议将灾难恢复策略从便宜到昂贵排列为： <b>备份 &amp; 恢复时间</b> （备份恢复） › <b>飞行员灯</b> （最小核心始终在燃烧） › <b>热待机时间</b> （缩小版始终可以使用） › <b>多站点活动/ 活跃</b> （两个区域可以同时运行）.</p>
+
+  <div class="w-order" data-title="调整恢复过程" data-desc="由于勒索软件导致了该部门的服务器被加密.请按正确的顺序进行下一步操作."><script type="application/json">
+  ["检测事件并将受感染的服务器从网络中解锁","查看病毒入侵的时间，并选择之前的\"清洁\"备份","准备一个新 （干净） 的服务器或磁盘","连续恢复完整副本和必要的增量副本","检查数据完整性并向用户打开服务","更新原因分析和备份计划"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="优先级和安全性" data-sub="主题 6.4">
+  <h2>云存储系统的优势和安全性</h2>
+  <p class="lead-p">云存储是方便和可靠的，但它并非"自动安全". 在历史上最严重的数据泄露事件中，很多不是因为提供商被破坏了，而是因为客户丢失了自己的数据. <b>随机公开的</b> 或将密钥上传到GitHub.</p>
+
+  <h3>首选内容</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">增加-减少：</div><h4>排序方式</h4><p>没有购买磁盘，只需几秒钟就能从1GB变为5TB.</p></div>
+    <div class="feature"><div class="ic">:ik-qalqon:</div><h4>可靠性</h4><p>多个副本和区域： 11的九级别.</p></div>
+    <div class="feature"><div class="ic">： 双球：</div><h4>从任何地方访问</h4><p>电话，笔记本电脑和服务器都能从任何地方运行.</p></div>
+    <div class="feature"><div class="ic">:ik-tanga:</div><h4>按使用量付费</h4><p>通过节约等级和生命周期规则来优化成本.</p></div>
+    <div class="feature"><div class="ic">:ik-sozlama:</div><h4>没有服务</h4><p>换取磁盘，冷却和电力都由供应商提供.</p></div>
+    <div class="feature"><div class="ic">:ik-havola:</div><h4>集成</h4><p>它可以直接与CDN，无服务器功能，人工智能服务和分析工具连接.</p></div>
+  </div>
+  <h3>缺陷和风险</h3>
+  <ul>
+    <li><b>互联网连接：</b> 如果连接中断，也会停止访问数据 （切断和离线同步有助于此）.</li>
+    <li><b>出口流量 （egress） 价格：</b> 从云端移出数据通常需要支付单独的费用，而在更大的规模上，这显著.</li>
+    <li><b>连接到服务提供商</b> （供应商锁定）：将百兆字节的数据转移到另一个服务提供商是昂贵且耗时.</li>
+    <li><b>数据主权：</b> 根据乌兹别克斯坦的"个人数据法"，公民的个人数据需要在乌兹别克斯坦境内的技术工具 （数据库） 中进行处理，因此政府和银行系统选择本地数据中心或本地云提供商.</li>
+    <li><b>错误的设置</b> （错误配置）：公共桶，权限过多，无加密备份是最常见的威胁.</li>
+  </ul>
+
+  <h3>责任分担：谁保护什么？</h3>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">提供商负责</h4><ul style="margin:0"><li>数据中心的物理保护</li><li>磁盘，服务器和网络设备</li><li>复制和延续机制</li><li>存储服务本身 （API） 的安全性</li></ul></div>
+    <div class="card"><h4 style="margin-top:0">客户 （您） 的责任</h4><ul style="margin:0"><li>谁有什么权限 （IAM，桶政策）</li><li>什么是公开的，什么是封闭</li><li>选择加密和钥匙管理</li><li>版本，备份和日志</li></ul></div>
+  </div>
+  <p>这是一个总值. <b>责任分配模型</b> （共享责任模式） 我们将从安全角度在第8期报告中详细介绍.</p>
+
+  <h3>防护措施：分层</h3>
+  <div class="table-wrap"><div class="cap">表6.6 . 云存储保护措施</div>
+  <table><thead><tr><th>措施</th><th>内容</th><th>防止什么</th></tr></thead><tbody>
+    <tr><td><b>在存储时加密</b> （在休息状态下加密）</td><td>磁盘上的数据使用类似于AES-256的算法进行加密;大多数服务提供商默认启用</td><td>磁盘被盗或滥用</td></tr>
+    <tr><td><b>在扩展时加密</b> （在运输中）</td><td>仅通过 HTTPS （TLS） 来访问</td><td>网络听 （sniffing），中间人攻击</td></tr>
+    <tr><td><b>管理密钥</b> （KMS） 在</td><td>密码钥匙在单独的服务中; 如果需要 ，则使用您自己的客户管理密钥</td><td>关键与数据一起运行</td></tr>
+    <tr><td><b>访问控制</b></td><td>IAM政策，桶政策和最低权限原则</td><td>禁用阅读和删除</td></tr>
+    <tr><td><b>阻止公共访问</b></td><td>禁止在帐户或桶级访问</td><td>随机公开</td></tr>
+    <tr><td><b>暂时链接</b> （presigned / SAS 的 URL）</td><td>文件的签名链接有效时间为 15 分钟或 1 小时</td><td>常规的公开链接</td></tr>
+    <tr><td><b>版本和对象锁</b></td><td>保存旧版本; 不能在过期前删除已锁定对象</td><td>随机删除，勒索软件</td></tr>
+    <tr><td><b>审计日志</b></td><td>记录了谁，什么时候和对象的访问.</td><td>事件调查，内部威胁</td></tr>
+  </tbody></table></div>
+  <p>一个临时链接是什么样子的？例如，HEMIS可能会给学生一个下载资料的链接. 15分钟后它将停止工作：</p>
+  <div class="term"><div class="tbar"><i></i><i></i><i></i><span>临时链接 （签名） 示例</span></div><pre>您可以在下面的页面上查看更多相关信息：
+  &amp;X-Amz-Expires=900                  &lt;- 900 秒 = 15 分钟
+  &amp;X-Amz-Signature=5f1c9e...            &lt;- 用密钥计算的签名</pre></div>
+
+  <h3>计算成本</h3>
+  <p>云存储计算通常由三个部分组成： <b>存储的容量</b> （GB × 月）， <b>行动数量</b> （PUT/GET请求） 和 <b>输出流量</b> 下面的任务中，价格是有条件的 实际价格因提供商，区域和类而异.</p>
+  <div class="w-py" id="py-4" data-title="任务： 每月的维护费用" data-desc="输入四个值：存储容量 （GB），1 GB的月度价格 （$），输出流量 （GB），1GB的输出价格 （$）. 将每月费用输出成本：X $，精确两位数." data-stdin="500\n0.02\n100\n0.09">
+  <script type="text/plain" class="kod">
+hajm = float(input())
+narx = float(input())
+chiqish = float(input())
+chiqish_narx = float(input())
+# xarajatni hisoblang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"500\n0.02\n100\n0.09","out":"Oylik xarajat: 19.00 $","nom":"500 GB + 100 GB trafik"},{"in":"1000\n0.023\n0\n0.09","out":"Oylik xarajat: 23.00 $","nom":"trafiksiz"},{"in":"2000\n0.004\n50\n0.1","out":"Oylik xarajat: 13.00 $","nom":"arxiv sinfi (shartli)"}]</script>
+  <script type="text/plain" class="yechim">
+hajm = float(input())
+narx = float(input())
+chiqish = float(input())
+chiqish_narx = float(input())
+jami = hajm * narx + chiqish * chiqish_narx
+print(f"Oylik xarajat: {jami:.2f} $")
+  </script></div>
+
+  <div class="w-tf" data-title="快速检查： 6.4 主题"><script type="application/json">
+  [{"s":"如果提供商在存储数据时加密，那么公开这个桶就更安全了.","a":false,"e":"任何请求者都可以对共享桶中的文件进行解密.在存储中，加密是为了防止磁盘被盗，而不是因为错误的访问权限."},
+   {"s":"一个临时 （签名） 链接在一个特定的时间后失效.","a":true,"e":"Havolada amal qilish muddati va imzo bor; muddat o‘tgach so‘rov rad etiladi."},
+   {"s":"删除的对象可以在版本启动后恢复.","a":true,"e":"删除会留下一个\"delete marker\"，保留以前的版本."},
+   {"s":"从云端下载到互联网的访问总是免费的.","a":false,"e":"Ko‘p provayderlarda chiqish trafigi alohida to‘lanadi; ichkariga yuklash odatda bepul."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="常见错误" data-sub="注意">
+  <h2>常见错误</h2>
+  <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
+    <tr><td>云存储有3个，不需要备份</td><td>随机删除或将勒索软件迁移到所有副本</td><td>复制 + 分离，版本或不可变的备份</td></tr>
+    <tr><td>将 Bucket 设置为 测试，然后忘记</td><td>将个人数据上传到网络</td><td>打开封锁公共访问; 与临时链接共享</td></tr>
+    <tr><td>永远不要恢复备份</td><td>备份在故障当天出现损坏或缺陷</td><td>定期恢复试验 （3-2-1-1-<b>0</b>)</td></tr>
+    <tr><td>存储备份与原始数据在同一帐户和区域</td><td>如果帐户被破坏或区域失效 ， 两者都会消失</td><td>至少在另一个帐户/区域</td></tr>
+    <tr><td>在对象存储中使用数据库作为文件</td><td>速度慢，可能会出现故障</td><td>区块存储或管理数据库服务</td></tr>
+    <tr><td>将所有内容存储在 hot 类</td><td>数据大于需要的数倍</td><td>生命周期规则：将旧的类转换为 cool/archive</td></tr>
+    <tr><td>在代码中将登录密钥上传到 GitHub</td><td>在几分钟内，它会发现机器人并使用该帐户.</td><td>关键保密，角色和临时权限</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="巩固" data-sub="练习">
+  <h2>巩固</h2>
+  <div class="minut"><h4>// 1 分钟记住</h4><ol>
+    <li>云存储提供商的磁盘从池租用GB × 月份空间，存储多个副本.</li>
+    <li>持久性是不丢失的，可用性是现在打开的.它们不同.</li>
+    <li>Object 通过HTTP传输的对象 （媒体，备份）; Block VM磁盘 （数据库）; File 多服务器共享文件 （NFS/SMB）.</li>
+    <li>复制不是备份. 3-2-1：三个副本，两个不同的载体，一个在另一个位置.</li>
+    <li>我们愿意丢失多少RPO数据;需要多长时间才能恢复 RTO.</li>
+    <li>保护：封闭的数据库，最小权限，加密，版本管理，临时链接，审计.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">电话：</span><b>在您的手机上</b>谷歌照片/iCloud 是建立在对象存储的基础上; 这种"释放空间"按依赖于原始文件被保存在云中.</div>
+    <div><span class="e">：二级：</span><b>乌祖姆市场</b>产品图像 对象存储 + CDN，订单数据库 快速区块存储中的 SQL 数据库.</div>
+    <div><span class="e">学生：</span><b>在大学</b>每个HEMIS数据库都提供了一个临时链接，每日备份则存储在另一个数据中心.</div>
+  </div>
+  <div class="w-match" data-title="情景与正确解答"><script type="application/json">
+  [["文件被意外删除，需要恢复","版本或从备份恢复"],["几乎不打开的5年级会计记录","存档类别"],["将文件共享给朋友1小时","暂时链接 （已签名）"],["即使整个区域失效 ，也可以保留数据","Zonalararo replikatsiya"],["用于 PostgreSQL 的快速磁盘","区块存储 （SSD）"],["也不要删除勒索软件的备份","不变的副本 （Object Lock）"]]
+  </script></div>
+  <div class="w-tf" data-title="对还是错？"><script type="application/json">
+  [{"s":"在对象存储中，papka实际上是密钥的前.","a":true,"e":"Tekis tuzilma: <code>rasmlar/2026/a.jpg</code> — bitta kalit, slash faqat ko‘rinish uchun papka kabi talqin qilinadi."},
+   {"s":"通过NFS连接到数十个服务器的块存储.","a":false,"e":"这是一个文件存储的描述. 块存储通常作为磁盘连接到一个虚拟机上."},
+   {"s":"在差分备份中，只需要完整副本和最后一个差分副本才能恢复.","a":true,"e":"差异副本包含了自最后一个完整副本以来的所有变化."},
+   {"s":"RPO = 1 soat bo‘lsa, zaxirani kuniga bir marta olish yetarli.","a":false,"e":"每天的备份最坏情况下会丢失24小时的数据.每一个RPO需要至少1小时的备份或复制."},
+   {"s":"只要您的帐户中唯一一个桶名.","a":false,"e":"在对象存储 （例如，S3和GCS） 中，bucket name global 在所有客户端中是唯一的."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="结业测试" data-sub="检测">
+  <h2>结业测试</h2>
+  <div class="w-quiz" data-title="讲座 6 结业测试"><script type="application/json">
+  [{"q":"在虚拟机上运行MySQL数据库最适合哪种存储类型？","o":["Block storage","Object storage","Arxiv sinfi","Statik veb-hosting"],"a":0,"e":"基站需要一个低延迟的，可编写区块的磁盘."},
+   {"q":"在对象存储中的对象是什么？","o":["数据，元数据和唯一的密钥","只有数据块","文件夹与文件","磁盘分区和文件系统"],"a":0,"e":"Obyekt = ma’lumot + metama’lumot + kalit; HTTP orqali murojaat qilinadi."},
+   {"q":"多个 Web 服务器必须通过 NFS 使用一个共享文件.","o":["文件存储 （如亚马逊EFS）","区块存储 （亚马逊 EBS）","Arxiv (Glacier)","DNS"],"a":0,"e":"多服务器共享文件 文件存储."},
+   {"q":"11个九 （99.999999999%） 是哪一个数字？","o":["Durability (yo‘qolmaslik)","Availability (ochilish)","Tarmoq tezligi","Shifrlash kuchi"],"a":0,"e":"这就是它不会消失的概率."},
+   {"q":"增量储备可以复制什么？","o":["自从最后一个备份以来的更改","始终查看所有数据","自最后一个完整备份以来的更改","只有已删除的文件"],"a":0,"e":"自从最后一次完全备份以来的变化是微分数."},
+   {"q":"3-2-1 规则中的“1”表示什么？","o":["至少有一份副本在异地（offsite）","只需一个完整副本","每天备份一次","Bitta parol"],"a":0,"e":"这样一来，即使建筑物或地区消失了，也会留下一个副本."},
+   {"q":"备份每6小时一次，最糟糕的情况是多少RPO？","o":["6 soat","0","3 soat","24 soat"],"a":0,"e":"如果下一次备份发生在此之前，那么将会丢失大约6小时的数据."},
+   {"q":"如何安全地与HEMIS用户共享文件15分钟？","o":["暂时签名的链接","将一个集体的 Bucket","将密码写入聊天中","将文件发送到电子邮件"],"a":0,"e":"已指定/SAS 的链接在过期后会失效."},
+   {"q":"为什么复制不能替代备份？","o":["删除和加密 （勒索软件） 也会立即迁移到所有副本","复制速度太慢","复制只写到磁带上","Replikatsiya shifrlanmaydi"],"a":0,"e":"复制是将当前状态转移，而不是过去的清洁状态."},
+   {"q":"哪个类型的文件最经济，但需要保存7年？","o":["Archive","Hot (Standard)","区块存储SSD","File storage"],"a":0,"e":"Arxiv sinfi saqlash uchun eng arzon; tiklash sekinligi bu holatda muammo emas."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="复习题" data-sub="问答">
+  <h2>复习题</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>云存储是什么？</summary><p>存储数据在提供商的数据中心中的虚拟化存储资源中，并在网络上按需访问;使用量和操作费用.</p></details>
+    <details class="qa"><summary>举例说明耐用性和可用性的区别.</summary><p>耐用性： 文件不可丢失 （共11个）; 可用性： 现在打开. 在网络故障中 ，文件可能暂时无法打开 （可用性），但不会丢失 （耐用性）.</p></details>
+    <details class="qa"><summary>对象，区块和文件存储的主要区别是什么？</summary><p>Object 对象+元数据+密钥，通过HTTP API; block 连接到虚拟机的磁盘，区块，低延迟; file 文件树，通过NFS/SMB同时使用多个服务器.</p></details>
+    <details class="qa"><summary>什么是Bucket，它的名字有哪些要求？</summary><p>在对象存储中存储的对象. 名称为 363 个字符，小写，数字，点和缩写; 全球唯一.</p></details>
+    <details class="qa"><summary>为什么要设置一个储蓄班呢？</summary><p>根据数据的访问频率来优化价格：热 （hot） 是使用频率较高，冷 （cool） 是少用，档案 （archive） 是使用频率极低.</p></details>
+    <details class="qa"><summary>完全，增量和差异性储备的比较.</summary><p>整数是缓慢的，空间多，恢复容易;增量是自最后一个备份以来的快速复杂的低位恢复;微分是自最后一个整数以来的平均复杂性.</p></details>
+    <details class="qa"><summary>请解释 3-2-1 规则。</summary><p>三个副本，在两个不同的载体上，至少有一个是在另一个位置.现代版本是3-2-1-1-0：一个不变/离线的副本和恢复测试中零错误.</p></details>
+    <details class="qa"><summary>什么是RPO和RTO？它们如何影响备份计划？</summary><p>RPO 同意丢失数据的时间 （设置备份频率）;RTO 允许恢复的时间 （设定恢复速度和备份系统类型）.</p></details>
+    <details class="qa"><summary>在云存储中，客户对哪些安全问题负责？</summary><p>访问权限，公开/封闭设置，加密和钥匙选择，版本管理，备份和日志启动.</p></details>
+    <details class="qa"><summary>如何保护版本和对象锁免受勒索软件攻击？</summary><p>版本保存旧版本，而 Object Lock 将锁定副本的修改和删除在预定的时间内. 攻击者无法删除备份.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="自主学习" data-sub="任务">
+  <h2>自主学习</h2>
+  <p>科目课程中的独立教育主题： <b>使用云存储技术和现代云存储服务</b> （6 小时）</p>
+  <ol class="num-list">
+    <li>列出三大提供商 （AWS，微软Azure和谷歌云） 的对象，块和文件存储服务：名称，存储类别以及是否有免费试用 （官方网站）.</li>
+    <li>在Google Drive或OneDrive上创建文件，将一个文件共享给"每个人都有天气"，另一个文件只能与一个人共享;查找文件版本历史. 保存屏幕截图 （准备实验室工作9）.</li>
+    <li>根据以下个性化选项制定存储和备份计划：存储的类型，等级，存储的类型和频率，RPO/RTO，保护措施，按月费用计算.</li>
+  </ol>
+  <div class="w-variant" data-title="个人任务"><script type="application/json">
+  ["Kafedra elektron kutubxonasi: 2 TB PDF darsliklar, kuniga 5 GB yangi fayl; talabalar faqat o‘qiydi.","电报机器人：每月存储50GB的用户图片，在一年内几乎无法打开.","在线商店： 30 万个产品图片， 80 GB 的订单库， 黑色星期五的下载量增加了 10 倍.","家庭诊所：患者卡 （个人资料），法律要求在当地存储.","视频教学平台： 15TB的视频，新视频在第一个月被观看最多.","银行分支机构：交易记录必须保存10年，RPO5分钟.","学校的网站：静态页面和图片，每月更新两次.","创业者 （IT园区居民）：移动应用程序用户简介和化身，拥有10万个用户.","这是一个类似于HEMIS的大学系统：评分库，提供PDF形式的参考资料.","摄影工作室：RAW图片，每个订单30GB，客户可下载2周.","科学实验室：每天从实验传感器获得200GB的数据，三个月后只需要用于分析.","新闻网站： 20 GB 的文章， 1 TB 的图像， 在头三天里最受欢迎的新闻."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
+  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>选择正确的存储类型和类别，选择合理</td><td>1</td></tr>
+    <tr><td>备份的类型，频率，RPO/RTO和3-2-1规则是有道理的</td><td>1</td></tr>
+    <tr><td>包含保护措施 （权利，加密，版本，公开访问）</td><td>1</td></tr>
+    <tr><td>条件成本计算 （量，流量，类） 正确执行</td><td>1</td></tr>
+    <tr><td>附有提供商对比表和屏幕截图</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="小结" data-sub="总结">
+  <h2>小结</h2>
+  <div class="takeaways">
+    <div><b>在云端存储</b>提供商磁盘池的 GB × 月份空间;多副本，多区域.</div>
+    <div><b>持久性 / 可用性</b>没有失落和现在开放这两个承诺.</div>
+    <div><b>存储对象</b>关键+数据+元数据，用于HTTP API，bucket;媒体和备份.</div>
+    <div><b>存储区块</b>虚拟硬盘;数据库，低延迟和快照.</div>
+    <div><b>文件存储</b>通过NFS/SMB共享多服务器的文件.</div>
+    <div><b>备份类型</b>整数，增量，差异; 3-2-1（-1-0） 的规则.</div>
+    <div><b>RPO和RTO</b>有多少数据可能会丢失，需要多长时间才能恢复.</div>
+    <div><b>安全性</b>关闭密码，最小权限，加密，版本管理，链接，审计.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>你的本课成绩</h2>
+  <p style="color:var(--text-2);margin:0">成绩保存在此浏览器中。请阅读所有章节，完成练习和任务。</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>我的笔记</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
+</section>
+<nav class="pager"><a class="prev" href="05_Virtualizatsiya_texnologiyalari_va_bulutli_muhit.html"><small>← 上一个课</small><b>第5讲 虚拟化技术与云环境</b></a><a class="next" href="07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html"><small>下一个课 →</small><b>报告7 . 云网络和虚拟网络基础设施</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 基于"云技术"科学计划 （BT1506） · 安迪жан州立大学 <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">： 首页 · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'bt26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'bt26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('bt26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('bt26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'章节'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' 个章节'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('标签页 '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'测试','检验你的知识');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">问题 '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>正确！</b> ':'<b>错误。</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← 上一页'); var nextBtn=el('button','btn sm primary','下一页 →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'结果':'下一页 →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'测试'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'优秀！你已经很好地掌握了本主题。':p>=71?'成绩不错。回顾一下你答错的题目。':p>=56?'及格。请再读一遍本主题。':'请重新阅读本主题，然后再做一次测试。';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' 个正确答案（共 '+data.length+' 题）</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ 重做</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='上次成绩：'+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'正确 / 错误','这个说法正确吗？');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">正确</button><button class="btn sm" type="button" data-v="0">错误</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'正确':'错误')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'正确/错误'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ 再来'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'匹配','配对');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','先点击左列中的一项，再点击右列中与之对应的一项。'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('请先从左列中选择'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>太棒了！</b> 全部配对完成。错误次数：'+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'匹配'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">哪个键？</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>正确：<b>'+right+'</b> / '+total+'</span><span>连对：<b>'+streak+'</b></span><span>最佳：<b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'快捷键'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'界面导览','点击各个圆点进行了解');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>选择一个圆点</b><p>点击图片上带编号的圆点——每个元素的作用会显示在这里。</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' 已学习'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'个人任务','查找你的题目');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">你在点名册中的序号：</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="例如 7"><button class="btn primary sm" type="button">显示</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('请输入数字');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">你的题目 — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' 号：按列表循环，对应第 '+(k+1)+' 题。</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','已完成'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ 已完成':'已完成'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' 分'):(n+' / '+items.length+' 已完成'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' 分</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">开始</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='继续';return;} bs[0].textContent='暂停'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='开始';toast('⏰ 时间到！');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='开始'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='正在保存…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ 已保存'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>已读章节</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>已完成的练习</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>练习总成绩</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>已完成的实践步骤</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('要删除本课的所有成绩和标记吗？')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='已完成：<b>'+d+' / '+data.length+'</b>'+(p?' · 预测正确：<b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'实验预测'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'全部收起':'全部展开'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>实验 '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ 任务——动手完成</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ 观察</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? 先做预测</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ 结果</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 为什么会这样？——解释</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ 再试一次</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: 我的观察与结论</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 查看结果与解释</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ 已完成':'已完成')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('先做预测，学习效果更好。仍要打开解释吗？')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ 已完成':'已完成'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>

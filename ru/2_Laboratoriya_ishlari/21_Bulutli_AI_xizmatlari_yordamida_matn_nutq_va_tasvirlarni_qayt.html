@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторная работа No 21: Обработка текста, речи и изображений с помощью облачных услуг ИИ Облачные технологии</title>
+<meta name="description" content="Вы фотографируете чек приложение автоматически считывает сумму. Вы отправляете голосовое сообщение оно преобразуется в текст. Клиент оставляет комментарий система распознает его настроение и перенаправляет раздраженного клиента к оператору. За этим зачастую стоит облачный ИИ, вызванный через API, который не обучает модель.">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html">
+<meta name="theme-color" content="#F3F7FC">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('bt26:theme')||'light')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Bulut konsoli — provayder boshqaruv paneli» mavzusi */
+:root{--accent:#38BDF8;--accent-2:#FB923C;--accent-rgb:56,189,248;--bg:#0A1220;--bg-2:#101B2E;--text:#E8F1FC;--text-2:#A9BDD6;--muted:#7086A3;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Outfit","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Source Code Pro",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#0369A1;--accent-2:#EA580C;--accent-rgb:3,105,161;--bg:#F3F7FC;--bg-2:#E6EEF8;--text:#0D1B2E;--text-2:#3C506B;--muted:#6C7F99;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 85% -15%,rgba(56,189,248,.16),transparent 60%),radial-gradient(800px 380px at -10% 30%,rgba(251,146,60,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html">
+</head>
+<body data-prog="bulut">
+<script type="application/json" id="lesson-meta">{"id": "A21", "kind": "laboratoriya", "num": 21, "prog": "bulut", "title": "Обработка текста, речи и изображений с помощью облачных сервисов ИИ", "lead": "Вы фотографируете чек, он автоматически считывает сумму заявки. Вы отправляете голосовое сообщение, которое преобразуется в текст. Клиент оставляет комментарий. Система определяет его настроение и направляет раздраженного клиента к оператору. Часто это происходит из-за вызова через API, который не обучает модель. <b>облачные услуги ИИ</b> Сегодня вы будете тестировать текстовые, речевые и изобразительные API в симуляторе консоли ИИ, читать JSON запросов и ответов, устанавливать границы доверия и обрабатывать результаты на Python.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете различать AI as a Service и ML as a Service, а также готовые сервисы ИИ в облаке (текст, речь, изображения, перевод, генератив).", "анализировать текст (качество, язык, ключевые слова), читать структуру запросов и ответов Text-to-Speech и Speech-to-Text", "Вы можете правильно интерпретировать confidence и bounding box в результатах OCR и определения объекта", "Вы можете рассчитать цену в Python по границе доверия, IoU, WER и токенам.", "можете объяснить этико-правовые ограничения при использовании маскировки персональных данных и услуг личной идентификации", "Вы можете обосновать выбор между готовым для данного вопроса API ИИ или обучением собственной модели (платформа ML)"], "plan": ["Обработка текста, речи и изображений с помощью облачных сервисов ИИ"], "file": "21_Bulutli_AI_xizmatlari_yordamida_matn_nutq_va_tasvirlarni_qayt.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">BT</span><span>Облачные технологии</span></a>
+  <span class="crumb">/ Лабораторное дело / 21-лабораторное дело</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Содержание">
+  <div class="toc-title">Содержание</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">Усвоение: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Лабораторная работа · Облачные технологии</span>
+  <h1>Обработка текста, речи и изображений с помощью облачных сервисов ИИ</h1>
+  <p class="lead">Вы фотографируете чек, он автоматически считывает сумму заявки. Вы отправляете голосовое сообщение, которое преобразуется в текст. Клиент оставляет комментарий. Система определяет его настроение и направляет раздраженного клиента к оператору. Часто это происходит из-за вызова через API, который не обучает модель. <b>облачные услуги ИИ</b> Сегодня вы будете тестировать текстовые, речевые и изобразительные API в симуляторе консоли ИИ, читать JSON запросов и ответов, устанавливать границы доверия и обрабатывать результаты на Python.</p>
+  <div class="meta">
+    <span class="chip">: двухкнига: <b>Лабораторная работа No 21</b></span>
+    <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
+    <span class="chip">: облачность: <b>Симуляторы облаков</b> · консоль</span>
+    <span class="chip">Модель Сервис, вы Инженер</span>
+  </div>
+  <div class="num">21</div>
+</header>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете различать AI as a Service и ML as a Service, а также готовые сервисы ИИ в облаке (текст, речь, изображения, перевод, генератив).</li><li>анализировать текст (качество, язык, ключевые слова), читать структуру запросов и ответов Text-to-Speech и Speech-to-Text</li><li>Вы можете правильно интерпретировать confidence и bounding box в результатах OCR и определения объекта</li><li>Вы можете рассчитать цену в Python по границе доверия, IoU, WER и токенам.</li><li>можете объяснить этико-правовые ограничения при использовании маскировки персональных данных и услуг личной идентификации</li><li>Вы можете обосновать выбор между готовым для данного вопроса API ИИ или обучением собственной модели (платформа ML)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Обработка текста, речи и изображений с помощью облачных сервисов ИИ</li></ol></div></div><div class="pyto"><p>API ИИ всегда <b>вероятность</b> Вы решаете, где поставить линию доверия, как обращаться с ошибками и защищать вашу конфиденциальность. <b>условное</b>.</p></div></section>
+<style>
+  #a21-ai .a21-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
+  #a21-ai .a21-top b{font-family:var(--f-display)}
+  #a21-ai .a21-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  #a21-ai .a21-tabs button{padding:7px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer;font:700 .86rem var(--f-body)}
+  #a21-ai .a21-tabs button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.15)}
+  #a21-ai textarea{width:100%;min-height:90px;font:13px/1.5 var(--f-body);border-radius:10px;padding:8px 10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+  #a21-ai .a21-json{background:#0B1220;color:#D6E9FF;border-radius:12px;padding:9px 12px;font:12px/1.5 var(--f-mono);white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:8px}
+  #a21-ai .a21-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:820px){#a21-ai .a21-cols{grid-template-columns:1fr}}
+  #a21-ai label{display:block;font-size:.8rem;color:var(--muted);margin:8px 0 3px}
+  #a21-ai select,#a21-ai input[type=text],#a21-ai input[type=number]{width:100%}
+  #a21-ai .a21-scene{width:100%;max-width:520px;border-radius:12px;border:1px solid var(--line);background:#E0F2FE}
+  #a21-ai .a21-mis{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:3px 14px}
+  #a21-ai .a21-mis li{color:var(--text-2)}
+  #a21-ai .a21-mis li.ok{color:var(--ok);font-weight:600}
+  #a21-ai .a21-w{display:inline-block;padding:1px 5px;margin:2px;border-radius:6px;background:rgba(5,150,105,.14);font:600 .82rem var(--f-mono)}
+  #a21-ai .a21-w.low{background:rgba(220,38,38,.16);color:#B91C1C}
+  #a21-ai .a21-pane{display:none}
+  #a21-ai .a21-pane.on{display:block}
+  #a21-ai .a21-rc{font:12px/1.35 var(--f-mono);background:#fff;color:#111;border:1px dashed #94A3B8;border-radius:8px;padding:10px 12px;max-width:300px;transform:rotate(-1.2deg)}
+  .a21-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">В приложении, похожем на Payme, пользователи пишут 30 000 комментариев в день.</b><p>Если 30 000 комментариев просматриваются вручную операторами, то ответ может быть получен за несколько дней. <b>API анализа текста</b>Вызвать - это означает, что он отвечает на каждый комментарий как отрицательный, 0.93, а вы просто записываете правило: в оператору . То же самое можно сделать с помощью нескольких строк кода для преобразования речи в текст, чтения суммы на графе или поиска объектов на картинке.</p></div>
+
+<section class="sec" data-toc="Ключевые понятия" data-sub="Словарь">
+  <h2>Ключевые понятия</h2>
+  <p class="lead-p">Прежде чем открывать карту, попробуйте сами сказать ее описание.</p>
+  <div class="w-flip" data-title="8 терминов"><script type="application/json">
+  [
+   {"t":"AI как сервис (AIaaS)","d":"Предоставление предварительно обученных моделей в качестве сервиса через API: текстовый анализ, перевод, речь, изображения, генеративный ИИ. Вы не обучаете модель, вы отправляете запрос и получаете ответ."},
+   {"t":"ML как сервис (MLaaS)","d":"Платформа для обучения, размещения и управления вашей моделью в облаке: Amazon SageMaker, Azure Machine Learning, Google Vertex AI. Данные и модель принадлежат вам, а поставщик инфраструктуры - вам."},
+   {"t":"Уровень доверия (confidence score)","d":"Model javobining ehtimolligi (0–1). Masalan, «avtobus: 0.88». Ilova ishonch chegarasini (threshold) tanlaydi: undan past natijalar tashlab yuboriladi yoki insonga yuboriladi."},
+   {"t":"OCR (Optical Character Recognition)","d":"Преобразование текста из картинки или сканера в машиночитаемый текст. Облачные сервисы возвращают текст, пояса (bounding box) и достоверность для каждой строки/слова."},
+   {"t":"Обнаружение объекта","d":"Определение класса и местоположения объектов на рисунке с помощью рамки ограничения. Критерий качества IoU (отношение реального и обнаруженного пересечения к комбинации)."},
+   {"t":"НТИ и ТНО","d":"Speech-to-Text — nutqni matnga (sifat o‘lchovi WER — so‘z xatolari foizi). Text-to-Speech — matnni sun’iy ovozga; ko‘p xizmatlar SSML belgilash tili bilan tezlik, pauza, urg‘uni boshqarishga imkon beradi."},
+   {"t":"Генеративный ИИ и токен","d":"Katta til modellari (LLM) matn, kod, rasm yaratadi. Narx odatda kirish va chiqish tokenlari soni bo‘yicha. Token — so‘z bo‘lagi; matn hajmi ortgani sari tokenlar va narx ortadi."},
+   {"t":"ПИИ и маскировка","d":"PII (Personally Identifiable Information) Лично идентифицирующая информация: имя, фамилию, телефон, номер карты, паспорт. Перед отправкой в службу AI нежелательная ПИИ маскируется (8600 **** **** 9012)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
+  <h2>Теоретическая справка</h2>
+  <p>Все облачные сервисы ИИ работают по одной и той же схеме: приложения могут передавать информацию (текст, аудио, изображения) <b>API через HTTPS</b>Служба отправляет JSON в ответ; приложение принимает решение, основываясь на уровне доверия к ответу.</p>
+  <div class="table-wrap"><div class="cap">Таблица 21.1 . Услуги облачного ИИ (наименования для общего сведения)</div>
+  <table><thead><tr><th>Назначение</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
+    <tr><td>Анализ текста (качество, объекты)</td><td>Amazon Comprehend (на английском языке)</td><td>Язык Azure AI</td><td>API Cloud для естественного языка</td></tr>
+    <tr><td>Перевести ...</td><td>Переводчик Amazon</td><td>Переводчик Azure AI</td><td>Облачный перевод</td></tr>
+    <tr><td>Переключение из речи в текст</td><td>Переписка Amazon</td><td>Azure AI Speech (по умолчанию)</td><td>Переключение из речи в текст</td></tr>
+    <tr><td>Перевод текста в речь</td><td>Amazon Polly (по умолчанию)</td><td>Azure AI Speech (по умолчанию)</td><td>Перевод текста в речь</td></tr>
+    <tr><td>OCR, документы</td><td>Amazon Textract (по умолчанию)</td><td>Документальный интеллект Azure AI</td><td>Document AI, Vision API (информационный интерфейс)</td></tr>
+    <tr><td>Определение изображения, объекта</td><td>Amazon Rekognition (на английском языке)</td><td>Искусственный интеллект Azure</td><td>API Cloud Vision (по умолчанию)</td></tr>
+    <tr><td>Генератив AI, LLM</td><td>Amazon Bedrock (по умолчанию)</td><td>Azure OpenAI / AI Foundry (по умолчанию)</td><td>Вертексный ИИ (Gemini)</td></tr>
+    <tr><td>Обучение собственной модели (MLaaS)</td><td>Amazon SageMaker (по умолчанию)</td><td>Машинное обучение Azure</td><td>Вертикальный ИИ</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Об узбекском языке</span><p>Услуги поддерживают узбекский язык по-разному: в переводе и OCR он часто присутствует, а в речевых услугах и анализе настроения может быть ограничен. Всегда проверяйте список поддерживаемых языков в официальном документе. В Узбекистане также существуют локальные разработки для распознавания и синтеза узбекской речи.</p></div>
+  <figure class="fig">
+    <svg class="a21-svg" viewBox="0 0 740 200" role="img" aria-label="Приложение отправляет данные в API ИИ, получает JSON-ответы и принимает решение по пределу доверия">
+      <defs><marker id="a21-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
+      <rect x="10" y="60" width="150" height="70" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="85" y="88" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Приложение</text><text x="85" y="108" text-anchor="middle" font-size="10.5" fill="currentColor">текст · аудио · изображение</text>
+      <path d="M160 82 L270 82" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a21-ar)"/><text x="170" y="74" font-size="10" fill="currentColor">HTTPS + ключ</text>
+      <rect x="272" y="45" width="180" height="100" rx="14" fill="rgba(234,88,12,.12)" stroke="#EA580C"/><text x="362" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">API ИИ</text><text x="362" y="96" text-anchor="middle" font-size="10.5" fill="currentColor">обученная модель</text><text x="362" y="114" text-anchor="middle" font-size="10.5" fill="currentColor">(в провайдере)</text>
+      <path d="M272 112 L160 112" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a21-ar)"/><text x="170" y="128" font-size="10" fill="currentColor">JSON: label, score (название)</text>
+      <rect x="490" y="30" width="240" height="140" rx="14" fill="rgba(5,150,105,.08)" stroke="#059669"/><text x="610" y="54" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">Решение , содержащееся в приложении</text>
+      <text x="504" y="82" font-size="11" fill="currentColor">score ≥ 0.80 → автоматически</text><text x="504" y="104" font-size="11" fill="currentColor">0.50 0.80 → Человек проверяет</text><text x="504" y="126" font-size="11" fill="currentColor">счёт &lt; 0.50 → отказ / повторный запрос</text><text x="504" y="150" font-size="11" fill="currentColor">PII → предварительное маскирование</text>
+      <path d="M452 95 L488 95" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="4 3"/>
+    </svg>
+    <figcaption>Рисунок 21.1: Услуга ИИ - умная, но правила принятия решений в приложении. границы доверия выбираются в зависимости от риска бизнеса: более жесткие при оплате, мягкие при рекомендации.</figcaption>
+  </figure>
+  <div class="w-tf" data-title="Разминка: 4 утверждения"><script type="application/json">
+  [{"s":"Чтобы использовать AIaaS, сначала вы должны обучить свою модель.","a":false,"e":"AIaaS — tayyor modellar; API’ni chaqirish kifoya. O‘z modelini o‘qitish — MLaaS (SageMaker, Azure ML, Vertex AI)."},
+   {"s":"Служба обнаружения объектов возвращает класс, местоположение и уровень доверия для каждого найденного объекта.","a":true,"e":"Обычно: координаты label, confidence (score) и bounding box."},
+   {"s":"Ishonch darajasi 0.95 bo‘lgan javob albatta to‘g‘ri.","a":false,"e":"Это уверенность в модели, а не гарантия того, что важные решения должны быть проверены человеческим контролем и данными испытаний."},
+   {"s":"Хорошая практика - скрыть номер кредитной карты и телефон, прежде чем отправлять его в службу ИИ.","a":true,"e":"Личные данные, которые нам не нужны, не должны поступать в сторонние службы - это как требование безопасности, так и законодательство."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Лабораторная работа" data-sub="Лабораторная 21">
+  <h2>Обработка текста, речи и изображений с помощью облачных сервисов ИИ</h2>
+  <div class="callout def"><span class="ct">Цель работы</span><p>Работа с готовыми услугами искусственного интеллекта облачных провайдеров (текстовый анализ, перевод, Text-to-Speech, Speech-to-Text, OCR, распознавание объектов, генеративный AI) через API; правильная интерпретация структуры запроса и ответа, уровни доверия; обработка результатов в программе, оценка качества (IoU, WER) и цены; навыки защиты персональных данных.</p></div>
+
+  <h3>Оборудование и программное обеспечение</h3>
+  <div class="table-wrap"><div class="cap">Таблица 21.2 . Средства для работы</div>
+  <table><thead><tr><th>Инструмент</th><th>Назначение</th><th>Обязательно?</th></tr></thead><tbody>
+    <tr><td>Компьютер + браузер (звуковой аппарат или наушники)</td><td>Симулятор консоли AI; встроенный браузерный синтез речи для TTS</td><td>Да</td></tr>
+    <tr><td>Python 3 + SDK провайдера (<code>boto3 (по умолчанию)</code>, <code>azure-ai-* ~ ~ ~ (полностью)</code>, <code>google-cloud-* (по умолчанию)</code>) или <code>curl (по умолчанию)</code></td><td>Истинные вызовы API</td><td>Для домашнего задания</td></tr>
+    <tr><td>Демо-страницы на консоли провайдера (Vision, Speech, Language Studios)</td><td>Проверка без кода</td><td>Необязательно</td></tr>
+    <tr><td>Облачный аккаунт и ключ API (бесплатный уровень)</td><td>Фактические запросы</td><td>Не кодируйте выборный ключ , сохраните его в переменной среды</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Личные данные и этика</span><p>Информация, отправленная в сервис ИИ, передается на сторонний сервер. Не отправляйте без разрешения фотографии с паспортами, номерами кредитных карт, медицинскими данными, лицами других людей; заранее маскируйте ненужную ПII. Технологии распознавания лиц строго ограничены во многих странах, провайдеры также ограничивают доступ к ним. В Узбекистане действуют требования Закона о персональных данных. В лаборатории используйте только собственную или открыто лицензированную информацию.</p></div>
+
+  <h3>Порядок выполнения</h3>
+  <ol class="steps">
+    <li><div class="st-title">Включение и ключ</div><p>Включите нужный сервис ИИ (API) в консоли, создайте ключ или учетную запись службы с разрешением только на эту услугу; напишите ключ в переменной среды.</p></li>
+    <li><div class="st-title">Анализ текста</div><p>Отправка комментариев клиентов в API для анализа настроения; прочтение ярлыков и баллов ответа; обозначение границы.</p></li>
+    <li><div class="st-title">Перевести ...</div><p>Переведите комментарий с узбекского языка на английский или русский; попробуйте автоматически определить исходный язык.</p></li>
+    <li><div class="st-title">Перевод текста в речь</div><p>Преобразуйте объявление деканата в аудиофайл; настроите громкость, скорость, SSML паузы.</p></li>
+    <li><div class="st-title">Переключение из речи в текст</div><p>Преобразуйте короткую аудиозапись в текст; найдите слова с низкой степенью достоверности; рассчитайте WER на основе исходного текста.</p></li>
+    <li><div class="st-title">OCR</div><p>Отправьте изображение чека или документа; возьмите строки, слова и их координаты; выделите нужное поле (общая сумма).</p></li>
+    <li><div class="st-title">Obyekt aniqlash</div><p>Найдите объекты на картинке улицы; выберите границу достоверности и удалите ошибочные результаты; оценить качество с помощью IoU.</p></li>
+    <li><div class="st-title">Цена и очистка</div><p>Вычислите стоимость по знаку, минуте, изображению или токену (условно); удалите или ограничьте ключи после работы.</p></li>
+  </ol>
+
+  <h3>Симулятор: ИИ-консоль</h3>
+  <p>Четыре вкладки четыре сервиса. Поставьте запрос на каждый из них и прочитайте JSON-ответы. Ответы предназначены для чтения <b>симулированный</b> (TTS использует настоящий синтез речи в вашем браузере, если таковой имеется). <b>условное</b>.</p>
+  <div class="card" id="a21-ai">
+    <div class="a21-top"><b>:ik-мишка: AI Studio · adu-облако-lab</b><span style="font:600 .8rem var(--f-mono)">region: europe (симуляция)</span></div>
+    <div class="a21-tabs"><button type="button" class="on" data-t="txt">Анализ текста</button><button type="button" data-t="sp">Речь (ПТС / ПТО)</button><button type="button" data-t="img">Obyekt aniqlash</button><button type="button" data-t="ocr">OCR</button></div>
+
+    <div class="a21-pane on" data-p="txt">
+      <label>Текст (подписка клиента)</label>
+      <textarea class="a21-tx">Курьер опоздал на два часа, и заказ был испорчен.</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm primary a21-sent" type="button">Анализ настроения</button><button class="btn sm a21-ex1" type="button">Образец: положительный</button><button class="btn sm a21-ex2" type="button">Образец: на русском</button></div>
+      <div class="a21-json a21-tout">POST /v1/text:analyzeSentiment ответ здесь.</div>
+    </div>
+
+    <div class="a21-pane" data-p="sp">
+      <div class="a21-cols">
+        <div><h4 style="margin:0 0 6px">Перевод текста в речь</h4>
+          <textarea class="a21-tts">Уважаемые студенты, завтра в девять часов начнется урок по облачным технологиям.</textarea>
+          <label>Скорость: <b class="a21-rv">1.0</b></label><input type="range" class="a21-rate" min="0.6" max="1.6" step="0.1" value="1">
+          <div class="row" style="margin-top:6px"><button class="btn sm primary a21-say" type="button">Синтезировать и слушать</button><button class="btn sm a21-stop" type="button">Остановка</button></div>
+          <div class="a21-json a21-ssml"></div></div>
+        <div><h4 style="margin:0 0 6px">Переключение из речи в текст</h4>
+          <label>Файл аудио</label><select class="a21-aud"><option value="0">dekanat_elon.wav (6 с , без шума)</option><option value="1">рынок_интервью.вав (8 с , шумный)</option></select>
+          <label>Пределы контроля человека: <b class="a21-sv">0.70</b></label><input type="range" class="a21-sthr" min="0.3" max="0.95" step="0.05" value="0.7">
+          <div class="row" style="margin-top:6px"><button class="btn sm primary a21-stt" type="button">Распознать</button></div>
+          <div class="a21-words" style="margin-top:8px"></div>
+          <div class="a21-json a21-sout">Ответ POST /v1/speech:recognize здесь.</div></div>
+      </div>
+    </div>
+
+    <div class="a21-pane" data-p="img">
+      <div class="a21-cols">
+        <div><svg class="a21-scene" viewBox="0 0 520 300" role="img" aria-label="Вид на улицу: автобус, автомобиль, человек, собака, светофор">
+          <rect x="0" y="0" width="520" height="300" fill="#E0F2FE"/><rect x="0" y="222" width="520" height="78" fill="#94A3B8"/><rect x="0" y="258" width="520" height="4" fill="#F8FAFC"/>
+          <rect x="30" y="120" width="190" height="95" rx="10" fill="#FDBA74" stroke="#C2410C"/><rect x="42" y="132" width="30" height="28" fill="#BAE6FD"/><rect x="80" y="132" width="30" height="28" fill="#BAE6FD"/><rect x="118" y="132" width="26" height="28" fill="#BAE6FD"/>
+          <rect x="150" y="135" width="40" height="40" rx="4" fill="#FEF3C7" stroke="#B45309"/><circle cx="170" cy="150" r="7" fill="#F59E0B"/><rect x="162" y="158" width="16" height="12" rx="3" fill="#F59E0B"/>
+          <circle cx="70" cy="217" r="13" fill="#1F2937"/><circle cx="185" cy="217" r="13" fill="#1F2937"/>
+          <rect x="262" y="178" width="108" height="34" rx="9" fill="#38BDF8" stroke="#0369A1"/><rect x="282" y="166" width="60" height="18" rx="6" fill="#7DD3FC" stroke="#0369A1"/><circle cx="285" cy="214" r="9" fill="#1F2937"/><circle cx="348" cy="214" r="9" fill="#1F2937"/>
+          <rect x="236" y="201" width="18" height="18" rx="3" fill="#92400E"/><path d="M240 201 Q245 193 250 201" stroke="#92400E" fill="none" stroke-width="2"/>
+          <circle cx="422" cy="118" r="11" fill="#FCD34D"/><rect x="412" y="130" width="20" height="50" rx="5" fill="#6366F1"/><rect x="413" y="180" width="7" height="42" fill="#334155"/><rect x="424" y="180" width="7" height="42" fill="#334155"/>
+          <ellipse cx="472" cy="207" rx="22" ry="11" fill="#A16207"/><circle cx="494" cy="198" r="8" fill="#A16207"/><rect x="458" y="212" width="4" height="10" fill="#A16207"/><rect x="480" y="212" width="4" height="10" fill="#A16207"/>
+          <rect x="476" y="100" width="5" height="122" fill="#475569"/><rect x="469" y="40" width="20" height="58" rx="4" fill="#1F2937"/><circle cx="479" cy="52" r="6" fill="#EF4444"/><circle cx="479" cy="69" r="6" fill="#FACC15"/><circle cx="479" cy="86" r="6" fill="#22C55E"/>
+          <g class="a21-boxes"></g>
+        </svg></div>
+        <div>
+          <label>Порог доверия: <b class="a21-tv">0.30</b></label>
+          <input type="range" class="a21-thr" min="0.05" max="0.95" step="0.01" value="0.30" style="width:100%">
+          <div class="a21-json a21-iout" style="max-height:200px"></div>
+          <p class="a21-stat" style="font-size:.9rem;margin:8px 0 0"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="a21-pane" data-p="ocr">
+      <div class="a21-cols">
+        <div><div class="a21-rc">УЗУМ МАРКЕТ · Андижан<br>Чек No 004512 · 28.11.2026<br>-----------------------------<br>Хлеб 2 штуки ........ 8 000 сумов<br>Молоко 1 л .......... 12 500 сумов<br>Яйца 10 штук .... 18 000 сумов<br>-----------------------------<br><b>ВСЕГО: 38 500 сумов</b><br>Оплата: карта 8600 **** **** 4417<br>Спасибо!</div>
+          <div class="row" style="margin-top:8px"><button class="btn sm primary a21-ocrb" type="button">OCR: распознавание текста</button></div></div>
+        <div><div class="a21-json a21-oout">POST /v1/images:annotate (TEXT_DETECTION) ответ здесь.</div>
+          <label>Введите сумму ВСЕ (только цифры) из ответа OCR</label>
+          <div class="row"><input type="number" class="a21-sum" placeholder="например, 12345" style="max-width:180px"><button class="btn sm a21-chk" type="button">Проверить</button></div>
+          <p class="a21-ores" style="font-size:.9rem;margin:6px 0 0"></p></div>
+      </div>
+    </div>
+
+    <h4 style="margin:14px 0 4px">Миссии</h4>
+    <ul class="a21-mis"></ul>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a21-ai'); if(!w) return;
+    function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
+    var done={}, sentSeen={};
+    var MIS=[['SENT','Анализ настроения: получите как минимум один положительный и один отрицательный результат'],['TTS','Превратить объявление в речь (см. SSML и цену)'],['STT','Выберите громкий звук и посмотрите ключевые слова с низкой степенью достоверности'],['THR','Выберите границу так, чтобы осталось 5 действительных объектов и 0 недопустимых'],['OCR','Правильно выделить сумму ВСЕХ из фрагмента']];
+    function mis(){var ul=q('.a21-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: To‘rtala AI xizmatini sinab ko‘rdingiz!'; ul.appendChild(li);} }
+    function ok(k){ done[k]=true; mis(); }
+    qa('.a21-tabs button').forEach(function(b){ b.addEventListener('click',function(){ qa('.a21-tabs button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); qa('.a21-pane').forEach(function(p){p.classList.toggle('on',p.getAttribute('data-p')===b.getAttribute('data-t'));}); }); });
+    /* ---- matn ---- */
+    var POS=['zo‘r','zor','yaxshi','rahmat','tez','a’lo','alo','yoqdi','ajoyib','mamnun','qulay','отлично','хорошо','спасибо','быстро','great','good','thanks','fast'];
+    var NEG=['yomon','sekin','kech','buzilgan','qaytaring','yoqmadi','xato','ishlamayapti','jahl','плохо','медленно','ужасно','bad','slow','broken','terrible'];
+    var STOP=['va','ham','bilan','uchun','juda','bu','u','lekin','ikki','bir','soat','и','в','не','на','the','and','is','very'];
+    function words(t){ return (t.toLowerCase().match(/[a-zа-яёўқғҳ‘’']+/g)||[]); }
+    function lang(t){ if(/[а-яё]/i.test(t)) return /[ўқғҳ]/i.test(t)?'uz-Cyrl':'ru'; var ws=words(t); var uz=ws.filter(function(x){return /[‘’']/.test(x)||/(lar|ning|dagi|ga|da|mi)$/.test(x)||['va','juda','bilan','uchun','ham'].indexOf(x)>=0;}).length, en=ws.filter(function(x){return ['the','and','is','very','was','it'].indexOf(x)>=0;}).length; return en>uz?'en':'uz'; }
+    function sent(t){ var ws=words(t), p=0, n=0; ws.forEach(function(x){ x=x.replace(/[’']/g,'’'); if(POS.indexOf(x)>=0||POS.indexOf(x.replace(/’/g,''))>=0) p++; if(NEG.indexOf(x)>=0) n++; }); var s=p-n; var lab=s>0?'POSITIVE':s<0?'NEGATIVE':(p&&n?'MIXED':'NEUTRAL'); var tot=p+n; var sc=tot?Math.min(0.99,0.6+0.13*Math.abs(s)+0.04*tot):0.55; return {label:lab,score:+sc.toFixed(2),pos:p,neg:n}; }
+    function keys(t){ var c={}; words(t).forEach(function(x){ if(x.length>=4&&STOP.indexOf(x)<0) c[x]=(c[x]||0)+1; }); return Object.keys(c).sort(function(a,b){return c[b]-c[a];}).slice(0,3); }
+    q('.a21-sent').addEventListener('click',function(){ var t=q('.a21-tx').value.trim(); if(!t){q('.a21-tout').textContent='Matn bo‘sh.';return;} var s=sent(t), lg=lang(t);
+      var r={documentSentiment:{label:s.label,score:s.score},language:lg,keyPhrases:keys(t),usage:{characters:t.length,billedUnits:Math.ceil(t.length/1000)},note:'симуляция: упрощенная модель , основанная на словаре'};
+      q('.a21-tout').textContent='POST /v1/text:analyzeSentiment\n{"document": {"content": "'+t.slice(0,60).replace(/"/g,'\\"')+(t.length>60?'…':'')+'"}}\n\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nQaror: '+(s.label==='NEGATIVE'?'operatorga yo‘naltirish':s.label==='POSITIVE'?'автоматический ответ " спасибо "':'в очередь (видит человек)');
+      sentSeen[s.label]=true; if(sentSeen.POSITIVE&&sentSeen.NEGATIVE) ok('SENT'); });
+    q('.a21-ex1').addEventListener('click',function(){ q('.a21-tx').value='Быстрая доставка, отличный товар.'; });
+    q('.a21-ex2').addEventListener('click',function(){ q('.a21-tx').value='Доставка медленная, курьер опаздывает.'; });
+    /* ---- TTS ---- */
+    function ssml(){ var t=q('.a21-tts').value.trim(), r=q('.a21-rate').value; q('.a21-rv').textContent=(+r).toFixed(1);
+      var x='<speak>\n  <prosody rate="'+Math.round(r*100)+'%">\n    '+t.replace(/&/g,'&amp;').replace(/!\s*/,'!<break time="400ms"/> ')+'\n  </prosody>\n</speak>';
+      q('.a21-ssml').textContent='SSML so‘rov:\n'+x+'\n\nBelgilar: '+t.length+' · Narx (shartli, 16 $ / 1 mln belgi): '+(t.length/1e6*16).toFixed(6)+' $'; }
+    q('.a21-tts').addEventListener('input',ssml); q('.a21-rate').addEventListener('input',ssml);
+    q('.a21-say').addEventListener('click',function(){ ssml(); var t=q('.a21-tts').value.trim(); if(!t) return; var info='';
+      try{ if(window.speechSynthesis && window.SpeechSynthesisUtterance){ var u=new SpeechSynthesisUtterance(t); u.rate=+q('.a21-rate').value; var vs=speechSynthesis.getVoices(); var v=vs.filter(function(x){return /^uz/i.test(x.lang);})[0]||vs.filter(function(x){return /^(tr|ru)/i.test(x.lang);})[0]; if(v){u.voice=v; u.lang=v.lang;} speechSynthesis.cancel(); speechSynthesis.speak(u); info='\n\nBrauzer ovozi: '+(v?v.name+' ('+v.lang+')':'standart')+(v&&!/^uz/i.test(v.lang)?' Не найдено узбекского голоса, используется родственный язык. Проверьте список поддерживаемых голосов в облачных сервисах TTS.':''); }
+        else info='\n\nBu brauzerda nutq sintezi yo‘q — real xizmat audio fayl (MP3/OGG) qaytaradi.'; }catch(e){ info='\n\nNutq sintezi ishga tushmadi: '+e.message; }
+      q('.a21-ssml').textContent+=info+'\n200 OK → audioContent: (base64 MP3, simulyatsiya)'; ok('TTS'); });
+    q('.a21-stop').addEventListener('click',function(){ try{ speechSynthesis.cancel(); }catch(e){} });
+    /* ---- STT ---- */
+    var AUD=[[['Hurmatli',.97],['talabalar',.96],['laboratoriya',.93],['mashg‘uloti',.88],['ertaga',.95],['soat',.97],['to‘qqizda',.84],['boshlanadi',.94]],[['Narxlar',.91],['bu',.72],['yil',.81],['ancha',.58],['oshdi',.86],['lekin',.66],['bozor',.79],['gavjum',.49],['bo‘lib',.62],['qoldi',.83]]];
+    function stt(){ var a=AUD[+q('.a21-aud').value], th=+q('.a21-sthr').value; q('.a21-sv').textContent=th.toFixed(2); var box=q('.a21-words'); box.innerHTML='';
+      a.forEach(function(x){ var s=document.createElement('span'); s.className='a21-w'+(x[1]<th?' low':''); s.textContent=x[0]+' '+x[1].toFixed(2); box.appendChild(s); });
+      var low=a.filter(function(x){return x[1]<th;}).length, avg=a.reduce(function(s,x){return s+x[1];},0)/a.length; return {low:low,avg:avg,a:a}; }
+    q('.a21-sthr').addEventListener('input',function(){ if(q('.a21-words').innerHTML) stt(); else q('.a21-sv').textContent=(+this.value).toFixed(2); });
+    q('.a21-stt').addEventListener('click',function(){ var r=stt(); var res={results:[{alternatives:[{transcript:r.a.map(function(x){return x[0];}).join(' '),confidence:+r.avg.toFixed(2),words:r.a.map(function(x,i){return {word:x[0],startTime:(i*0.6).toFixed(1)+'s',confidence:x[1]};})}],languageCode:'uz-UZ'}],billedDuration:(+q('.a21-aud').value?8:6)+'s'};
+      q('.a21-sout').textContent='POST /v1/speech:recognize\n200 OK\n'+JSON.stringify(res,null,2)+'\n\nPast ishonchli so‘zlar: '+r.low+' ta — ular inson tekshiruviga yuboriladi.\nNarx (shartli, 0.024 $ / daqiqa): '+((+q('.a21-aud').value?8:6)/60*0.024).toFixed(4)+' $';
+      if(+q('.a21-aud').value===1 && r.low>0) ok('STT'); });
+    /* ---- detection ---- */
+    var DET=[['avtomobil',.97,[255,160,375,224],1],['odam',.91,[404,104,440,224],1],['avtobus',.88,[24,114,226,232],1],['it',.64,[448,188,504,224],1],['svetofor',.56,[465,36,493,100],1],['odam',.42,[148,133,192,177],0],['mushuk',.31,[231,193,258,222],0],['sumka',.18,[231,193,258,222],0]];
+    function det(){ var th=+q('.a21-thr').value; q('.a21-tv').textContent=th.toFixed(2); var g=q('.a21-boxes'); var ns='http://www.w3.org/2000/svg'; while(g.firstChild) g.removeChild(g.firstChild);
+      var tp=0,fp=0,fn=0, out=[];
+      DET.forEach(function(d){ var vis=d[1]>=th; if(vis){ if(d[3]) tp++; else fp++; out.push({name:d[0],score:d[1],box:{x1:d[2][0],y1:d[2][1],x2:d[2][2],y2:d[2][3]}});
+          var r=document.createElementNS(ns,'rect'); r.setAttribute('x',d[2][0]); r.setAttribute('y',d[2][1]); r.setAttribute('width',d[2][2]-d[2][0]); r.setAttribute('height',d[2][3]-d[2][1]); r.setAttribute('fill','none'); r.setAttribute('stroke','#DB2777'); r.setAttribute('stroke-width','2.5'); g.appendChild(r);
+          var tb=document.createElementNS(ns,'rect'); tb.setAttribute('x',d[2][0]); tb.setAttribute('y',d[2][1]-15); tb.setAttribute('width',(d[0].length*7+38)); tb.setAttribute('height',15); tb.setAttribute('fill','#DB2777'); g.appendChild(tb);
+          var tx=document.createElementNS(ns,'text'); tx.setAttribute('x',d[2][0]+3); tx.setAttribute('y',d[2][1]-4); tx.setAttribute('font-size','11'); tx.setAttribute('fill','#fff'); tx.textContent=d[0]+' '+d[1].toFixed(2); g.appendChild(tx); }
+        else if(d[3]) fn++; });
+      q('.a21-iout').textContent='POST /v1/images:annotate (OBJECT_LOCALIZATION)\n200 OK — chegara '+th.toFixed(2)+' dan yuqorilar:\n'+JSON.stringify({localizedObjects:out},null,1);
+      var prec=tp+fp?tp/(tp+fp):1, rec=tp/(tp+fn);
+      q('.a21-stat').innerHTML='Верный (TP): <b>'+tp+'</b> · Noto‘g‘ri (FP): <b>'+fp+'</b> · Пропущенные (FN): <b>'+fn+'</b><br>Aniqlik (precision): <b>'+(prec*100).toFixed(0)+'%</b> · To‘liqlik (recall): <b>'+(rec*100).toFixed(0)+'%</b>';
+      if(tp===5&&fp===0) ok('THR'); }
+    q('.a21-thr').addEventListener('input',det);
+    /* ---- OCR ---- */
+    var OCR=[['УЗУМ МАРКЕТ · Андижан',.98],['Chek № 004512 · 28.11.2026',.95],['Хлеб 2 штуки ........ 8 000 сумов',.93],['Молоко 1 л .......... 12 5OO сумов',.62],['Яйца 10 штук .... 18 000 сумов',.92],['JAMI: 38 500 so‘m',.96],['To‘lov: karta 8600 **** **** 4417',.9],['Rahmat!',.99]];
+    q('.a21-ocrb').addEventListener('click',function(){ var r={textAnnotations:OCR.map(function(x,i){return {text:x[0],confidence:x[1],boundingPoly:{y:14+i*16}};})};
+      q('.a21-oout').textContent='POST /v1/images:annotate (TEXT_DETECTION)\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nDiqqat: 4-satrda «12 5OO» — nol o‘rniga «O» harfi (ishonch 0.62). Raqamli maydonlarni doim tekshiring!'; });
+    q('.a21-chk').addEventListener('click',function(){ var v=+q('.a21-sum').value; if(v===38500){ q('.a21-ores').innerHTML='<b style="color:var(--ok)">:ik-ok: To‘g‘ri: 38 500 so‘m.</b> Tekshiruv: 8 000 + 12 500 + 18 000 = 38 500.'; ok('OCR'); } else q('.a21-ores').innerHTML='<b style="color:#DC2626">:ik-xato: Noto‘g‘ri.</b> «JAMI» satrini toping va bo‘sh joylarni olib tashlang.'; });
+    ssml(); det(); mis();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Вывод из симулятора</span><p>При определении объекта, сдвиньте границу от 0.30 до 0.95, и записывайте точность и рекалл в таблице каждые 0,1 шага. Нижняя граница большое количество ложных сигналов, верхняя граница реальные объекты исчезают. Точная граница зависит от задачи: При автоматическом торможении важно не пропустить ни одного человека, а при сортировке фотоальбомов - меньше вреда.</p></div>
+
+  <h3>Эксперименты: сначала прогноз, затем проверка</h3>
+  <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
+  [{"t":"Kinoya","task":"<p>Комментарий к API анализа настроения: \"Ого, я ждал три часа, спасибо!\"</p>","predict":{"q":"Что, скорее всего, скажет простая модель?","o":["Понимает отрицательную кино","Благодаря положительным словам спасибо, благодарю.","Xato qaytaradi","Не удается определить язык"],"a":1},"result":"Ehtimol, ijobiy","why":"Kinoya va kontekst — avtomatik tahlilning eng qiyin joyi; so‘zlar ijobiy, ma’no esa salbiy.","more":"Таким образом, низкодостоверные или смешанные результаты передаются для исследования человеком."},
+   {"t":"Shovqinli audio","task":"<p>Интервью, записанное на рынке, было отправлено в Speech-to-Text.</p>","predict":{"q":"И что мы увидим в результате?","o":["Hamma so‘z ishonchi 0.99","Некоторые слова имеют низкий уровень доверия и повышенный WER","Служба не принимает аудио","Автоматический перевод текста"],"a":1},"result":"Уменьшается доверие, увеличиваются ошибки","why":"Фонный шум и речь одновременно снижают узнаваемость.","more":"Хороший микрофон, снижение шума и фразовые подсказки помогут."},
+   {"t":"OCR и номер","task":"<p>Chekdagi «12 500» OCR natijasida «12 5OO» bo‘lib chiqdi (ishonch 0.62).</p>","predict":{"q":"int() ga to‘g‘ridan-to‘g‘ri bersangiz?","o":["12500 bo‘ladi","Ошибка (ValueError) или неверное значение требует проверки","0 bo‘ladi","ОКР исправляет сам"],"a":1},"result":"Ошибка или неверный результат","why":"Буква O не является цифрой может вызвать сбой в программе или неправильно получить сумму.","more":"Raqamli maydonlarda ishonch chegarasi, belgilarni tozalash va nazorat yig‘indisi (pozitsiyalar yig‘indisi = JAMI) ishlatiladi."},
+   {"t":"Yuzni tanish","task":"<p>Студент пытается идентифицировать всех прохожих с помощью API распознавания лиц из записей камер в коридоре университета.</p>","predict":{"q":"To‘g‘ri yondashuv?","o":["Технически возможно отправка непосредственно в API","Это биометрические персональные данные: без законных оснований, согласия и защитных мер","Отправлять записи только ночью","Расположить на открытом сайте без помутнения поверхностей"],"a":1},"result":"Ruxsatsiz qilinmaydi","why":"Yuz tasviri — biometrik ma’lumot; uni qayta ishlash qonunchilik bilan qat’iy tartibga solinadi, provayderlar ham bunday xizmatlarga kirishni cheklaydi.","more":"Используйте только свои собственные или специальные открытые базы данных для тренировок."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Самостоятельные задания" data-sub="Практика">
+  <h2>Самостоятельные задания</h2>
+  <p class="lead-p">8 заданий: легко → сложно. В задачах Python вы обрабатываете ответы API ИИ: предел доверия, IoU, WER, выделение поля из результатов OCR и расчет стоимости. <b>условное</b>.</p>
+
+  <h3>1 . Порядок работы с API AI</h3>
+  <div class="w-order" data-title="От запроса до решения"><script type="application/json">
+  ["Включить нужный API на консоли","Создать ключ или учетную запись только для этой службы","Запись ключа в переменник среды (а не в код)","Маскировка ненужной ПИИ в отправляемой информации","Отправить запрос HTTPS (SDK или REST)","Читать label, score и координаты из ответа JSON","Принятие решения по границе доверия или передача человеку","Регулярный мониторинг качества (IoU, WER) и цены"]
+  </script></div>
+
+  <h3>2 . Задача служба</h3>
+  <div class="w-match" data-title="Какой сервис ИИ для какой задачи?"><script type="application/json">
+  [["Читать сумму и дату чека","OCR / анализ документов"],["Преобразование объявления деканата в голосовое сообщение","Text-to-Speech"],["Преобразовать вызовы в текстовые","Speech-to-Text"],["Выявление несогласия в комментариях магазина","Анализ текста (качество)"],["Подсчет ящиков в камере хранения","Obyekt aniqlash"],["Перевод текста сайта на русский и английский языки","Mashina tarjimasi"],["Чат-помощник , отвечающий на вопросы клиента","Генеративный ИИ (LLM)"],["Обучение специальной модели в собственных данных","MLaaS (SageMaker, Azure ML, Vertex AI)"]]
+  </script></div>
+
+  <h3>3 . Фильтр по пределу доверия</h3>
+  <div class="w-py" id="py-1" data-title="3 . Фильтр Detections" data-desc="В первом ряду выделите границу (например, 0.5), затем в рядах n и n - класс доверия. Выберите те объекты, которые не меньше вероятного порога, в порядке убывания доверия: класс: 0.XX (если равен введенный порядок), в конце - Найдено: k объектов." data-stdin="0.5\n6\navtomobil 0.97\nodam 0.91\navtobus 0.88\nmushuk 0.31\nit 0.64\nsvetofor 0.48">
+  <script type="text/plain" class="kod">
+chegara = float(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n6\navtomobil 0.97\nodam 0.91\navtobus 0.88\nmushuk 0.31\nit 0.64\nsvetofor 0.48","out":"avtomobil: 0.97\nodam: 0.91\navtobus: 0.88\nit: 0.64\nTopildi: 4 ta obyekt"},{"in":"0.9\n3\na 0.95\nb 0.90\nc 0.89","out":"a: 0.95\nb: 0.90\nTopildi: 2 ta obyekt","nom":"aynan chegara"},{"in":"0.99\n2\nx 0.5\ny 0.7","out":"Topildi: 0 ta obyekt"}]</script>
+  <script type="text/plain" class="yechim">
+chegara = float(input())
+n = int(input())
+qoldi = []
+for _ in range(n):
+    nom, ish = input().split()
+    if float(ish) >= chegara:
+        qoldi.append((nom, float(ish)))
+qoldi.sort(key=lambda x: -x[1])
+for nom, ish in qoldi:
+    print(f"{nom}: {ish:.2f}")
+print(f"Topildi: {len(qoldi)} ta obyekt")
+  </script></div>
+
+  <h3>4. IoU: совпадение прямоугольников</h3>
+  <div class="w-py" id="py-2" data-title="4 . Пересечение с Союзом" data-desc="Два прямоугольника в двух рядах: x1 y1 x2 y2 (верхний левый и нижний правой угол). IoU = площадь пересечения / площадь соединения. IoU: 0.XX, если IoU ≥ 0,5 Правильно определено, иначе Неправильно определено." data-stdin="0 0 10 10\n5 5 15 15">
+  <script type="text/plain" class="kod">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14\nNoto‘g‘ri aniqlangan"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00\nTo‘g‘ri aniqlangan","nom":"bir xil"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81\nTo‘g‘ri aniqlangan"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00\nNoto‘g‘ri aniqlangan","nom":"kesishmaydi"}]</script>
+  <script type="text/plain" class="yechim">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+w = max(0, min(x2, a2) - max(x1, a1))
+h = max(0, min(y2, b2) - max(y1, b1))
+kesish = w * h
+birl = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1) - kesish
+iou = kesish / birl if birl else 0
+print(f"IoU: {iou:.2f}")
+print("To‘g‘ri aniqlangan" if iou >= 0.5 else "Noto‘g‘ri aniqlangan")
+  </script></div>
+
+  <h3>5. WER: качество распознавания речи</h3>
+  <div class="w-py" id="py-3" data-title="5 . Уровень ошибок Word" data-desc="Первый ряд оригинальный текст (написанный человеком), второй результат ИТИ. Капитал и дробь не различаются. Расстояние Левенштейна по словам (замена, удаление, сложение каждый 1) = ошибки. Ошибки: N и WER: X.X% (N / количество оригинальных слов × 100)." data-stdin="dekanatga ertaga soat to‘qqizda keling\ndekanatga ertaga soat o‘nda keling">
+  <script type="text/plain" class="kod">
+ref = input().lower().split()
+hyp = input().lower().split()
+# d[i][j] — ref’ning dastlabki i so‘zi va hyp’ning dastlabki j so‘zi orasidagi masofa
+  </script>
+  <script type="application/json" class="testlar">[{"in":"dekanatga ertaga soat to‘qqizda keling\ndekanatga ertaga soat o‘nda keling","out":"Xatolar: 1\nWER: 20.0%"},{"in":"salom dunyo\nsalom dunyo","out":"Xatolar: 0\nWER: 0.0%"},{"in":"bulutli texnologiyalar fani juda qiziq\nbulut texnologiya fan juda qiziq ekan","out":"Xatolar: 4\nWER: 80.0%","nom":"almashtirish + qo‘shish"},{"in":"bir ikki uch\nbir uch","out":"Xatolar: 1\nWER: 33.3%","nom":"o‘chirish"}]</script>
+  <script type="text/plain" class="yechim">
+ref = input().lower().split()
+hyp = input().lower().split()
+d = [[0] * (len(hyp) + 1) for _ in range(len(ref) + 1)]
+for i in range(len(ref) + 1):
+    d[i][0] = i
+for j in range(len(hyp) + 1):
+    d[0][j] = j
+for i in range(1, len(ref) + 1):
+    for j in range(1, len(hyp) + 1):
+        xarajat = 0 if ref[i - 1] == hyp[j - 1] else 1
+        d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + xarajat)
+print(f"Xatolar: {d[-1][-1]}")
+print(f"WER: {d[-1][-1] / len(ref) * 100:.1f}%")
+  </script></div>
+
+  <h3>6 . Выделить поле из результата OCR</h3>
+  <div class="w-py" id="py-4" data-title="6 . Общая сумма в чеке" data-desc="Вводятся строки OCR, заканчивающиеся на совершенно. Соберите все цифры в строке, начинающейся с JAMI (без различия верхней и нижней буквы), и получите сумму. Другие строки, заканчивающие на сумма и имеющие цифру позиции. Позиции: k и Сумма: X сумма или Сумма не найдена." data-stdin="UZUM MARKET\nNon 2 dona  8 000 so‘m\nSut 1 l  12 500 so‘m\nTuxum 10 dona  18 000 so‘m\nJAMI: 38 500 so‘m\nRahmat!\ntamom">
+  <script type="text/plain" class="kod">
+import re
+jami = None
+pozitsiya = 0
+  </script>
+  <script type="application/json" class="testlar">[{"in":"UZUM MARKET\nNon 2 dona  8 000 so‘m\nSut 1 l  12 500 so‘m\nTuxum 10 dona  18 000 so‘m\nJAMI: 38 500 so‘m\nRahmat!\ntamom","out":"Pozitsiyalar: 3\nJami: 38500 so‘m"},{"in":"KASSA 3\nJami 125 000\ntamom","out":"Pozitsiyalar: 0\nJami: 125000 so‘m","nom":"kichik harf"},{"in":"Choy 5 000 so‘m\ntamom","out":"Pozitsiyalar: 1\nJami topilmadi"}]</script>
+  <script type="text/plain" class="yechim">
+import re
+jami = None
+pozitsiya = 0
+while True:
+    s = input().strip()
+    if s == "tamom":
+        break
+    if s.upper().startswith("JAMI"):
+        raqam = re.sub(r"[^\d]", "", s)
+        jami = int(raqam) if raqam else None
+    elif re.search(r"\d[\d ]*so[‘']m$", s):
+        pozitsiya += 1
+print(f"Pozitsiyalar: {pozitsiya}")
+print(f"Jami: {jami} so‘m" if jami is not None else "Jami topilmadi")
+  </script></div>
+
+  <h3>7 . Цена объявления ТТС</h3>
+  <div class="w-py" id="py-5" data-title="7 . Бюджет звуковых объявлений" data-desc="Вводятся: цена ($ / 1 млн знаков, условная), бесплатные знаки в месяц, количество раз объявление будет синтезироваться (например, отдельно для каждого студента), число объявлений n и текст объявления n. Знаки = сумма длины текстов × повторение. Знаки: X, Количество: Y (более чем бесплатно) и Цена: Z. $ZZ" data-stdin="16\n1000000\n20000\n2\nAssalomu alaykum!\nDarsingiz soat 9:00 da boshlanadi.">
+  <script type="text/plain" class="kod">
+narx = float(input())
+bepul = int(input())
+takror = int(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"16\n1000000\n20000\n2\nAssalomu alaykum!\nDarsingiz soat 9:00 da boshlanadi.","out":"Belgilar: 1020000\nPullik: 20000\nNarx: 0.32 $"},{"in":"4\n0\n1\n1\nSalom","out":"Belgilar: 5\nPullik: 5\nNarx: 0.00 $"},{"in":"16\n1000000\n100\n1\nqisqa matn","out":"Belgilar: 1000\nPullik: 0\nNarx: 0.00 $","nom":"bepul limit ichida"},{"in":"30\n500000\n50000\n1\nHurmatli talaba, imtihon jadvali e’lon qilindi.","out":"Belgilar: 2350000\nPullik: 1850000\nNarx: 55.50 $"}]</script>
+  <script type="text/plain" class="yechim">
+narx = float(input())
+bepul = int(input())
+takror = int(input())
+n = int(input())
+bir = 0
+for _ in range(n):
+    bir += len(input())
+jami = bir * takror
+pullik = max(0, jami - bepul)
+print(f"Belgilar: {jami}")
+print(f"Pullik: {pullik}")
+print(f"Narx: {pullik / 1_000_000 * narx:.2f} $")
+  </script></div>
+  <div class="callout info"><span class="ct">Инженерное заключение</span><p>Вместо того , чтобы синтезировать одно общее объявление 20 000 раз в тесте 1 <b>один раз</b> Если бы вы преобразовали это в аудиофайл и отправили его 20 000 студентам, то уменьшили бы количество символов до 51.</p></div>
+
+  <h3>Цена генеративного запроса ИИ</h3>
+  <div class="w-py" id="py-6" data-title="8. Токены и цена" data-desc="Первый ряд - это стоимость входных и выходных токенов ($ / 1000 токенов, условно). Второй ряд вопрос, третий ответ. Упрощенное правило: токены = знаки / 4. Токены: K + C, Один запрос: X.XXXXX $, 10000 запроса: Y.YY $." data-stdin="0.5 1.5\nUzumda qaysi telefon arzon?\nSizning byudjetingizga mos bir nechta model bor: ...">
+  <script type="text/plain" class="kod">
+import math
+kirish_narx, chiqish_narx = map(float, input().split())
+savol = input()
+javob = input()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0.5 1.5\nUzumda qaysi telefon arzon?\nSizning byudjetingizga mos bir nechta model bor: ...","out":"Tokenlar: 7 + 13\nBitta so‘rov: 0.02300 $\n10000 so‘rov: 230.00 $"},{"in":"1 2\nBulutli texnologiyalar fanidan 21-laboratoriya ishining maqsadini qisqacha tushuntirib bering.\nBu laboratoriyada bulutli AI xizmatlari yordamida matn, nutq va tasvirlarni qayta ishlashni o‘rganasiz.","out":"Tokenlar: 24 + 26\nBitta so‘rov: 0.07600 $\n10000 so‘rov: 760.00 $"},{"in":"0.15 0.6\nSalom\nSalom! Qanday yordam bera olaman?","out":"Tokenlar: 2 + 9\nBitta so‘rov: 0.00570 $\n10000 so‘rov: 57.00 $"}]</script>
+  <script type="text/plain" class="yechim">
+import math
+kirish_narx, chiqish_narx = map(float, input().split())
+savol = input()
+javob = input()
+k = math.ceil(len(savol) / 4)
+c = math.ceil(len(javob) / 4)
+narx = k / 1000 * kirish_narx + c / 1000 * chiqish_narx
+print(f"Tokenlar: {k} + {c}")
+print(f"Bitta so‘rov: {narx:.5f} $")
+print(f"10000 so‘rov: {narx * 10000:.2f} $")
+  </script></div>
+  <div class="callout note"><span class="ct">Примечание</span><p>4 символа ≈ 1 токен - это только примерное учебное правило. Реальная токенизация зависит от модели и языка: в узбекском и других малоресурсных языках одно слово часто делится на несколько токенов.</p></div>
+</section>
+
+<section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
+  <h2>Частые ошибки</h2>
+  <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
+    <tr><td>Игнорировать уровень доверия</td><td>Результаты с низкой вероятностью ошибок автоматически преобразуются в решение</td><td>Граница + интервал проверки человека</td></tr>
+    <tr><td>Вставить ключ API в код мобильного приложения или фронтенда</td><td>Украсть ключ, отправить запрос на ваш аккаунт</td><td>Запросы будут выполняться через ваш собственный бэкенд (или бессерверную функцию)</td></tr>
+    <tr><td>Отправить личную информацию без маскировки</td><td>Конфиденциальность и нарушение законодательства</td><td>Предварительная маскировка ПИИ, минимизация данных</td></tr>
+    <tr><td>Не проверять поддержку языков</td><td>Качество текста на узбекском языке резко снижается</td><td>Список языков в документе, тестирование собственных данных</td></tr>
+    <tr><td>Повторяющийся запрос одного и того же результата</td><td>Излишние расходы</td><td>Резьба результатов (например, объявление аудио)</td></tr>
+    <tr><td>Использовать цифры OCR без проверки</td><td>O и 0, l и 1 перепутаны, сумма неверна</td><td>Чистка знаков, контрольный сборник, человек в низком доверии</td></tr>
+    <tr><td>Несанкционированное использование распознавания лиц и биометрии</td><td>Правовая ответственность, потеря репутации</td><td>Законное основание, согласие, ограничение целей; зачастую полное отказ</td></tr>
+  </tbody></table></div>
+  <div class="w-py" id="py-7" data-bug data-title="Счетчик IoU Bug Hunt" data-desc="Программа должна вычислить IoU для двух прямоугольников (x1 y1 x2 y2) и получить IoU: 0.XX. В коде имеется 3 ошибки: не учтено, что ширина пересечения может быть отрицательной, не отсоединенное соединение с пересечением и смещение мест макс/минус." data-stdin="0 0 10 10\n5 5 15 15">
+  <script type="text/plain" class="kod">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+w = max(x2, a2) - min(x1, a1)
+h = min(y2, b2) - max(y1, b1)
+kesish = w * h
+birl = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1)
+print(f"IoU: {kesish / birl:.2f}")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00","nom":"kesishmaydi"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81"}]</script>
+  <script type="text/plain" class="yechim">
+x1, y1, x2, y2 = map(float, input().split())
+a1, b1, a2, b2 = map(float, input().split())
+w = max(0, min(x2, a2) - max(x1, a1))
+h = max(0, min(y2, b2) - max(y1, b1))
+kesish = w * h
+birl = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1) - kesish
+print(f"IoU: {kesish / birl:.2f}")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Проект">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: конвейер автоматической сортировки комментариев <span class="xp">+ 60 ОК</span></h3>
+    <p>Напишите конвейер, который перерабатывает комментарии онлайн-магазина до и после отправки их в службу ИИ. Введение: н и н комментариев. Словарь (маленькими буквами): положительный <code>отлично, хорошо, спасибо, быстро, замечательно.</code>; отрицательный <code>плохо, медленно, поздно, неисправно, возвращение, не понравилось, ошибка</code>.</p>
+    <ul class="checklist">
+      <li data-pts="1">Маскировка PII: 16-значный номер карты (группы из 4 с пробелом или без него) →<code>**** **** **** ПОСЛЕДНИЙ4</code>; телефон +998 90 123 45 67 (пустые места необязательны) →<code>+998 ** *** ** **</code>»;</li>
+      <li data-pts="1">балл = количество положительных слов − количество отрицательных слов (слова: последовательности латинских букв и знаков ʻ ʼ , перенесенные на маленькую букву): &gt; 0 → положительный, автоответ, &lt; 0 → отрицательный, к оператору, 0 → нейтральный, к очереди;</li>
+      <li data-pts="1">выход:<code>i. [качество, направление] маскированный_текст</code>».</li>
+    </ul>
+    <div class="w-py" id="py-8" data-title="Конвейер заметок" data-stdin="4\nYetkazib berish tez, rahmat!\nKuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta 8600 1234 5678 9012\nMahsulot keldi.\nAjoyib, lekin qadoq yomon. Tel: +998 90 123 45 67" data-rows="18">
+    <script type="text/plain" class="kod">
+import re
+ijobiy = {"zo‘r", "yaxshi", "rahmat", "tez", "a’lo", "yoqdi", "ajoyib"}
+salbiy = {"yomon", "sekin", "kech", "buzilgan", "qaytaring", "yoqmadi", "xato"}
+n = int(input())
+    </script>
+    <script type="application/json" class="testlar">[{"in":"4\nYetkazib berish tez, rahmat!\nKuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta 8600 1234 5678 9012\nMahsulot keldi.\nAjoyib, lekin qadoq yomon. Tel: +998 90 123 45 67","out":"1. [ijobiy, avtojavob] Yetkazib berish tez, rahmat!\n2. [salbiy, operatorga] Kuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta **** **** **** 9012\n3. [neytral, navbatga] Mahsulot keldi.\n4. [neytral, navbatga] Ajoyib, lekin qadoq yomon. Tel: +998 ** *** ** **"},{"in":"2\nZo‘r ilova, yoqdi\nXato, sekin","out":"1. [ijobiy, avtojavob] Zo‘r ilova, yoqdi\n2. [salbiy, operatorga] Xato, sekin","nom":"katta harf"},{"in":"1\nKarta 8600123456789012 nima uchun bloklandi?","out":"1. [neytral, navbatga] Karta **** **** **** 9012 nima uchun bloklandi?","nom":"bo‘sh joysiz karta"}]</script>
+    <script type="text/plain" class="yechim">
+import re
+ijobiy = {"zo‘r", "yaxshi", "rahmat", "tez", "a’lo", "yoqdi", "ajoyib"}
+salbiy = {"yomon", "sekin", "kech", "buzilgan", "qaytaring", "yoqmadi", "xato"}
+n = int(input())
+for i in range(1, n + 1):
+    s = input().strip()
+    m = re.sub(r"\b(\d{4}) ?(\d{4}) ?(\d{4}) ?(\d{4})\b", lambda x: "**** **** **** " + x.group(4), s)
+    m = re.sub(r"\+998 ?\d{2} ?\d{3} ?\d{2} ?\d{2}", "+998 ** *** ** **", m)
+    sozlar = re.findall(r"[a-zA-Z‘’]+", s.lower())
+    ball = sum(1 for z in sozlar if z in ijobiy) - sum(1 for z in sozlar if z in salbiy)
+    if ball > 0:
+        kayfiyat, yol = "ijobiy", "avtojavob"
+    elif ball < 0:
+        kayfiyat, yol = "salbiy", "operatorga"
+    else:
+        kayfiyat, yol = "neytral", "navbatga"
+    print(f"{i}. [{kayfiyat}, {yol}] {m}")
+    </script></div>
+    <p style="font-size:.9rem;color:var(--muted)">Обратите внимание на комментарий 4: "Отлично, но очень плохо" - смешанная мысль с оценкой 0.В реальной системе в таких ситуациях дополнительно используются результаты облачной службы анализа настроения и доверие, а при низком доверии комментарий попадает в поле зрения человека.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Закрепление" data-sub="Упражнения">
+  <h2>Закрепление</h2>
+  <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
+    <li>AIaaS через API готовой модели; MLaaS обучение и размещение собственной модели в облаке.</li>
+    <li>Уровень уверенности в каждом ответе: предел + интервал проверки человеком.</li>
+    <li>Качественные измерения: IoU в определении объекта, precision/recall; WER в речи.</li>
+    <li>Стоимость: символ (TTS, перевод), минута (STT), изображение (Vision), токен (LLM); экономия счета.</li>
+    <li>Ключ находится в бэкенде; ПИИ маскируется; биометрия не используется без законного основания.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:двухкамерный:</span><b>Сканировать чек</b>Автоматическое чтение суммы и даты чека в финансовых приложениях Ежедневное использование OCR.</div>
+    <div><span class="e">Микрофон:</span><b>Голосовые сообщения</b>Преобразование голосовых сообщений в текстовые Speech-to-Text; голосовые помощники TTS.</div>
+    <div><span class="e">: ик-чат:</span><b>Колл-центр</b>Банки и операторы переводят звонки в текстовые сообщения, а недовольных клиентов выделяют на основе анализа настроения.</div>
+  </div>
+  <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
+  [{"q":"Какой тип услуг нужен для обучения конкретной модели в ваших данных?","o":["MLaaS (SageMaker, Azure ML, Vertex AI)","Faqat Text-to-Speech","CDN","DNS"],"a":0,"e":"AIaaS tayyor modellarni beradi; o‘z modeli — MLaaS platformalarida."},
+   {"q":"Что произойдет, если мы перейдем границу определения объекта слишком низко?","o":["Неправильные результаты (FP) увеличиваются","Ничего не будет найдено","IoU будет равна 1","Цена опускается до нуля"],"a":0,"e":"Past chegara ko‘p «yolg‘on signal» beradi; yuqori chegara esa haqiqiy obyektlarni o‘tkazib yuboradi."},
+   {"q":"Оригинальный текст состоит из пяти слов, в то время как СНТ изменила одно слово.","o":["20%","5%","1%","80%"],"a":0,"e":"1 / 5 = 20%."},
+   {"q":"Где я должен хранить ключ API AI?","o":["Функция backend или serverless, в переменной среды","В коде мобильного приложения","Brauzerdagi JavaScript’da","GitHub README’da"],"a":0,"e":"Код на стороне клиента доступен для просмотра всем, но ключ находится только на стороне сервера."},
+   {"q":"Что нужно сделать, прежде чем отправить комментарий клиента в службу ИИ?","o":["Маскировка персональных данных , таких как карты, телефоны","Записывать текст в обратном порядке","Отправить комментарий 10 раз","Hech narsa"],"a":0,"e":"Минимизация данных конфиденциальность и законодательные требования."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
+  <h2>Контрольные вопросы</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>В чем разница между AI as a Service и ML as a Service?</summary><p>AIaaS готовые модели через API (Comprehend, Azure AI Language, Vision API, Translate). MLaaS платформа для обучения, развертывания и управления вашей моделью (SageMaker, Azure Machine Learning, Vertex AI).</p></details>
+    <details class="qa"><summary>Как запрос отправляется в облачную службу ИИ и как составлен ответ?</summary><p>Ответ JSON: результат (label, text), доверие (score/confidence), расположение (bounding box, timestamps).</p></details>
+    <details class="qa"><summary>Какие функции и показатели качества Text-to-Speech и Speech-to-Text?</summary><p>TTS создает звук из текста (контролируемый звуком, частотой, SSML). STT преобразует речь в текст; качество измеряется WER, каждое слово получает доверие.</p></details>
+    <details class="qa"><summary>Какие ошибки следует учитывать при использовании результатов OCR?</summary><p>Схожие символы (O/0, l/1, S/5), неправильное соединение рядов, низкое качество изображения. Очистка цифровых полей, контрольная сумма и человеческий осмотр низкодостоверных участков.</p></details>
+    <details class="qa"><summary>Какая связь между вероятностью, точностью и отзывом в определении объекта?</summary><p>Повышение предела уменьшает число ошибочных выявлений (увеличивает точность), но и фактические объекты падают (уменьшает воспроизведение).</p></details>
+    <details class="qa"><summary>Что такое ИОУ и как он рассчитывается?</summary><p>Отношение площади пересечения найденных и действительных прямоугольников к их поверхности соединения (01).</p></details>
+    <details class="qa"><summary>От чего зависят цены на услуги генеративного ИИ?</summary><p>Это зависит от количества входных и выходных токенов, модели (большая модель дороже), иногда изображений/аудио.</p></details>
+    <details class="qa"><summary>Какие существуют ограничения на использование услуг распознавания лиц?</summary><p>Лица биометрические данные: требуется законное основание, согласие, ограничение целей, безопасное хранение; доступ к таким услугам ограничен во многих странах и провайдерах.</p></details>
+    <details class="qa"><summary>Что нужно проверить при работе с данными на узбекском языке?</summary><p>Служба поддерживает узбекский язык (латинский/кириллический), тестирует его качество на собственных данных, а при необходимости - локальные разработки или вариант обучения собственной модели (MLaaS).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Форма отчёта" data-sub="Сдать">
+  <h2>Форма отчёта</h2>
+  <p>Отчет о лабораторной работе представляется в виде одного PDF или DOCX файла. Определите следующие пункты баллы будут начисляться автоматически.</p>
+  <ul class="checklist">
+    <li data-pts="1">Название: наименование работы, Ф.И.О. студента, группа, дата; цель работы (раздел 12).</li>
+    <li data-pts="1">Скриншоты пяти миссий на консоли ИИ, с примером запроса и ответа JSON для каждой службы.</li>
+    <li data-pts="1">Определение объекта: диапазон точности и отзывов в пределах 0.30.9, обоснование выбранной границы.</li>
+    <li data-pts="1">СТП: анализ границ аудио- и слов с низкой степенью достоверности для проверки людьми.</li>
+    <li data-pts="1">38-задания Python и код уровня босса, результаты проверки; 3 замечания ошибки в этом коде.</li>
+    <li data-pts="1">Домашнее задание (необязательно, дополнительный балл): скриншот запроса и ответа на настоящую облачную службу ИИ (например, перевод или OCR) с помощью Python SDK или curl (закрытый ключ).</li>
+    <li data-pts="1">Вывод: для каких задач достаточно готового API ИИ, а какие требуют человеческого контроля или собственной модели (пункт 4×6).</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
+  <h2>Самостоятельная работа</h2>
+  <p>Тема самостоятельного образования в программе предмета: <b>Услуги облачного искусственного интеллекта: Machine Learning, OCR, Speech и Computer Vision изучение и анализ</b> (6 часов). Для задачи Вашего варианта: 1) выберите подходящий тип службы ИИ и альтернативы от не менее двух провайдеров; 2) приведите структуру запроса и ответа JSON (из документа); 3) принцип решения: границы доверия и проверка человеком; 4) как вы измеряете качество (IoU , WER , точность) и данные испытаний; 5) персональные данные и этические риски . 6) расчет месячного объема и условных цен .</p>
+  <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
+  ["Университет: оцифровка рукописи и печатного текста студенческих заявлений с помощью OCR.","Онлайн-магазин: автоматическое определение категории изображений продукции (Computer Vision).","Call-центр: преобразование вызовов в текст и выявление несогласия (Speech + NLP).","Библиотека: преобразование старых книг в сканируемый текст.","Парковка: считывание автомобильных номеров (OCR) и подсчет свободных мест.","Телеграм-бот: преобразует голосовые вопросы в текст и отвечает на них голосом (STT + TTS).","Фермерское хозяйство: выявление болезней растений на снимках дронов (своя модель, MLaaS).","Банк: выделение поля заявления из документов клиента (не паспорта!) и защита ПИИ.","Сайт туризма: перевод комментариев между узбекским, русским и английским языками.","Школа: Грамматическая проверка сочинений учеников (генеративный ИИ) и этические ограничения.","Хранилище: подсчет количества ящиков с помощью камеры (определение объекта, оценка по IoU).","Городская служба: автоматическая сортировка обращений по тематике (текстовая классификация)."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Критерии оценки (самостоятельная работа)</div>
+  <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
+    <tr><td>Правильно выбраны тип сервиса и альтернативные провайдеры</td><td>1</td></tr>
+    <tr><td>Структура запроса / ответа и правила решения (границы)</td><td>1</td></tr>
+    <tr><td>Измерения качества и план испытаний</td><td>1</td></tr>
+    <tr><td>Анализ персональных данных, этики и безопасности</td><td>1</td></tr>
+    <tr><td>Расчет цен, оформление и источники</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Итоги" data-sub="Завершение">
+  <h2>Итоги</h2>
+  <div class="takeaways">
+    <div><b>Готовая модель API</b>Текст, речь, изображение, перевод и генеративный ИИ вызываются несколькими строками кода.</div>
+    <div><b>Собственная модель MLaaS</b>SageMaker, Azure ML или Vertex AI для конкретной задачи.</div>
+    <div><b>Доверие основание решения</b>Граница и промежуток между проверкой человеком определяются в приложении.</div>
+    <div><b>Измерить качество</b>IoU, precision/recall, WER оценивайте по цифрам.</div>
+    <div><b>Управление ценой</b>Значок, минута, изображение, токен; экономит на вырезаниях и коротких запросах.</div>
+    <div><b>Конфиденциальность</b>Закрытый бэкэнд, маскированная личность, биометрия только на законном основании.</div>
+    <div><b>Узбекский язык</b>Проверьте поддержку в документе и собственных данных.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Ваши результаты за урок</h2>
+  <p style="color:var(--text-2);margin:0">Результаты сохраняются в этом браузере. Прочитайте все разделы, выполните упражнения и задания.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Мои заметки</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
+</section>
+<nav class="pager"><a class="prev" href="20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"><small>← Предыдущий урок</small><b>Лабораторная работа 20.Создание и автоматическое развертывание CI/CD-пипелинов в облачной среде</b></a><span class="ph"></span></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · На базе научной программы " Облачные технологии " (БТ1506) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'bt26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'bt26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('bt26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('bt26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Раздел'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' разд.'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Вкладка '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Тест','Проверьте свои знания');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Вопрос '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>Верно!</b> ':'<b>Неверно.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Назад'); var nextBtn=el('button','btn sm primary','Далее →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Результат':'Далее →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Тест'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'Отлично! Вы хорошо усвоили тему.':p>=71?'Хороший результат. Просмотрите вопросы, в которых вы ошиблись.':p>=56?'Удовлетворительно. Прочитайте тему ещё раз.':'Перечитайте тему и пройдите тест ещё раз.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' правильных ответов (из '+data.length+')</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Пройти заново</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Предыдущий результат: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Верно / Неверно','Верно ли утверждение?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">Верно</button><button class="btn sm" type="button" data-v="0">Неверно</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'Верно':'Неверно')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Верно/Неверно'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Ещё раз'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Сопоставление','Найдите пару');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Нажмите элемент в левом столбце, затем подходящий к нему элемент в правом.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Сначала выберите в левом столбце'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Отлично!</b> Всё сопоставлено. Ошибок: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Сопоставление'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Последовательность','Расставьте в правильном порядке');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Перетащите элементы или используйте кнопки ↑ ↓, чтобы расставить их в правильном порядке, затем нажмите «Проверить».'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Проверить'), rs=el('button','btn sm','↻ Перемешать'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>Правильный порядок!</b> Отлично.':'<b>'+got+' / '+data.length+'</b> эл. стоят на своём месте. Переставьте отмеченные красным.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Последовательность'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Какая клавиша?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>Верно: <b>'+right+'</b> / '+total+'</span><span>Подряд: <b>'+streak+'</b></span><span>Рекорд: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Горячие клавиши'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Карта интерфейса','Нажимайте на точки, чтобы изучить');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Выберите точку</b><p>Нажимайте на пронумерованные точки на изображении — здесь появится назначение каждого элемента.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' изучено'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Индивидуальное задание','Найдите свой вариант');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Ваш номер в журнале:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="например, 7"><button class="btn primary sm" type="button">Показать</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Введите число');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Ваш вариант — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' — при повторении списка этот номер соответствует варианту '+(k+1)+'.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Выполнено'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Выполнено':'Выполнено'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' балл.'):(n+' / '+items.length+' выполнено'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' б.</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Начать</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Продолжить';return;} bs[0].textContent='Пауза'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Начать';toast('⏰ Время вышло!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Начать'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Сохранение…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Сохранено'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>прочитанные разделы</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>выполненные упражнения</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>общий результат по упражнениям</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>выполненные практические шаги</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Удалить все результаты и отметки этого урока?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Выполнено: <b>'+d+' / '+data.length+'</b>'+(p?' · Верных прогнозов: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Прогнозы к опытам'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Свернуть все':'Развернуть все'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Опыт '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Задание — выполните</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Наблюдайте</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Сначала сделайте прогноз</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Результат</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Почему так? — пояснение</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Попробуйте ещё раз</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: Мои наблюдения и вывод</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Показать результат и пояснение</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Выполнено':'Выполнено')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Если сначала сделать прогноз, учиться эффективнее. Всё равно открыть пояснение?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Выполнено':'Выполнено'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>

@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доклад No 2 . Архитектура и основные компоненты облачных вычислений Облачные технологии</title>
+<meta name="description" content="Нажав на кнопку &quot;Оплатить&quot; в режиме реального времени, менее чем за секунду ваш телефон, интернет, распределитель данных, десятки серверов и баз данных работают вместе и возвращают чек.">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html">
+<meta name="theme-color" content="#F3F7FC">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('bt26:theme')||'light')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Bulut konsoli — provayder boshqaruv paneli» mavzusi */
+:root{--accent:#38BDF8;--accent-2:#FB923C;--accent-rgb:56,189,248;--bg:#0A1220;--bg-2:#101B2E;--text:#E8F1FC;--text-2:#A9BDD6;--muted:#7086A3;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Outfit","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Source Code Pro",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#0369A1;--accent-2:#EA580C;--accent-rgb:3,105,161;--bg:#F3F7FC;--bg-2:#E6EEF8;--text:#0D1B2E;--text-2:#3C506B;--muted:#6C7F99;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 85% -15%,rgba(56,189,248,.16),transparent 60%),radial-gradient(800px 380px at -10% 30%,rgba(251,146,60,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html">
+</head>
+<body data-prog="bulut">
+<script type="application/json" id="lesson-meta">{"id": "M02", "kind": "maruza", "num": 2, "prog": "bulut", "title": "Архитектура облачных вычислений и основные компоненты", "lead": "Вы нажимаете кнопку \"Оплатить\" в своем кабинете, и менее чем за секунду ваш телефон, интернет, распределитель данных, десятки серверов и баз данных работают вместе, возвращая чек. Вы изучаете архитектурные слои, фронт-энд и бэк-энд, как управлять центрами обработки данных, серверами и сетями, а также распределением ресурсов.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете объяснить архитектуру облачных вычислений в разрезе уровней и участников (NIST: потребитель, провайдер, брокер, аудитор, перевозчик)", "Вы можете различать компоненты фронт-энда и бэк-энда, описывая пошаговый путь запроса пользователя", "Вы можете объяснить компоненты центра обработки данных, уровни Tiers, PUEs, регионы и зоны доступности.", "Вы можете описать типы серверов и сетевую инфраструктуру (ToR, spine-leaf) в центре данных", "вы сможете тестировать на симуляторе механизмы планирования ресурсов, размещения, автоматизации и распределения грузов с последующим анализом результатов"], "plan": ["Понятие архитектуры облачных вычислений", "Фронт-энд и бэк-энд компоненты", "Серверы, дата-центр и сетевая инфраструктура", "Управление и распределение облачных ресурсов"], "file": "02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">BT</span><span>Облачные технологии</span></a>
+  <span class="crumb">/ Лекционный урок / 2-й доклад</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Содержание">
+  <div class="toc-title">Содержание</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">Усвоение: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Лекционный урок · Облачные технологии</span>
+  <h1>Архитектура облачных вычислений и основные компоненты</h1>
+  <p class="lead">Вы нажимаете кнопку "Оплатить" в своем кабинете, и менее чем за секунду ваш телефон, интернет, распределитель данных, десятки серверов и баз данных работают вместе, возвращая чек. Вы изучаете архитектурные слои, фронт-энд и бэк-энд, как управлять центрами обработки данных, серверами и сетями, а также распределением ресурсов.</p>
+  <div class="meta">
+    <span class="chip">: двухкнига: <b>Доклад No 2</b></span>
+    <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
+    <span class="chip">: облачность: <b>Симуляторы облаков</b> · консоль</span>
+    <span class="chip">Внутренняя карта облака</span>
+  </div>
+  <div class="num">02</div>
+</header>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете объяснить архитектуру облачных вычислений в разрезе уровней и участников (NIST: потребитель, провайдер, брокер, аудитор, перевозчик)</li><li>Вы можете различать компоненты фронт-энда и бэк-энда, описывая пошаговый путь запроса пользователя</li><li>Вы можете объяснить компоненты центра обработки данных, уровни Tiers, PUEs, регионы и зоны доступности.</li><li>Вы можете описать типы серверов и сетевую инфраструктуру (ToR, spine-leaf) в центре данных</li><li>вы сможете тестировать на симуляторе механизмы планирования ресурсов, размещения, автоматизации и распределения грузов с последующим анализом результатов</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Понятие архитектуры облачных вычислений</li><li>Фронт-энд и бэк-энд компоненты</li><li>Серверы, дата-центр и сетевая инфраструктура</li><li>Управление и распределение облачных ресурсов</li></ol></div></div><div class="pyto"><p>В этом уроке есть много новых терминов, но все они отвечают на один простой вопрос: Что происходит в задней части, когда я нажимаю кнопку? Нажмите до конца симулятора запроса.</p></div></section>
+<style>
+  .m02-svg text{font-family:var(--f-body)}
+  #m02-yol .m02-lane{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:6px 0 12px}
+  #m02-yol .m02-node{padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:var(--surface);text-align:center;font-size:.82rem;cursor:pointer;transition:.25s;position:relative}
+  #m02-yol .m02-node small{display:block;color:var(--muted);font-size:.7rem;margin-top:2px}
+  #m02-yol .m02-node.fe{border-top:4px solid #EA580C}
+  #m02-yol .m02-node.net{border-top:4px solid #7C3AED}
+  #m02-yol .m02-node.be{border-top:4px solid #0369A1}
+  #m02-yol .m02-node.on{background:rgba(var(--accent-rgb),.12);border-color:var(--accent);transform:translateY(-3px);box-shadow:0 6px 16px rgba(3,105,161,.18)}
+  #m02-yol .m02-node.done{opacity:.75}
+  #m02-yol .m02-box{padding:12px 14px;border-radius:12px;background:var(--surface-2);border-left:4px solid var(--accent);min-height:110px}
+  #m02-yol .m02-box p{margin:.35rem 0 0}
+  #m02-yol .m02-tag{display:inline-block;font:600 .74rem var(--f-mono);padding:2px 8px;border-radius:8px;color:#fff;margin-left:6px}
+  #m02-yol .m02-ms{font:600 .85rem var(--f-mono);color:var(--muted);margin-left:auto}
+  #m02-as .m02-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  #m02-as .m02-ctl label{display:flex;justify-content:space-between;font-size:.84rem;color:var(--text-2);margin-bottom:4px}
+  #m02-as .m02-ctl output{font:600 .84rem var(--f-mono);color:var(--accent)}
+  #m02-as svg{width:100%;height:auto;display:block;margin-top:12px;background:var(--surface-2);border-radius:12px}
+  #m02-as .m02-srv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  #m02-as .m02-srv div{width:54px;padding:6px 4px 4px;border-radius:8px;border:1px solid var(--line);background:var(--surface);text-align:center;font:600 .68rem var(--f-mono)}
+  #m02-as .m02-srv i{display:block;height:34px;border-radius:4px;background:var(--surface-2);position:relative;overflow:hidden;margin-bottom:3px}
+  #m02-as .m02-srv i b{position:absolute;left:0;right:0;bottom:0;background:#059669}
+  #m02-as .m02-srv div.hot i b{background:#DC2626}
+  #m02-as .m02-srv div.warm{border-style:dashed}
+  #m02-as .m02-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+  #m02-as .m02-st div{padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+  #m02-as .m02-st small{display:block;color:var(--muted);font-size:.72rem}
+  #m02-as .m02-st b{font:700 1.02rem var(--f-mono)}
+</style>
+<div class="hook"><b class="q">Сколько компьютеров за одной кнопкой?</b><p>Конец семестра. В 20:00 в HEMIS объявили оценки, и за минуту десятки тысяч студентов вошли в систему - кто-то по телефону, кто-то на ноутбуке. Открылась страница или вышел 503 Service Unavailable <b>архитектура</b>Сегодня мы будем изучать облако слоями, как чертежи зданий. Однажды я увидел, что облака очень сильно зависят от того, кто принимает запросы, кто их распределяет, где они хранятся и кто добавляет новые серверы при увеличении нагрузки.</p></div>
+
+<section class="sec" data-toc="Ключевые понятия" data-sub="Словарь">
+  <h2>Ключевые понятия</h2>
+  <p class="lead-p">Сначала выучите значение термина наизусть, а затем нажмите на карту и проверьте.</p>
+  <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
+  [
+   {"t":"Arxitektura (architecture)","d":"Схема, описывающая составляющие системы, их взаимосвязь и принципы работы."},
+   {"t":"Front-end","d":"Часть, видимая пользователю: устройство, браузер или мобильное приложение, интерфейс и клиентская программа."},
+   {"t":"Back-end","d":"Часть, невидимая пользователю: серверы приложений, базы данных, системы хранения, службы управления и безопасности."},
+   {"t":"Центр обработки данных (data center)","d":"Здание, в котором расположены серверы, хранилище и сетевое оборудование, бесперебойное электроснабжение, охлаждение и система защиты."},
+   {"t":"Регион и зона присутствия (АЗ)","d":"Регион географическая область (например, Франкфурт). Зона присутствия один или несколько независимых центров обработки данных с отдельной электрической сетью, охлаждением и сетью внутри региона."},
+   {"t":"Стойка (rack) и U","d":"Serverlar o‘rnatiladigan standart shkaf. 1U = 44,45 mm balandlik; keng tarqalgan stoyka — 42U."},
+   {"t":"Эффективность использования мощности (PUE)","d":"Энергоэффективность центра обработки данных: общее потребление энергии / энергия ИТ-оборудования."},
+   {"t":"Балансировщик грузов","d":"Устройство или услуга, распределяющая входящие запросы между несколькими серверами для обеспечения того, чтобы ни один из них не перегружался и выключенный сервер обходился."},
+   {"t":"Avtomasshtablash (autoscaling)","d":"Механизм автоматического увеличения и уменьшения количества серверов в зависимости от показателей загрузки (CPU, количество запросов)."},
+   {"t":"Orkestratsiya (orchestration)","d":"Автоматическая координация создания, размещения, отслеживания и восстановления множества ресурсов (VM, контейнера, сети)."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Понятие архитектуры" data-sub="Тема 2.1">
+  <h2>Понятие архитектуры облачных вычислений</h2>
+  <p class="lead-p">Вспомните многоэтажный дом: в подвальном этаже есть котельная и электричество, на первом этаже - магазины, наверху - квартиры, а лифт и лестница соединяют всё. Каждый этаж выполняет свою функцию, и все эти этажи поддерживают друг друга. Точно так же обстоит дело с облачной архитектурой <b>из слоев</b> будет построена.</p>
+
+  <div class="callout def"><span class="ct">Определение</span><p><strong>Архитектура облачных вычислений</strong> целостное описание аппаратных и программных компонентов (фронт-энд платформа, бэк-энд платформа, сетевые, управляющие и средства безопасности), их взаимосвязи и принципов работы, необходимых для предоставления облачных услуг.</p></div>
+
+  <h3>Полосовой вид</h3>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 300" role="img" aria-label="Архитектурные слои облака">
+      <rect x="20" y="14" width="560" height="44" rx="10" fill="rgba(234,88,12,.12)" stroke="#EA580C"/>
+      <text x="300" y="41" text-anchor="middle" font-size="14" font-weight="700" fill="#EA580C">Слой приложений SaaS: почта, HEMIS, CRM, офисные приложения</text>
+      <rect x="20" y="68" width="560" height="44" rx="10" fill="rgba(124,58,237,.10)" stroke="#7C3AED"/>
+      <text x="300" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#7C3AED">Платформенный уровень PaaS: время выполнения, базы данных, очереди</text>
+      <rect x="20" y="122" width="560" height="44" rx="10" fill="rgba(3,105,161,.10)" stroke="#0369A1"/>
+      <text x="300" y="149" text-anchor="middle" font-size="14" font-weight="700" fill="#0369A1">Инфраструктурный слой IaaS: VM, диски, виртуальные сети</text>
+      <rect x="20" y="176" width="560" height="44" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/>
+      <text x="300" y="203" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">Слой виртуализации гипервизор, контейнерный двигатель</text>
+      <rect x="20" y="230" width="560" height="54" rx="10" fill="rgba(100,116,139,.12)" stroke="#64748B"/>
+      <text x="300" y="253" text-anchor="middle" font-size="14" font-weight="700" fill="#64748B">Физический уровень серверы, диски, коммутаторы</text>
+      <text x="300" y="273" text-anchor="middle" font-size="12" fill="#64748B">центр данных: электричество, охлаждение, защита</text>
+      <rect x="596" y="14" width="56" height="270" rx="10" fill="rgba(3,105,161,.06)" stroke="#0369A1" stroke-dasharray="5 4"/>
+      <text x="624" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#0369A1" transform="rotate(-90 624 150)">Управление и мониторинг</text>
+      <rect x="660" y="14" width="50" height="270" rx="10" fill="rgba(220,38,38,.06)" stroke="#DC2626" stroke-dasharray="5 4"/>
+      <text x="685" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#DC2626" transform="rotate(-90 685 150)">Безопасность</text>
+    </svg>
+    <figcaption><b>Рисунок 2.1 .</b> Слои облачной архитектуры. Управление и безопасность пересекают все слои</figcaption>
+  </figure>
+  <p>Укажите сложность каждого уровня <b>скрывает</b> (Абстракция) Разработчик приложения не знает, какой сервер находится на каком хранилище, а виртуальная машина не понимает, какая модель диска установлена. Модели сервисов (IaaS, PaaS, SaaS) различаются в зависимости от того, с какого именно из этих слоев начинается доставка клиенту это тема 3-й лекции.</p>
+
+  <h3>Участники архитектуры (архитектура соответствующих записей NIST)</h3>
+  <p>Пять основных принципов в архитектуре совместимых записей NIST Cloud (SP 500-292) <b>участник</b> Это не технические элементы, а роли - кто отвечает за что.</p>
+  <div class="table-wrap"><div class="cap">Таблица 2.1 Участники облачной архитектуры по NIST</div>
+  <table><thead><tr><th>Участник</th><th>Назначение</th><th>Пример</th></tr></thead><tbody>
+    <tr><td><b>Потребитель облака</b> (облачный потребитель)</td><td>Лицо или организация , пользующаяся Услугой</td><td>Университет, стартап IT Park, студент</td></tr>
+    <tr><td><b>Облачный провайдер</b> (облачный провайдер)</td><td>Создает, управляет и предоставляет Сервис</td><td>AWS, Azure, Google Cloud, локальный провайдер</td></tr>
+    <tr><td><b>Облачный брокер</b> (облачный брокер)</td><td>Посредничество между потребителями и провайдерами: выбор, объединение, управление</td><td>Интегратор , управляющий несколькими облаками в одной панели</td></tr>
+    <tr><td><b>Облачный аудитор</b> (облачный аудитор)</td><td>Самостоятельно оценивает соответствие услуг требованиям безопасности, конфиденциальности и эффективности</td><td>Организация по сертификации стандартов безопасности</td></tr>
+    <tr><td><b>Облачный носитель</b> (облачный носитель)</td><td>Обеспечивает связь (сеть) между потребителем и провайдером</td><td>Интернет-провайдер, оператор связи</td></tr>
+  </tbody></table></div>
+
+  <div class="callout tip"><span class="ct">Основные принципы архитектуры</span><p>Хорошая облачная архитектура: <b>многослойность</b> (распределение обязанностей), <b>мягкая ссылка</b> (loose coupling изменение одной части не нарушает другой), <b>горизонтальное масштабирование</b>, <b>отказоустойчивость</b> (каждая важная деталь имеет запас, нет single point of failure) и <b>автоматизации</b> (все через API и скрипты).</p></div>
+
+  <div class="w-match" data-title="Настроить участника и ситуацию"><script type="application/json">
+  [["Bulut iste’molchisi","Университет запустил свою систему LMS на облачных серверах"],["Bulut provayderi","Компания арендует серверы в дата-центре как виртуальные машины"],["Bulut brokeri","Интегратор предоставляет клиенту услуги двух провайдеров через один контракт и одну панель"],["Bulut auditori","Независимая организация провела проверку безопасности провайдера и дала заключение"],["Bulut tashuvchisi","Телеком-оператор выделил оптический канал между университетом и информационным центром"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Фронт-энд и бэк-энд" data-sub="Тема 2.2">
+  <h2>Фронт-энд и бэк-энд компоненты</h2>
+  <p class="lead-p">Представьте себе ресторан: зал, меню и официант - это то место, которое вы видите.<b>Фронт-энд</b>Кухня, склад, повара и кассовая система часть невидимой, но выполняемой основной работы (<b>back-end (задняя часть)</b>) Официантом и заказной бумагой (<b>отраслевые</b> и ~ ~ ~ статьями <b>протоколы</b>) соединяет .</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:#EA580C">Фронт-энд (клиент)</h4><ul>
+      <li><b>Клиентские устройства:</b> компьютер, смартфон, планшет, тонкий клиент, устройство IoT.</li>
+      <li><b>Клиентская программа:</b> веб-браузер, мобильное приложение (Payme, Telegram), настольное приложение (синхронизатор OneDrive).</li>
+      <li><b>Пользовательский интерфейс</b> страницы, кнопки, формы (HTML, CSS, JavaScript; мобильный Kotlin, Swift, Flutter).</li>
+      <li><b>Местный кеш:</b> картинки, настройки для скорости и все остальное в офлайне.</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:#0369A1">Бэк-энд со стороны провайдера</h4><ul>
+      <li><b>Приложение (application):</b> Бизнес-логика: проверять платежи, рассчитывать цены, создавать заказы.</li>
+      <li><b>Услуги (service):</b> аутентификация, уведомления, поиск, платежный шлюз.</li>
+      <li><b>Облако времени выполнения:</b> среда для работы приложений VM, контейнер, бессерверная функция.</li>
+      <li><b>Спрятать:</b> базы данных, объектное, блочное и файловое хранение.</li>
+      <li><b>инфраструктура:</b> серверы, диски, сетевое оборудование.</li>
+      <li><b>Управление (management)</b> и ~ ~ ~ статьями <b>безопасность (security)</b>Мониторинг, распределение ресурсов, контроль доступа, шифрование.</li>
+    </ul></div>
+  </div>
+
+  <div class="callout info"><span class="ct">Два значения слова " Front-end "</span><p>В веб-программировании "фронт-энд" - это специалист, который пишет интерфейс в браузере. <b>вся часть на стороне пользователя</b> устройство, приложение и интерфейс. В обоих смыслах идея одна: близкий к клиенту видимый компонент.</p></div>
+
+  <h3>Симулятор: от кнопки Наполнение до границы</h3>
+  <p>Университет оплачивает часть стоимости контракта через Aziz Payme. Попробуйте проанализировать запрос по схеме ниже: на каждом узле <b>какой компонент</b> что он работает <b>фронт-энд, сетевой или бэк-энд</b>Вы также можете нажать на каждую кнопку, чтобы прочитать текст. <b>условное</b>, для отображения порядка.</p>
+
+  <div class="card" id="m02-yol">
+    <h4 style="margin-top:0">: ик-карта: Поисковый маршрут: Payme → облако → чек</h4>
+    <div class="m02-lane"></div>
+    <div class="m02-box"><b class="m02-t"></b><span class="m02-tag"></span><p class="m02-d"></p></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm m02-prev" type="button">◀ Назад</button>
+      <button class="btn sm primary m02-next" type="button">Следующий шаг ▶</button>
+      <span class="m02-ms"></span>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-yol'); if(!w) return;
+    var C={fe:['Front-end','#EA580C'],net:['Tarmoq','#7C3AED'],be:['Back-end','#0369A1']};
+    var S=[
+      {n:'Mobil ilova',s:'UI',k:'fe',ms:5,d:'Азиз вводит сумму и нажимает Платить. Приложение проверяет введенные данные (пустые или правильные), генерирует запрос в формате JSON и отправляет его через HTTPS. Это <b>клиентская программа и интерфейс</b>.'},
+      {n:'DNS',s:'nom → IP',k:'net',ms:20,d:'Приложение преобразует доменное имя сервера в IP-адрес. Чаще всего ответ содержится в каше, и этот шаг очень быстрый.'},
+      {n:'Internet / operator',s:'tashuvchi',k:'net',ms:30,d:'Запрос поступает в центр обработки данных через мобильный оператор и магистральные каналы. <b>облачный перевозчик</b> (cloud carrier). Данные зашифрованы с помощью TLS.'},
+      {n:'Yuk taqsimlagich',s:'load balancer',k:'be',ms:2,d:'Вход в центр обработки данных. Отправляет запрос на сервер приложения, который сейчас наименее загружен и здоровый. Если один из серверов выйдет из строя, он не будет отправлять запрос на него пользователь этого не заметит.'},
+      {n:'API shlyuz',s:'API gateway',k:'be',ms:3,d:'Проверяет, кто отправил запрос (токен, аутентификация), применяет ограничения (сколько запросов в секунду можно сделать) и передаёт его на нужную внутреннюю службу.'},
+      {n:'Ilova serveri',s:'biznes-mantiq',k:'be',ms:15,d:'Asosiy ish: kartada mablag‘ yetarliligini, limitlarni, firibgarlik belgilarini tekshiradi; tranzaksiyani yaratadi. Bunday serverlar o‘nlab bo‘lib, <b>avtomasshtablash</b> ularning sonini yuklamaga moslaydi.'},
+      {n:'Ma’lumotlar bazasi',s:'saqlash',k:'be',ms:10,d:'Запись транзакции записывается в базу данных . Для обеспечения надежности запись переносится одновременно на копию в другой зоне (репликация).'},
+      {n:'Xabar navbati',s:'queue',k:'be',ms:2,d:'Неактуальные задачи, такие как "направить чек", "отправить СМС" или "добавить в учетную запись", выставляются на очередь и выполняются отдельными службами позже.'},
+      {n:'Monitoring',s:'boshqaruv',k:'be',ms:0,d:'Каждый шаг записывается в журнале с временем и ошибками, собираются метрики. Если время отклика увеличивается или количество ошибок возрастает, то получается предупреждение для инженера на дежурстве. <b>уровень управления</b>.'},
+      {n:'Ответ и чек',s:'UI',k:'fe',ms:60,d:'Ответ возвращается таким же образом, и приложение рисует окно "Оплата прошла" - в общей сложности меньше одной секунды. Пользователь видит только фронт-энд, но большая часть работы выполнена на бэк-энде.'}
+    ];
+    var lane=w.querySelector('.m02-lane'), i=0, tot=0;
+    S.forEach(function(s,k){ var d=document.createElement('div'); d.className='m02-node '+s.k; d.innerHTML='<b></b><small></small>'; d.firstChild.textContent=(k+1)+'. '+s.n; d.lastChild.textContent=s.s; d.onclick=function(){ go(k); }; lane.appendChild(d); });
+    function go(k){
+      i=Math.max(0,Math.min(S.length-1,k)); var s=S[i]; tot=0; for(var j=0;j<=i;j++) tot+=S[j].ms;
+      w.querySelector('.m02-t').textContent=s.n; var tg=w.querySelector('.m02-tag'); tg.textContent=C[s.k][0]; tg.style.background=C[s.k][1];
+      w.querySelector('.m02-d').innerHTML=s.d; w.querySelector('.m02-ms').textContent='qadam '+(i+1)+'/'+S.length+' · ≈ '+tot+' ms (shartli)';
+      [].forEach.call(lane.children,function(n,j){ n.classList.toggle('on',j===i); n.classList.toggle('done',j<i); });
+    }
+    w.querySelector('.m02-next').onclick=function(){ go(i+1); }; w.querySelector('.m02-prev').onclick=function(){ go(i-1); };
+    go(0);
+  })();
+  </script>
+
+  <p>Три важных вывода из симулятора: (1) пользователь должен <b>Фронт-энд</b>Но большая часть работы <b>back-end (задняя часть)</b>2) Back-end - это не один сервер, а множество серверов, которые общаются друг с другом через сеть. <b>услуги</b>; (3) <b>управление и мониторинг</b> Он следит за каждым моим шагом.</p>
+
+  <div class="w-quiz" data-title="К какой стороне относится компонент?"><script type="application/json">
+  [{"q":"К какой части относится окно чата в мобильном приложении Telegram?","o":["Front-end","Back-end","Tarmoq","Gipervizor"],"a":0,"e":"Видимый пользовательский интерфейс и клиентское программное обеспечение front-end."},
+   {"q":"Где находится база данных, в которой хранятся оценки HEMIS?","o":["Back-end","Front-end","Mijoz keshi","Brauzer"],"a":0,"e":"Системы хранения компонент бэк-энда."},
+   {"q":"Как называется компонент, распределяющий входящие запросы между несколькими серверами?","o":["Балансировщик грузов","Brauzer","DNS kesh","Mijoz qurilmasi"],"a":0,"e":"Балансировщик нагрузки входная точка бэк-энда."},
+   {"q":"Что используется, чтобы не откладывать ненужные дела (SMS, чек) и не задерживать пользователя?","o":["Очередь сообщений","Kattaroq ekran","Ikkinchi brauzer","DNS"],"a":0,"e":"Позволяет выполнять работу асинхронно."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Серверы и центр обработки данных" data-sub="Тема 2.3">
+  <h2>Серверы, дата-центр и сетевая инфраструктура</h2>
+  <p class="lead-p">Солнце не в воздухе оно находится в бетонных зданиях, на серверах, работающих громко в тысячах шкафов.</p>
+
+  <h3>Серверы</h3>
+  <p><b>Сервер</b> компьютер, предназначенный для обслуживания других компьютеров (клиентов), приспособленный к непрерывной работе. Отличие от домашнего компьютера: многоядерные процессоры (иногда два процессора), большая оперативная память с исправлением ошибок (ECC), два или более электрических блока, быстрые сетевые карты и модуль дистанционного управления.</p>
+  <div class="table-wrap"><div class="cap">Таблица 2.2 . Конструкции серверов</div>
+  <table><thead><tr><th>Тип</th><th>Описание</th><th>Где</th></tr></thead><tbody>
+    <tr><td><b>Сервер стейки</b> (сервер рака)</td><td>Стандарт устанавливается в 19-дюймовом шкафу высотой U (1U, 2U...).</td><td>Почти все центры обработки данных</td></tr>
+    <tr><td><b>Блэйд-сервер</b></td><td>Тонкие ножницы установлены на общем шасси; разделяют электричество, охлаждение и сеть высокая плотность</td><td>Места , где требуется звукоучет</td></tr>
+    <tr><td><b>Сервер минарета</b> (башня)</td><td>Похоже на обычный блок системы, не требует шкафа</td><td>Малые офисы, школы</td></tr>
+    <tr><td><b>Сервер графического процессора</b></td><td>Оснащены несколькими графическими ускорителями</td><td>Обучение моделям искусственного интеллекта</td></tr>
+    <tr><td><b>Сервер хранения</b> (узел хранения)</td><td>Загружены с несколькими дисками (HDD/SSD)</td><td>Системы хранения объектов и файлов</td></tr>
+  </tbody></table></div>
+
+  <h3>Состав центра данных</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>ИТ-оборудование</h4><p>Серверы, системы хранения данных, коммутаторы и маршрутизаторы располагаются в рядах на стандартных 42У-пакетах.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>Электроснабжение</h4><p>Две независимые вводные линии, батареи UPS и дизельные генераторы для аварийных ситуаций.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Охлаждение</h4><p>Большая часть электроэнергии расходуется именно на охлаждение.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>Сетевое соединение</h4><p>Входящие оптические каналы от нескольких операторов сохраняют связь, даже если один из них отключен.</p></div>
+    <div class="feature"><div class="ic">5</div><h4>Безопасность</h4><p>Контроль входа, видеонаблюдение, биометрические двери, противопожарная система.</p></div>
+    <div class="feature"><div class="ic">6</div><h4>Мониторинг</h4><p>Температура, влажность, мощность, состояние каждого сервера контролируется круглосуточно; инженеры дежурные.</p></div>
+  </div>
+
+  <h3>Уровни надежности (Tier) и энергоэффективности (PUE)</h3>
+  <p>Uptime Institute оценивает четыре центра обработки данных в зависимости от уровня резервирования <b>Тир</b> Проценты , которые обычно приводятся в литературе , представляют собой приблизительные значения:</p>
+  <div class="table-wrap"><div class="cap">Таблица 2.3 Уровни уровня центра обработки данных</div>
+  <table><thead><tr><th>Уровень</th><th>Основное требование</th><th>Доступность</th><th>Остановка на год</th></tr></thead><tbody>
+    <tr><td>Тир I</td><td>Основная инфраструктура, без резервирования</td><td>≈ 99,671%</td><td>≈ 28,8 часов</td></tr>
+    <tr><td>Тир II</td><td>Некоторые компоненты (UPS, генератор) имеют резервные</td><td>≈ 99,741%</td><td>≈ 22 часов</td></tr>
+    <tr><td>Тир III</td><td>Конкурентно поддерживаемый (concurrently maintainable): несколько путей питания и охлаждения</td><td>≈ 99,982%</td><td>≈ 1,6 часов</td></tr>
+    <tr><td>Тиер IV</td><td>Толерантный к ошибкам: каждая система полностью укомплектована</td><td>≈ 99,995%</td><td>≈ 26 минут</td></tr>
+  </tbody></table></div>
+  <p><b>PUE</b> (Эффективность использования мощности) = <i>энергии , потребленной центром данных</i> / <i>Энергия , потребляемая ИТ-оборудованием</i>Если серверы получают 1 МВт, а охлаждение, освещение и так далее - еще 0,5 МВт, то PUE = 1,5.Идеальное значение 1,0 (все энергии уходят в расчет). Современные крупные центры стремятся к показателю около 1,11,2, в более старых центрах он может быть 1,52 и выше.</p>
+
+  <div class="w-py" id="py-1" data-title="PUE и годовой электрический учет (условный)" data-desc="Посмотрите, как эффективность охлаждения влияет на деньги в зависимости от загрузки ИТ, PUE и стоимости 1 кВт·ч.">
+  <script type="text/plain" class="kod">
+it_quvvat_kvt = 400        # serverlar va tarmoq uskunalari, kVt (shartli)
+narx_kvt_soat = 0.08       # 1 kVt·soat narxi, shartli $
+soat_yilda = 24 * 365
+
+for pue in [2.0, 1.6, 1.3, 1.15]:
+    jami_kvt = it_quvvat_kvt * pue
+    yillik = jami_kvt * soat_yilda * narx_kvt_soat
+    isrof = (jami_kvt - it_quvvat_kvt) * soat_yilda * narx_kvt_soat
+    print(f"PUE {pue:4}: jami {jami_kvt:6.0f} kVt | yiliga ${yillik:9,.0f} | IT bo‘lmagan qism ${isrof:9,.0f}")
+  </script></div>
+
+  <h3>Регион и зоны присутствия</h3>
+  <p>Инфраструктуры крупных провайдеров <b>в регионы</b> В каждом регионе есть несколько <b>зона присутствия</b> АЗ (Availability Zone, AZ) - это несколько десятков километров от центра обработки данных с отдельными сетями электроснабжения и охлаждения, соединённые высокоскоростными каналами. <b>на две или три зоны</b> Если вы разместите их в одном здании, они будут работать даже при пожаре или отключении электричества.</p>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 210" role="img" aria-label="Регион и зоны присутствия">
+      <rect x="10" y="10" width="700" height="190" rx="18" fill="rgba(3,105,161,.05)" stroke="#0369A1" stroke-width="2"/>
+      <text x="30" y="36" font-size="14" font-weight="700" fill="#0369A1">Регион: eu-central (например, Франкфурт)</text>
+      <g font-size="12">
+        <rect x="40" y="54" width="190" height="120" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="135" y="74" text-anchor="middle" font-weight="700" fill="#059669">Зона А</text>
+        <rect x="60" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="95" y="126" text-anchor="middle" fill="#059669">ilova</text>
+        <rect x="140" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="175" y="118" text-anchor="middle" fill="#059669">baza</text><text x="175" y="134" text-anchor="middle" fill="#059669">(основной)</text>
+        <rect x="265" y="54" width="190" height="120" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="360" y="74" text-anchor="middle" font-weight="700" fill="#059669">Зона Б</text>
+        <rect x="285" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="320" y="126" text-anchor="middle" fill="#059669">ilova</text>
+        <rect x="365" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="400" y="118" text-anchor="middle" fill="#059669">baza</text><text x="400" y="134" text-anchor="middle" fill="#059669">(копия)</text>
+        <rect x="490" y="54" width="190" height="120" rx="12" fill="rgba(220,38,38,.07)" stroke="#DC2626" stroke-dasharray="6 4"/><text x="585" y="74" text-anchor="middle" font-weight="700" fill="#DC2626">Сбой в питании зоны C</text>
+        <rect x="510" y="86" width="70" height="70" rx="6" fill="none" stroke="#DC2626" stroke-dasharray="4 3"/><text x="545" y="126" text-anchor="middle" fill="#DC2626">ilova</text>
+        <text x="630" y="118" text-anchor="middle" fill="#DC2626">трафик А и Б</text><text x="630" y="134" text-anchor="middle" fill="#DC2626">переведено на</text>
+      </g>
+      <path d="M230 114 H265 M455 114 H490" stroke="#0369A1" stroke-width="3" stroke-dasharray="6 4"/>
+      <text x="360" y="194" text-anchor="middle" font-size="12" fill="#6C7F99">оперативные оптические каналы с низкой задержкой между зонами · репликация</text>
+    </svg>
+    <figcaption><b>Рисунок 2.2 .</b> Три зоны присутствия в регионе: если одна из них выйдет из строя, остальные будут продолжать работать</figcaption>
+  </figure>
+
+  <h3>Сеть в центре данных</h3>
+  <p>Наверху каждой стеллажи обычно <b>СТР</b> Топ-оф-Рак - это коммутатор, к которому подключаются серверы в хранилище. <b>лист</b> barg) высокого уровня <b>спина</b> В результате путь между любыми двумя серверами будет одинаково коротким (leaf → spine → leaf), и если один из коммутаторов выйдет из строя, трафик пойдёт в другую сторону. <b>спин-лиф</b> В то же время из центра границы выходят через маршрутизаторы и несколько операторских каналов.</p>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 190" role="img" aria-label="Топология спин-лиф">
+      <g stroke="#94A3B8" stroke-width="1.4">
+        <line x1="250" y1="40" x2="90" y2="110"/><line x1="250" y1="40" x2="270" y2="110"/><line x1="250" y1="40" x2="450" y2="110"/><line x1="250" y1="40" x2="630" y2="110"/>
+        <line x1="470" y1="40" x2="90" y2="110"/><line x1="470" y1="40" x2="270" y2="110"/><line x1="470" y1="40" x2="450" y2="110"/><line x1="470" y1="40" x2="630" y2="110"/>
+      </g>
+      <g font-size="12" text-anchor="middle">
+        <rect x="200" y="20" width="100" height="32" rx="8" fill="#7C3AED"/><text x="250" y="41" fill="#fff" font-weight="700">Спин 1</text>
+        <rect x="420" y="20" width="100" height="32" rx="8" fill="#7C3AED"/><text x="470" y="41" fill="#fff" font-weight="700">Спин 2</text>
+        <rect x="45" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="90" y="123" fill="#fff">Лист (ЛП) 1</text>
+        <rect x="225" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="270" y="123" fill="#fff">Лист (ToR) 2</text>
+        <rect x="405" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="450" y="123" fill="#fff">Лист (ToR) 3</text>
+        <rect x="585" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="630" y="123" fill="#fff">Лист (ToR) 4</text>
+        <text x="90" y="160" fill="#64748B">Стойка 1: серверы</text><text x="270" y="160" fill="#64748B">Стойка 2: серверы</text><text x="450" y="160" fill="#64748B">Стойка 3: Хранение</text><text x="630" y="160" fill="#64748B">Стойка 4: GPU</text>
+      </g>
+    </svg>
+    <figcaption><b>Рисунок 2.3 .</b> Топология спинно-листная: каждый лист соединен с каждым спином</figcaption>
+  </figure>
+
+  <div class="w-tf" data-title="Быстрая проверка: тема 2.3"><script type="application/json">
+  [{"s":"PUE = 1,0 bo‘lsa, ma’lumotlar markazi energiyasining hammasi IT uskunalariga sarflanadi.","a":true,"e":"Bu nazariy ideal; amalda sovutish va boshqa tizimlar ham energiya oladi."},
+   {"s":"Зоны присутствия - это разные этажи одного здания.","a":false,"e":"Зоны - это отдельные независимые центры, расположенные далеко друг от друга и имеющие отдельное электричество, охлаждение и сеть."},
+   {"s":"В центре Tier IV каждая важная система подключена, и ни один сбой не приостанавливает обслуживание.","a":true,"e":"Tier IV уровень отказоустойчивости."},
+   {"s":"В топологии спин-лист каждый серверный спин подключается непосредственно к коммутатору.","a":false,"e":"Серверы подключаются к коммутатору ToR, а листы - к каждому спину."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Управление ресурсами" data-sub="Тема 2.4">
+  <h2>Управление и распределение облачных ресурсов</h2>
+  <p class="lead-p">Провайдер имеет сотни тысяч серверов в своем центре обработки данных, а клиенты заказывают новые виртуальные машины каждую секунду. <b>система управления</b> И это происходит автоматически, благодаря платформе управления облаками.</p>
+
+  <div class="table-wrap"><div class="cap">Таблица 2.4 . Основные задачи управления ресурсами</div>
+  <table><thead><tr><th>Назначение</th><th>Содержание</th><th>Пример</th></tr></thead><tbody>
+    <tr><td><b>Каталог и учет ресурсов</b></td><td>Узнать, на каком сервере находится свободное пространство для процессора, оперативной памяти и дисков</td><td>Стойка 12, сервер 7: 18 свободный vCPU</td></tr>
+    <tr><td><b>Планирование и размещение</b> (планирование, размещение)</td><td>Выберите физический сервер , на котором будет размещена новая виртуальная машина или контейнер</td><td>Достаточно места и выберите сервер в другой зоне</td></tr>
+    <tr><td><b>Автоматическая настройка</b> (автоскалирование)</td><td>Изменить количество копий в зависимости от метрики</td><td>Если CPU превышает 70% еще 2 сервера</td></tr>
+    <tr><td><b>Распределение груза</b> (балансировка нагрузки)</td><td>Распределение запросов между здоровыми копиями</td><td>Round-robin, наименьшее количество соединений</td></tr>
+    <tr><td><b>Квоты и лимиты</b></td><td>Ограничения для того , чтобы один клиент не занимал весь ресурс</td><td>Максимально 5 ВМ в студенческом проекте</td></tr>
+    <tr><td><b>Мониторинг и расчеты</b></td><td>Измерение расхода, предупреждение, вычисление</td><td>В этом месяце использовано 80% бюджета новость</td></tr>
+    <tr><td><b>Оркестрация и автовосстановление</b></td><td>Автоматически воссоздать вышедшую из строя копию</td><td>Сервер не отвечает → запускается новый</td></tr>
+  </tbody></table></div>
+
+  <h3>Размещение: игра Tetris</h3>
+  <p>На какой сервер установить новую виртуальную машину фактически <b>вопрос упаковки</b> (bin packing). Цель эффективно использовать серверы (чтобы меньше места оставалось) и не собирать все на одном сервере. Один из самых простых алгоритмов <b>First Fit (первый)</b> (первый совместимый): помещается на первый сервер , который будет содержать очередную виртуальную машину . Это показывает код ниже; если вы сортируете виртуальные машины по размеру от большего до меньшего (<b>Снижение первой фигуры</b>), обычно требуется меньше серверов.</p>
+  <div class="w-py" id="py-2" data-title="First Fit: размещение VM на серверах" data-desc="Каждый сервер имеет 16 vCPU. Количество запросов VM - это количество vCPU. Включайте и выключайте строку сортировки, чтобы сравнить, сколько серверов вам нужно.">
+  <script type="text/plain" class="kod">
+SIGIM = 16                                   # bitta jismoniy serverdagi vCPU
+sorovlar = [4, 8, 2, 6, 10, 2, 4, 8, 3, 5, 1, 7]
+
+def first_fit(vmlar):
+    serverlar = []                           # har biri: [band_vcpu, [vm, ...]]
+    for vm in vmlar:
+        for s in serverlar:
+            if s[0] + vm <= SIGIM:
+                s[0] += vm; s[1].append(vm)
+                break
+        else:                                # hech biriga sig‘madi -> yangi server
+            serverlar.append([vm, [vm]])
+    return serverlar
+
+for nom, tartib in [("Kelish tartibida", sorovlar),
+                    ("Kattadan kichikka", sorted(sorovlar, reverse=True))]:
+    natija = first_fit(tartib)
+    print(nom, "->", len(natija), "ta server")
+    for i, (band, vmlar) in enumerate(natija, 1):
+        print(f"  server-{i}: {vmlar}  band {band}/{SIGIM} ({band * 100 // SIGIM}%)")
+  </script></div>
+
+  <h3>Симулятор: автоматическая установка и распределитель грузов</h3>
+  <p>Теперь вы - облачный инженер системы HEMIS, и поток запросов меняется в течение суток. <b>100 запросов</b>загружается; новые серверы работают только на половину мощности в течение первого часа. Автоматическая установка подсчитывает количество необходимых серверов в конце каждого часа: <code>требуется = запросов / (100 × целевая нагрузка)</code>. Сценарий, минимальные/максимальные серверы, целевая нагрузка и алгоритм распределения нагрузок. <b>потерянные запросы</b> и ~ ~ ~ статьями <b>цена</b> Найдите баланс между этими двумя вещами.</p>
+
+  <div class="card" id="m02-as">
+    <h4 style="margin-top:0">: вход-выход: Симулятор автоматической настройки</h4>
+    <div class="m02-ctl">
+      <div><label>Сценарий</label><select class="m02-pr"><option value="oddiy">Обычный учебный день</option><option value="imtihon">Объявлены цены (10:00)</option><option value="aksiya">Акция винограда (00:00 и вечером)</option></select></div>
+      <div><label>Минимальные серверы <output class="m02-o1">2</output></label><input type="range" class="m02-mn" min="1" max="12" value="2"></div>
+      <div><label>Макс. серверы <output class="m02-o2">10</output></label><input type="range" class="m02-mx" min="2" max="20" value="10"></div>
+      <div><label>Целевая нагрузка (CPU) <output class="m02-o3">70%</output></label><input type="range" class="m02-tg" min="40" max="95" step="5" value="70"></div>
+      <div><label>Алгоритм распределения нагрузки</label><span class="seg m02-lb"><button type="button" data-v="rr" class="on">Раунд-робин</button><button type="button" data-v="lc">Наименьшие соединения</button></span></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn sm primary m02-run" type="button">▶ Kunni boshlash</button>
+      <button class="btn sm m02-step" type="button">+1 час</button>
+      <button class="btn sm m02-rst" type="button">Заново</button>
+      <span class="m02-clk" style="font:600 .85rem var(--f-mono);color:var(--muted);margin-left:auto">Часы 00:00</span>
+    </div>
+    <svg class="m02-ch" viewBox="0 0 620 200" aria-label="График запросов и мощности"></svg>
+    <div style="font-size:.78rem;color:var(--muted);margin-top:4px"><span style="color:#0369A1">■</span> обслуживаемые запросы &nbsp; <span style="color:#DC2626">■</span> потерянные запросы (ошибка 503) &nbsp; <span style="color:#EA580C">━</span> мощность серверов</div>
+    <div class="m02-srv"></div>
+    <div class="m02-st">
+      <div><small>Утерянные запросы</small><b class="m02-s1">0%</b></div>
+      <div><small>Часы сервера</small><b class="m02-s2">0</b></div>
+      <div><small>Цена (0,05 $/час, условно)</small><b class="m02-s3">$0.00</b></div>
+      <div><small>Максимальное количество серверов</small><b class="m02-s4">0</b></div>
+    </div>
+    <p class="m02-msg" style="margin:.7rem 0 0;font-size:.92rem;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-as'); if(!w) return;
+    var NS='http://www.w3.org/2000/svg';
+    var P={
+      oddiy:function(h){ return Math.round(90+130*Math.max(0,Math.sin((h-7)/15*Math.PI))+(h>=19&&h<=22?70:0)); },
+      imtihon:function(h){ var s={10:950,11:640,12:380}; return s[h]||(h>=8&&h<=18?150:70); },
+      aksiya:function(h){ if(h===0) return 1150; if(h===1) return 760; if(h>=19&&h<=22) return 640; return h>=9&&h<=18?260:140; }
+    };
+    var q=function(c){ return w.querySelector(c); };
+    var st, timer=null, lb='rr';
+    function cfg(){ return {pr:q('.m02-pr').value,mn:+q('.m02-mn').value,mx:Math.max(+q('.m02-mx').value,+q('.m02-mn').value),tg:+q('.m02-tg').value/100}; }
+    function reset(){
+      if(timer){ clearInterval(timer); timer=null; q('.m02-run').textContent='▶ Kunni boshlash'; }
+      var c=cfg(); st={t:0,srv:[],H:[],drop:0,tot:0,sh:0,peak:0};
+      for(var i=0;i<c.mn;i++) st.srv.push({warm:0});
+      q('.m02-o1').textContent=c.mn; q('.m02-o2').textContent=c.mx; q('.m02-o3').textContent=Math.round(c.tg*100)+'%';
+      draw(null);
+    }
+    function step(){
+      if(st.t>=24) return false;
+      var c=cfg(), R=P[c.pr](st.t), n=st.srv.length;
+      var caps=st.srv.map(function(s){ return s.warm>0?50:100; }), sum=caps.reduce(function(a,b){return a+b;},0);
+      var dropped=0, loads=[];
+      st.srv.forEach(function(s,i){ var share= lb==='rr' ? R/n : R*caps[i]/sum; var served=Math.min(share,caps[i]); dropped+=share-served; loads.push(Math.min(1.5,share/caps[i])); });
+      st.drop+=dropped; st.tot+=R; st.sh+=n; st.peak=Math.max(st.peak,n);
+      st.H.push({R:R,d:dropped,cap:sum});
+      var last={loads:loads,warm:st.srv.map(function(s){return s.warm>0;}),R:R,d:dropped};
+      st.srv.forEach(function(s){ if(s.warm>0) s.warm--; });
+      var need=Math.max(c.mn,Math.min(c.mx,Math.ceil(R/(100*c.tg))));
+      if(need>n){ for(var k=n;k<need;k++) st.srv.push({warm:1}); }
+      else if(need<n){ st.srv.pop(); }
+      st.t++; draw(last); return true;
+    }
+    function draw(last){
+      var svg=q('.m02-ch'); while(svg.firstChild) svg.removeChild(svg.firstChild);
+      var W=620,H=200,pad=26,bw=(W-pad-6)/24, mxv=1300, sy=function(v){ return H-18-(v/mxv)*(H-34); };
+      function el(t,a){ var e=document.createElementNS(NS,t); for(var k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; }
+      [0,400,800,1200].forEach(function(v){ el('line',{x1:pad,x2:W-4,y1:sy(v),y2:sy(v),stroke:'rgba(100,116,139,.25)'}); var t=el('text',{x:2,y:sy(v)+4,'font-size':9,fill:'#64748B'}); t.textContent=v; });
+      for(var h=0;h<24;h+=3){ var t=el('text',{x:pad+h*bw+bw/2,y:H-4,'font-size':9,fill:'#64748B','text-anchor':'middle'}); t.textContent=(h<10?'0':'')+h; }
+      var path='';
+      st.H.forEach(function(r,i){
+        var x=pad+i*bw+1, ok=r.R-r.d;
+        el('rect',{x:x,y:sy(ok),width:bw-2,height:sy(0)-sy(ok),fill:'#0369A1',opacity:.75});
+        if(r.d>0.5) el('rect',{x:x,y:sy(r.R),width:bw-2,height:sy(ok)-sy(r.R),fill:'#DC2626'});
+        path+=(i?'L':'M')+(pad+i*bw)+' '+sy(r.cap)+' H'+(pad+(i+1)*bw)+' ';
+      });
+      if(path) el('path',{d:path,fill:'none',stroke:'#EA580C','stroke-width':2.5});
+      var box=q('.m02-srv'); box.innerHTML='';
+      st.srv.forEach(function(s,i){
+        var L=last&&last.loads[i]!==undefined?last.loads[i]:0, wm=last?last.warm[i]:false;
+        var d=document.createElement('div'); if(L>1) d.className='hot'; if(s.warm>0) d.className+=' warm';
+        d.innerHTML='<i><b style="height:'+Math.min(100,L*100)+'%"></b></i>'+(s.warm>0?'yangi':Math.round(L*100)+'%');
+        d.title='server-'+(i+1); box.appendChild(d);
+      });
+      q('.m02-clk').textContent='Soat '+(st.t<10?'0':'')+st.t+':00'+(last?' · so‘rovlar: '+last.R+'/s':'');
+      var pct=st.tot?st.drop/st.tot*100:0;
+      q('.m02-s1').textContent=pct.toFixed(1)+'%'; q('.m02-s1').style.color=pct>2?'#DC2626':'';
+      q('.m02-s2').textContent=st.sh; q('.m02-s3').textContent='$'+(st.sh*0.05).toFixed(2); q('.m02-s4').textContent=st.peak;
+      var m=q('.m02-msg');
+      if(st.t>=24){ m.innerHTML= pct>5 ? '<b>День закончен.</b> Потеряли слишком много запросов. Увеличьте максимальное количество серверов, уменьшите целевую нагрузку или увеличивайте минимальный резерв В начале пика не будет новых серверов.' : (pct>1 ? '<b>День закончен.</b> Это хорошо, но в первый час пика есть потеря. В реальных системах это помогает запланированное масштабирование.' : '<b>Отлично!</b> Почти все запросы были удовлетворены. Теперь попробуйте снизить затраты: увеличьте целевую нагрузку немного или сократите количество серверов до минимума.'); }
+      else if(last&&last.d>0.5){ m.textContent='Внимание: в этот час '+Math.round(last.d)+' запрос/ы пропал автоматическая установка добавляет новые серверы, которые будут работать в течение следующего часа.'; }
+      else m.textContent='';
+    }
+    q('.m02-run').onclick=function(){
+      if(timer){ clearInterval(timer); timer=null; this.textContent='▶ Davom etish'; return; }
+      if(st.t>=24) reset();
+      var b=this; b.textContent='|| Pauza';
+      timer=setInterval(function(){ if(!step()){ clearInterval(timer); timer=null; b.textContent='▶ Kunni boshlash'; } },420);
+    };
+    q('.m02-step').onclick=function(){ step(); };
+    q('.m02-rst').onclick=reset;
+    ['.m02-pr','.m02-mn','.m02-mx','.m02-tg'].forEach(function(c){ q(c).addEventListener('input',reset); q(c).addEventListener('change',reset); });
+    [].forEach.call(w.querySelectorAll('.m02-lb button'),function(b){ b.onclick=function(){ lb=b.dataset.v; [].forEach.call(w.querySelectorAll('.m02-lb button'),function(x){ x.classList.toggle('on',x===b); }); reset(); }; });
+    reset();
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">Выводы из симулятора</span><p>1) <b>Задержка</b>: нагрузка автоматической установки <i>после измерения</i> Первый час пика является наиболее опасным. <b>Раунд-робин</b> предоставляет равную долю и перегружает новый, еще не полностью готовый сервер; <b>least connections (наименьшие соединения)</b> 3) Низкая целевая нагрузка - надежная, но дорогая; высокая - дешевая, но опасная.</p></div>
+
+  <div class="w-order" data-title="Настроить цикл автоматического настройки" data-desc="Какие шаги выполняет автоматизация в течение цикла?"><script type="application/json">
+  ["Сбор мониторинговых метрик (CPU, количество запросов)","Метрики сравниваются с правилом или целевым значением","Вычисляется необходимое количество копий (в пределах минимума / максимума)","Запустить новые виртуальные машины или контейнеры (или удалить излишние)","Новые экземпляры проверяются на исправность и добавляются в распределитель груза","Ожидание времени отключения перед перенастройкой"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
+  <h2>Частые ошибки</h2>
+  <div class="table-wrap"><table><thead><tr><th>Неправильное представление или ошибка</th><th>Правильный ответ</th></tr></thead><tbody>
+    <tr><td>Front-end это только дизайн</td><td>В облачной архитектуре фронт-энд - это вся сторона клиента, включающая устройство, клиентское программное обеспечение и интерфейс.</td></tr>
+    <tr><td>Back-end Один большой сервер</td><td>Back-end множество услуг, связанных между собой сетью: приложение, база данных, очередь, хранение, мониторинг, безопасность.</td></tr>
+    <tr><td>Поместить все копии в одну зону доступности</td><td>Сбой в одном здании приводит к полной остановке обслуживания. Распределите важные системы как минимум на две зоны.</td></tr>
+    <tr><td>Увеличивает количество серверов нагрузочного распределителя</td><td>Разделитель нагрузки распределяет между существующими серверами; количество серверов <b>автоматическая установка</b> Они работают вместе.</td></tr>
+    <tr><td>Не ограничивать максимальное количество серверов</td><td>Ошибочный код или DDoS-атака могут привести к сбою сотен серверов и огромным счетам. Всегда устанавливайте ограничительные и бюджетные предупреждения.</td></tr>
+    <tr><td>Чем больше PUE, тем лучше</td><td>Наоборот: чем ближе к 1,0 PUE, тем эффективнее использование энергии.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Закрепление" data-sub="Упражнения">
+  <h2>Закрепление</h2>
+  <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
+    <li>Архитектурные слои: физика → виртуализация → IaaS → PaaS → SaaS; управление и безопасность пересекают все.</li>
+    <li>Участники NIST: потребитель, провайдер, брокер, аудитор, перевозчик.</li>
+    <li>Фронт-энд: устройство + клиентское программное обеспечение + интерфейс. Бэк-энд: приложения, сервисы, время выполнения, хранение, инфраструктура, управление, безопасность.</li>
+    <li>Центр обработки данных: накопители, электричество (UPS, генератор), охлаждение, сеть, защита; Tier IIV; PUE = общий / ИТ-энергия.</li>
+    <li>Region → зоны присутствия; внутренняя сеть: ToR, spine-leaf.</li>
+    <li>Управление ресурсами: размещение (bin packing), автоматическое расстановка, распределение грузов, квота, мониторинг.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ик-студент:</span><b>HEMIS</b>В ночь объявления цен спрос резко возрастает автоматическая штурмовая установка и распределитель грузов предназначены именно для таких дней.</div>
+    <div><span class="e">: двухклассный:</span><b>Узумский рынок</b>Если операция начнется в полночь, полезно заранее запланировать масштабирование серверов.</div>
+    <div><span class="e">: ик-чат:</span><b>Бот Telegram</b>Маленький бот также состоит из фрон-энда (приложение Telegram) и бэк-энда (сервер + база данных, которую вы пишете).</div>
+  </div>
+  <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
+  [{"s":"В архитектуре NIST облачный брокер является посредником между потребителями и провайдерами.","a":true,"e":"Брокер помогает в выборе, объединении и управлении услугами."},
+   {"s":"Очередь сообщений заставляет пользователя ждать ответа.","a":false,"e":"Наоборот, очередь ускоряет ответ, откладывая не срочные дела."},
+   {"s":"Высота 1U равна 44,45 мм.","a":true,"e":"1U = 1,75 dyuym = 44,45 mm."},
+   {"s":"В алгоритме First Fit он размещается на первом сервере, который может вместить виртуальную машину.","a":true,"e":"Откроется новый сервер, если он не вмещает ."},
+   {"s":"Раунд-робин всегда распределяется по загруженности серверов.","a":false,"e":"Round-robin navbat bilan teng taqsimlaydi; bandlikka qarab taqsimlash — least connections."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
+  <h2>Итоговый тест</h2>
+  <div class="w-quiz" data-title="Итоговый тест по лекции 2"><script type="application/json">
+  [{"q":"Какой слой облачной архитектуры позволяет поддерживать несколько виртуальных машин на одном физическом сервере?","o":["Virtualizatsiya qatlami","Ilovalar qatlami","Front-end","Mijoz keshi"],"a":0,"e":"Гиперсервер и контейнерный двигатель слой виртуализации."},
+   {"q":"Участник в архитектуре NIST, обеспечивающий связь между потребителем и провайдером?","o":["Облачный носитель","Bulut auditori","Bulut brokeri","Bulut iste’molchisi"],"a":0,"e":"Carrier обеспечивает сетевые и телекоммуникационные соединения."},
+   {"q":"Какой из следующих компонентов является фронт-эндом?","o":["Интерфейс мобильного приложения","Ma’lumotlar bazasi","Yuk taqsimlagich","Gipervizor"],"a":0,"e":"Клиентское приложение и интерфейс front-end."},
+   {"q":"Компонент, который первым принимает запрос пользователя в центре обработки данных и направляет его на сервер?","o":["Yuk taqsimlagich","Xabar navbati","Monitoring","Zaxira nusxa"],"a":0,"e":"Балансировщик нагрузки входная точка бэк-энда."},
+   {"q":"PUE = 1,5 nimani anglatadi?","o":["Если взять 1 единицу ИТ-оборудования, то центр потребляет в общей сложности 1,5 единицы энергии.","Центр мощностью 1,5 МВт","ИТ-оборудование работает 50% времени","Сбой в работе серверов на 1,5%"],"a":0,"e":"PUE = jami energiya / IT energiyasi."},
+   {"q":"Что такое зона доступности?","o":["Центр (или группа центров) данных с независимым электрическим, охлаждающим и сетевым оборудованием внутри региона","Виртуальный диск на одном сервере","Город расположения пользователя","Brauzer keshi"],"a":0,"e":"Зоны независимы друг от друга, но связаны между собой быстрыми каналами."},
+   {"q":"Как называется топология, в которой каждый коммутатор листьев подключен к каждому коммутатору спина?","o":["Spine-leaf","Yulduz","Halqa","Shina"],"a":0,"e":"Spine-leaf распространен для современных центров обработки данных."},
+   {"q":"Что является ключевой особенностью Tier III центра обработки данных?","o":["Служба не прекращается и во время ремонтных работ","Нет резервной копии","Есть только одна линия электропередач","Без системы охлаждения"],"a":0,"e":"Tier III одновременно поддерживаемый."},
+   {"q":"Запросы поднимаются на 900 в секунду, один сервер - на 100 в секунду, целевая загрузка 75%.","o":["12","9","10","7"],"a":0,"e":"900 / (100 × 0,75) = 12."},
+   {"q":"Как называется задача выбора, на каком физическом сервере разместить новую виртуальную машину?","o":["Планирование и размещение (scheduling, placement)","Yuk taqsimlash","Shifrlash","Replikatsiya"],"a":0,"e":"Планировщик выбирает сервер с учетом свободных ресурсов, зоны и правил."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
+  <h2>Контрольные вопросы</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Что такое архитектура облачных вычислений?</summary><p>Комплексное описание компонентов фронт-энда, бэк-энда, сети, управления и безопасности облачных сервисов, их подключения и принципов работы.</p></details>
+    <details class="qa"><summary>Подсчитайте все слои облачной архитектуры снизу вверх.</summary><p>Физика (оборудование, центр обработки данных) → виртуализация → инфраструктура (IaaS) → платформа (PaaS) → приложения (SaaS); управление и безопасность охватывают все слои.</p></details>
+    <details class="qa"><summary>Назовите пять участников архитектуры облака по NIST.</summary><p>Потребитель, провайдер, брокер, аудитор и носитель облака.</p></details>
+    <details class="qa"><summary>Приведите примеры компонентов фрон-энда и бэк-энда.</summary><p>Фронт-энд: смартфон, браузер, приложение Payme, интерфейс. Бэк-энд: серверы приложений, API шлюз, базы данных, объектное хранилище, очередь сообщений, мониторинг, контроль доступа.</p></details>
+    <details class="qa"><summary>Какие основные системы составляют центр обработки данных?</summary><p>ИТ-оборудование (серверы, хранилище, сеть), электроснабжение (две линии, UPS, генератор), охлаждение, сетевые подключения, физическая безопасность и мониторинг.</p></details>
+    <details class="qa"><summary>Как рассчитывается PUE и что это означает?</summary><p>PUE = совокупное энергопотребление / энергия ИТ-оборудования. Близость 1,0 означает высокую энергоэффективность.</p></details>
+    <details class="qa"><summary>В чем разница между регионом и зоной доступности?</summary><p>Регион географическая область, зона самостоятельный центр внутри региона. Расположение в нескольких зонах позволяет сохранить обслуживание при сбое одного здания.</p></details>
+    <details class="qa"><summary>Каковы преимущества спинно-листной топологии?</summary><p>Путь между любыми двумя серверами одинаково короткий (leafspineleaf), есть несколько параллельных путей высокая пропускная способность и отказоустойчивость.</p></details>
+    <details class="qa"><summary>Как работают автостабилизатор и распределитель груза?</summary><p>Автоматизация изменяет количество серверов в зависимости от метрики, а распределитель нагрузки распределяет запросы между существующими здоровыми серверами и добавляет новые серверы в список.</p></details>
+    <details class="qa"><summary>Как работает алгоритм First Fit и как его можно улучшить?</summary><p>Каждая виртуальная машина размещается на первом сервере, который может вместить её, а если нет - открывается новый. Снижение первоклассных виртуальных машин обычно требует меньшего количества серверов.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
+  <h2>Самостоятельная работа</h2>
+  <p>Тема самостоятельного образования в программе предмета: <b>Анализ архитектуры облачных вычислений и ее основных компонентов</b> (6 часов).</p>
+  <ol class="num-list">
+    <li>Нарисуйте архитектурную схему для системы вашего варианта (draw.io, Figma или на бумаге): компоненты фрон-энда, сети, бэк-энда и запросный путь между ними.</li>
+    <li>Опишите в таблице каждый компонент: что он делает, к какому уровню относится (IaaS/PaaS/SaaS), и что произойдет, если не сработает.</li>
+    <li>Найдите "новые точки сбоя" и предложите, как их можно поддержать (зона, копия, распределитель груза).</li>
+    <li>Выберите сценарий, подходящий для вашей системы в авторегулируемом тренажере, обосновывайте настройки (минимальная/максимальная, целевая загрузка) и прикрепите результат с помощью скриншота.</li>
+  </ol>
+  <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
+  ["Университетская система LMS (например, Moodle или HEMIS): расписание занятий, оценки, файлы","Приложение для онлайн-платежей (как Payme или Click): платежи и переводы","Интернет-магазин (как у Узум Маркет): каталог, корзина, заказ","Услуги по заказу такси: карта, подбор водителя, оплата","Платформа потокового видео: загрузка, кодирование, просмотр","Telegram-бот: университетские расписания и объявления","Система электронной очереди (больницы или центра государственных услуг)","Платформа онлайн-тестов и экзаменов","Услуги по доставке пищи: рестораны, заказ, курьерское сопровождение","Система умного дома: датчики, мобильное приложение, управление в облаке","Услуга хранения и обмена фотографиями","Электронная библиотека: поиск, чтение PDF-файлов, пользовательский кабинет"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
+  <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
+    <tr><td>Схема архитектуры полная и понятная: front-end, сеть, back-end, управление</td><td>2</td></tr>
+    <tr><td>Таблица компонентов: задача, слой, следствие поломки</td><td>1</td></tr>
+    <tr><td>Выявлены единичные точки неисправности и предложено решение резервирования</td><td>1</td></tr>
+    <tr><td>Настройки симулятора обоснованы цифрами, заключение написано</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Итоги" data-sub="Завершение">
+  <h2>Итоги</h2>
+  <div class="takeaways">
+    <div><b>Архитектура</b>Облако построено из нескольких слоев: физика, виртуализация, IaaS, PaaS, SaaS + управление и безопасность.</div>
+    <div><b>Участники</b>NIST: потребитель, поставщик, брокер, аудитор, перевозчик.</div>
+    <div><b>Фронт-энд</b>Устройство, клиентское программное обеспечение, интерфейс - это то, что видит пользователь.</div>
+    <div><b>Задней панель</b>Приложения, сервисы, время выполнения, хранилище, инфраструктура, управление и безопасность.</div>
+    <div><b>Центр данных</b>Стойки, электрический резерв, охлаждение, сеть, защита; Tier IIV; PUE.</div>
+    <div><b>Регионы и зоны</b>Размещение приложения в нескольких независимых зонах основа устойчивости к сбоям.</div>
+    <div><b>Размещение</b>Размещение виртуальных машин на серверах bin packing issue (First Fit, FFD).</div>
+    <div><b>Авторегулирование + LB</b>Один из них переключает количество серверов, другой - распределяет нагрузку; баланс между надежностью и ценой.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Ваши результаты за урок</h2>
+  <p style="color:var(--text-2);margin:0">Результаты сохраняются в этом браузере. Прочитайте все разделы, выполните упражнения и задания.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Мои заметки</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
+</section>
+<nav class="pager"><a class="prev" href="01_Bulutli_texnologiyalarga_kirish_va_bulutli_hisoblash_asoslari.html"><small>← Предыдущий урок</small><b>Доклад No 1 . Внедрение облачных технологий и основы облачных вычислений</b></a><a class="next" href="03_Bulutli_xizmat_modellari_IaaS_PaaS_va_SaaS.html"><small>Следующий урок →</small><b>Доклад No 3: Модели облачных сервисов: IaaS, PaaS и SaaS</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · На базе научной программы " Облачные технологии " (БТ1506) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'bt26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'bt26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('bt26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('bt26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Раздел'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' разд.'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Вкладка '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Тест','Проверьте свои знания');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Вопрос '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>Верно!</b> ':'<b>Неверно.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Назад'); var nextBtn=el('button','btn sm primary','Далее →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Результат':'Далее →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Тест'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'Отлично! Вы хорошо усвоили тему.':p>=71?'Хороший результат. Просмотрите вопросы, в которых вы ошиблись.':p>=56?'Удовлетворительно. Прочитайте тему ещё раз.':'Перечитайте тему и пройдите тест ещё раз.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' правильных ответов (из '+data.length+')</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Пройти заново</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Предыдущий результат: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Верно / Неверно','Верно ли утверждение?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">Верно</button><button class="btn sm" type="button" data-v="0">Неверно</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'Верно':'Неверно')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Верно/Неверно'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Ещё раз'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Сопоставление','Найдите пару');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Нажмите элемент в левом столбце, затем подходящий к нему элемент в правом.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Сначала выберите в левом столбце'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Отлично!</b> Всё сопоставлено. Ошибок: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Сопоставление'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Последовательность','Расставьте в правильном порядке');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Перетащите элементы или используйте кнопки ↑ ↓, чтобы расставить их в правильном порядке, затем нажмите «Проверить».'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Проверить'), rs=el('button','btn sm','↻ Перемешать'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>Правильный порядок!</b> Отлично.':'<b>'+got+' / '+data.length+'</b> эл. стоят на своём месте. Переставьте отмеченные красным.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Последовательность'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Какая клавиша?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>Верно: <b>'+right+'</b> / '+total+'</span><span>Подряд: <b>'+streak+'</b></span><span>Рекорд: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Горячие клавиши'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Карта интерфейса','Нажимайте на точки, чтобы изучить');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Выберите точку</b><p>Нажимайте на пронумерованные точки на изображении — здесь появится назначение каждого элемента.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' изучено'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Индивидуальное задание','Найдите свой вариант');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Ваш номер в журнале:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="например, 7"><button class="btn primary sm" type="button">Показать</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Введите число');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Ваш вариант — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' — при повторении списка этот номер соответствует варианту '+(k+1)+'.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Выполнено'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Выполнено':'Выполнено'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' балл.'):(n+' / '+items.length+' выполнено'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' б.</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Начать</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Продолжить';return;} bs[0].textContent='Пауза'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Начать';toast('⏰ Время вышло!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Начать'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Сохранение…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Сохранено'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>прочитанные разделы</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>выполненные упражнения</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>общий результат по упражнениям</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>выполненные практические шаги</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Удалить все результаты и отметки этого урока?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Выполнено: <b>'+d+' / '+data.length+'</b>'+(p?' · Верных прогнозов: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Прогнозы к опытам'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Свернуть все':'Развернуть все'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Опыт '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Задание — выполните</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Наблюдайте</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Сначала сделайте прогноз</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Результат</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Почему так? — пояснение</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Попробуйте ещё раз</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: Мои наблюдения и вывод</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Показать результат и пояснение</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Выполнено':'Выполнено')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Если сначала сделать прогноз, учиться эффективнее. Всё равно открыть пояснение?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Выполнено':'Выполнено'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>

@@ -1,0 +1,1604 @@
+<!doctype html>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第12讲 无服务器计算与作为服务的功能</title>
+<meta name="description" content="你的 Telegram 机器人每天会接收 200 次电话，考试日则是每分钟 5000 次.晚上却没有人接听.这需要租一个 24 小时服务器吗？在无服务器模式下，你只需写出一个函数，告诉它什么时候，有多少次和在哪里运行云计算">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html">
+<meta name="theme-color" content="#F3F7FC">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('bt26:theme')||'light')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Bulut konsoli — provayder boshqaruv paneli» mavzusi */
+:root{--accent:#38BDF8;--accent-2:#FB923C;--accent-rgb:56,189,248;--bg:#0A1220;--bg-2:#101B2E;--text:#E8F1FC;--text-2:#A9BDD6;--muted:#7086A3;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Outfit","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Source Code Pro",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#0369A1;--accent-2:#EA580C;--accent-rgb:3,105,161;--bg:#F3F7FC;--bg-2:#E6EEF8;--text:#0D1B2E;--text-2:#3C506B;--muted:#6C7F99;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 85% -15%,rgba(56,189,248,.16),transparent 60%),radial-gradient(800px 380px at -10% 30%,rgba(251,146,60,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html">
+</head>
+<body data-prog="bulut">
+<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "bulut", "title": "无服务器计算和功能即服务", "lead": "你的电报机器人每天接收200个电话，考试日每分钟接收5000个电话，而晚上却没有一个. <b>无服务器</b> 您只能在 <b>函数</b> 在这个课程中，你将通过模拟器学习 FaaS 模型，冷启动，事件驱动应用程序以及无服务器的优缺点.", "duration": "2 个学时（80 分钟）", "goals": ["你能否解释无服务器计算的概念，以及\"没有服务器\"，而不是\"你不控制服务器\"？", "您可以在图表中显示无服务器架构的组件 （API网关，功能，Baas服务，事件源）", "在 FaaS 模型中，你可以描述一个函数的生命周期：触发器，冷启动和热启动，以及缩小到零.", "handler(event, context) ko‘rinishidagi oddiy HTTP funksiyani yozib, tekshira olasiz", "在事件驱动的方法中 ，您可以设计事件源和相关函数", "您可以解释无服务器的优势，局限性和经济限制 （与常规服务器相比）"], "plan": ["无服务器计算的概念和架构", "作为服务的功能 （FaaS）", "事件驱动计算和无服务器应用", "无服务器技术的优势，局限性和应用"], "file": "12_Serverless_Computing_va_Function_as_a_Service.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
+  <span class="crumb">/ 讲座课程 / 第12讲</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="目录">
+  <div class="toc-title">目录</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">掌握程度：<span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">讲座课程 · 云技术</span>
+  <h1>无服务器计算和功能即服务</h1>
+  <p class="lead">你的电报机器人每天接收200个电话，考试日每分钟接收5000个电话，而晚上却没有一个. <b>无服务器</b> 您只能在 <b>函数</b> 在这个课程中，你将通过模拟器学习 FaaS 模型，冷启动，事件驱动应用程序以及无服务器的优缺点.</p>
+  <div class="meta">
+    <span class="chip">：双册： <b>第十二次报告</b></span>
+    <span class="chip">⏱ <b>2个学术小时 （80分钟）</b></span>
+    <span class="chip">两个云： <b>云模拟器</b> · 控制台</span>
+    <span class="chip">有代码 无服务器问题</span>
+  </div>
+  <div class="num">12</div>
+</header>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>你能否解释无服务器计算的概念，以及"没有服务器"，而不是"你不控制服务器"？</li><li>您可以在图表中显示无服务器架构的组件 （API网关，功能，Baas服务，事件源）</li><li>在 FaaS 模型中，你可以描述一个函数的生命周期：触发器，冷启动和热启动，以及缩小到零.</li><li>handler(event, context) ko‘rinishidagi oddiy HTTP funksiyani yozib, tekshira olasiz</li><li>在事件驱动的方法中 ，您可以设计事件源和相关函数</li><li>您可以解释无服务器的优势，局限性和经济限制 （与常规服务器相比）</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>无服务器计算的概念和架构</li><li>作为服务的功能 （FaaS）</li><li>事件驱动计算和无服务器应用</li><li>无服务器技术的优势，局限性和应用</li></ol></div></div><div class="pyto"><p>无服务器并不意味着没有服务器：有服务器，只是你看不到或控制它们. 在今天的模拟器中，你可以发送函数请求并亲眼看到冷启动. <b>有条件的</b>通过提供商的网站查看实际价格.</p></div></section>
+<style>
+  #m12-faas .m12-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  #m12-faas .m12-row label{font-size:.82rem;color:var(--muted)}
+  #m12-faas .m12-clock{font:600 .9rem var(--f-mono);color:var(--accent);margin-left:auto}
+  #m12-faas .m12-pool{display:flex;flex-wrap:wrap;gap:8px;min-height:86px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--line-2)}
+  #m12-faas .m12-inst{width:112px;padding:8px;border-radius:10px;border:2px solid var(--ok);background:var(--surface);font:600 .72rem var(--f-mono);text-align:center}
+  #m12-faas .m12-inst small{display:block;color:var(--muted);font-weight:400;margin-top:3px}
+  #m12-faas .m12-inst.cold{border-color:var(--accent-2);background:rgba(234,88,12,.08)}
+  #m12-faas .m12-zero{color:var(--muted);font-size:.88rem;align-self:center}
+  #m12-faas .m12-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:12px}
+  #m12-faas .m12-kpi div{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+  #m12-faas .m12-kpi small{display:block;color:var(--muted);font-size:.74rem}
+  #m12-faas .m12-kpi b{font:700 1.08rem var(--f-mono);color:var(--accent)}
+  #m12-faas .m12-log{margin-top:10px;max-height:170px;overflow:auto;background:#05080F;color:#CFFFE3;border-radius:12px;padding:10px 14px;font:12.5px/1.5 var(--f-mono);white-space:pre-wrap}
+  #m12-faas .m12-mis{margin:10px 0 0;padding-left:0;list-style:none;font-size:.88rem}
+  #m12-faas .m12-mis li{padding:3px 0;color:var(--text-2)}
+  #m12-faas .m12-mis li.ok{color:var(--ok);font-weight:600}
+  #m12-cost .m12-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  #m12-cost label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+  #m12-cost input[type=range]{width:100%}
+  #m12-cost .m12-v{font:600 .9rem var(--f-mono);color:var(--accent)}
+  #m12-cost .m12-bars{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+  #m12-cost .m12-bar{display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;font-size:.88rem}
+  #m12-cost .m12-bar div{height:22px;border-radius:7px;background:var(--surface-2);overflow:hidden}
+  #m12-cost .m12-bar i{display:block;height:100%;border-radius:7px;transition:width .3s}
+  #m12-cost .m12-bar b{font-family:var(--f-mono);text-align:right}
+  #m12-cost .m12-ver{margin-top:12px;padding:10px 14px;border-radius:12px;border-left:4px solid var(--accent);background:rgba(var(--accent-rgb),.07);font-size:.92rem}
+  .m12-svg text{font-family:var(--f-body)}
+</style>
+<div class="hook"><b class="q">如果服务器只听到有人敲门时会怎么样？</b><p>服务器是一个全天候的商店：即使没有顾客，租金和电费都会得到支付.而无服务器就像一个通话主管：如果有电话来了，它会完成工作;你只需要为运行时间付钱.如果有100个订单，云将同时发送100个用户. 对于学生来说，这尤其有用： Telegram bot，小API或文件处理脚本通常是提供商的 <b>免费限额</b> 但这也带来了一些问题，我们今天将会看到的.</p></div>
+
+<section class="sec" data-toc="关键术语" data-sub="术语表">
+  <h2>关键术语</h2>
+  <p class="lead-p">首先，请记住这个词的意思，然后点击查看.</p>
+  <div class="w-flip" data-title="10 个核心术语"><script type="application/json">
+  [
+   {"t":"Serverless computing","d":"云计算模式，服务器的开发者无法看到或控制：资源配置，扩展和补丁由提供商负责，只为实际使用付费."},
+   {"t":"服务函数 （FaaS）","d":"服务可以下载代码以小函数的形式，并根据事件运行它们：AWS Lambda，Azure Functions，Google Cloud Run functions，Yandex Cloud Functions."},
+   {"t":"服务后台 （Backend as a Service）","d":"现有管理后端服务：身份验证，数据库，文件存储，推送消息 （例如 Firebase）."},
+   {"t":"触发器 （启动）","d":"调用函数的事件源： HTTP 请求，文件上传到仓库，下一个消息，定时器，数据库变更."},
+   {"t":"Handler","d":"Platforma chaqiradigan kirish funksiyasi. Python’da odatda: <code>def handler(event, context):</code> — event ichida voqea ma’lumoti keladi."},
+   {"t":"冷启动 （cold start）","d":"当一个新版本的函数从头开始时，它会增加延迟：分离环境，加载运行时间和代码，执行代码."},
+   {"t":"热启动","d":"请求会被传输到已经存在的副本中， 延迟很小."},
+   {"t":"缩放到零 （scale to zero）","d":"如果没有请求，函数的副本将被完全删除，并且不会被填充."},
+   {"t":"Stateless (holatsiz)","d":"Funksiya chaqiruvlar orasida o‘z xotirasida ma’lumot saqlashga tayanmaydi; holat tashqi bazada yoki omborda saqlanadi."},
+   {"t":"GB-soniya","d":"FaaS 的单位是：分配的内存 （GB） × 运行时间 （秒）. 512 MB 是 2 秒运行的函数，即 1 GB-秒."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="无服务器的概念" data-sub="主题 12.1">
+  <h2>无服务器计算的概念和架构</h2>
+  <p class="lead-p">在过去的课程中，我们越来越多地把工作交给了供应商：在 IaaS 上安装设备，在容器上安装操作系统，在 Kubernetes 中安装容器. <b>服务器，容器和扩展</b> 你只会写出商业逻辑.</p>
+
+  <div class="callout def"><span class="ct">定义</span><p><strong>无服务器计算</strong> （无服务器计算） <b>没有管理服务器</b> 服务器确实存在，但它们的配置，配置，补丁，扩展和恢复由提供商来处理.无服务器有两个组成部分： <b>流行病</b> （事件运行功能） 和 <b>这里是 BaaS</b> （即时管理的后端服务）.</p></div>
+
+  <div class="table-wrap"><div class="cap">表12.1. 谁控制了什么？ （抽象阶段）</div>
+  <table><thead><tr><th>层</th><th>自己的服务器库</th><th>在IaaS （VM）</th><th>容器 （K8s）</th><th>无服务器 （FaaS）</th></tr></thead><tbody>
+    <tr><td>机器，网络和建筑物</td><td>你</td><td>运营商</td><td>运营商</td><td>运营商</td></tr>
+    <tr><td>操作系统，补丁</td><td>你</td><td>你</td><td>提供者 / 你 （端子）</td><td>运营商</td></tr>
+    <tr><td>运行时间 （Python， Node.js）</td><td>你</td><td>你</td><td>您 （在屏幕上）</td><td>运营商</td></tr>
+    <tr><td>缩放</td><td>您 （购买设备）</td><td>您可以 （自动扩展）</td><td>您可以 （HPA设置）</td><td>自动</td></tr>
+    <tr><td>附件代码和信息</td><td>你</td><td>你</td><td>你</td><td>你</td></tr>
+    <tr><td>支付单位</td><td>设备 + 人员</td><td>时间 （正常）</td><td>午间时间</td><td>调用时间 + GB秒</td></tr>
+  </tbody></table></div>
+
+  <h3>无服务器应用程序架构</h3>
+  <figure class="fig">
+    <svg class="m12-svg" viewBox="0 0 720 260" role="img" aria-label="无服务器应用程序架构">
+      <defs><marker id="m12ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#64748B"/></marker></defs>
+      <g font-size="12" text-anchor="middle">
+        <rect x="10" y="100" width="100" height="56" rx="12" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/><text x="60" y="124" font-weight="700" fill="#0C4A6E">客户</text><text x="60" y="142" fill="#0C4A6E" font-size="11">机器人 / 附件</text>
+        <rect x="140" y="100" width="110" height="56" rx="12" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/><text x="195" y="124" font-weight="700" fill="#7C2D12">API 网关</text><text x="195" y="142" fill="#7C2D12" font-size="11">访问 HTTPS</text>
+        <rect x="290" y="20" width="140" height="46" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="360" y="40" font-weight="700" fill="#7C2D12">λ 订单 （（）</text><text x="360" y="56" fill="#7C2D12" font-size="10.5">HTTP 触发器</text>
+        <rect x="290" y="105" width="140" height="46" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="360" y="125" font-weight="700" fill="#7C2D12">λ 图_缩小 （）</text><text x="360" y="141" fill="#7C2D12" font-size="10.5">存储触发器</text>
+        <rect x="290" y="190" width="140" height="46" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="360" y="210" font-weight="700" fill="#7C2D12">λ每日_报表 （（）</text><text x="360" y="226" fill="#7C2D12" font-size="10.5">时间 （cron）</text>
+        <rect x="480" y="20" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="40" fill="#334155" font-weight="700">这是一个NoSQL数据库</text><text x="535" y="56" fill="#334155" font-size="10.5">这里是 BaaS</text>
+        <rect x="480" y="105" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="125" fill="#334155" font-weight="700">对象存储</text><text x="535" y="141" fill="#334155" font-size="10.5">rasmlar</text>
+        <rect x="480" y="190" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="210" fill="#334155" font-weight="700">消息队列</text><text x="535" y="226" fill="#334155" font-size="10.5">voqealar</text>
+        <rect x="620" y="100" width="92" height="56" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="666" y="124" font-weight="700" fill="#4C1D95">权限：</text><text x="666" y="142" fill="#4C1D95" font-size="10.5">这里是 BaaS</text>
+      </g>
+      <g stroke="#64748B" stroke-width="1.7" fill="none">
+        <line x1="110" y1="128" x2="138" y2="128" marker-end="url(#m12ar)"/>
+        <path d="M250 128 C268 128,270 43,288 43" marker-end="url(#m12ar)"/>
+        <line x1="430" y1="43" x2="478" y2="43" marker-end="url(#m12ar)"/>
+        <path d="M535 66 L535 103" stroke-dasharray="4 3" marker-end="url(#m12ar)"/>
+        <line x1="478" y1="128" x2="432" y2="128" stroke-dasharray="4 3" marker-end="url(#m12ar)"/>
+        <line x1="430" y1="213" x2="478" y2="213" marker-end="url(#m12ar)"/>
+        <path d="M195 100 C195 60,600 60,640 98" stroke-dasharray="3 4"/>
+      </g>
+    </svg>
+    <figcaption><b>图 12.1 这里</b> 典型的无服务器应用程序：请求通过API网关传递给函数;函数写入数据库，仓储和队列 （BaaS），这些函数被管理;存储和计时器等事件自动执行其他功能. 没有一个区块上有"服务器"，它们是由提供商维护的.</figcaption>
+  </figure>
+
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>没有服务器管理</h4><p>软件安装，补丁，磁盘充满是供应商的担忧.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>自动缩放</h4><p>从0到数千次并行调用，然后再设置为0.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>付费到使用</h4><p>按呼叫数和毫秒计算;免费停机.</p></div>
+  </div>
+
+  <div class="callout info"><span class="ct">你知道吗？</span><p>2014年常被认为是现代流行病的开始 <b>在 AWS Lambda</b> 后来出现了微软Azure功能和谷歌云功能 （现在是Cloud Run的一部分）. 还有开源的替代方案，比如基于Kubernetes的 <b>在native中</b> 和第 <b>这是一个 OpenFaaS</b>它们可以在您的服务器库中构建无服务器系统.</p></div>
+
+  <div class="w-tf" data-title="快速检测：主题 12.1"><script type="application/json">
+  [{"s":"无服务器的应用程序完全不能在任何计算机上运行.","a":false,"e":"服务器是供应商管理的，你看不到它们."},
+   {"s":"无服务器可以被分为两部分： FaaS （功能） 和 BaaS （现有后端服务）.","a":true,"e":"例如，Lambda+DynamoDB或云功能+Firestore."},
+   {"s":"在 Serverless 中，程序员必须编写扩展规则 （添加多个服务器）.","a":false,"e":"自动扩展：平台将为每个并行请求提供一个副本 （在限制范围内）."},
+   {"s":"在无服务器的情况下，客户端对应用程序代码和数据安全负责.","a":true,"e":"你仍然拥有代码，权限和数据的共享责任模式."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="这是一个 FaaS 模型" data-sub="主题 12.2">
+  <h2>作为服务的功能 （FaaS）</h2>
+  <p class="lead-p">在 FaaS 写的内容 <b>一个函数</b>平台将事件传送给它，函数返回结果. 函数的寿命很短：从毫秒到几分钟.</p>
+
+  <div class="callout def"><span class="ct">定义</span><p><strong>流行病</strong> 服务式函数 （Function as a Service） 是一个软件程序，它会把代码作为一些小的无关紧要的函数加载到平台上. <b>在事件发生时</b> 在隔离环境中启动，自动扩展和 <b>呼叫数量和工作时间</b> 云计算服务提供商.</p></div>
+
+  <h3>这个函数是什么样子的？</h3>
+  <div class="tabs">
+    <div class="tab" data-label="AWS Lambda (Python)"><pre class="code"><span class="tb">导入的</span> 没有
+
+<span class="tb">时间：</span> lambda_handler（event， context）： 名称 = （event.get） 在一个事件中<span class="ts">"queryStringParameters"</span>) <span class="tb">没有</span> {}).get(<span class="ts">"ism"</span>, <span class="ts">"mehmon"</span>)
+    <span class="tb">return</span> {
+        <span class="ts">"statusCode"</span>: <span class="tn">200</span>,
+        <span class="ts">"headers"</span>: {<span class="ts">"Content-Type"</span>: <span class="ts">"application/json"</span>},
+        <span class="ts">"body"</span>： json.dumps（{ 没有<span class="ts">"xabar"</span>: <span class="ts">"你好，你的名字是什么？"</span>}， 确保_ascii=<span class="tb">错误的</span>)
+    }</pre></div>
+    <div class="tab" data-label="Azure Functions (Python)"><pre class="code"><span class="tb">导入的</span> 在 Azure 里面 <span class="tb">这样</span> func app = func.FunctionApp （） 在此状态下
+
+<span class="tc">@app.route(route="salom")</span>
+<span class="tb">时间：</span> 你好 （req： func.HttpRequest） -&gt; func.HttpResponse： name = req.params.get （（（） 在一个文件中<span class="ts">"ism"</span>, <span class="ts">"mehmon"</span>)
+    <span class="tb">return</span> func.HttpResponse(<span class="ts">"你好，你的名字是什么？"</span>)</pre></div>
+    <div class="tab" data-label="Google Cloud (Python)"><pre class="code"><span class="tb">导入的</span> functions_framework
+
+<span class="tc">@ 函数_框架</span>
+<span class="tb">时间：</span> 问 （request）： 名字 = request.args.get<span class="ts">"ism"</span>, <span class="ts">"mehmon"</span>)
+    <span class="tb">return</span> <span class="ts">"你好，你的名字是什么？"</span></pre></div>
+  </div>
+  <p>这三家公司的语法有所不同，但思想是相同的： <b>输入时是事件或请求，输出时是回复</b>没有服务器打开，无端口监听和循环记录的功能.</p>
+
+  <h3>函数生命周期</h3>
+  <ol class="steps">
+    <li><span class="st-title">事件即将到来</span>调用 HTTP 请求，文件上传，消息排队或计时函数.</li>
+    <li><span class="st-title">有没有空的副本？</span>如果是温暖的副本，那么将立即处理请求.否则 <b>冷启动</b>：将一个隔离环境 （微型机器或容器） 分开，加载运行时代，导入您的代码和库.</li>
+    <li><span class="st-title">执行操作</span>函数处理事件，将其写入数据库，然后返回. 它以毫秒计时时间.</li>
+    <li><span class="st-title">副本将保持无效</span>等待下一个请求一段时间 他们很快就会得到服务.</li>
+    <li><span class="st-title">放大到零</span>如果没有长时间的请求，它将被删除.</li>
+  </ol>
+
+  <h3>模拟器：函数副本和冷启动</h3>
+  <p>下面是有条件的 FaaS 平台.每个副本都在同一时间 <b>一个</b> 执行请求 （AWS Lambda模型是这样的）.冷启动≈900 ms，热启动≈20 ms，空置副本 <b>每 10 分钟</b> 然后删除 （所有值都是有条件的）. 随着内存量变化，请观察速度与成本之间的关系：在大多数提供商中，内存和CPU占用率都会增加.</p>
+
+  <div class="card" id="m12-faas">
+    <div class="m12-row">
+      <label>记忆：</label>
+      <select class="m12-mem"><option value="128">128 MB 的</option><option value="512" selected>512 MB 的</option><option value="1024">1024 MB 的</option></select>
+      <span class="m12-clock">时间： 00：00</span>
+    </div>
+    <div class="m12-row">
+      <button class="btn sm primary m12-ev" data-n="1" data-t="HTTP" type="button">▶ 一个HTTP请求</button>
+      <button class="btn sm m12-ev" data-n="10" data-t="HTTP" type="button">10个请求一次</button>
+      <button class="btn sm m12-ev" data-n="1" data-t="Storage: rasm.jpg yuklandi" type="button">图片已上传 （storage）</button>
+      <button class="btn sm m12-ev" data-n="1" data-t="Taymer 02:00 (cron)" type="button">时间表 （cron）</button>
+    </div>
+    <div class="m12-row">
+      <button class="btn sm m12-wait" data-m="1" type="button">等待 +1 分钟</button>
+      <button class="btn sm m12-wait" data-m="15" type="button">需要等待+15分钟</button>
+      <button class="btn sm m12-reset" type="button">重新开始</button>
+    </div>
+    <div class="m12-pool"></div>
+    <div class="m12-kpi">
+      <div><small>调用时间</small><b class="m12-k1">0</b></div>
+      <div><small>冷启动</small><b class="m12-k2">0</b></div>
+      <div><small>平均响应时间</small><b class="m12-k3">—</b></div>
+      <div><small>GB 秒</small><b class="m12-k4">0</b></div>
+      <div><small>账户 （有条件）</small><b class="m12-k5" style="color:var(--accent-2)">$0.000000</b></div>
+    </div>
+    <ul class="m12-mis">
+      <li data-m="1">○ 1. 发送第一个请求 查看冷启动</li>
+      <li data-m="2">○ 2. 立即再次发送请求  热启动的时间是多少？</li>
+      <li data-m="3">○ 3.  10个请求一次 平台打开了多少副本？</li>
+      <li data-m="4">○ 4. 等待15分钟 观察调整为零</li>
+    </ul>
+    <div class="m12-log">$ faas deploy 预订 --runtime python3.12 ✓ 已安装了该函数. 数量： 0 （正在等待请求）</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m12-faas'); if(!w) return;
+    var DUR={128:380,512:110,1024:70}, COLD=900, WARM=20, IDLE=10, P_REQ=0.20/1e6, P_GBS=0.0000167;
+    var st;
+    function reset(){ st={T:0,I:[],n:0,cold:0,lat:0,gbs:0,seq:0,M:{}}; w.querySelector('.m12-log').textContent='$ faas deploy buyurtma --runtime python3.12\n✓ Funksiya joylandi. Nusxalar: 0 (so‘rov kutilmoqda)'; [].forEach.call(w.querySelectorAll('.m12-mis li'),function(li){ li.classList.remove('ok'); li.textContent=li.textContent.replace('✓','○'); }); draw(); }
+    function log(s){ var l=w.querySelector('.m12-log'); l.textContent+='\n'+s; l.scrollTop=l.scrollHeight; }
+    function mis(k){ if(st.M[k]) return; st.M[k]=1; var li=w.querySelector('.m12-mis li[data-m="'+k+'"]'); li.classList.add('ok'); li.textContent=li.textContent.replace('○','✓'); }
+    function hm(t){ var h=Math.floor(t/60)%24, m=t%60; return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
+    function draw(){
+      var pool=w.querySelector('.m12-pool'); pool.innerHTML='';
+      if(!st.I.length){ var z=document.createElement('span'); z.className='m12-zero'; z.textContent='复制： 0 函数正在，没有任何填写'; pool.appendChild(z); }
+      st.I.forEach(function(x){ var d=document.createElement('div'); d.className='m12-inst'+(x.fresh?' cold':''); d.textContent='nusxa #'+x.id; var s=document.createElement('small'); s.textContent=(x.fresh?'新 （冷启动）':'iliq')+' · bo‘sh: '+(st.T-x.last)+' daq'; d.appendChild(s); pool.appendChild(d); });
+      w.querySelector('.m12-clock').textContent='Vaqt: '+hm(st.T);
+      w.querySelector('.m12-k1').textContent=st.n; w.querySelector('.m12-k2').textContent=st.cold;
+      w.querySelector('.m12-k3').textContent=st.n?Math.round(st.lat/st.n)+' ms':'—';
+      w.querySelector('.m12-k4').textContent=st.gbs.toFixed(3);
+      w.querySelector('.m12-k5').textContent='$'+(st.n*P_REQ+st.gbs*P_GBS).toFixed(6);
+    }
+    function fire(n,t){
+      var mem=+w.querySelector('.m12-mem').value, d=DUR[mem], used=0, colds=0, line=[];
+      st.I.forEach(function(x){ x.fresh=false; });
+      var free=st.I.slice();
+      for(var i=0;i<n;i++){
+        var inst, cold=false;
+        if(free.length){ inst=free.shift(); } else { inst={id:++st.seq,last:st.T,fresh:true}; st.I.push(inst); cold=true; colds++; }
+        inst.last=st.T; used++;
+        var lat=(cold?COLD:WARM)+d; st.n++; st.lat+=lat; if(cold) st.cold++;
+        st.gbs+=(mem/1024)*(d/1000);
+        if(n===1) line.push('→ '+t+': nusxa #'+inst.id+' · '+(cold?'SOVUQ start':'iliq start')+' · javob '+lat+' ms');
+      }
+      if(n>1) line.push('→ '+n+' ta parallel '+t+' so‘rov: '+colds+' 每个新副本打开一次 （每一个副本同时查询1次），总数为： '+st.I.length);
+      log(line.join('\n'));
+      if(n===1&&colds===1) mis(1);
+      if(n===1&&colds===0&&st.M[1]) mis(2);
+      if(n>=10) mis(3);
+      draw();
+    }
+    function wait(m){
+      st.T+=m; var before=st.I.length;
+      st.I=st.I.filter(function(x){ x.fresh=false; return st.T-x.last<IDLE; });
+      var off=before-st.I.length;
+      log('… '+m+' daqiqa o‘tdi'+(off?': '+off+' 删除所有空的副本 （scale to zero）':'' ));
+      if(before>0&&st.I.length===0) mis(4);
+      draw();
+    }
+    [].forEach.call(w.querySelectorAll('.m12-ev'),function(b){ b.onclick=function(){ fire(+b.dataset.n,b.dataset.t); }; });
+    [].forEach.call(w.querySelectorAll('.m12-wait'),function(b){ b.onclick=function(){ wait(+b.dataset.m); }; });
+    w.querySelector('.m12-reset').onclick=reset;
+    reset();
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">减少冷启动的方法</span><p>缩小库并选择轻松的运行时;从处理器中删除繁重对象 （数据库连接，ML模型） <b>在外面</b> 创建它们可以在热副本中重复使用;某些提供商的预先加热副本 （AWS 的配置并发，Azure 的高级计划，Google Cloud 的最小副本数量） 但也会为其付费.</p></div>
+
+  <h3>疫情的一般限制</h3>
+  <div class="table-wrap"><div class="cap">表12.2 . 典型的功能限制 （具体值取决于提供商和计划）</div>
+  <table><thead><tr><th>限制</th><th>内容</th><th>示例</th></tr></thead><tbody>
+    <tr><td><b>最长运行时间</b></td><td>如果函数超过了指定时间，将被强制停止</td><td>在AWS Lambda上最多15分钟; 其他平台也以几分钟计</td></tr>
+    <tr><td><b>存储器</b></td><td>可分配的RAM空间有限，CPU通常与内存成比例</td><td>从 128 MB 到几GB</td></tr>
+    <tr><td><b>包的大小</b></td><td>有限制的代码和库大小</td><td>需要容器图像用于大型ML模型</td></tr>
+    <tr><td><b>一致性</b></td><td>每个帐户或区域的同时数量限制</td><td>超过限制的请求将被拒绝或放在排队</td></tr>
+    <tr><td><b>本地磁盘</b></td><td>只有暂时的 （例如 /tmp），如果删除复制就会丢失</td><td>在对象存储库中的常用文件</td></tr>
+  </tbody></table></div>
+
+  <div class="boss">
+    <h3>小任务： Baho函数 （HTTP API）</h3>
+    <p>为HEMIS编写一个小的无服务器API. <code>处理器 （事件）</code> 的功能 <code>event["queryStringParameters"]</code> 在内 <code>时间：</code> 得到值 （文本） 并回复：</p>
+    <ul>
+      <li>没有参数或 <code>queryStringParameters</code> = <code>没有了</code> → <code>400</code>, <code>需要分数参数</code></li>
+      <li>分数不在0..100之间 → <code>400</code>, <code>在0..100之间</code></li>
+      <li>86–100 → <code>价格： 5 （高）</code>; 71–85 → <code>价格： 4 （不错）</code>; 55–70 → <code>价格： 3 （令人满意）</code>; 0–54 → <code>价格： 2 （不满意）</code> （状态） <code>200</code>)</li>
+    </ul>
+    <p>不要触摸底部的平台部分：它将读取请求为JSON，并调用您的函数. <code>statusCode body 没有</code> 现在我们可以看到 <span class="xp">+ 40 XP 的时间</span></p>
+    <div class="w-py" id="py-1" data-title="无服务器 API" data-stdin="{&quot;queryStringParameters&quot;: {&quot;ball&quot;: &quot;86&quot;}}">
+    <script type="text/plain" class="kod">
+import json
+
+def handler(event, context=None):
+    params = event.get("queryStringParameters") or {}
+    # shu yerdan davom ettiring
+    return {"statusCode": 200, "body": "..."}
+
+# ---- platforma qismi (o‘zgartirmang) ----
+event = json.loads(input())
+javob = handler(event)
+print(javob["statusCode"], javob["body"])
+    </script>
+    <script type="application/json" class="testlar">[{"in":"{\"queryStringParameters\": {\"ball\": \"86\"}}","out":"200 Baho: 5 (a’lo)","nom":"86 ball"},{"in":"{\"queryStringParameters\": {\"ball\": \"71\"}}","out":"200 Baho: 4 (yaxshi)","nom":"71 ball (chegara)"},{"in":"{\"queryStringParameters\": {\"ball\": \"60\"}}","out":"200 Baho: 3 (qoniqarli)","nom":"60 ball"},{"in":"{\"queryStringParameters\": {\"ball\": \"12\"}}","out":"200 Baho: 2 (qoniqarsiz)","nom":"12 ball"},{"in":"{\"queryStringParameters\": null}","out":"400 ball parametri kerak","nom":"parametrsiz so‘rov"},{"in":"{\"queryStringParameters\": {\"ball\": \"120\"}}","out":"400 ball 0..100 oralig‘ida bo‘lsin","nom":"120 ball"}]</script>
+    <script type="text/plain" class="yechim">
+import json
+
+def handler(event, context=None):
+    params = event.get("queryStringParameters") or {}
+    if "ball" not in params:
+        return {"statusCode": 400, "body": "ball parametri kerak"}
+    ball = int(params["ball"])
+    if ball < 0 or ball > 100:
+        return {"statusCode": 400, "body": "ball 0..100 oralig‘ida bo‘lsin"}
+    if ball >= 86:
+        baho = "5 (a’lo)"
+    elif ball >= 71:
+        baho = "4 (yaxshi)"
+    elif ball >= 55:
+        baho = "3 (qoniqarli)"
+    else:
+        baho = "2 (qoniqarsiz)"
+    return {"statusCode": 200, "body": "Baho: " + baho}
+
+# ---- platforma qismi (o‘zgartirmang) ----
+event = json.loads(input())
+javob = handler(event)
+print(javob["statusCode"], javob["body"])
+    </script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="事件驱动" data-sub="主题 12.3">
+  <h2>事件驱动计算和无服务器应用</h2>
+  <p class="lead-p">您的手机会收到一条短信说"支付完成了".没有人可以亲自发送这条短信： <b>事件发生</b> 接下来，我们将会在事件发生时自动响应服务. 我们可以根据"什么是什么"，构建应用程序以此为基础.</p>
+
+  <div class="callout def"><span class="ct">定义</span><p><strong>基于事件的计算</strong> （事件驱动的计算） 系统组件在没有直接调用彼此的情况下， <b>活动</b> 它是通过信息传递来进行交互的架构.<b>制作人</b>） 不知道谁会处理它;<b>消费者</b>无服务器功能是自然消费者：当事件发生时，他们会醒来，做事，然后再睡觉.</p></div>
+
+  <div class="table-wrap"><div class="cap">表12.3 . 典型的事件源和无服务器场景</div>
+  <table><thead><tr><th>事件源</th><th>何时发生</th><th>函数做什么</th><th>生活实例</th></tr></thead><tbody>
+    <tr><td><b>在 HTTP 查询中</b> （API 网关）</td><td>客户访问了 URL</td><td>响应请求 （REST API）</td><td>电报机器人网络连接，移动应用程序API</td></tr>
+    <tr><td><b>对象存储</b></td><td>已上传或删除的文件</td><td>缩小图像，检查PDF文件和分离文本</td><td>在 Marketplays 上传产品图片时 ，使用 3 个不同尺寸的副本</td></tr>
+    <tr><td><b>邮件队列</b></td><td>新消息进入队列</td><td>处理订单，发送短信/电子邮件</td><td>order.paid → 支票，短信，仓库消息</td></tr>
+    <tr><td><b>数据库的更改</b></td><td>添加/更改记录</td><td>更新缓存，搜索索引或分析</td><td>加入新学生时在 LMS 开设账户</td></tr>
+    <tr><td><b>时间表 （cron）</b></td><td>按时间表 （每天02： 00）</td><td>报告，清理和备份</td><td>每晚向院长发送出行报告</td></tr>
+    <tr><td><b>物联网设备</b></td><td>传感器发送了数据</td><td>超过限值时发出警告</td><td>温室温度超过35°C</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg class="m12-svg" viewBox="0 0 720 200" role="img" aria-label="活动范文图">
+      <defs><marker id="m12ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#64748B"/></marker></defs>
+      <g font-size="12" text-anchor="middle">
+        <rect x="10" y="70" width="130" height="60" rx="12" fill="#E0F2FE" stroke="#0369A1" stroke-width="2"/><text x="75" y="96" font-weight="700" fill="#0C4A6E">付费服务</text><text x="75" y="114" font-size="11" fill="#0C4A6E">producer</text>
+        <rect x="190" y="62" width="150" height="76" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="265" y="92" font-weight="700" fill="#4C1D95">事件序列</text><text x="265" y="112" font-size="11" fill="#4C1D95">order.paid 在线</text>
+        <rect x="400" y="10" width="160" height="44" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="480" y="37" fill="#7C2D12" font-weight="700">λ 短信_发送</text>
+        <rect x="400" y="78" width="160" height="44" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="480" y="105" fill="#7C2D12" font-weight="700">λ 没有减小存储库 （）</text>
+        <rect x="400" y="146" width="160" height="44" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="480" y="173" fill="#7C2D12" font-weight="700">λ 检查_pdf （（）</text>
+        <rect x="600" y="146" width="110" height="44" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="655" y="173" fill="#334155">对象存储</text>
+      </g>
+      <g stroke="#64748B" stroke-width="1.7" fill="none">
+        <line x1="140" y1="100" x2="188" y2="100" marker-end="url(#m12ar2)"/>
+        <path d="M340 100 C370 100,370 32,398 32" marker-end="url(#m12ar2)"/>
+        <line x1="340" y1="100" x2="398" y2="100" marker-end="url(#m12ar2)"/>
+        <path d="M340 100 C370 100,370 168,398 168" marker-end="url(#m12ar2)"/>
+        <line x1="560" y1="168" x2="598" y2="168" marker-end="url(#m12ar2)"/>
+      </g>
+    </svg>
+    <figcaption><b>图 12.2 这里</b> 粉丝退出模式：一个事件触发了多个独立的功能.支付服务器对短信，存储或支票一无所知.</figcaption>
+  </figure>
+
+  <div class="callout warn"><span class="ct">强迫性的习惯</span><p>事件系统通常是<b>至少一次</b>（at-least-once）：如果网络中断，同一个事件可能发生两次. 如果函数发送了两个短信或从仓库取出两次，那么问题就在于. <b>没有权限</b> 应该：不会改变处理同一事件的结果 （例如，在数据库中确定事件ID）.</p></div>
+
+  <div class="w-match" data-title="事件与相应的函数"><script type="application/json">
+  [["学生将课程PDF文件上传到HEMIS","存储触发：检查文件并确定页数"],["Har kuni soat 02:00","计时器： 每日备份和报告"],["一位Telegram用户给机器人写了 /start","HTTP 触发器 （webhook）：返回一个欢迎消息"],["Navbatga «order.paid» xabari tushdi","排队触发： 向客户发送短信"],["温室传感器显示38°C","物联网触发： 警告农民"]]
+  </script></div>
+
+  <h3>操作： Telegram Bot 的网络接功能</h3>
+  <p>Telegram 机器人通常是无服务器的：当用户输入消息时，Telegram 服务器会发送一个 HTTP 请求 （webhook） 到该机器人的 URL 激活这个功能. 以下是一个简化的浏览器模型： <code>处理器 （事件）</code> 写一个函数. <code>event.body （一个事件）</code> JSON文本，包含 <code>这里是</code> 这里有个广场.</p>
+  <div class="w-web" data-title="UzShop 机器人： webhook 处理器" data-height="190" data-desc="处理器 （事件）：从event.body中的JSON中获取文本. /start → 你好！我是UzShop bot， /price → 价格：茶5000元，面包4000元，其他文字 → 命令不明白. 请始终返回{statusCode： 200， body： response_text}.">
+  <script type="text/plain" class="html">
+<p>Botga xabar: <input id="xabar" value="/start"> <button id="yubor">Yuborish</button></p>
+<pre id="javob">javob shu yerda chiqadi</pre>
+  </script>
+  <script type="text/plain" class="css">
+body{font-family:sans-serif;padding:8px}
+pre{background:#0f172a;color:#a7f3d0;padding:10px;border-radius:8px}
+  </script>
+  <script type="text/plain" class="js">
+// Serverless funksiya: Telegram webhook so‘rovini qayta ishlaydi
+function handler(event) {
+  const data = JSON.parse(event.body);
+  // data.text ga qarab javob tayyorlang
+  return {statusCode: 200, body: "..."};
+}
+
+// ---- «Platforma»: tugma bosilganda funksiyani chaqiradi (tegmang) ----
+document.getElementById("yubor").onclick = function () {
+  const event = {httpMethod: "POST", body: JSON.stringify({text: document.getElementById("xabar").value})};
+  document.getElementById("javob").textContent = JSON.stringify(handler(event), null, 2);
+};
+  </script>
+  <script type="application/json" class="talablar">[
+    {"js":"var r=window.handler({body:JSON.stringify({text:'/start'})}); return r.statusCode===200 && r.body==='Salom! Men UzShop botiman'","nom":"/start → salomlashish"},
+    {"js":"var r=window.handler({body:JSON.stringify({text:'/narx'})}); return r.statusCode===200 && r.body.indexOf('Narxlar')===0","nom":"/narx → narxlar ro‘yxati"},
+    {"js":"var r=window.handler({body:JSON.stringify({text:'salom bot'})}); return r.statusCode===200 && r.body==='Buyruq tushunilmadi'","nom":"不明文本 → 未理解命令"}
+  ]</script>
+  <script type="text/plain" class="yechim-js">
+// Serverless funksiya: Telegram webhook so‘rovini qayta ishlaydi
+function handler(event) {
+  const data = JSON.parse(event.body);
+  let javob;
+  if (data.text === "/start") javob = "Salom! Men UzShop botiman";
+  else if (data.text === "/narx") javob = "Narxlar: choy 5000, non 4000 so‘m";
+  else javob = "Buyruq tushunilmadi";
+  return {statusCode: 200, body: javob};
+}
+
+// ---- «Platforma»: tugma bosilganda funksiyani chaqiradi (tegmang) ----
+document.getElementById("yubor").onclick = function () {
+  const event = {httpMethod: "POST", body: JSON.stringify({text: document.getElementById("xabar").value})};
+  document.getElementById("javob").textContent = JSON.stringify(handler(event), null, 2);
+};
+  </script></div>
+  <div class="callout note"><span class="ct">现实生活中</span><p>在真正的机器人中 ，函数会在 Telegram Bot API 的 <code>sendMessage</code> 而机器人代币不是在代码中， <b>隐私变量</b> 实验室19的工作中，你可以在云端或本地模拟器上启动这样的功能.</p></div>
+
+  <div class="w-order" data-title="图片上传输送：事件的顺序"><script type="application/json">
+  ["卖方将产品照片上传到附件","将文件写入对象存储中的原始文件","启动存储事件","rasm_kichrayt() funksiyasi uyg‘onadi va 3 ta o‘lchamda nusxa yaratadi","副本将存储在图文件中，并创建数据库链接","函数终止，副本将在一个时间后缩放到0"]
+  </script></div>
+  <div class="callout warn"><span class="ct">无限循环陷</span><p>如果 <code>rasm_kichrayt()</code> 结果 <b>在此文件中查看</b> 如果它写下来，新的文件会发出另一个事件，该函数将重新启动... 数据在几个小时内会大幅增加. 请使用单独的文件 （或存储） 来输入和退出.</p></div>
+</section>
+
+<section class="sec" data-toc="优势与局限" data-sub="主题 12.4">
+  <h2>无服务器技术的优势，局限性和应用</h2>
+  <p class="lead-p">无服务器并不是一个通用的解决方案. 不过，在中小的负载下，它非常便宜和方便;而在持续高负载时，普通的服务器或容器可能会更便宜. 我们来计算一下.</p>
+
+  <div class="dodont">
+    <div class="do"><h4>首选内容</h4><ul>
+      <li><b>没有服务器管理：</b> 操作系统，补丁和调度都由供应商提供.</li>
+      <li><b>自动缩放：</b> 从零个查询到成千上万的并行查询.</li>
+      <li><b>免费的空位：</b> 规模为零，小项目往往是免费的.</li>
+      <li><b>快速进入市场：</b> 只有商业逻辑才会写出来，而MVP则在几天内就能完成.</li>
+      <li><b>设置的可用性高：</b> 它们可以跨越多个区域.</li>
+      <li><b>自然与事件的整合：</b> 仓库，队列，基地和计时器.</li>
+    </ul></div>
+    <div class="dont"><h4>限制：</h4><ul>
+      <li><b>冷启动：</b> 对于一个很少调用的函数，第一个回复是缓慢的.</li>
+      <li><b>时间和资源限制：</b> 不适合长时间的计算 （例如数小时的视频编码）.</li>
+      <li><b>危险情况：</b> 会话，缓存和文件都会被保存到外部服务中.</li>
+      <li><b>提供者锁定：</b> 难以迁移到一个特定的 BaaS 服务提供商.</li>
+      <li><b>复杂的监控和调试：</b> 它们是分布在几十个函数的日志.</li>
+      <li><b>在常规的高负载中 ，价值为：</b> 服务器的24小时运行成本可能很高.</li>
+    </ul></div>
+  </div>
+
+  <h3>模拟器：无服务器或固定的服务器？</h3>
+  <p>修改每月请求数，平均运行时间和内存. FaaS价格 = 请求成本 + GB秒的成本. 常用服务器选项：至少2个高可用性VM （每个条件为$25/month，2 vCPU），具有峰值加载备份. 所有费率 <b>有条件的</b>只是为了观察趋势.</p>
+
+  <div class="card" id="m12-cost">
+    <div class="m12-g">
+      <div><label>查询 / 月： <span class="m12-v m12-vr"></span></label><input type="range" class="m12-r" min="3" max="9.5" step="0.1" value="6"></div>
+      <div><label>平均执行时间： <span class="m12-v m12-vd"></span></label><input type="range" class="m12-d" min="20" max="2000" step="10" value="100"></div>
+      <div><label>记忆： <span class="m12-v m12-vm"></span></label><input type="range" class="m12-m" min="128" max="2048" step="128" value="512"></div>
+    </div>
+    <label style="margin-top:10px;display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--text-2)"><input type="checkbox" class="m12-free" checked> 每月免费限额 （有条件： 100 万个请求和 400 000 GB 秒）</label>
+    <div class="m12-bars">
+      <div class="m12-bar"><span>无服务器 （FaaS）</span><div><i class="m12-b1" style="background:var(--accent-2)"></i></div><b class="m12-c1">$0</b></div>
+      <div class="m12-bar"><span>常规的 VM</span><div><i class="m12-b2" style="background:var(--accent)"></i></div><b class="m12-c2">$0</b></div>
+    </div>
+    <div class="m12-ver"></div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m12-cost'); if(!w) return;
+    var P_REQ=0.20/1e6, P_GBS=0.0000167, VM=25, CAP=1.6, PEAK=1.3, SEC=2592000;
+    function fmt(n){ if(n>=1e9) return (n/1e9).toFixed(1)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; if(n>=1e3) return (n/1e3).toFixed(0)+' ming'; return Math.round(n)+''; }
+    function upd(){
+      var r=Math.pow(10,+w.querySelector('.m12-r').value), d=+w.querySelector('.m12-d').value, m=+w.querySelector('.m12-m').value, free=w.querySelector('.m12-free').checked;
+      w.querySelector('.m12-vr').textContent=fmt(r); w.querySelector('.m12-vd').textContent=d+' ms'; w.querySelector('.m12-vm').textContent=m+' MB';
+      var gbs=r*(d/1000)*(m/1024), rq=r;
+      if(free){ gbs=Math.max(0,gbs-400000); rq=Math.max(0,rq-1e6); }
+      var faas=rq*P_REQ+gbs*P_GBS;
+      var conc=r/SEC*(d/1000), vms=Math.max(2,Math.ceil(conc*PEAK/CAP)), vm=vms*VM;
+      var mx=Math.max(faas,vm,1);
+      w.querySelector('.m12-b1').style.width=(faas/mx*100)+'%'; w.querySelector('.m12-b2').style.width=(vm/mx*100)+'%';
+      w.querySelector('.m12-c1').textContent='$'+faas.toFixed(2); w.querySelector('.m12-c2').textContent='$'+vm.toFixed(0)+' ('+vms+' VM)';
+      var t;
+      if(faas<vm*0.5) t='无服务器更便宜：负载较小或不均，常用服务器基本上是空的. '+conc.toFixed(2)+'.';
+      else if(faas<=vm) t='价格已经接近了.现在的决定取决于其他因素：冷启动，限额，团队经验，锁定.';
+      else t='常规服务器更便宜：负载较高且稳定 功能几乎始终忙碌 （平均 '+conc.toFixed(1)+' 在这种情况下，VM，容器或预留资源更有用.';
+      w.querySelector('.m12-ver').textContent=t;
+    }
+    [].forEach.call(w.querySelectorAll('input'),function(i){ i.addEventListener('input',upd); i.addEventListener('change',upd); });
+    upd();
+  })();
+  </script>
+
+  <p>模拟器中的请求数量是亿万个，而运行时间则仅为几秒钟，因此无服务器成本会更高.<b>无服务器总是便宜的</b>答案是，我们通过数字来做决定. 我们在Python中也可以这样做：</p>
+  <div class="w-py" id="py-2" data-title="破解平衡点" data-desc="在每月的请求数量中，FaaS价格等于2个VM （条件为50美元）？ 计算100ms和512MB，然后更改设置.">
+  <script type="text/plain" class="kod">
+P_REQ = 0.20 / 1_000_000     # 1 so‘rov narxi (shartli, $)
+P_GBS = 0.0000167            # 1 GB-soniya narxi (shartli, $)
+vm_oylik = 2 * 25            # 2 ta VM (shartli, $/oy)
+
+ms, mb = 100, 512
+bir_sorov = P_REQ + (ms / 1000) * (mb / 1024) * P_GBS
+chegara = vm_oylik / bir_sorov
+print(f"1 so‘rov narxi: ${bir_sorov:.10f}")
+print(f"Muvozanat: oyiga ~{chegara/1e6:.0f} mln so‘rov")
+print(f"Bu o‘rtacha ~{chegara/2_592_000:.0f} so‘rov/soniya degani")
+  </script></div>
+
+  <h3>在哪里适用，在哪里不适用？</h3>
+  <div class="table-wrap"><div class="cap">表12.4 . 无服务器的合适和不合适任务</div>
+  <table><thead><tr><th>匹配</th><th>不合适或需要谨慎处理</th></tr></thead><tbody>
+    <tr><td>微信/WhatsApp机器人网络，小型的 REST API</td><td>经常性和极高负载的API （24/7万请求/秒）</td></tr>
+    <tr><td>处理文件：缩小图像，检查PDF，OCR</td><td>多小时的计算 （大视频编码，模型教学）</td></tr>
+    <tr><td>预定的任务：报告，清理，备份</td><td>延迟数毫秒的系统 （交易所，实时游戏服务器）</td></tr>
+    <tr><td>接收物联网数据，ETL输送机</td><td>需要持续开放连接和大量本地状态的应用程序</td></tr>
+    <tr><td>创业公司的MVP，黑客项目和季节性活动</td><td>强制要求提供商独立的系统</td></tr>
+  </tbody></table></div>
+
+  <div class="hayot">
+    <div><span class="e">： 两个字母：</span><b>电报机器人</b>校园的课程表很糟糕：每天几百个问题，每个月几乎是零.</div>
+    <div><span class="e">：图片：</span><b>市场图片</b>卖家上传图片功能可以创建多维的副本.</div>
+    <div><span class="e">： 二日历：</span><b>夜间报告</b>每天凌晨2点，他会整理出时间表并将PDF发送给院长.</div>
+    <div><span class="e">导弹：</span><b>IT 园区的启动</b>无服务器地发布MVP：没有用户，也没有付费.</div>
+  </div>
+</section>
+
+<section class="sec" data-toc="常见错误" data-sub="注意">
+  <h2>常见错误</h2>
+  <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
+    <tr><td>在函数内存 （全局变量） 中保存用户购物篮</td><td>下一个查询将被转载到另一个副本中 篮子 丢失</td><td>在数据库或缓存中保存状态 （无状态函数）</td></tr>
+    <tr><td>在每个调用时在处理器中重新打开数据库连接</td><td>缓慢，数据库连接的时间</td><td>在处理器之外创建并重用连接</td></tr>
+    <tr><td>将结果写入运行函数的文件</td><td>无限循环，急剧增长</td><td>单独的文件/存储器</td></tr>
+    <tr><td>不考虑同一个事件发生两次</td><td>两个短信，两次现</td><td>失能性：检查事件ID</td></tr>
+    <tr><td>将一个长进程压缩到一个函数</td><td>一半完成，一半没有完成</td><td>将工作分成小步骤或使用流程服务 （Step Functions， Durable Functions， Workflows）</td></tr>
+    <tr><td>将机器人代码或密码写入代码中</td><td>通过存储库扫描</td><td>秘密管理器或加密环境变量</td></tr>
+    <tr><td>关闭预算警告</td><td>由于错误或攻击而导致意外的大量帐户</td><td>设置预算限制，警告和并行性限制</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="巩固" data-sub="练习">
+  <h2>巩固</h2>
+  <div class="minut"><h4>// 1 分钟记住</h4><ol>
+    <li><b>无服务器</b> = 服务器不是你管理的; FaaS + BaaS;费用是呼叫和GB秒.</li>
+    <li><b>疫情生命周期：</b> 事件 → （冷启动或热启动） →处理器 → 热等待 → 缩小为零.</li>
+    <li><b>事件驱动：</b> 制作者发行事件，消费者订阅;粉丝出去了.</li>
+    <li><b>限制是：</b> 冰冷启动，时间/内存限制，无状态，锁定和调试的复杂性.</li>
+    <li><b>经济：</b> 不均和小负载便宜; 恒定的大负载服务器/容器可能更便宜.</li>
+  </ol></div>
+  <div class="w-tf" data-title="对还是错？"><script type="application/json">
+  [{"s":"一个新的函数从头开始时，就会发生冷启动.","a":true,"e":"增加了环境分离，运行时间和代码加载时间."},
+   {"s":"无服务器函数会在调用之间始终保存全球变量中存储的数据.","a":false,"e":"热副本有时会保存，但没有保证：下一个请求可能会被另一个副本删除."},
+   {"s":"在没有需求的时间里，通常不会收取 FaaS 函数的费用.","a":true,"e":"缩放到零是其中一个主要优势 （除了预热的副本）."},
+   {"s":"一个事件系统从来没有两次提供相同的故事.","a":false,"e":"大多数系统都会提供至少一次保证，因此需要权限."},
+   {"s":"对于几个小时的视频编码任务，最好的选择是简单的 FaaS 功能.","a":false,"e":"Vaqt limitlari sabab mos emas; konteyner, VM yoki maxsus batch xizmatlari ishlatiladi."}]
+  </script></div>
+  <div class="w-match" data-title="概念与定义"><script type="application/json">
+  [["FaaS","事件启动功能服务"],["BaaS","预备好的管理后台： auth，库，仓储"],["Trigger","调用函数的事件源"],["扩展到零","如果没有请求 ，则会永久删除副本"],["Idempotentlik","处理事件不会改变结果"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="结业测试" data-sub="检测">
+  <h2>结业测试</h2>
+  <div class="w-quiz" data-title="讲座 12 结业测试"><script type="application/json">
+  [{"q":"什么是\"无服务器\"？","o":["我们有服务器，但不是程序员管理的","应用程序完全没有服务器，只能在浏览器中运行","仅在本地计算机上运行的应用","系统无法连接到互联网"],"a":0,"e":"服务器的管理将完全转移到提供商."},
+   {"q":"什么是大流行中的常规计算？","o":["呼叫次数和GB秒","服务器月租金","Dasturchilar soni","代码行数"],"a":0,"e":"存储时间 × 数量请求."},
+   {"q":"什么时候冷启动会发生？","o":["函数没有已备份的副本 ，并且要重新启动","当函数发生错误时","如果函数运行太快","Faqat qishda"],"a":0,"e":"环境，运行时间和代码将被加载到新的副本中."},
+   {"q":"这个 512 MB 的函数运行了 2 秒.有多少 GB？","o":["1","2","0,5","1024"],"a":0,"e":"0,5 GB × 2 s = 1 GB-soniya."},
+   {"q":"哪一个是BaaS的例子？","o":["管理身份验证和数据库服务","您安装的 Linux 服务器","Noutbukdagi Docker","Wi-Fi router"],"a":0,"e":"这些服务包括 Firebase Auth，Firestore 和 DynamoDB."},
+   {"q":"在事件驱动的架构中，制作人知道什么？","o":["Faqat voqeani chiqarishni; kim qayta ishlashini bilmaydi","查看所有用户列表","Consumer’larning parollarini","Hech narsani"],"a":0,"e":"生产者和消费者是松散的 ."},
+   {"q":"如果一个函数把结果写到它运行的存储文件，有什么危险？","o":["无限呼叫周期和大账户","文件将被加密","Funksiya tezlashadi","没有任何风险"],"a":0,"e":"每一个新文件都会再次触发."},
+   {"q":"为什么无服务器函数必须是idempotent？","o":["一个事件可以重复发生","函数只能运行一次","失能使价格变为零","只有在Java中需要此功能"],"a":0,"e":"至少一次的传递 重复事件的可能性."},
+   {"q":"哪个任务最不适合无服务器？","o":["持续数小时的视频编码","电报机器人网络","图像加载时缩小","Tungi hisobot"],"a":0,"e":"由于时间限制和持续的负载."},
+   {"q":"如何减少冷启动的影响？","o":["在处理器之外创建重物体并使用预热副本","在每个查询中重置所有库","缩小代码，减少内存","手动关闭每秒一个函数"],"a":0,"e":"热复制有助于重用和调配/最小化."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="复习题" data-sub="问答">
+  <h2>复习题</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>无服务器计算是什么？为什么它被称为"无服务器"？</summary><p>在没有管理服务器的情况下构建应用程序的模型. 服务器是存在的，但它们是由提供商分离，配置和扩展而来 - - 对开发人员来说它们是"看不见的".</p></details>
+    <details class="qa"><summary>什么是FaaS和BaS的区别？</summary><p>FaaS是你自己编写的函数在事件上运行的服务. BaaS是预备好的后端服务 （auth，base，仓库，push），你可以使用它们而不需要编码.</p></details>
+    <details class="qa"><summary>给出一个典型的无服务器应用程序架构组件.</summary><p>客户端，API网关，功能，可管理的数据库，对象存储器，消息或事件队列，身份验证服务，监控.</p></details>
+    <details class="qa"><summary>解释一个函数的生命周期.</summary><p>事件发生 → 如果有空副本，则热启动;如果没有冷启动 → 处理器执行 → 副本保持温一段时间 → 如果没有请求，则调整为零.</p></details>
+    <details class="qa"><summary>什么是冷启动，我们如何减少它？</summary><p>从头开始创建新副本的延迟. 减少：轻松的运行时间和低依赖性，在处理器之外创建繁重对象，预热副本.</p></details>
+    <details class="qa"><summary>给我一个例子.</summary><p>内存 （GB） × 运行时间 （s）. 256 MB 的函数运行 4 秒： 0.25 × 4 = 1 GB-sec.</p></details>
+    <details class="qa"><summary>在事件驱动计算中，谁是生产者和消费者？</summary><p>制作者是创建事件的人 （比如，支付服务），消费者是订阅并处理事件的用户 （SMS功能）.</p></details>
+    <details class="qa"><summary>给我五个例子.</summary><p>HTTP请求，对象存储器上传文件，消息队列，数据库更改，计时器 （cron），物联网传感器信息.</p></details>
+    <details class="qa"><summary>无服务器的主要限制是什么？</summary><p>冷启动，时间和内存限制，不稳定性，供应商锁定，调试和监控的复杂性，以及持续大量加载的成本.</p></details>
+    <details class="qa"><summary>在哪些情况下，你会选择固定的服务器或容器而不是无服务器？</summary><p>如果负载很高且稳定，如果处理时间长，毫秒的延迟是重要的，或者需要持续连接和局部状态.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="自主学习" data-sub="任务">
+  <h2>自主学习</h2>
+  <p>科目课程中的独立教育主题： <b>学习无服务器计算和功能即服务 （FaaS） 技术</b> （6 小时）</p>
+  <ol class="num-list">
+    <li>为您的情景绘制无服务器架构图表：事件源，功能 （至少3个），BaaS服务和它们之间的流程.</li>
+    <li>在表中，写出每个函数的触发类型，事件输入数据，结果输出，预计执行时间和内存.</li>
+    <li>预计每个月的负载，使用课堂模拟器或Python程序来计算 FaaS和常规服务器成本 （<b>有条件的</b> 这是一个非常好的方法.</li>
+    <li>在Python中编写一个基本函数 （<code>处理器 （事件，背景）</code>如果可能的话，可以在AWS，Azure，谷歌云或Yandex云上免费运行或者使用本地模拟器并添加结果的截图.</li>
+    <li>写下你可能遇到的至少3种风险 （冷启动，阻断性，无限循环，锁定和密钥） 以及如何应对这些风险.</li>
+  </ol>
+  <div class="w-variant" data-title="个人任务"><script type="application/json">
+  ["大学课程表 电报机器人 （HTTP webhook + 基础）","自动缩小 Marketpleys 产品图像 （存储触发器）","学生接受课程工作：检查PDF并计数页面","发送每日通行报告以PDF形式到院长办公室 （taymer）","在线商店：支付后发送短信和支票 （队列，粉丝）","温室温度传感器数据接收和预警 （IoT）","城市公共汽车可以通过GPS数据来计算到达下一个站的时间","图书馆：在收回书籍的最后期限临近时发送提醒","预订餐桌的 API","连接到图像 OCR 服务的功能","每小时汇率的总和","在宣布考试结果时向学生发送通知 （顶级加载）"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
+  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>完整的架构图：触发器，功能，BaoS服务和流</td><td>1</td></tr>
+    <tr><td>功能表 （触发器，事件，结果，时间，内存） 是明确的和有意义的</td><td>1</td></tr>
+    <tr><td>价格比较计算，结论是有根据的</td><td>1</td></tr>
+    <tr><td>处理器可以运行代码 （本地或云端），并提供截图或演示</td><td>1</td></tr>
+    <tr><td>风险和措施分析，高水平的保护</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="小结" data-sub="总结">
+  <h2>小结</h2>
+  <div class="takeaways">
+    <div><b>无服务器</b>我们有服务器，但完全由供应商控制; 程序员只写业务逻辑.</div>
+    <div><b>这里是 FaaS + BaaS</b>基于事件运行的功能和可随时管理的后端服务.</div>
+    <div><b>数据单位</b>呼叫数和GB秒; 免费的空时间 （scale to zero）.</div>
+    <div><b>生命周期</b>事件 → 冷或热启动 → 处理器 → 热等待 → 关闭.</div>
+    <div><b>事件驱动</b>生产者和消费者是空的; 粉丝出去了; 不能动员.</div>
+    <div><b>限制条件</b>冷启动，时间/内存限制，无状态，锁定和调试的复杂性.</div>
+    <div><b>经济学</b>不均和小装载便宜; VM 或容器可能在持续的较大装载中更便宜.</div>
+    <div><b>使用情况</b>机器人，API，文件处理程序，cron任务，物联网，创业公司的MVP.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>你的本课成绩</h2>
+  <p style="color:var(--text-2);margin:0">成绩保存在此浏览器中。请阅读所有章节，完成练习和任务。</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>我的笔记</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
+</section>
+<nav class="pager"><a class="prev" href="11_Bulutli_hisoblashda_mikroxizmatlar_va_konteyner_texnologiyala.html"><small>← 上一个课</small><b>报告11 . 云计算中的微服务和容器技术</b></a><a class="next" href="13_Bulutli_texnologiyalarda_DevOps_va_CI_CD.html"><small>下一个课 →</small><b>第13讲 云计算中的DevOps和CI/CD</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 基于"云技术"科学计划 （BT1506） · 安迪жан州立大学 <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">： 首页 · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'bt26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'bt26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('bt26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('bt26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'章节'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' 个章节'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('标签页 '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'测试','检验你的知识');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">问题 '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>正确！</b> ':'<b>错误。</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← 上一页'); var nextBtn=el('button','btn sm primary','下一页 →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'结果':'下一页 →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'测试'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'优秀！你已经很好地掌握了本主题。':p>=71?'成绩不错。回顾一下你答错的题目。':p>=56?'及格。请再读一遍本主题。':'请重新阅读本主题，然后再做一次测试。';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' 个正确答案（共 '+data.length+' 题）</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ 重做</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='上次成绩：'+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'正确 / 错误','这个说法正确吗？');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">正确</button><button class="btn sm" type="button" data-v="0">错误</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'正确':'错误')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'正确/错误'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ 再来'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'匹配','配对');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','先点击左列中的一项，再点击右列中与之对应的一项。'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('请先从左列中选择'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>太棒了！</b> 全部配对完成。错误次数：'+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'匹配'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">哪个键？</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>正确：<b>'+right+'</b> / '+total+'</span><span>连对：<b>'+streak+'</b></span><span>最佳：<b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'快捷键'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'界面导览','点击各个圆点进行了解');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>选择一个圆点</b><p>点击图片上带编号的圆点——每个元素的作用会显示在这里。</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' 已学习'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'个人任务','查找你的题目');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">你在点名册中的序号：</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="例如 7"><button class="btn primary sm" type="button">显示</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('请输入数字');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">你的题目 — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' 号：按列表循环，对应第 '+(k+1)+' 题。</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','已完成'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ 已完成':'已完成'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' 分'):(n+' / '+items.length+' 已完成'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' 分</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">开始</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='继续';return;} bs[0].textContent='暂停'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='开始';toast('⏰ 时间到！');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='开始'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='正在保存…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ 已保存'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>已读章节</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>已完成的练习</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>练习总成绩</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>已完成的实践步骤</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('要删除本课的所有成绩和标记吗？')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='已完成：<b>'+d+' / '+data.length+'</b>'+(p?' · 预测正确：<b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'实验预测'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'全部收起':'全部展开'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>实验 '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ 任务——动手完成</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ 观察</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? 先做预测</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ 结果</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 为什么会这样？——解释</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ 再试一次</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: 我的观察与结论</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 查看结果与解释</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ 已完成':'已完成')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('先做预测，学习效果更好。仍要打开解释吗？')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ 已完成':'已完成'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>

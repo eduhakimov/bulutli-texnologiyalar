@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>报告2 . 云计算架构和主要组件  云技术</title>
+<meta name="description" content="在不到一秒钟的时间里，你的手机，互联网，分发器，几十个服务器和数据库一起运行并返回了支票.在这个课程中，我们将揭开云内部结构：架构层，前端和后端，数据中心">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html">
+<meta name="theme-color" content="#F3F7FC">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('bt26:theme')||'light')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Bulut konsoli — provayder boshqaruv paneli» mavzusi */
+:root{--accent:#38BDF8;--accent-2:#FB923C;--accent-rgb:56,189,248;--bg:#0A1220;--bg-2:#101B2E;--text:#E8F1FC;--text-2:#A9BDD6;--muted:#7086A3;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Outfit","Segoe UI",system-ui,sans-serif;--f-body:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Source Code Pro",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#0369A1;--accent-2:#EA580C;--accent-rgb:3,105,161;--bg:#F3F7FC;--bg-2:#E6EEF8;--text:#0D1B2E;--text-2:#3C506B;--muted:#6C7F99;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:radial-gradient(1000px 460px at 85% -15%,rgba(56,189,248,.16),transparent 60%),radial-gradient(800px 380px at -10% 30%,rgba(251,146,60,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:"";flex:none;width:28px;height:28px;background:var(--accent);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2018h10a4%204%200%200%200%20.5-8A6%206%200%200%200%206%209.5%204.3%204.3%200%200%200%207%2018z%22/%3E%3C/svg%3E") center/contain no-repeat}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html">
+</head>
+<body data-prog="bulut">
+<script type="application/json" id="lesson-meta">{"id": "M02", "kind": "maruza", "num": 2, "prog": "bulut", "title": "云计算架构和主要组件", "lead": "在不到一秒钟的时间里，你的手机，互联网，分发器和几十个服务器以及数据库都在一起返回了支票. 在这门课中，我们将揭开云计算内部结构： 在自动化模拟器中，你将学习如何管理和分配架构层，前端和后端，数据中心，服务器和网络以及资源.", "duration": "2 个学时（80 分钟）", "goals": ["通过层次和参与者 （NIST：消费者，提供商，经纪人，审计员，运营商） 来解释云计算架构", "可以分辨前端和后端组件，并逐步描述用户请求的路径", "解释数据中心构成，层级，PUE，区域和可用性区的概念", "描述服务器类型和数据中心的网络基础架构", "在模拟器上测试资源规划，配置，自动调度和负载分配机制并分析结果"], "plan": ["云计算架构的概念", "前端和后端组件", "服务器，数据中心和网络基础设施", "管理和分配云资源"], "file": "02_Bulutli_hisoblash_arxitekturasi_va_asosiy_komponentlari.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
+  <span class="crumb">/ 讲座课程 / 第2讲</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="目录">
+  <div class="toc-title">目录</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">掌握程度：<span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">讲座课程 · 云技术</span>
+  <h1>云计算架构和主要组件</h1>
+  <p class="lead">在不到一秒钟的时间里，你的手机，互联网，分发器和几十个服务器以及数据库都在一起返回了支票. 在这门课中，我们将揭开云计算内部结构： 在自动化模拟器中，你将学习如何管理和分配架构层，前端和后端，数据中心，服务器和网络以及资源.</p>
+  <div class="meta">
+    <span class="chip">：双册： <b>第2次报告</b></span>
+    <span class="chip">⏱ <b>2个学术小时 （80分钟）</b></span>
+    <span class="chip">两个云： <b>云模拟器</b> · 控制台</span>
+    <span class="chip">云内部图</span>
+  </div>
+  <div class="num">02</div>
+</header>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>通过层次和参与者 （NIST：消费者，提供商，经纪人，审计员，运营商） 来解释云计算架构</li><li>可以分辨前端和后端组件，并逐步描述用户请求的路径</li><li>解释数据中心构成，层级，PUE，区域和可用性区的概念</li><li>描述服务器类型和数据中心的网络基础架构</li><li>在模拟器上测试资源规划，配置，自动调度和负载分配机制并分析结果</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>云计算架构的概念</li><li>前端和后端组件</li><li>服务器，数据中心和网络基础设施</li><li>管理和分配云资源</li></ol></div></div><div class="pyto"><p>这门课有很多新术语，但它们都回答了一个简单的问题： 当我按下这个按时，在后面会发生什么？ 把搜索旅行模拟器打到底部.</p></div></section>
+<style>
+  .m02-svg text{font-family:var(--f-body)}
+  #m02-yol .m02-lane{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:6px 0 12px}
+  #m02-yol .m02-node{padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:var(--surface);text-align:center;font-size:.82rem;cursor:pointer;transition:.25s;position:relative}
+  #m02-yol .m02-node small{display:block;color:var(--muted);font-size:.7rem;margin-top:2px}
+  #m02-yol .m02-node.fe{border-top:4px solid #EA580C}
+  #m02-yol .m02-node.net{border-top:4px solid #7C3AED}
+  #m02-yol .m02-node.be{border-top:4px solid #0369A1}
+  #m02-yol .m02-node.on{background:rgba(var(--accent-rgb),.12);border-color:var(--accent);transform:translateY(-3px);box-shadow:0 6px 16px rgba(3,105,161,.18)}
+  #m02-yol .m02-node.done{opacity:.75}
+  #m02-yol .m02-box{padding:12px 14px;border-radius:12px;background:var(--surface-2);border-left:4px solid var(--accent);min-height:110px}
+  #m02-yol .m02-box p{margin:.35rem 0 0}
+  #m02-yol .m02-tag{display:inline-block;font:600 .74rem var(--f-mono);padding:2px 8px;border-radius:8px;color:#fff;margin-left:6px}
+  #m02-yol .m02-ms{font:600 .85rem var(--f-mono);color:var(--muted);margin-left:auto}
+  #m02-as .m02-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  #m02-as .m02-ctl label{display:flex;justify-content:space-between;font-size:.84rem;color:var(--text-2);margin-bottom:4px}
+  #m02-as .m02-ctl output{font:600 .84rem var(--f-mono);color:var(--accent)}
+  #m02-as svg{width:100%;height:auto;display:block;margin-top:12px;background:var(--surface-2);border-radius:12px}
+  #m02-as .m02-srv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  #m02-as .m02-srv div{width:54px;padding:6px 4px 4px;border-radius:8px;border:1px solid var(--line);background:var(--surface);text-align:center;font:600 .68rem var(--f-mono)}
+  #m02-as .m02-srv i{display:block;height:34px;border-radius:4px;background:var(--surface-2);position:relative;overflow:hidden;margin-bottom:3px}
+  #m02-as .m02-srv i b{position:absolute;left:0;right:0;bottom:0;background:#059669}
+  #m02-as .m02-srv div.hot i b{background:#DC2626}
+  #m02-as .m02-srv div.warm{border-style:dashed}
+  #m02-as .m02-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+  #m02-as .m02-st div{padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+  #m02-as .m02-st small{display:block;color:var(--muted);font-size:.72rem}
+  #m02-as .m02-st b{font:700 1.02rem var(--f-mono)}
+</style>
+<div class="hook"><b class="q">一个按后面有多少电脑？</b><p>半学期结束.晚上8点，HEMIS公布了他们的成绩，在一分钟内，数以万计的学生登录了这个系统，他们中的一些人通过手机或笔记本电脑登录了该网站，或者出现"503服务不可用". <b>建筑设计</b>今天我们将学习如何像建筑图纸那样层次地阅读云， 通过计算来确定谁是接收请求的.</p></div>
+
+<section class="sec" data-toc="关键术语" data-sub="术语表">
+  <h2>关键术语</h2>
+  <p class="lead-p">首先，请记住这个词的意思，然后点击查看.</p>
+  <div class="w-flip" data-title="10 个核心术语"><script type="application/json">
+  [
+   {"t":"Arxitektura (architecture)","d":"一个\"图表\"，描述系统的组成部分，它们是如何连接在一起的，以及它运行的原理."},
+   {"t":"Front-end","d":"用户可见的部分：设备，浏览器或移动应用程序，界面和客户端软件."},
+   {"t":"Back-end","d":"用户看不到的部分：应用程序服务器，数据库，存储系统，管理和安全服务."},
+   {"t":"数据中心（data center）","d":"服务器，存储和网络设备，连续电力供应，冷却和保安系统."},
+   {"t":"区域和存在区 （AZ）","d":"区域 （Region） 是一个地理区域 （例如，法兰克福）.存在区 （Presence zone） 是一个或多个在区域内具有独立电力，冷却和网络的独立数据中心."},
+   {"t":"托盘和U","d":"Serverlar o‘rnatiladigan standart shkaf. 1U = 44,45 mm balandlik; keng tarqalgan stoyka — 42U."},
+   {"t":"电源使用效率 （PUE）","d":"数据中心的能源效率：总耗电量 / 计算机设备.理想 1.0."},
+   {"t":"负载平衡器","d":"一个设备或服务可以在多台服务器之间分配来入请求，以确保没有一个被超载的服务器，并且通过跳过失效的服务器."},
+   {"t":"Avtomasshtablash (autoscaling)","d":"根据负载量 （CPU，请求数） 自动增加或减少服务器的机制."},
+   {"t":"Orkestratsiya (orchestration)","d":"自动协调创建，配置，跟踪和恢复多个资源 （VM，容器，网络）."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="架构的概念" data-sub="主题 2.1">
+  <h2>云计算架构的概念</h2>
+  <p class="lead-p">想象一下多层建筑：地下室有炉和电源，楼上有商店，楼上有公寓，每一个楼层都有自己的功能，每个楼层都是由其他楼层来支的.云计算也是如此. <b>从层到层</b> 现在我们可以</p>
+
+  <div class="callout def"><span class="ct">定义</span><p><strong>云计算架构</strong> 提供云服务所需的硬件和软件组件 （前端平台，后端平台，网络，管理和安全工具），它们之间的互联以及运行原理的整体描述.</p></div>
+
+  <h3>层次视图</h3>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 300" role="img" aria-label="云架构层">
+      <rect x="20" y="14" width="560" height="44" rx="10" fill="rgba(234,88,12,.12)" stroke="#EA580C"/>
+      <text x="300" y="41" text-anchor="middle" font-size="14" font-weight="700" fill="#EA580C">应用程序层 SaaS：邮件，医疗保健，CRM，办公软件</text>
+      <rect x="20" y="68" width="560" height="44" rx="10" fill="rgba(124,58,237,.10)" stroke="#7C3AED"/>
+      <text x="300" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#7C3AED">平台层  PaaS：运行时间，数据库，队列</text>
+      <rect x="20" y="122" width="560" height="44" rx="10" fill="rgba(3,105,161,.10)" stroke="#0369A1"/>
+      <text x="300" y="149" text-anchor="middle" font-size="14" font-weight="700" fill="#0369A1">基础设施层 IaaS：虚拟机，磁盘和虚拟网络</text>
+      <rect x="20" y="176" width="560" height="44" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/>
+      <text x="300" y="203" text-anchor="middle" font-size="14" font-weight="700" fill="#059669">虚拟化层：超视频，容器引擎</text>
+      <rect x="20" y="230" width="560" height="54" rx="10" fill="rgba(100,116,139,.12)" stroke="#64748B"/>
+      <text x="300" y="253" text-anchor="middle" font-size="14" font-weight="700" fill="#64748B">物理层是服务器，磁盘和交换机</text>
+      <text x="300" y="273" text-anchor="middle" font-size="12" fill="#64748B">数据中心：电气，冷却和保护</text>
+      <rect x="596" y="14" width="56" height="270" rx="10" fill="rgba(3,105,161,.06)" stroke="#0369A1" stroke-dasharray="5 4"/>
+      <text x="624" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#0369A1" transform="rotate(-90 624 150)">管理和监测</text>
+      <rect x="660" y="14" width="50" height="270" rx="10" fill="rgba(220,38,38,.06)" stroke="#DC2626" stroke-dasharray="5 4"/>
+      <text x="685" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#DC2626" transform="rotate(-90 685 150)">安全</text>
+    </svg>
+    <figcaption><b>图2.1 这里.</b> 云架构的层次.管理和安全性跨越了所有层</figcaption>
+  </figure>
+  <p>每个层的复杂度都取决于 <b>隐藏了</b> 应用程序开发人员不知道哪个服务器在哪个存储库上，虚拟机也无法识别它安装的磁盘模型. IaaS，PaaS，SaaS的服务模式取决于从哪一个层开始提供给客户 - 这是第3次演讲的主题.</p>
+
+  <h3>架构参与者 （NIST 的相关记录架构）</h3>
+  <p>在 NIST 云的合适记录架构 （SP 500-292） 中 ，五个主要 <b>参与者</b> 它们不是技巧，而是角色 - - 是谁负责什么.</p>
+  <div class="table-wrap"><div class="cap">表2.1 云架构的参与者</div>
+  <table><thead><tr><th>参与者</th><th>作用</th><th>示例</th></tr></thead><tbody>
+    <tr><td><b>云消费者</b> （云消费者）</td><td>使用服务的个人或组织</td><td>大学，IT公园创业公司，学生</td></tr>
+    <tr><td><b>云提供商</b> （云提供商）</td><td>创建，管理和提供服务</td><td>在AWS，Azure，谷歌云以及本地供应商</td></tr>
+    <tr><td><b>云服务器</b> （云经纪人）</td><td>消费者与供应商之间的调解：选择，整合和管理</td><td>集成公司 ，在一个单一的平台上管理多个云</td></tr>
+    <tr><td><b>云审计器</b> （云审计员）</td><td>独立评估服务是否符合安全，机密和效率要求</td><td>安全标准认证机构</td></tr>
+    <tr><td><b>云服务器</b> （云运营商）</td><td>提供消费者与供应商之间的连接 （网络）</td><td>互联网提供商，电信运营商</td></tr>
+  </tbody></table></div>
+
+  <div class="callout tip"><span class="ct">建筑的基本原则</span><p>一个好的云架构： <b>层次化</b> （职责分配）， <b>软连接</b> （松散合 如果一个部分改变了，另一个不会被破坏）， <b>横向缩放</b>, <b>耐失效性</b> （每个关键部件都有备份，没有单点故障） 和 <b>自动化</b> （所有这些都是通过API和脚本）.</p></div>
+
+  <div class="w-match" data-title="调整参与者和场景"><script type="application/json">
+  [["Bulut iste’molchisi","大学在云服务器上运行LMS系统"],["Bulut provayderi","该公司将租用数据中心的服务器作为虚拟机"],["Bulut brokeri","集成商通过一个合同和一个面板为客户提供两家供应商的服务"],["Bulut auditori","独立机构检查了提供商的安全控制并得出结论"],["Bulut tashuvchisi","电信运营商在大学和数据中心之间开辟了光学通道"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="前端和后端" data-sub="主题 2.2">
+  <h2>前端和后端组件</h2>
+  <p class="lead-p">想象一下餐厅. 客厅，菜单和服务员是你看到的部分 （<b>在前端</b>） 厨房，仓库，厨师和收银系统是看不见但主要工作的部分 （<b>后端文件</b>） 必须由服务员和订单纸 （<b>地区</b> 和第 <b>会议记录</b>） 进行链接.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:#EA580C">前端 （客户端）</h4><ul>
+      <li><b>客户端设备：</b> 计算机，智能手机，平板电脑，薄型客户端，物联网设备.</li>
+      <li><b>客户端程序：</b> 互联网浏览器，移动应用程序 （Payme， Telegram），桌面应用程序 （OneDrive 同步）.</li>
+      <li><b>用户界面：</b> 页面，按和表格 （HTML，CSS，JavaScript;移动版）</li>
+      <li><b>当地缓存：</b> 您可以使用快速存储的图像，设置和线下数据.</li>
+    </ul></div>
+    <div class="card"><h4 style="margin-top:0;color:#0369A1">提供方的后端</h4><ul>
+      <li><b>应用程序：</b> 商业逻辑：检查付款，计算价格，创建订单.</li>
+      <li><b>服务：</b> 认证，通讯，搜索和支付道.</li>
+      <li><b>运行时云：</b> 运行应用程序的环境：VM，容器，无服务器函数.</li>
+      <li><b>存储：</b> 数据库，对象存储，块存储和文件存储.</li>
+      <li><b>基础设施：</b> 服务器，磁盘和网络设备.</li>
+      <li><b>管理 （management）</b> 和第 <b>安全性 （security）</b>监控，资源分配，访问控制和加密.</li>
+    </ul></div>
+  </div>
+
+  <div class="callout info"><span class="ct">"前端"的两个含义</span><p>在Web开发中，前端程序员是编写浏览器界面的专家.在云架构中，前端更为广泛： <b>用户端的全部部分</b> 设备，应用程序和界面.这两种意义上的想法都是一样的：接近客户的可见部分.</p></div>
+
+  <h3>模拟器：从填按键到边框</h3>
+  <p>通过Aziz Payme，大学支付了合同费用的一部分.请按下面的图表逐步进行查询：每一个节点 <b>哪个组件</b> 没有人知道 <b>前端，网络或后端</b>按每一个按就可以直接阅读.时间是 <b>有条件的</b>这样可以显示</p>
+
+  <div class="card" id="m02-yol">
+    <h4 style="margin-top:0">：ik-karta： 查询时间： Payme → cloud → check</h4>
+    <div class="m02-lane"></div>
+    <div class="m02-box"><b class="m02-t"></b><span class="m02-tag"></span><p class="m02-d"></p></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm m02-prev" type="button">◀ 返回</button>
+      <button class="btn sm primary m02-next" type="button">下一步 ▶</button>
+      <span class="m02-ms"></span>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-yol'); if(!w) return;
+    var C={fe:['Front-end','#EA580C'],net:['Tarmoq','#7C3AED'],be:['Back-end','#0369A1']};
+    var S=[
+      {n:'Mobil ilova',s:'UI',k:'fe',ms:5,d:'Aziz输入了数额，然后点击"付款". 该应用程序检查输入的数据 （是否是空白或正确的总和），以JSON格式生成请求并通过HTTPS发送. 这就是 <b>客户端程序和界面</b>.'},
+      {n:'DNS',s:'nom → IP',k:'net',ms:20,d:'应用程序将服务器的域名转换为IP地址. 通常响应是缓存，而且这个步骤很快.'},
+      {n:'Internet / operator',s:'tashuvchi',k:'net',ms:30,d:'通过移动运营商和主管道，请求会传送到数据中心.在NIST的术语中，这意味着 <b>云运营商</b> （云运营商）.数据使用TLS加密.'},
+      {n:'Yuk taqsimlagich',s:'load balancer',k:'be',ms:2,d:'数据中心的入口.将请求转发到目前最不繁忙和健康的应用程序服务器上.如果一个服务器失效，它不会向其发送请求用户不会注意到这一点.'},
+      {n:'API shlyuz',s:'API gateway',k:'be',ms:3,d:'检查请求的发送者 （代币，身份验证），应用限制 （每秒可以执行多少请求），并将其传输到合适的内部服务.'},
+      {n:'Ilova serveri',s:'biznes-mantiq',k:'be',ms:15,d:'Asosiy ish: kartada mablag‘ yetarliligini, limitlarni, firibgarlik belgilarini tekshiradi; tranzaksiyani yaratadi. Bunday serverlar o‘nlab bo‘lib, <b>avtomasshtablash</b> ularning sonini yuklamaga moslaydi.'},
+      {n:'Ma’lumotlar bazasi',s:'saqlash',k:'be',ms:10,d:'交易记录将被写入数据库.为了保证可靠性，该记录也会同时传输到另一个区域的副本 （复制）.'},
+      {n:'Xabar navbati',s:'queue',k:'be',ms:2,d:'那些不紧迫的事情，比如发邮件，发短信或加入账户等都会被排队处理，因此Aziz 不需要等待回复.'},
+      {n:'Monitoring',s:'boshqaruv',k:'be',ms:0,d:'每一步都会记录时间和错误，从而收集数据.如果响应时间过长或错误增加，就会发送警告给值班的工程师. <b>管理层</b>.'},
+      {n:'答复和支票',s:'UI',k:'fe',ms:60,d:'答案是相同的，应用程序会画出"支付成功"窗口.总共不到一秒钟.用户只看到前端，但大部分工作都是在后端完成的.'}
+    ];
+    var lane=w.querySelector('.m02-lane'), i=0, tot=0;
+    S.forEach(function(s,k){ var d=document.createElement('div'); d.className='m02-node '+s.k; d.innerHTML='<b></b><small></small>'; d.firstChild.textContent=(k+1)+'. '+s.n; d.lastChild.textContent=s.s; d.onclick=function(){ go(k); }; lane.appendChild(d); });
+    function go(k){
+      i=Math.max(0,Math.min(S.length-1,k)); var s=S[i]; tot=0; for(var j=0;j<=i;j++) tot+=S[j].ms;
+      w.querySelector('.m02-t').textContent=s.n; var tg=w.querySelector('.m02-tag'); tg.textContent=C[s.k][0]; tg.style.background=C[s.k][1];
+      w.querySelector('.m02-d').innerHTML=s.d; w.querySelector('.m02-ms').textContent='qadam '+(i+1)+'/'+S.length+' · ≈ '+tot+' ms (shartli)';
+      [].forEach.call(lane.children,function(n,j){ n.classList.toggle('on',j===i); n.classList.toggle('done',j<i); });
+    }
+    w.querySelector('.m02-next').onclick=function(){ go(i+1); }; w.querySelector('.m02-prev').onclick=function(){ go(i-1); };
+    go(0);
+  })();
+  </script>
+
+  <p>从模拟器中可以得出三个重要结论： （1） 用户只能 <b>在前端</b>但大部分工作都在于 <b>后端文件</b>（2） 后端不是一个单一的服务器，而是一个通过网络相互交流的多个服务器. <b>其他服务</b>; (3) <b>管理和监测</b> 他跟踪我的每一个步骤.</p>
+
+  <div class="w-quiz" data-title="组件属于哪个方面？"><script type="application/json">
+  [{"q":"在Telegram手机应用程序中，聊天窗是哪个部分的？","o":["Front-end","Back-end","Tarmoq","Gipervizor"],"a":0,"e":"用户可见的界面和客户端软件是前端."},
+   {"q":"哪里有HEMIS的评估数据库？","o":["Back-end","Front-end","Mijoz keshi","Brauzer"],"a":0,"e":"存储系统的后端组件."},
+   {"q":"在多个服务器之间分发输入请求的组件叫什么？","o":["负载平衡器","Brauzer","DNS kesh","Mijoz qurilmasi"],"a":0,"e":"负载平衡器是后端的入口."},
+   {"q":"如何避免拖延用户，而不是推迟一些非紧急的事情 （短信，支票）？","o":["消息队列","Kattaroq ekran","Ikkinchi brauzer","DNS"],"a":0,"e":"轮流让我们可以做不同步的工作."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="服务器和数据中心" data-sub="主题 2.3">
+  <h2>服务器，数据中心和网络基础设施</h2>
+  <p class="lead-p">云不是在空气中，它是在混凝土建筑物里，数千个柜子里的服务器里.大数据中心就像一个小工厂：它有自己的电站，柴油发电机，冷却塔和24 / 7保安服务.</p>
+
+  <h3>服务器</h3>
+  <p><b>服务器</b> 是一台专为服务于其他计算机 （客户） 的，可连续运行的电脑. 与家用电脑不同的是：多核处理器 （有时是两个处理器），大量的错误纠正 （ECC） 操作内存，两种或更多的电源块，快速网络卡和远程控制模块.</p>
+  <div class="table-wrap"><div class="cap">表2.2 服务器结构</div>
+  <table><thead><tr><th>类型</th><th>描述</th><th>在哪里</th></tr></thead><tbody>
+    <tr><td><b>服务器</b> （使用 rack服务器）</td><td>标准安装在19英寸的柜子上，高度为U单位 （1U，2U...）.</td><td>几乎所有数据中心</td></tr>
+    <tr><td><b>刀片服务器</b></td><td>软刀板安装在一个通用车架上; 分享电力，冷却和网络.</td><td>需要测音的地方</td></tr>
+    <tr><td><b>塔楼服务器</b> （塔楼）</td><td>像一个普通的系统块，不需要柜</td><td>小办公室，学校</td></tr>
+    <tr><td><b>GPU 服务器</b></td><td>配备多个图形加速器</td><td>培训人工智能模型，染</td></tr>
+    <tr><td><b>存储服务器</b> （存储节点）</td><td>装有多个硬盘 （HDD/SSD）</td><td>对象和文件存储系统</td></tr>
+  </tbody></table></div>
+
+  <h3>数据中心的内容</h3>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>信息技术设备</h4><p>服务器，存储系统，交换机和路由器都排在标准的42U电池架上.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>电力供应</h4><p>两个独立的输入线，UPS电池和柴油发电机应急.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>冷却时间：</h4><p>热冷通道，空调和液体冷却 - - 大部分的电力都被用来制冷.</p></div>
+    <div class="feature"><div class="ic">4</div><h4>网络连接</h4><p>连接多个运营商的光通道，即使其中一个被切断也会保持联系.</p></div>
+    <div class="feature"><div class="ic">5</div><h4>安全</h4><p>门禁系统，监控设备，生物识别门和燃气灭火装置.</p></div>
+    <div class="feature"><div class="ic">6</div><h4>监控</h4><p>每个服务器的温度，湿度和功率都会在24小时不间断地被监控; 值班工程师也随时准备好.</p></div>
+  </div>
+
+  <h3>可靠度 （Tier） 和能效 （PUE）</h3>
+  <p>Uptime Institute根据数据中心的备份级别分为四种 <b>层级：</b> （等级）. 下面的百分比是文献中通常提到的估计值：</p>
+  <div class="table-wrap"><div class="cap">表2.3 数据中心层级</div>
+  <table><thead><tr><th>级别</th><th>基本要求</th><th>可用性</th><th>停留在一年</th></tr></thead><tbody>
+    <tr><td>一级</td><td>基本的基础设施，没有备份</td><td>≈ 99,671%</td><td>≈ 28.8 小时</td></tr>
+    <tr><td>第二层</td><td>一些组件 （UPS，发电机） 备份</td><td>≈ 99,741%</td><td>≈ 22 小时</td></tr>
+    <tr><td>第三层</td><td>可同时维护：多个电源和冷却路径</td><td>≈ 99,982%</td><td>≈ 1.6 小时</td></tr>
+    <tr><td>第四层</td><td>容错：每个系统都完全可靠</td><td>≈ 99,995%</td><td>≈ 26 分钟</td></tr>
+  </tbody></table></div>
+  <p><b>PUE</b> （电能使用效率） = <i>数据中心总能耗</i> / <i>IT设备消耗的能量</i>如果服务器获得1MW，冷却，照明等再得到0.5MW，那么PUE=1.5. 理想的值是1.0 （用于计算总能量）. 现代大型中心倾向于在1.11.2左右，而旧中心则可能达到1.52或更高. PUE是"绿色云" （15讲） 主题的主要指标.</p>
+
+  <div class="w-py" id="py-1" data-title="PUE和年度电力计量 （有条件）" data-desc="看看冷却效率如何改变IT负载，PUE和1kWh的价格.">
+  <script type="text/plain" class="kod">
+it_quvvat_kvt = 400        # serverlar va tarmoq uskunalari, kVt (shartli)
+narx_kvt_soat = 0.08       # 1 kVt·soat narxi, shartli $
+soat_yilda = 24 * 365
+
+for pue in [2.0, 1.6, 1.3, 1.15]:
+    jami_kvt = it_quvvat_kvt * pue
+    yillik = jami_kvt * soat_yilda * narx_kvt_soat
+    isrof = (jami_kvt - it_quvvat_kvt) * soat_yilda * narx_kvt_soat
+    print(f"PUE {pue:4}: jami {jami_kvt:6.0f} kVt | yiliga ${yillik:9,.0f} | IT bo‘lmagan qism ${isrof:9,.0f}")
+  </script></div>
+
+  <h3>区域和存在区</h3>
+  <p>大型供应商的基础设施 <b>地区</b> 每个地区都会有几个 <b>存在区域</b> 一个Availability Zone （AZ） 是几十公里远的数据中心， 它们有独立的电源，冷却和网络. 这些都是通过低延迟通道连接在一起的. <b>两个或三个区域</b> 如果在某个建筑物发生火灾或停电， 服务也会持续.</p>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 210" role="img" aria-label="区域和存在区">
+      <rect x="10" y="10" width="700" height="190" rx="18" fill="rgba(3,105,161,.05)" stroke="#0369A1" stroke-width="2"/>
+      <text x="30" y="36" font-size="14" font-weight="700" fill="#0369A1">地区： eu-central （例如法兰克福）</text>
+      <g font-size="12">
+        <rect x="40" y="54" width="190" height="120" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="135" y="74" text-anchor="middle" font-weight="700" fill="#059669">区域 A</text>
+        <rect x="60" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="95" y="126" text-anchor="middle" fill="#059669">ilova</text>
+        <rect x="140" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="175" y="118" text-anchor="middle" fill="#059669">baza</text><text x="175" y="134" text-anchor="middle" fill="#059669">（主要）</text>
+        <rect x="265" y="54" width="190" height="120" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="360" y="74" text-anchor="middle" font-weight="700" fill="#059669">区域 B</text>
+        <rect x="285" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="320" y="126" text-anchor="middle" fill="#059669">ilova</text>
+        <rect x="365" y="86" width="70" height="70" rx="6" fill="none" stroke="#059669"/><text x="400" y="118" text-anchor="middle" fill="#059669">baza</text><text x="400" y="134" text-anchor="middle" fill="#059669">（副本）</text>
+        <rect x="490" y="54" width="190" height="120" rx="12" fill="rgba(220,38,38,.07)" stroke="#DC2626" stroke-dasharray="6 4"/><text x="585" y="74" text-anchor="middle" font-weight="700" fill="#DC2626">区域 C 停电</text>
+        <rect x="510" y="86" width="70" height="70" rx="6" fill="none" stroke="#DC2626" stroke-dasharray="4 3"/><text x="545" y="126" text-anchor="middle" fill="#DC2626">ilova</text>
+        <text x="630" y="118" text-anchor="middle" fill="#DC2626">流量A和B</text><text x="630" y="134" text-anchor="middle" fill="#DC2626">已转移到</text>
+      </g>
+      <path d="M230 114 H265 M455 114 H490" stroke="#0369A1" stroke-width="3" stroke-dasharray="6 4"/>
+      <text x="360" y="194" text-anchor="middle" font-size="12" fill="#6C7F99">区域间低延迟的快速光学通道 · 复制</text>
+    </svg>
+    <figcaption><b>图 2.2 这里.</b> 区域内有三个可用区：如果一个停机，其余的将继续提供服务</figcaption>
+  </figure>
+
+  <h3>数据中心内部网络</h3>
+  <p>每个存储器的顶部通常 <b>在线</b> 服务器在托克上连接. 在现代数据中心中，TOR是指 <b>一个leaf</b> barg） 是一个高层次的 <b>背部</b> 两个服务器之间的距离都一样短 （叶子 → 脊柱 → 叶子），如果一个服务器失效，流量就会从另一个路线上传输. <b>背-叶子</b> 通过边缘路由器和多个运营商通道.</p>
+  <figure class="fig">
+    <svg class="m02-svg" viewBox="0 0 720 190" role="img" aria-label="脊叶拓结构">
+      <g stroke="#94A3B8" stroke-width="1.4">
+        <line x1="250" y1="40" x2="90" y2="110"/><line x1="250" y1="40" x2="270" y2="110"/><line x1="250" y1="40" x2="450" y2="110"/><line x1="250" y1="40" x2="630" y2="110"/>
+        <line x1="470" y1="40" x2="90" y2="110"/><line x1="470" y1="40" x2="270" y2="110"/><line x1="470" y1="40" x2="450" y2="110"/><line x1="470" y1="40" x2="630" y2="110"/>
+      </g>
+      <g font-size="12" text-anchor="middle">
+        <rect x="200" y="20" width="100" height="32" rx="8" fill="#7C3AED"/><text x="250" y="41" fill="#fff" font-weight="700">在线 1</text>
+        <rect x="420" y="20" width="100" height="32" rx="8" fill="#7C3AED"/><text x="470" y="41" fill="#fff" font-weight="700">背部2</text>
+        <rect x="45" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="90" y="123" fill="#fff">叶子 （TOR） 1</text>
+        <rect x="225" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="270" y="123" fill="#fff">叶子 （ToR） 2</text>
+        <rect x="405" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="450" y="123" fill="#fff">叶子 （ToR） 3</text>
+        <rect x="585" y="104" width="90" height="28" rx="7" fill="#0369A1"/><text x="630" y="123" fill="#fff">叶子 （ToR） 4</text>
+        <text x="90" y="160" fill="#64748B">存储器 1： 服务器</text><text x="270" y="160" fill="#64748B">存储库 2： 服务器</text><text x="450" y="160" fill="#64748B">存储库3：保存</text><text x="630" y="160" fill="#64748B">存储器 4： GPU</text>
+      </g>
+    </svg>
+    <figcaption><b>图 2.3 这里.</b> 脊柱-叶子拓：每个叶子连接到每一个脊柱</figcaption>
+  </figure>
+
+  <div class="w-tf" data-title="快速检测：主题 2.3"><script type="application/json">
+  [{"s":"PUE = 1,0 bo‘lsa, ma’lumotlar markazi energiyasining hammasi IT uskunalariga sarflanadi.","a":true,"e":"Bu nazariy ideal; amalda sovutish va boshqa tizimlar ham energiya oladi."},
+   {"s":"存在区是同一楼的不同层次.","a":false,"e":"区域是独立的中心，彼此相隔很远，有着不同的电力，冷却和网络."},
+   {"s":"在四级中心，每一个关键系统都受到影响，而任何一次故障都不会导致服务中断.","a":true,"e":"第四层是故障容忍级别."},
+   {"s":"在一个脊柱状的拓中，每个服务器脊柱都直接连接到交换机.","a":false,"e":"服务器连接到ToR交换机，而ToR则连接到每个脊柱."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="资源管理" data-sub="主题 2.4">
+  <h2>管理和分配云资源</h2>
+  <p class="lead-p">提供商的数据中心里有成千上万个服务器，而客户每一秒钟都在请求新虚拟机. 这种混乱是人类无法手动控制的. <b>控制系统</b> 云管理平台的自动化机制.</p>
+
+  <div class="table-wrap"><div class="cap">表2.4 . 资源管理的主要任务</div>
+  <table><thead><tr><th>任务</th><th>内容</th><th>示例</th></tr></thead><tbody>
+    <tr><td><b>资源目录和帐户</b></td><td>知道哪个服务器有多少CPU，RAM和磁盘空间</td><td>存储器12：服务器7：18没有CPU</td></tr>
+    <tr><td><b>规划和部署</b> （时间表，位置）</td><td>选择将新VM或容器安装在哪个物理服务器上</td><td>有足够的空间并选择在另一个区域中的服务器</td></tr>
+    <tr><td><b>自动设置</b> （自动扩展）</td><td>根据指标调整副本数量</td><td>如果CPU超过70% ，则增加2个服务器</td></tr>
+    <tr><td><b>负载分配</b> （负载平衡）</td><td>在健康副本中分配查询</td><td>轮回，最少的连接</td></tr>
+    <tr><td><b>配额和限制</b></td><td>限制一个客户端不能占用整个资源</td><td>在学生项目中最多5个VM</td></tr>
+    <tr><td><b>监测和计算</b></td><td>测量，警告和计算</td><td>本月预算使用了80%</td></tr>
+    <tr><td><b>编排和自行恢复</b></td><td>自动重建已关闭的副本</td><td>服务器没有响应 → 新的启动</td></tr>
+  </tbody></table></div>
+
+  <h3>位置： Tetris游戏</h3>
+  <p>将新虚拟机放到哪个服务器上 <b>盒装问题</b> （bin packing）. 目标是：使用服务器更有效率，而不是把所有东西都堆放在一个服务器上. 最简单的算法之一是： <b>第一个合适</b> （第一匹配）： 将放在接下来的 VM 容纳的第一个服务器上. 下面的代码说明了这一点;如果将 VM 从大到小排序 （<b>开始减肥</b>），通常需要更少的服务器.</p>
+  <div class="w-py" id="py-2" data-title="在服务器上安装 VM" data-desc="每个服务器有16个vCPU. VM请求的vCPU数量是多少. 点击排序列并比较你需要多少服务器.">
+  <script type="text/plain" class="kod">
+SIGIM = 16                                   # bitta jismoniy serverdagi vCPU
+sorovlar = [4, 8, 2, 6, 10, 2, 4, 8, 3, 5, 1, 7]
+
+def first_fit(vmlar):
+    serverlar = []                           # har biri: [band_vcpu, [vm, ...]]
+    for vm in vmlar:
+        for s in serverlar:
+            if s[0] + vm <= SIGIM:
+                s[0] += vm; s[1].append(vm)
+                break
+        else:                                # hech biriga sig‘madi -> yangi server
+            serverlar.append([vm, [vm]])
+    return serverlar
+
+for nom, tartib in [("Kelish tartibida", sorovlar),
+                    ("Kattadan kichikka", sorted(sorovlar, reverse=True))]:
+    natija = first_fit(tartib)
+    print(nom, "->", len(natija), "ta server")
+    for i, (band, vmlar) in enumerate(natija, 1):
+        print(f"  server-{i}: {vmlar}  band {band}/{SIGIM} ({band * 100 // SIGIM}%)")
+  </script></div>
+
+  <h3>模拟器：自动调度和分载机</h3>
+  <p>现在你是HEMIS的云工程师，每天 （24小时） 的请求流量都在变化. <b>100个查询</b>能容纳多少服务器;新增的服务器在第一个小时内是实用的，并且只能运行半功率. 自动设置会计算每小时末所需的服务器数量： <code>需要 = 查询 / （100 ×目标负载）</code>. 通过修改场景，最小/最大服务器，目标载荷和负载分配算法 <b>丢失的查询</b> 和第 <b>价格</b> 找到一个平衡.</p>
+
+  <div class="card" id="m02-as">
+    <h4 style="margin-top:0">：上下： 自动设置模拟器</h4>
+    <div class="m02-ctl">
+      <div><label>场景</label><select class="m02-pr"><option value="oddiy">简单的学习日</option><option value="imtihon">已公布价格 （10：00）</option><option value="aksiya">葡萄活动 （00：00 和晚上）</option></select></div>
+      <div><label>最少的服务器 <output class="m02-o1">2</output></label><input type="range" class="m02-mn" min="1" max="12" value="2"></div>
+      <div><label>最大服务器 <output class="m02-o2">10</output></label><input type="range" class="m02-mx" min="2" max="20" value="10"></div>
+      <div><label>目标加载 （CPU） <output class="m02-o3">70%</output></label><input type="range" class="m02-tg" min="40" max="95" step="5" value="70"></div>
+      <div><label>负载分配算法</label><span class="seg m02-lb"><button type="button" data-v="rr" class="on">轮回活动</button><button type="button" data-v="lc">最少的连接</button></span></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn sm primary m02-run" type="button">▶ Kunni boshlash</button>
+      <button class="btn sm m02-step" type="button">+1 小时</button>
+      <button class="btn sm m02-rst" type="button">重新开始</button>
+      <span class="m02-clk" style="font:600 .85rem var(--f-mono);color:var(--muted);margin-left:auto">时间00：00</span>
+    </div>
+    <svg class="m02-ch" viewBox="0 0 620 200" aria-label="需求和功率图表"></svg>
+    <div style="font-size:.78rem;color:var(--muted);margin-top:4px"><span style="color:#0369A1">■</span> 服务请求 &nbsp; <span style="color:#DC2626">■</span> 丢失的查询 （错误503） &nbsp; <span style="color:#EA580C">━</span> 服务器功率</div>
+    <div class="m02-srv"></div>
+    <div class="m02-st">
+      <div><small>丢失的查询</small><b class="m02-s1">0%</b></div>
+      <div><small>服务器时间</small><b class="m02-s2">0</b></div>
+      <div><small>价格 （0.05 $/小时，有条件）</small><b class="m02-s3">$0.00</b></div>
+      <div><small>最多的服务器</small><b class="m02-s4">0</b></div>
+    </div>
+    <p class="m02-msg" style="margin:.7rem 0 0;font-size:.92rem;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('m02-as'); if(!w) return;
+    var NS='http://www.w3.org/2000/svg';
+    var P={
+      oddiy:function(h){ return Math.round(90+130*Math.max(0,Math.sin((h-7)/15*Math.PI))+(h>=19&&h<=22?70:0)); },
+      imtihon:function(h){ var s={10:950,11:640,12:380}; return s[h]||(h>=8&&h<=18?150:70); },
+      aksiya:function(h){ if(h===0) return 1150; if(h===1) return 760; if(h>=19&&h<=22) return 640; return h>=9&&h<=18?260:140; }
+    };
+    var q=function(c){ return w.querySelector(c); };
+    var st, timer=null, lb='rr';
+    function cfg(){ return {pr:q('.m02-pr').value,mn:+q('.m02-mn').value,mx:Math.max(+q('.m02-mx').value,+q('.m02-mn').value),tg:+q('.m02-tg').value/100}; }
+    function reset(){
+      if(timer){ clearInterval(timer); timer=null; q('.m02-run').textContent='▶ Kunni boshlash'; }
+      var c=cfg(); st={t:0,srv:[],H:[],drop:0,tot:0,sh:0,peak:0};
+      for(var i=0;i<c.mn;i++) st.srv.push({warm:0});
+      q('.m02-o1').textContent=c.mn; q('.m02-o2').textContent=c.mx; q('.m02-o3').textContent=Math.round(c.tg*100)+'%';
+      draw(null);
+    }
+    function step(){
+      if(st.t>=24) return false;
+      var c=cfg(), R=P[c.pr](st.t), n=st.srv.length;
+      var caps=st.srv.map(function(s){ return s.warm>0?50:100; }), sum=caps.reduce(function(a,b){return a+b;},0);
+      var dropped=0, loads=[];
+      st.srv.forEach(function(s,i){ var share= lb==='rr' ? R/n : R*caps[i]/sum; var served=Math.min(share,caps[i]); dropped+=share-served; loads.push(Math.min(1.5,share/caps[i])); });
+      st.drop+=dropped; st.tot+=R; st.sh+=n; st.peak=Math.max(st.peak,n);
+      st.H.push({R:R,d:dropped,cap:sum});
+      var last={loads:loads,warm:st.srv.map(function(s){return s.warm>0;}),R:R,d:dropped};
+      st.srv.forEach(function(s){ if(s.warm>0) s.warm--; });
+      var need=Math.max(c.mn,Math.min(c.mx,Math.ceil(R/(100*c.tg))));
+      if(need>n){ for(var k=n;k<need;k++) st.srv.push({warm:1}); }
+      else if(need<n){ st.srv.pop(); }
+      st.t++; draw(last); return true;
+    }
+    function draw(last){
+      var svg=q('.m02-ch'); while(svg.firstChild) svg.removeChild(svg.firstChild);
+      var W=620,H=200,pad=26,bw=(W-pad-6)/24, mxv=1300, sy=function(v){ return H-18-(v/mxv)*(H-34); };
+      function el(t,a){ var e=document.createElementNS(NS,t); for(var k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; }
+      [0,400,800,1200].forEach(function(v){ el('line',{x1:pad,x2:W-4,y1:sy(v),y2:sy(v),stroke:'rgba(100,116,139,.25)'}); var t=el('text',{x:2,y:sy(v)+4,'font-size':9,fill:'#64748B'}); t.textContent=v; });
+      for(var h=0;h<24;h+=3){ var t=el('text',{x:pad+h*bw+bw/2,y:H-4,'font-size':9,fill:'#64748B','text-anchor':'middle'}); t.textContent=(h<10?'0':'')+h; }
+      var path='';
+      st.H.forEach(function(r,i){
+        var x=pad+i*bw+1, ok=r.R-r.d;
+        el('rect',{x:x,y:sy(ok),width:bw-2,height:sy(0)-sy(ok),fill:'#0369A1',opacity:.75});
+        if(r.d>0.5) el('rect',{x:x,y:sy(r.R),width:bw-2,height:sy(ok)-sy(r.R),fill:'#DC2626'});
+        path+=(i?'L':'M')+(pad+i*bw)+' '+sy(r.cap)+' H'+(pad+(i+1)*bw)+' ';
+      });
+      if(path) el('path',{d:path,fill:'none',stroke:'#EA580C','stroke-width':2.5});
+      var box=q('.m02-srv'); box.innerHTML='';
+      st.srv.forEach(function(s,i){
+        var L=last&&last.loads[i]!==undefined?last.loads[i]:0, wm=last?last.warm[i]:false;
+        var d=document.createElement('div'); if(L>1) d.className='hot'; if(s.warm>0) d.className+=' warm';
+        d.innerHTML='<i><b style="height:'+Math.min(100,L*100)+'%"></b></i>'+(s.warm>0?'yangi':Math.round(L*100)+'%');
+        d.title='server-'+(i+1); box.appendChild(d);
+      });
+      q('.m02-clk').textContent='Soat '+(st.t<10?'0':'')+st.t+':00'+(last?' · so‘rovlar: '+last.R+'/s':'');
+      var pct=st.tot?st.drop/st.tot*100:0;
+      q('.m02-s1').textContent=pct.toFixed(1)+'%'; q('.m02-s1').style.color=pct>2?'#DC2626':'';
+      q('.m02-s2').textContent=st.sh; q('.m02-s3').textContent='$'+(st.sh*0.05).toFixed(2); q('.m02-s4').textContent=st.peak;
+      var m=q('.m02-msg');
+      if(st.t>=24){ m.innerHTML= pct>5 ? '<b>这一天结束了.</b> 丢失了太多请求. 增加服务器的最大数量，降低目标负载或增加最小备份 在峰值启动时没有新服务器可用.' : (pct>1 ? '<b>这一天结束了.</b> 这很好，但在峰值的第一小时会有损失. 在现实系统中，预定缩放可以帮助我们做到这一点.' : '<b>这真是太棒了！</b> 几乎所有的请求都得到了满足.现在，试着降低成本：增加目标负载量或减少服务器数量.'); }
+      else if(last&&last.d>0.5){ m.textContent='注意： 在此小时 '+Math.round(last.d)+' 请求/s消失了. 自动调整正在添加新的服务器，它们将在下一个小时内启用.'; }
+      else m.textContent='';
+    }
+    q('.m02-run').onclick=function(){
+      if(timer){ clearInterval(timer); timer=null; this.textContent='▶ Davom etish'; return; }
+      if(st.t>=24) reset();
+      var b=this; b.textContent='|| Pauza';
+      timer=setInterval(function(){ if(!step()){ clearInterval(timer); timer=null; b.textContent='▶ Kunni boshlash'; } },420);
+    };
+    q('.m02-step').onclick=function(){ step(); };
+    q('.m02-rst').onclick=reset;
+    ['.m02-pr','.m02-mn','.m02-mx','.m02-tg'].forEach(function(c){ q(c).addEventListener('input',reset); q(c).addEventListener('change',reset); });
+    [].forEach.call(w.querySelectorAll('.m02-lb button'),function(b){ b.onclick=function(){ lb=b.dataset.v; [].forEach.call(w.querySelectorAll('.m02-lb button'),function(x){ x.classList.toggle('on',x===b); }); reset(); }; });
+    reset();
+  })();
+  </script>
+
+  <div class="callout tip"><span class="ct">模拟器的结论</span><p>1) <b>延迟时间</b>： 自动调整负载 <i>在测量后</i> 运行，而新的服务器需要时间开. 的第一小时是最危险的. 2） <b>轮回活动</b> 给一个新的，还不完全完备的服务器提供同等份额并使其过载; <b>最少连接</b> 3） 目标负载低可靠但昂贵;高便宜但危险.工程学是找到这种平衡.</p></div>
+
+  <div class="w-order" data-title="排序自动调整循环" data-desc="在一个循环中，自动化会发生什么？"><script type="application/json">
+  ["收集监控指标 （CPU，请求数量）","将指标与规则或目标值进行比较","计算所需的副本数量 （在最小/最大范围内）","启动新的 VM 或容器 （或删除多余的）","检查新副本的健康状况并将其添加到分载器","在重新调整之前延迟"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="常见错误" data-sub="注意">
+  <h2>常见错误</h2>
+  <div class="table-wrap"><table><thead><tr><th>错误或是错误</th><th>正确答案</th></tr></thead><tbody>
+    <tr><td>前端 这只是一个设计</td><td>在云架构中，前端是整个客户端，包括设备，应用程序和接口.</td></tr>
+    <tr><td>后端 一个大服务器</td><td>后端 （Back-end） 是指通过网络连接的多个服务：应用程序，数据库，队列，存储，监控和安全.</td></tr>
+    <tr><td>将所有副本放在一个可用区中</td><td>一个大楼的故障会导致整个服务中断.把关键系统分成至少两个区域.</td></tr>
+    <tr><td>增加负载分配器服务器数量</td><td>负载分配器可以在现有服务器之间进行分量; <b>自动调整</b> 它们一起工作.</td></tr>
+    <tr><td>无限制的服务器数量</td><td>错误的代码或DDoS攻击可能会导致数百个服务器下载，并造成巨额账户. 请始终设置限制和预算警告.</td></tr>
+    <tr><td>PUE越大越好</td><td>相反，PUE值越接近1.0，能量使用效率就越高.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="巩固" data-sub="练习">
+  <h2>巩固</h2>
+  <div class="minut"><h4>// 1 分钟记住</h4><ol>
+    <li>架构层：物理 → 虚拟化 → IaaS → PaaS → SaaS;管理和安全性穿过所有这些.</li>
+    <li>参与者包括消费者，供应商，经纪人，审计员和运营商.</li>
+    <li>前端：设备 + 客户端软件 + 接口.后端：应用程序，服务，运行时间，存储，基础设施，管理，安全性.</li>
+    <li>数据中心：存储器，电力 （UPS，发电机），冷却，网络，保护; Tier IIV; PUE = 总 / IT能量.</li>
+    <li>区域 → 存在区; 内网：网络，脊柱.</li>
+    <li>资源管理：包装，自动调度，分配，配额和监控.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">学生：</span><b>HEMIS</b>在报价的当晚，需求急剧上升 - 自动调节器和分担机适合这样的日子.</div>
+    <div><span class="e">：二级：</span><b>乌祖姆市场</b>如果行动在午夜开始，那么预先按时间表扩展服务器是很有帮助的.</div>
+    <div><span class="e">： 两个字母：</span><b>电报机器人</b>微型机器人也由前端 （Telegram应用程序） 和后端 （您编写的服务器 + 数据库） 组成.</div>
+  </div>
+  <div class="w-tf" data-title="对还是错？"><script type="application/json">
+  [{"s":"在NIST的架构中，云计算经纪商是消费者与提供商之间的中间人.","a":true,"e":"经纪人可以帮助您选择，整合和管理服务."},
+   {"s":"邮件队列让用户等待回复.","a":false,"e":"相反，排队可以让我们推迟一些不紧迫的事情，从而加快我们的反应."},
+   {"s":"一个U的高度是44.45毫米.","a":true,"e":"1U = 1,75 dyuym = 44,45 mm."},
+   {"s":"在 First Fit 算法中，它会被安置在第一台容纳 VM 的服务器上.","a":true,"e":"如果不能，则将打开新服务器."},
+   {"s":"轮回总是根据服务器的使用情况进行分发.","a":false,"e":"Round-robin navbat bilan teng taqsimlaydi; bandlikka qarab taqsimlash — least connections."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="结业测试" data-sub="检测">
+  <h2>结业测试</h2>
+  <div class="w-quiz" data-title="讲座 2 结业测试"><script type="application/json">
+  [{"q":"云架构的哪个层可以在一个物理服务器上容纳多台虚拟机？","o":["Virtualizatsiya qatlami","Ilovalar qatlami","Front-end","Mijoz keshi"],"a":0,"e":"虚拟化层是超级网络和容器引擎."},
+   {"q":"在NIST的合适记录架构中，用户与服务提供商之间的沟通参与者是谁？","o":["云运营商","Bulut auditori","Bulut brokeri","Bulut iste’molchisi"],"a":0,"e":"运营商提供网络和电信连接."},
+   {"q":"下面哪一个是前端组件？","o":["移动应用程序界面","Ma’lumotlar bazasi","Yuk taqsimlagich","Gipervizor"],"a":0,"e":"客户端的应用程序和界面是前端."},
+   {"q":"是否会在数据中心首先接收用户请求并将其转发到健康服务器的组件？","o":["Yuk taqsimlagich","Xabar navbati","Monitoring","Zaxira nusxa"],"a":0,"e":"负载平衡器是后端的入口."},
+   {"q":"PUE = 1,5 nimani anglatadi?","o":["总的来说，一个IT设备消耗1.5个电力.","该中心的发电量为1.5兆瓦","50% 的时间运行 IT 设备","1，5% 的服务器失效"],"a":0,"e":"PUE = jami energiya / IT energiyasi."},
+   {"q":"什么是可用性区域？","o":["区域内独立的电力，冷却和网络数据中心 （或中心组）","虚拟磁盘在一个服务器上","用户所在的城市","Brauzer keshi"],"a":0,"e":"这些区域是独立的，但它们通过快速通道连接在一起."},
+   {"q":"每个leaf交换机连接到每个spine交换机的拓叫什么？","o":["Spine-leaf","Yulduz","Halqa","Shina"],"a":0,"e":"脊柱是现代数据中心的常见特征."},
+   {"q":"一个Tier III数据中心的主要特点是什么？","o":["在维修期间继续服务","没有备份","只有一个电线","没有冷却系统"],"a":0,"e":"第三层是可以同时维护的."},
+   {"q":"请求速度为900次/秒，一个服务器100次/秒，目标负载率为75%. 需要多少服务器来实现自动化？","o":["12","9","10","7"],"a":0,"e":"900 / (100 × 0,75) = 12."},
+   {"q":"如何选择在哪个物理服务器上安装新VM？","o":["规划和安排 （scheduling， placement）","Yuk taqsimlash","Shifrlash","Replikatsiya"],"a":0,"e":"调度器根据空资源，区域和规则来选择服务器."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="复习题" data-sub="问答">
+  <h2>复习题</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>什么是云计算架构？</summary><p>提供云服务的前端，后端，网络，管理和安全组件以及它们之间的连接和运行原理.</p></details>
+    <details class="qa"><summary>计算云架构的层次从底部到顶端.</summary><p>物理 （设备，数据中心） →虚拟化 →基础设施 （IaaS） →平台 （PaaS） →应用程序 （SaaS）;管理和安全涵盖所有层面.</p></details>
+    <details class="qa"><summary>给出NIST云架构的五个参与者.</summary><p>云计算的用户，提供商，经纪人，审计者和运营商.</p></details>
+    <details class="qa"><summary>给出前端和后端组件的例子.</summary><p>前端：智能手机，浏览器，支付应用程序和接口.后端：应用服务器，API门，数据库，对象存储，消息排队，监控，访问控制.</p></details>
+    <details class="qa"><summary>什么是数据中心的主要系统？</summary><p>信息技术设备 （服务器，存储，网络），电力供应 （双线，UPS，发电机），冷却，网络连接，物理安全和监控.</p></details>
+    <details class="qa"><summary>如何计算PUE，它意味着什么？</summary><p>PUE = 总能源消耗/IT设备能量.接近1.0表示高能效率.</p></details>
+    <details class="qa"><summary>区域和可用性区有什么不同？ 为什么你需要将应用程序分为多个区域？</summary><p>区域 （Region） 是一个地理区域，区域 （Zone） 是一个在区域内的独立中心.将多个区域分成一个区块可以使服务保持在同一建筑中的故障状态下.</p></details>
+    <details class="qa"><summary>脊柱形态的优点是什么？</summary><p>任何两个服务器之间的路径均为短 （leafspineleaf），有多条并行路径，具有高传输性和故障耐用性.</p></details>
+    <details class="qa"><summary>如何使用自动调度和负载分配器一起工作？</summary><p>自动化将服务器数量根据指标进行调整，而负载分配器则会在现有健康的服务器之间分配请求并添加新的服务器.</p></details>
+    <details class="qa"><summary>First Fit算法是如何工作的，我们可以如何改进它？</summary><p>每个VM都会被安装在第一个容量足够的服务器上，如果没有容量就会打开新的服务器. 将VM从大到小进行排序 （First Fit Decreasing），通常需要更少的服务器.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="自主学习" data-sub="任务">
+  <h2>自主学习</h2>
+  <p>科目课程中的独立教育主题： <b>分析云计算架构及其主要组件</b> （6 小时）</p>
+  <ol class="num-list">
+    <li>绘制你想要的系统架构图 （draw.io，Figma或纸面）：前端，网络，后端组件和它们之间的请求路径.</li>
+    <li>在表格中描述每个组件的功能，它属于哪个层 （IaaS/PaaS/SaaS），如果失效会发生什么.</li>
+    <li>找出"新故障点"，并建议如何备份它们 （区域，副本，负载分配器）.</li>
+    <li>在自动调整模拟器中，选择适合您的系统的场景，根据设置 （最小/最大，目标负载） 并将结果附加到屏幕上.</li>
+  </ol>
+  <div class="w-variant" data-title="个人任务"><script type="application/json">
+  ["大学LMS系统 （如Moodle或HEMIS）：课程表，评分和文件","在线支付应用程序 （如Payme或Click）： 支付和转账","在线商店 （如Uzum Market）：目录，购物篮，订单","出租车订购服务：地图，选择司机，付款","视频流媒体平台：上传，编码，观看","电报机器人：大学课程安排和公告","电子队列系统 （医院或国家服务中心）","在线测验与考试平台","提供餐饮服务：餐厅，订单和快递","智能家居系统：传感器，移动应用程序，云端控制","存储和共享照片服务","电子图书馆：搜索，阅读PDF文件，使用户端"]
+  </script></div>
+  <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
+  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>架构图表完整且易于理解：前端，网络，后端，控制</td><td>2</td></tr>
+    <tr><td>组件表：任务，层，故障后果</td><td>1</td></tr>
+    <tr><td>发现了单一故障点并提出了备份解决方案</td><td>1</td></tr>
+    <tr><td>模拟器设置以数字为基础，结论是</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="小结" data-sub="总结">
+  <h2>小结</h2>
+  <div class="takeaways">
+    <div><b>建筑设计</b>云由物理，虚拟化，IaaS，PaaS，SaaS+管理和安全等层次构建.</div>
+    <div><b>参与者</b>消费者，供应商，经纪人，审计员和运营商.</div>
+    <div><b>在前端</b>设备，客户端软件和界面是用户所看到的部分.</div>
+    <div><b>后端功能</b>应用程序，服务，运行时间，存储，基础设施，管理和安全.</div>
+    <div><b>数据中心</b>电池，储能，冷却，网络，保护; Tier IIV; PUE.</div>
+    <div><b>地区和区域</b>应用程序在多个独立区域的配置是故障耐用的基础.</div>
+    <div><b>配置：</b>将虚拟机安装到服务器上是一个包装问题 （First Fit，FFD）.</div>
+    <div><b>自动调整 + LB</b>一个是服务器的数量，另一个是负载分配; 两者之间的平衡是可靠性和成本.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>你的本课成绩</h2>
+  <p style="color:var(--text-2);margin:0">成绩保存在此浏览器中。请阅读所有章节，完成练习和任务。</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>我的笔记</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
+</section>
+<nav class="pager"><a class="prev" href="01_Bulutli_texnologiyalarga_kirish_va_bulutli_hisoblash_asoslari.html"><small>← 上一个课</small><b>第1讲 . 进入云技术和云计算基础</b></a><a class="next" href="03_Bulutli_xizmat_modellari_IaaS_PaaS_va_SaaS.html"><small>下一个课 →</small><b>第3讲 云服务模式： IaaS， PaaS 和 SaaS</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 基于"云技术"科学计划 （BT1506） · 安迪жан州立大学 <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">： 首页 · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'bt26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'bt26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('bt26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('bt26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'章节'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' 个章节'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('标签页 '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'测试','检验你的知识');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">问题 '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>正确！</b> ':'<b>错误。</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← 上一页'); var nextBtn=el('button','btn sm primary','下一页 →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'结果':'下一页 →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'测试'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'优秀！你已经很好地掌握了本主题。':p>=71?'成绩不错。回顾一下你答错的题目。':p>=56?'及格。请再读一遍本主题。':'请重新阅读本主题，然后再做一次测试。';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' 个正确答案（共 '+data.length+' 题）</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ 重做</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='上次成绩：'+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'正确 / 错误','这个说法正确吗？');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">正确</button><button class="btn sm" type="button" data-v="0">错误</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'正确':'错误')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'正确/错误'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ 再来'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'匹配','配对');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','先点击左列中的一项，再点击右列中与之对应的一项。'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('请先从左列中选择'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>太棒了！</b> 全部配对完成。错误次数：'+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'匹配'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">哪个键？</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>正确：<b>'+right+'</b> / '+total+'</span><span>连对：<b>'+streak+'</b></span><span>最佳：<b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'快捷键'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'界面导览','点击各个圆点进行了解');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>选择一个圆点</b><p>点击图片上带编号的圆点——每个元素的作用会显示在这里。</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' 已学习'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'个人任务','查找你的题目');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">你在点名册中的序号：</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="例如 7"><button class="btn primary sm" type="button">显示</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('请输入数字');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">你的题目 — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' 号：按列表循环，对应第 '+(k+1)+' 题。</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','已完成'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ 已完成':'已完成'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' 分'):(n+' / '+items.length+' 已完成'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' 分</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">开始</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='继续';return;} bs[0].textContent='暂停'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='开始';toast('⏰ 时间到！');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='开始'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='正在保存…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ 已保存'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>已读章节</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>已完成的练习</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>练习总成绩</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>已完成的实践步骤</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('要删除本课的所有成绩和标记吗？')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='已完成：<b>'+d+' / '+data.length+'</b>'+(p?' · 预测正确：<b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'实验预测'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'全部收起':'全部展开'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>实验 '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ 任务——动手完成</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ 观察</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? 先做预测</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ 结果</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 为什么会这样？——解释</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ 再试一次</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: 我的观察与结论</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 查看结果与解释</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ 已完成':'已完成')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('先做预测，学习效果更好。仍要打开解释吗？')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ 已完成':'已完成'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>
