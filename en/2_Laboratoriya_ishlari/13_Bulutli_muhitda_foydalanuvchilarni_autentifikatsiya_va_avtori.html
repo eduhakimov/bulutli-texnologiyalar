@@ -701,7 +701,7 @@ code{color:var(--accent)}
     <tr><td><b>Group name</b> (group)</td><td>User set; policy will be attached to group</td><td><code>programmers</code>, <code>analysts</code></td><td>Entra ID group; Google group that you can use</td></tr>
     <tr><td><b>The Role</b> (role)</td><td>A set of temporary wearable permissions, without a permanent key</td><td>for CI/CD <code>deploy role</code>, role for the server</td><td>Managed identity; service account</td></tr>
     <tr><td><b>Policy</b> (policy)</td><td>Document of the permit / prohibition rules</td><td><code>Read only access</code>, your own JSON</td><td>Azure RBAC role definition; GCP IAM roles (such as Viewer, Editor) are defined in the table below.</td></tr>
-    <tr><td><b>Condition</b> (condition)</td><td>When the rule is enabled: if there's an MFA, IP range, time, tag</td><td><code>This is the default .</code></td><td>Conditional Access; IAM conditions</td></tr>
+    <tr><td><b>Condition</b> (condition)</td><td>When the rule is enabled: if there's an MFA, IP range, time, tag</td><td><code>aws:MultiFactorAuthPresent</code></td><td>Conditional Access; IAM conditions</td></tr>
   </tbody></table></div>
   <figure class="fig">
     <svg class="a13-svg" viewBox="0 0 720 250" role="img" aria-label="The query goes through authentication first, then policy evaluation">
@@ -763,7 +763,7 @@ code{color:var(--accent)}
     <li><div class="st-title">Mapping roles</div><p>Imagine a team (for example, an IT Park startup: 2 programmers, 1 analyst, 1 trainee, CI/CD robot) and create a table of how many actions are required on each resource? This is the input matrix.</p></li>
     <li><div class="st-title">Creating groups</div><p>You don't give permission to people. <b>groups</b> give: <code>programmers</code>, <code>analysts</code>, <code>and trainees</code>When a new employee arrives, is added to the group; when they leave, is removed.</p></li>
     <li><div class="st-title">Write policy</div><p>JSON policy for each group: start with a managed policy (e.g., <code>Read only access</code>), then narrow it down to specific resources and actions. <code>"Action": "*" from</code> and <code>"Resource": "*" and</code> only if there's a good reason.</p></li>
-    <li><div class="st-title">Specific prohibitions and conditions</div><p>Dangerous actions (delete, change the IAM) <code>Denied</code> close with or allow them only when MFA is present: <code>"Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}} This is the default.</code>.</p></li>
+    <li><div class="st-title">Specific prohibitions and conditions</div><p>Dangerous actions (delete, change the IAM) <code>Denied</code> close with or allow them only when MFA is present: <code>"Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}</code>.</p></li>
     <li><div class="st-title">Test the policy</div><p>In the simulator (and in a real account , such as Policy Simulator or <code>aws iam simulate-principal - policy</code> Don't put policy into production without testing.</p></li>
     <li><div class="st-title">Users and MFA</div><p>Create users, add them to groups and make it mandatory for each user to enable MFA.Set password policy: length, complexity, do not reuse.</p></li>
     <li><div class="st-title">Roles for robots</div><p>Instead of a permanent key for CI/CD or server <b>role</b> Create: trust policy dictates who can take on a role, permission policy dictates what the role can do.</p></li>
@@ -772,7 +772,7 @@ code{color:var(--accent)}
   </ol>
 
   <h3>Simulator 1: IAM policy checker</h3>
-  <p>Left JSON policy (customizable), right query. Evaluate button evaluates the policy as if it were in the cloud: <code>*</code> and <code>?</code> the characters act as templates, <code>Condition is</code> the following <code>This is a list of the most commonly used commands .</code> and <code>The IP address is given in the following table:</code> is supported. <b>Test mode</b>You can enter your own minimum benefit policy in the 8 queries will be automatically checked.</p>
+  <p>Left JSON policy (customizable), right query. Evaluate button evaluates the policy as if it were in the cloud: <code>*</code> and <code>?</code> the characters act as templates, <code>Condition is</code> qismida <code>Bool aws:MultiFactorAuthPresent</code> and <code>The IP address is given in the following table:</code> is supported. <b>Test mode</b>You can enter your own minimum benefit policy in the 8 queries will be automatically checked.</p>
   <div class="card" id="a13-pol">
     <div class="a13-top"><b>: shielded by CloudConsol · IAM · Policy checker</b><span class="a13-sc" style="font:600 .82rem var(--f-mono)">test:</span></div>
     <div class="a13-pre">
@@ -871,7 +871,7 @@ code{color:var(--accent)}
     q('.a13-txt').value=P[0]; table(null);
   })();
   </script>
-  <div class="callout tip"><span class="ct">Questions for the experiment</span><p>1) Delete only with MFA <code>s3: DeleteObject is</code> Assess with and without an MFA Why is the result different? 2) Only in a sample of university IP <code>94.158.52.7</code> 3) Add a denial of deletion to the " Anything is Possible " policy , and <code>The name of the user</code> see if it's still allowed Deny blocks only the action that matches.</p></div>
+  <div class="callout tip"><span class="ct">Questions for the experiment</span><p>1) Delete only with MFA <code>s3: DeleteObject is</code> Assess with and without an MFA Why is the result different? 2) Only in a sample of university IP <code>94.158.52.7</code> 3) Add a denial of deletion to the " Anything is Possible " policy , and <code>iam:CreateUser</code> see if it's still allowed Deny blocks only the action that matches.</p></div>
 
   <h3>Simulator 2: terminal trainer group, user and role</h3>
   <p>Now we'll build the input schema from the command line. <code>and students</code> group has access to only reading, <code>and ali</code> group, for CI/CD <code>lab-deploy</code> The trainer checks the valid AWS CLI syntax (account number is typical: <code>123456789012</code>). <code>help ...</code> list of commands, <code>clear the file</code> Cleaning</p>
@@ -982,7 +982,7 @@ code{color:var(--accent)}
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
   [{"t":"Allow and Deny conflict","task":"<p>Dasturchilar guruhiga <code>s3:*</code> ruxsati berilgan. Foydalanuvchining o‘ziga esa <code>s3:DeleteBucket</code> uchun Deny biriktirilgan. U bucket’ni o‘chirmoqchi.</p>","predict":{"q":"Natija?","o":["Permission Group policy is stronger","Rad clear Swallows denial","Allowed s3:* covers all","Error: policies are conflicting"],"a":1},"result":"<b>Rad is</b> (explicitly deny)","why":"Barcha tegishli siyosatlar birga baholanadi; mos keluvchi aniq Deny har qanday Allow’dan ustun.","more":"That's why Deny is used as a security barrier: so that no one can delete the audit log, for example."},
    {"t":"Nothing is written","task":"<p>Yangi foydalanuvchi yaratildi, unga hech qanday siyosat biriktirilmadi va u hech bir guruhda emas. U <code>ec2:DescribeInstances</code> ni chaqiradi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Allow read-only actions","AccessDenied default refusal","Allow all","Foydalanuvchi bloklanadi"],"a":1},"result":"<code>AccessDenied</code>","why":"The initial state in IAM is implicit deny .","more":"It's a safe standard: you have to give permission consciously."},
-   {"t":"MFA sharti","task":"<p>Siyosat: <code>ec2:TerminateInstances</code> uchun Allow, Condition: <code>aws:MultiFactorAuthPresent = true</code>. Foydalanuvchi CLI’da faqat uzoq muddatli AKIA kalit bilan ishlaydi.</p>","predict":{"q":"Can the server be turned off?","o":["Ha","No The query does not have an MFA character","Yes, but only once.","Only with root"],"a":1},"result":"Yo‘q","why":"A request sent with a long-term key does not have an MFA context key, the condition is not fulfilled Allow will not apply.","more":"Solution: with MFA code <code>This is a list of the most commonly used session tokens .</code> to obtain a temporary key through the Internet."},
+   {"t":"MFA sharti","task":"<p>Siyosat: <code>ec2:TerminateInstances</code> uchun Allow, Condition: <code>aws:MultiFactorAuthPresent = true</code>. Foydalanuvchi CLI’da faqat uzoq muddatli AKIA kalit bilan ishlaydi.</p>","predict":{"q":"Can the server be turned off?","o":["Ha","No The query does not have an MFA character","Yes, but only once.","Only with root"],"a":1},"result":"Yo‘q","why":"A request sent with a long-term key does not have an MFA context key, the condition is not fulfilled Allow will not apply.","more":"Solution: with MFA code <code>session tokens .</code> to obtain a temporary key through the Internet."},
    {"t":"Expired token","task":"<p>The mobile app has saved the JWT token. Token <code>exp</code> The application sends a request to the API with this token.</p>","predict":{"q":"Server javobi?","o":["200 OK","401 Unauthorized Requires authentication","403 Forbidden","500 Server xatosi"],"a":1},"result":"<b>401</b>","why":"The expired token is for unproven identity. 403 is for unauthorized, which means that you already have an ID.","more":"Typically, the application receives a new access token through the refresh token without requiring the user to re-enter their password."}]
   </script></div>
 </section>
@@ -1147,7 +1147,7 @@ else:
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>To all <code>The name of the server</code> (Slow it down)</td><td>One wrong command or stolen password entire infrastructure at risk</td><td>Groups + least privileged policies; minimum number of administrators</td></tr>
+    <tr><td>To all <code>AdministratorAccess</code> (Slow it down)</td><td>One wrong command or stolen password entire infrastructure at risk</td><td>Groups + least privileged policies; minimum number of administrators</td></tr>
     <tr><td>Attach policy to each user</td><td>Hundreds of handwritten exceptions, no one knows who has what.</td><td>Group or role permissions; user member only</td></tr>
     <tr><td>Storing a permanent AKIA key on the server or in code</td><td>The key will remain active until you delete it</td><td>Role on the server (instance profile, managed identity, service account) temporary keys</td></tr>
     <tr><td>Think that the Allow procedure is cheating</td><td>Unexpected AccessDenied or incorrect conclusion</td><td>The order is invalid: match Deny → reject; otherwise match Allow → allow; otherwise reject</td></tr>
