@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Лабораторная работа 12 . Load Balancer и управление трафиком в облачной сети Облачные технологии</title>
-<meta name="description" content="День торгов в Узуме, час объявления результатов ДТМ, день получения стипендии Payme - все это приводит к увеличению трафика в 10 раз за несколько минут.">
+<title>Лабораторная работа 12. Load Balancer и управление трафиком в облачной сети — Облачные технологии</title>
+<meta name="description" content="День распродажи «11.11» на Uzum, час объявления результатов DTM, Payme в день поступления стипендии — во всех этих случаях трафик за несколько минут вырастает в десять раз. Один сервер с этим не справится.">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html">
 <meta name="theme-color" content="#F3F7FC">
@@ -611,11 +611,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "laboratoriya", "num": 12, "prog": "bulut", "title": "Bulutli tarmoqda Load Balancer va trafikni boshqarish", "lead": "Uzum’dagi «11.11» savdo kuni, DTM natijalari e’lon qilingan soat, stipendiya tushgan kuni Payme — bularning hammasida trafik bir necha daqiqada o‘n barobar oshadi. Bitta server buni ko‘tarolmaydi. Bugun <b>Load Balancer</b> (yuklama muvozanatlagich) qanday qilib so‘rovlarni serverlarga taqsimlashini, <b>health check</b> buzilgan serverni qanday «sezishini» va <b>autoscaling</b> serverlar sonini o‘zi qanday o‘zgartirishini simulyatorda ko‘rasiz, AWS CLI trenajorida haqiqiy ALB yig‘asiz va taqsimlash algoritmlarini Python’da yozasiz.", "duration": "2 академических часа (80 минут)", "goals": ["L4 (tarmoq) va L7 (ilova) darajasidagi yuklama muvozanatlagichlarni farqlab, vazifaga mosini tanlay olasiz", "round robin, weighted, least connections va IP hash algoritmlarining ishlash tamoyilini tushuntirib, ularni Python’da modellashtira olasiz", "health check parametrlari (interval, threshold) asosida buzilgan serverni aniqlash vaqtini hisoblay olasiz", "target group, listener va yo‘naltirish qoidalaridan iborat ALB’ni CLI buyruqlari bilan yig‘a olasiz", "autoscaling guruhini (min/desired/max, CPU maqsadi, cooldown) sozlab, trafik cho‘qqisida uning xatti-harakatini tahlil qila olasiz", "canary va blue-green usullarida trafikni vaznli taqsimlash rejasini tuza olasiz", "kompyuteringizda Docker va nginx yordamida kichik yuklama muvozanatlagich yig‘ib sinay olasiz"], "plan": ["Bulutli tarmoqda Load Balancer va trafikni boshqarish"], "file": "12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "laboratoriya", "num": 12, "prog": "bulut", "title": "Load Balancer и управление трафиком в облачной сети", "lead": "День распродажи «11.11» на Uzum, час объявления результатов DTM, Payme в день поступления стипендии — во всех этих случаях трафик за несколько минут вырастает в десять раз. Один сервер с этим не справится. Сегодня вы увидите в симуляторе, как <b>Load Balancer</b> (балансировщик нагрузки) распределяет запросы по серверам, как <b>health check</b> «чувствует» неисправный сервер и как <b>autoscaling</b> сам меняет число серверов, соберёте настоящий ALB на тренажёре AWS CLI и напишете алгоритмы распределения на Python.", "duration": "2 академических часа (80 минут)", "goals": ["вы сможете различать балансировщики нагрузки уровней L4 (сетевой) и L7 (прикладной) и выбирать подходящий под задачу", "вы сможете объяснить принципы работы алгоритмов round robin, weighted, least connections и IP hash и смоделировать их на Python", "вы сможете вычислять время обнаружения неисправного сервера по параметрам health check (interval, threshold)", "вы сможете собрать командами CLI ALB из target group, listener и правил маршрутизации", "вы сможете настроить группу autoscaling (min/desired/max, целевой CPU, cooldown) и проанализировать её поведение на пике трафика", "вы сможете составить план взвешенного распределения трафика для методов canary и blue-green", "вы сможете собрать и проверить на своём компьютере небольшой балансировщик нагрузки с помощью Docker и nginx"], "plan": ["Load Balancer и управление трафиком в облачной сети"], "file": "12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>Облачные технологии</span></a>
-  <span class="crumb">/ Лабораторное дело / 12-е лабораторное дело</span>
+  <span class="crumb">/ Лабораторная работа / Лабораторная работа 12</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -632,17 +632,17 @@ code{color:var(--accent)}
 <main>
 <header class="hero">
   <span class="kicker">Лабораторная работа · Облачные технологии</span>
-  <h1>Bulutli tarmoqda Load Balancer va trafikni boshqarish</h1>
-  <p class="lead">Uzum’dagi «11.11» savdo kuni, DTM natijalari e’lon qilingan soat, stipendiya tushgan kuni Payme — bularning hammasida trafik bir necha daqiqada o‘n barobar oshadi. Bitta server buni ko‘tarolmaydi. Bugun <b>Load Balancer</b> (yuklama muvozanatlagich) qanday qilib so‘rovlarni serverlarga taqsimlashini, <b>health check</b> buzilgan serverni qanday «sezishini» va <b>autoscaling</b> serverlar sonini o‘zi qanday o‘zgartirishini simulyatorda ko‘rasiz, AWS CLI trenajorida haqiqiy ALB yig‘asiz va taqsimlash algoritmlarini Python’da yozasiz.</p>
+  <h1>Load Balancer и управление трафиком в облачной сети</h1>
+  <p class="lead">День распродажи «11.11» на Uzum, час объявления результатов DTM, Payme в день поступления стипендии — во всех этих случаях трафик за несколько минут вырастает в десять раз. Один сервер с этим не справится. Сегодня вы увидите в симуляторе, как <b>Load Balancer</b> (балансировщик нагрузки) распределяет запросы по серверам, как <b>health check</b> «чувствует» неисправный сервер и как <b>autoscaling</b> сам меняет число серверов, соберёте настоящий ALB на тренажёре AWS CLI и напишете алгоритмы распределения на Python.</p>
   <div class="meta">
-    <span class="chip">: двухкнига: <b>Лабораторная работа No 12</b></span>
+    <span class="chip">:ik-kitob: <b>Лабораторная работа 12</b></span>
     <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
-    <span class="chip">: облачность: <b>Симуляторы облаков</b> · консоль</span>
-    <span class="chip">Один сервер Одна угроза</span>
+    <span class="chip">:ik-bulut: <b>Облачные симуляторы</b> · консоль</span>
+    <span class="chip">⚡ Один сервер — один риск</span>
   </div>
   <div class="num">12</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>L4 (tarmoq) va L7 (ilova) darajasidagi yuklama muvozanatlagichlarni farqlab, vazifaga mosini tanlay olasiz</li><li>round robin, weighted, least connections va IP hash algoritmlarining ishlash tamoyilini tushuntirib, ularni Python’da modellashtira olasiz</li><li>health check parametrlari (interval, threshold) asosida buzilgan serverni aniqlash vaqtini hisoblay olasiz</li><li>target group, listener va yo‘naltirish qoidalaridan iborat ALB’ni CLI buyruqlari bilan yig‘a olasiz</li><li>autoscaling guruhini (min/desired/max, CPU maqsadi, cooldown) sozlab, trafik cho‘qqisida uning xatti-harakatini tahlil qila olasiz</li><li>canary va blue-green usullarida trafikni vaznli taqsimlash rejasini tuza olasiz</li><li>kompyuteringizda Docker va nginx yordamida kichik yuklama muvozanatlagich yig‘ib sinay olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Bulutli tarmoqda Load Balancer va trafikni boshqarish</li></ol></div></div><div class="pyto"><p>Балансировщик нагрузки - это администратор ресторана, который переводит клиентов к свободным столам, увольняет больных официантов и вызывает дополнительных официантов, если у него слишком много людей. <b>условное</b> цель - понять механизм.</p></div></section>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>вы сможете различать балансировщики нагрузки уровней L4 (сетевой) и L7 (прикладной) и выбирать подходящий под задачу</li><li>вы сможете объяснить принципы работы алгоритмов round robin, weighted, least connections и IP hash и смоделировать их на Python</li><li>вы сможете вычислять время обнаружения неисправного сервера по параметрам health check (interval, threshold)</li><li>вы сможете собрать командами CLI ALB из target group, listener и правил маршрутизации</li><li>вы сможете настроить группу autoscaling (min/desired/max, целевой CPU, cooldown) и проанализировать её поведение на пике трафика</li><li>вы сможете составить план взвешенного распределения трафика для методов canary и blue-green</li><li>вы сможете собрать и проверить на своём компьютере небольшой балансировщик нагрузки с помощью Docker и nginx</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Load Balancer и управление трафиком в облачной сети</li></ol></div></div><div class="pyto"><p>Балансировщик нагрузки - это администратор ресторана, который переводит клиентов к свободным столам, увольняет больных официантов и вызывает дополнительных официантов, если у него слишком много людей. <b>условное</b> цель - понять механизм.</p></div></section>
 <style>
   #a12-lb{--a12-or:#EA580C}
   #a12-lb .a12-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
@@ -708,7 +708,7 @@ code{color:var(--accent)}
   <h2>Теоретическая справка</h2>
   <p>Load Balancer отвечает на три вопроса: <b>куда</b> направление (алгоритмы и правила), <b>кому не передавать</b> (health check) и <b>сколько серверов должно быть</b> У всех крупных провайдеров разные названия, но идея одна и та же.</p>
   <div class="table-wrap"><div class="cap">Таблица 12.1 . Услуги балансировки нагрузки у провайдеров (общий вид)</div>
-  <table><thead><tr><th>Уровень</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th><th>Когда выбирается</th></tr></thead><tbody>
+  <table><thead><tr><th>Степень</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th><th>Когда выбирается</th></tr></thead><tbody>
     <tr><td><b>L7</b> (HTTP/HTTPS)</td><td>Балансировщик нагрузки приложения (ALB)</td><td>Application Gateway; глобально Front Door</td><td>Балансировщик нагрузки приложения (в составе Cloud Load Balancing)</td><td>Веб-сайты, REST API, маршрутизация по пути или домену, терминация TLS</td></tr>
     <tr><td><b>L4</b> (TCP/UDP)</td><td>Балансировщик нагрузки сети (NLB)</td><td>Балансировка нагрузки Azure</td><td>Балансировщик сетевой нагрузки</td><td>Игровые серверы, ЦОМ/IoT, прокси базы данных, сверхнизкая задержка</td></tr>
     <tr><td><b>DNS / глобальный</b></td><td>Route 53 (весовые, геолокационные, основанные на здоровье записи)</td><td>Управление трафиком</td><td>Cloud DNS, глобальный балансировщик нагрузки</td><td>Распределение трафика между несколькими регионами, аварийное восстановление</td></tr>
@@ -751,7 +751,7 @@ code{color:var(--accent)}
     <tr><td><b>IP хэш / стик- сий сеанс</b></td><td>Один клиент всегда попадает на один сервер (по IP-хэшу или файлу cookie)</td><td>Старые приложения , хранящиеся в памяти сервера сеанса</td><td>Распределение может быть неравномерным; сеанс будет потерян при отключении сервера</td></tr>
   </tbody></table></div>
   <div class="callout info"><span class="ct">Параметры проверки здоровья</span><p><b>Интервал</b> время между проверками (например, 10 с). <b>Время задержки</b> время ожидания ответа (например, 5 с). <b>Нездоровый порог</b> после нескольких последовательных неудачных проверок сервер выключается (например, 2). <b>Healthy threshold (здравый порог)</b> сколько последовательностей будет возвращено после успешной проверки (например, 3). Ориентировочное время обнаружения ≈ интервал × unhealthy threshold = 10 × 2 = 20 с. Запросы, отправленные на поврежденный сервер в течение этих 20 секунд, могут быть возвращены с ошибкой поэтому параметры выбираются в равновесии: Слишком часто проверяется сервер, слишком редко - медленная реакция.</p></div>
-  <div class="w-tf" data-title="Разминка: 4 утверждения"><script type="application/json">
+  <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"L4 muvozanatlagich so‘rovning URL yo‘liga (/api yoki /images) qarab yo‘naltira oladi.","a":false,"e":"L4 faqat IP va port darajasida ishlaydi, HTTP mazmunini o‘qimaydi. Yo‘l bo‘yicha yo‘naltirish — L7 (ALB, Application Gateway) vazifasi."},
    {"s":"Health check nosog‘lom deb belgilagan serverga muvozanatlagich yangi so‘rov yubormaydi.","a":true,"e":"Aynan shu sababli bitta server buzilsa ham foydalanuvchilar xizmatdan foydalanishda davom etadi."},
    {"s":"Autoscaling yoqilgan bo‘lsa, min va max chegaralarini berish shart emas.","a":false,"e":"Chegaralar majburiy: min — doimiy ishonchlilik uchun (odatda kamida 2), max — xarajat nazorati uchun."},
@@ -760,7 +760,7 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="Лабораторная работа" data-sub="Лабораторная 12">
-  <h2>Bulutli tarmoqda Load Balancer va trafikni boshqarish</h2>
+  <h2>Load Balancer и управление трафиком в облачной сети</h2>
   <div class="callout def"><span class="ct">Цель работы</span><p>Изучение на практике типов балансировщиков нагрузки (L4/L7), алгоритмов распределения и механизма health check; сборка Load Balancer, состоящего из правил целевой группы, слушателя и маршрутизации; анализ поведения автоскалинг-группы в пиковом трафике; приобретение навыков разделения трафика по весу методом canary.</p></div>
 
   <h3>Оборудование и программное обеспечение</h3>
@@ -768,8 +768,8 @@ code{color:var(--accent)}
   <table><thead><tr><th>Инструмент</th><th>Назначение</th><th>Обязательно?</th></tr></thead><tbody>
     <tr><td>Компьютер + современный браузер</td><td>Симуляторы и тренажеры в классе</td><td>Да</td></tr>
     <tr><td>Рабочий стол Docker (Windows/macOS) или движок Docker (Linux)</td><td>Запустить 3 веб-сервера и nginx balancer на компьютере в контейнерах</td><td>Рекомендуется для домашнего задания</td></tr>
-    <tr><td>nginx (образ Docker) <code>nginx: alpine</code>) или HAProxy</td><td>Балансировщик локальный L7</td><td>Вместе с докером</td></tr>
-    <tr><td><code>curl (по умолчанию)</code> (установлен на Windows 10/11), необязательно: <code>Эй</code>, <code>Аб . ~ ~ ~ (</code> либо <code>к6 -</code></td><td>Отправка запроса и тест на загрузку</td><td>curl да, все остальное произвольно</td></tr>
+    <tr><td>nginx (образ Docker) <code>nginx:alpine</code>) или HAProxy</td><td>Балансировщик локальный L7</td><td>Вместе с докером</td></tr>
+    <tr><td><code>curl</code> (установлен на Windows 10/11), необязательно: <code>hey</code>, <code>ab</code> либо <code>k6</code></td><td>Отправка запроса и тест на загрузку</td><td>curl да, все остальное произвольно</td></tr>
     <tr><td>AWS CLI / Azure CLI / gcloud и бесплатный уровень учетной записи</td><td>Истинный балансировщик облаков</td><td>Вариант на уроке достаточно тренажера</td></tr>
   </tbody></table></div>
   <div class="callout warn"><span class="ct">Денежные правила и правила безопасности</span><p>Load Balancer в облаке обычно <b>за каждый час работы</b> Это означает, что вы получаете плату за просмотр (даже если трафика нет) и за объем обрабатываемого трафика; то, насколько он переходит в бесплатный уровень зависит от поставщика. <b>балансировщик, целевая группа, автоскалирующая группа и серверы</b> отключить. Тестирование загрузки будет выполняться только <b>собственного</b> Отправка "стресс-теста" на посторонний сайт (например, государственный) является незаконной и рассматривается как DDoS-атака.</p></div>
@@ -777,11 +777,11 @@ code{color:var(--accent)}
   <h3>Порядок выполнения</h3>
   <ol class="steps">
     <li><div class="st-title">Подготовка серверов</div><p>Запустите как минимум два одинаковых веб-сервера (в облаке в двух разных зонах, дома в двух контейнерах Docker).<code>web-1</code>, <code>web-2</code>) показывает, на какой сервер был отправлен запрос.</p></li>
-    <li><div class="st-title">Адрес Health check</div><p>Легкость в приложении <code>/ здоровье</code> создать адрес: он вернет 200 ОК и не будет выполнять такие сложные проверки , как база данных (в противном случае при замедлении работы базы данных все серверы вдруг станут нездоровыми).</p></li>
-    <li><div class="st-title">Создать целевую группу</div><p>Протокол и порт (HTTP: 80), путь health check (<code>/ здоровье</code>), интервал, тайм-аут, пороговые значения. Регистрируйте серверы в группе (register).</p></li>
+    <li><div class="st-title">Адрес Health check</div><p>Легкость в приложении <code>/health</code> создать адрес: он вернет 200 ОК и не будет выполнять такие сложные проверки , как база данных (в противном случае при замедлении работы базы данных все серверы вдруг станут нездоровыми).</p></li>
+    <li><div class="st-title">Создать целевую группу</div><p>Протокол и порт (HTTP: 80), путь health check (<code>/health</code>), интервал, тайм-аут, пороговые значения. Регистрируйте серверы в группе (register).</p></li>
     <li><div class="st-title">Создать балансировщик нагрузки</div><p>Выберите тип ( L7 для HTTP/HTTPS). <b>в двух зонах</b> Укажите подсети и откройте только порты 80/443 в группе безопасности. <b>только с балансатора</b> пусть примет.</p></li>
-    <li><div class="st-title">Список и правила</div><p>Добавить HTTP:80 (или HTTPS:443 с сертификатом); стандартный способ перенаправление в целевую группу. <code>/апи/*</code> → Группа API, <code>admin.example.uz (по умолчанию)</code> → группа администраторов.</p></li>
-    <li><div class="st-title">Проверить</div><p>Просмотр состояния серверов (<i>здоровый</i> должно быть), затем балансировщик несколько раз в DNS-имя <code>curl (по умолчанию)</code> Отправить ответы <code>web-1</code>, <code>web-2</code> И я думаю, что мы должны обмениваться информацией.</p></li>
+    <li><div class="st-title">Список и правила</div><p>Добавить HTTP:80 (или HTTPS:443 с сертификатом); стандартный способ перенаправление в целевую группу. <code>/api/*</code> → Группа API, <code>admin.example.uz</code> → группа администраторов.</p></li>
+    <li><div class="st-title">Проверить</div><p>Просмотр состояния серверов (<i>здоровый</i> должно быть), затем балансировщик несколько раз в DNS-имя <code>curl</code> Отправить ответы <code>web-1</code>, <code>web-2</code> И я думаю, что мы должны обмениваться информацией.</p></li>
     <li><div class="st-title">Опыт архитектуры</div><p>Остановить один сервер . Измерьте , сколько времени Health check отключил его и <code>интервал × порог</code> Перезапустите сервер Сколько времени потребовалось, чтобы он вернулся?</p></li>
     <li><div class="st-title">Автоскалирование</div><p>Подключите автоскалирующую группу (минус 2, максимум 6, целевой CPU 60%) к целевой группе балансировщика. Повысьте трафик с помощью теста нагрузки и следите за графиком количества серверов, процессора, ошибок.</p></li>
     <li><div class="st-title">Очистка</div><p>Когда вы закончите: автоскалирующая группа → Балансировщик нагрузки → целевая группа → Удалить в порядке серверов и проверить страницу Биллинг.</p></li>
@@ -790,23 +790,45 @@ code{color:var(--accent)}
   <h3>Домашний: мини- балансировщик с Docker + nginx</h3>
   <p>Этот же механизм можно использовать и на вашем компьютере, даже если у вас нет облачной учетной записи. <code>docker compose up -d</code> "Позвольте.</p>
   <div class="grid c2">
-    <pre class="code"><span class="code-cap">docker-compose.yml (по умолчанию)</span>services: web1: image: nginxdemos/hello:plain-text web2: image: nginxdemo/hello:plaine-text web3: image: nginxdemu/hello:plained-text lb: image: nginx:alpine ports: - "8080:80" volumes: - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro depends_on: [web1, web2, web3]</pre>
-    <pre class="code"><span class="code-cap">nginx.conf (по умолчанию)</span><span class="tk">вверх по течению</span> backend {
-    <span class="tc"># алгоритм: стандарт round robin</span>
-    <span class="tc"># least_conn; или ip_hash;</span>
-    server web1:80 weight=3; server web2:80 weight=1; server web3:80 max_fails=2 fail_timeout=20s; }
-<span class="tk">сервер</span> { listen 80; location / { proxy_pass http://backend; proxy_set_header X-Forwarded $ proxy_add_x_forwarded_for; } }</pre>
+    <pre class="code"><span class="code-cap">docker-compose.yml</span>services:
+  web1:
+    image: nginxdemos/hello:plain-text
+  web2:
+    image: nginxdemos/hello:plain-text
+  web3:
+    image: nginxdemos/hello:plain-text
+  lb:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [web1, web2, web3]</pre>
+    <pre class="code"><span class="code-cap">nginx.conf</span><span class="tk">upstream</span> backend {
+    <span class="tc"># algoritm: standart — round robin</span>
+    <span class="tc"># least_conn;   yoki   ip_hash;</span>
+    server web1:80 weight=3;
+    server web2:80 weight=1;
+    server web3:80 max_fails=2 fail_timeout=20s;
+}
+<span class="tk">server</span> {
+    listen 80;
+    location / {
+        proxy_pass http://backend;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}</pre>
   </div>
-  <p>Проверка (на терминале Git Bash или Linux): <code>for i in 1 2 3 4 5 6 7 8; do curl -s localhost:8080. grep " Server name "; done</code> В строке Server name указывается имя (ID) контейнера; <code>web1</code> примерно в 3 раза чаще , чем у контейнера (weight=3). <code>docker compose stop web3 (докер)</code> Например, если вы используете open source nginx для создания серверов с открытым исходным кодом, остановите один из них и посмотрите, как изменится результат. <b>пассивный</b> проверяет (только если настоящий запрос провалился) <code>max_fails</code> ); а облачные балансаторы <b>активный</b> Посылает мне медицинскую справку.</p>
+  <p>Проверка (на терминале Git Bash или Linux): <code>for i in 1 2 3 4 5 6 7 8; do curl -s localhost:8080 | grep "Server name"; done</code> В строке Server name указывается имя (ID) контейнера; <code>web1</code> примерно в 3 раза чаще , чем у контейнера (weight=3). <code>docker compose stop web3</code> Например, если вы используете open source nginx для создания серверов с открытым исходным кодом, остановите один из них и посмотрите, как изменится результат. <b>пассивный</b> проверяет (только если настоящий запрос провалился) <code>max_fails</code> ); а облачные балансаторы <b>активный</b> Посылает мне медицинскую справку.</p>
 
   <h3>Симулятор 1: Балансировка нагрузки + автоскалирование</h3>
   <p>Внизу система с тремя серверами. <b>web-3</b> старый, более слабый сервер (мощность 30 запросов в секунду, остальные - 50). Выберите алгоритм, настроите трафик, "убей" сервер и посмотрите, сколько времени потребуется для его обнаружения health check. кнопка подъема повышает трафик до 380 запросов в секунду так же, как в День торговли виноградом. Каждый шаг = 5 секунд времени симуляции; health check каждые 10 с, unhealthy threshold = 2, healthy threshold = 3. цены <b>условное</b>.</p>
   <div class="card" id="a12-lb">
-    <div class="a12-top"><b>:ik-сеть: CloudConsol · Load Balancer · shop-alb</b><span class="a12-clock" style="font:600 .82rem var(--f-mono)">t = 0 с</span><span class="row"><button class="btn sm primary a12-go" type="button">Начать</button><button class="btn sm a12-step" type="button">+1 шаг</button><button class="btn sm a12-rst" type="button">Заново</button></span></div>
+    <div class="a12-top"><b>:ik-tarmoq: BulutKonsol · Load Balancer · shop-alb</b><span class="a12-clock" style="font:600 .82rem var(--f-mono)">t = 0 с</span><span class="row"><button class="btn sm primary a12-go" type="button">Начать</button><button class="btn sm a12-step" type="button">+1 шаг</button><button class="btn sm a12-rst" type="button">Заново</button></span></div>
     <div class="a12-ctl">
       <div><label>Алгоритм</label><select class="a12-alg"><option value="rr">Раунд-робин</option><option value="wrr">Weighted round robin</option><option value="lc">Least connections</option><option value="ip">Хэш IP (sticky)</option></select></div>
       <div><label>Трафик: <b class="a12-rv">80</b> запрос / с</label><input type="range" class="a12-rps" min="10" max="300" step="10" value="80" aria-label="trafik"></div>
-      <div><label>Автоскалирование</label><div class="row"><label style="margin:0;color:var(--text)"><input type="checkbox" class="a12-auto"> yoqilgan</label><button class="btn sm a12-spk" type="button">Пик (380 / с)</button></div></div>
+      <div><label>Автоскалирование</label><div class="row"><label style="margin:0;color:var(--text)"><input type="checkbox" class="a12-auto"> включено</label><button class="btn sm a12-spk" type="button">Пик (380 / с)</button></div></div>
       <div><label>мин / максимум / цель % CPU</label><div class="row" style="gap:4px"><input type="number" class="a12-min" value="2" min="1" max="4" style="width:56px" aria-label="min"><input type="number" class="a12-max" value="8" min="2" max="10" style="width:56px" aria-label="max"><input type="number" class="a12-tg" value="60" min="30" max="90" step="5" style="width:60px" aria-label="целевой процессор"></div></div>
     </div>
     <canvas class="a12-cv" width="760" height="220" aria-label="Анимация запроса"></canvas>
@@ -821,7 +843,7 @@ code{color:var(--accent)}
       <div><small>Всего неудачных запросов</small><b class="a12-k6">0</b></div>
     </div>
     <ul class="a12-mis"></ul>
-    <div class="a12-log">Simulyator tayyor. «Boshlash» tugmasini bosing.</div>
+    <div class="a12-log">Симулятор готов. Нажмите кнопку «Начать».</div>
   </div>
   <script>
   (function(){
@@ -832,7 +854,7 @@ code{color:var(--accent)}
     var MIS=[['HC','Serverni «o‘ldiring» va health check uni aylanishdan chiqarishini kuting'],['BACK','O‘ldirilgan serverni qayta yoqing — u 3 ta muvaffaqiyatli tekshiruvdan keyin qaytadi'],['W','Weighted algoritmda web-3 vaznini boshqalarnikidan kichik qilib, uning CPU’ini 100% dan pastga tushiring (trafik ≥ 100/s)'],['FAIL','Autoscaling o‘chiq holda «Cho‘qqi» bosing va xatolar paydo bo‘lishini ko‘ring'],['AS','Autoscaling yoqilgan holda cho‘qqida 3 qadam ketma-ket xatolar 1% dan kam bo‘lsin (maslahat: kuchsiz web-3 ni unutmang — algoritmni tanlang)'],['IN','Cho‘qqidan keyin autoscaling serverlar sonini kamaytirganini (scale-in) kuzating']];
     var done={};
     function reset(){ S={t:0,base:80,spike:0,alg:'rr',auto:false,cool:0,srv:[],n:0,errTot:0,cost:0,okStreak:0,peak:0,last:{}}; dots=[]; key='';
-      add(false,50); add(false,50); add(false,30); q('.a12-log').textContent='Simulyator tayyor. «Boshlash» tugmasini bosing.'; render(); }
+      add(false,50); add(false,50); add(false,30); q('.a12-log').textContent='Симулятор готов. Нажмите кнопку «Начать».'; render(); }
     function add(boot,cap){ S.n++; S.srv.push({id:'web-'+S.n,cap:cap||50,w:5,alive:!boot,boot:boot?3:0,healthy:!boot,f:0,o:0,load:0,cpu:0,killed:false}); }
     function log(t){ var l=q('.a12-log'); l.textContent+='\n[t='+(S.t*5)+' s] '+t; l.scrollTop=l.scrollHeight; }
     function ok(k){ if(!done[k]){ done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]); } mis(); }
@@ -924,7 +946,7 @@ code{color:var(--accent)}
   <div class="callout tip"><span class="ct">Выводы из симулятора</span><p>1) В раунде-робине слабый web-3 первым выходит на 100% алгоритм не видит мощности . Weighted или least connections исправят это. 2) После серверной потери около <b>10 20 секунд</b> он всё ещё находится в обращении, и все запросы к нему показывают ошибку health check не является бесплатным, у него есть "слепой период". <b>не сразу</b>, время загрузки и охлаждения: в начале пика есть вероятность нескольких секунд ошибки. <b>по графику</b> (scheduled scaling) увеличивается заранее.</p></div>
 
   <h3>Симулятор 2: Сборка ALB с помощью AWS CLI (терминальный тренажер)</h3>
-  <p>Теперь мы собираем это устройство с командной строки. <code>aws elbv2</code> выполняет основную часть команд и проверяет ваши параметры. Лабораторные ресурсы готовы: VPC <code>vpc-0abc1234</code>, субнеты <code>подсеть-0aaa1111</code> (зоны а) и <code>подсеть-0bbb2222</code> (зона б), группа безопасности <code>sg-0web1234</code>, серверы <code>i-0web0001 (по умолчанию)</code> и ~ ~ ~ статьями <code>i-0web0002 (по умолчанию)</code>. Созданные РНК автоматически <code>$ ТГ</code> и ~ ~ ~ статьями <code>$ ЛБ</code> сохраняется для переменных. <code>помощь</code> помощь, <code>индийский</code> совет на следующий шаг.</p>
+  <p>Теперь мы собираем это устройство с командной строки. <code>aws elbv2</code> выполняет основную часть команд и проверяет ваши параметры. Лабораторные ресурсы готовы: VPC <code>vpc-0abc1234</code>, субнеты <code>subnet-0aaa1111</code> (зоны а) и <code>subnet-0bbb2222</code> (зона б), группа безопасности <code>sg-0web1234</code>, серверы <code>i-0web0001</code> и <code>i-0web0002</code>. Созданные РНК автоматически <code>$TG</code> и <code>$LB</code> сохраняется для переменных. <code>help</code> помощь, <code>hint</code> совет на следующий шаг.</p>
   <div class="card" id="a12-cli">
     <ul class="a12-tasks"></ul>
     <div class="a12-scr" aria-live="polite"></div>
@@ -1017,7 +1039,7 @@ code{color:var(--accent)}
     out('ALB trenajori (eu-central-1). Topshiriqlarni tartib bilan bajaring. Yordam: help, maslahat: hint'); tasks();
   })();
   </script>
-  <div class="callout note"><span class="ct">В Azure и Google Cloud</span><p>Идея та же, названия другие. <code>az network lb create создать</code> (Л4) или <code>az network application-gateway создать</code> (L7); серверы включаются в backend pool, health check health probe. В Google Cloud: backend service + health check + URL map + target proxy + forwarding rule chain (<code>создать серверные службы gcloud ...</code>к настоящему Положению). <b>группа серверов → проверка состояния → точка доступа (слушатель/фронтэнд) → правила</b>.</p></div>
+  <div class="callout note"><span class="ct">В Azure и Google Cloud</span><p>Идея та же, названия другие. <code>az network lb create</code> (Л4) или <code>az network application-gateway create</code> (L7); серверы включаются в backend pool, health check health probe. В Google Cloud: backend service + health check + URL map + target proxy + forwarding rule chain (<code>gcloud compute backend-services create …</code>к настоящему Положению). <b>группа серверов → проверка состояния → точка доступа (слушатель/фронтэнд) → правила</b>.</p></div>
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
@@ -1167,7 +1189,7 @@ for _ in range(k):
     print(f"{ip} -> server-{nomer}")
 print("Taqsimot:", " ".join(str(h) for h in hisob))
   </script></div>
-  <div class="callout info"><span class="ct">Почему IP-хашь неточный?</span><p>В первом тесте задания 9 один из трех серверов не получил клиента. То же самое происходит и в реальных системах: за одной корпоративной сетью или NAT мобильного оператора стоят тысячи пользователей . <b>один IP</b> И все они находятся на одном сервере. <code>% н</code> Если количество серверов в системе изменится (n = 3 → 4), почти все клиенты перейдут на другой сервер. <b>последовательное выделение</b> (consistent hashing) используется и в распределенных базах данных из презентации 9.</p></div>
+  <div class="callout info"><span class="ct">Почему IP-хашь неточный?</span><p>В первом тесте задания 9 один из трех серверов не получил клиента. То же самое происходит и в реальных системах: за одной корпоративной сетью или NAT мобильного оператора стоят тысячи пользователей . <b>один IP</b> И все они находятся на одном сервере. <code>% n</code> Если количество серверов в системе изменится (n = 3 → 4), почти все клиенты перейдут на другой сервер. <b>последовательное выделение</b> (consistent hashing) используется и в распределенных базах данных из презентации 9.</p></div>
 </section>
 
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
@@ -1175,7 +1197,7 @@ print("Taqsimot:", " ".join(str(h) for h in hisob))
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
     <tr><td>Порт 80 открыт для всего Интернета в группе безопасности серверов</td><td>Атакующий обходит балансировщик и заходит прямо на сервер (WAF, rate limit не работает)</td><td>Серверы принимают трафик только от группы безопасности балансатора</td></tr>
     <tr><td>Все серверы в одной зоне</td><td>При отключении одного центра обработки данных остановка всего сервиса</td><td>Как минимум 2 зоны, как в группе автоскалинг</td></tr>
-    <tr><td>Путь проверки здоровья домашняя страница или сложный запрос</td><td>Перегрузка; если база замедлится , все серверы будут внезапно неисправны</td><td>Легкий <code>/ здоровье</code> адрес, 200 ОК</td></tr>
+    <tr><td>Путь проверки здоровья домашняя страница или сложный запрос</td><td>Перегрузка; если база замедлится , все серверы будут внезапно неисправны</td><td>Легкий <code>/health</code> адрес, 200 ОК</td></tr>
     <tr><td>Сохранить сеанс в серверной памяти</td><td>В случае скалирования или сбоя пользователь выходит из системы, корзина исчезает</td><td>Приложение без статуса: сеанс в Redis или на базе</td></tr>
     <tr><td>Установить предельный размер в автосканировании слишком большим</td><td>Ботовые атаки или ошибочные циклы могут вывести сотни серверов из строя и вызвать большие счета</td><td>Логическое max + бюджетное предупреждение + rate limiting</td></tr>
     <tr><td>Исключить время отключения / загрузки</td><td>Ошибки в начале пика; количество серверов увеличивается (добавить / удалить)</td><td>Cooldown, более мягкая граница для масштабирования, предварительная масштабирование на определенные пики</td></tr>
@@ -1207,12 +1229,12 @@ print(f"Kerak: {kerak} server")
   <h2>Boss level</h2>
   <div class="boss">
     <h3>Boss level: Симуляция автоскалинга в день торговли виноградом <span class="xp">+ 70 ОК</span></h3>
-    <p>Вы записываете логику группы автоскалирования и тестируете ее на ежеминутном трафике. <code>мин. макс .</code>, в строке 2 - мощность одного сервера (запрос / с), в строке 3 - целевой процессор (%), затем rps в минуту (целое число), в конце <code>окончательное</code>Количество серверов в начале = min .</p>
+    <p>Вы записываете логику группы автоскалирования и тестируете ее на ежеминутном трафике. <code>min max</code>, в строке 2 - мощность одного сервера (запрос / с), в строке 3 - целевой процессор (%), затем rps в минуту (целое число), в конце <code>tamom</code>Количество серверов в начале = min .</p>
     <ul class="checklist">
-      <li data-pts="1">Необходимое количество в минуту <code>нужно = ceil ((rps × 100 / (мощность × цель))</code>, затем <code>[min, max]</code> (Собрание законодательства Республики Узбекистан, 2007 г.)</li>
-      <li data-pts="1">Немедленный скалирование: <code>необходимо &gt; текущий</code> если да, <code>текущий = нужный</code>. Осторожное скалирование: <code>необходимо &lt; текущий</code> состояние <b>последовательно 2 минуты</b> повторяется, то вторая минута <code>текущий = нужный</code> (счетчик возвращается к нулю); <code>требуется ≥ текущий</code> Если вы используете обратный отсчет, то счетчик возвращается к нулю.</li>
-      <li data-pts="1">Каждую минуту:<code>N-минута: R рпс -&gt; S сервер, CPU C%</code>, где <code>C = min(100, rps × 100 // (S × мощность))</code>; если <code>rps (по умолчанию) &gt; С × мощность</code> на конец строки<code>, отклонено X</code>Добавьте (X = лишние rps).</li>
-      <li data-pts="1">В конце:<code>Минута сервера: ...</code>(сумма серверов в минуту размер затрат) и<code>Отклоненные запросы: ...</code>».</li>
+      <li data-pts="1">Необходимое количество в минуту <code>kerak = ceil(rps × 100 / (quvvat × maqsad))</code>, затем <code>[min, max]</code> (Собрание законодательства Республики Узбекистан, 2007 г.)</li>
+      <li data-pts="1">Немедленный скалирование: <code>kerak &gt; joriy</code> если да, <code>joriy = kerak</code>. Осторожное скалирование: <code>kerak &lt; joriy</code> состояние <b>последовательно 2 минуты</b> повторяется, то вторая минута <code>joriy = kerak</code> (счетчик возвращается к нулю); <code>требуется ≥ текущий</code> Если вы используете обратный отсчет, то счетчик возвращается к нулю.</li>
+      <li data-pts="1">Каждую минуту:<code>N-daqiqa: R rps -&gt; S server, CPU C%</code>, где <code>C = min(100, rps × 100 // (S × мощность))</code>; если <code>rps &gt; С × мощность</code> на конец строки<code>, отклонено X</code>Добавьте (X = лишние rps).</li>
+      <li data-pts="1">В конце:<code>Server-daqiqa: …</code>(сумма серверов в минуту размер затрат) и<code>Отклоненные запросы: ...</code>».</li>
     </ul>
     <div class="w-py" id="py-9" data-title="Симуляция автоскалинга" data-stdin="2 6\n100\n60\n100\n400\n700\n300\n200\n100\ntamom" data-rows="18">
     <script type="text/plain" class="kod">
@@ -1275,9 +1297,9 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
     <li>Автоскалирование: мини (надежность), максимум (стоимость), целевой процессор, охлаждение; предварительно на определенный пик.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">: двухклассный:</span><b>День торговли виноградом</b>Скидки начинаются в 10:00 утра инженеры увеличивают количество серверов по графику на час раньше, а автоскалинг поднимает неожиданную дополнительную нагрузку.</div>
-    <div><span class="e">:ик-пул:</span><b>Обновление вкладки</b>Новый платежный модуль сначала будет предоставлен небольшому проценту пользователей (canary); в случае возникновения ошибок одним нажатием кнопки вернётся к старой версии.</div>
-    <div><span class="e">:ик-студент:</span><b>my.gov.uz и ГЦП</b>Дата объявления результатов заранее известна система готовится с запасом мощности на этот день; сторона очереди (waiting room) также планирует трафик.</div>
+    <div><span class="e">:ik-savat:</span><b>День распродажи на Uzum</b>Скидки начинаются в 10:00 утра — инженеры за час увеличивают число серверов по расписанию, а autoscaling берёт на себя неожиданную дополнительную нагрузку.</div>
+    <div><span class="e">:ik-pul:</span><b>Обновление Payme</b>Новый платёжный модуль сначала получает небольшой процент пользователей (canary); если ошибок становится больше — одной кнопкой возвращаются к старой версии.</div>
+    <div><span class="e">:ik-talaba:</span><b>my.gov.uz и DTM</b>Дата объявления результатов известна заранее — система готовится к этому дню с запасом мощности; страница очереди (waiting room) тоже сглаживает трафик.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
   [{"q":"So‘rovni URL yo‘li (/api/* yoki /images/*) bo‘yicha turli serverlar guruhiga yuborish uchun qaysi muvozanatlagich kerak?","o":["L7 (masalan, Application Load Balancer)","L4 (Network Load Balancer)","DNS yozuvi","Faqat firewall"],"a":0,"e":"HTTP mazmunini faqat ilova darajasidagi (L7) muvozanatlagich o‘qiydi."},
@@ -1312,7 +1334,7 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
     <li data-pts="1">Эксперимент автоскалирования: сравнение количества ошибок и цены (условно) в открытом и закрытом режимах автоскалирования.</li>
     <li data-pts="1">Симулятор 2: Скриншоты выполнения всех 7 заданий и каждый <code>aws elbv2</code> задание команды (из строки 1).</li>
     <li data-pts="1">Задания 39 и код уровня Boss, Результаты проверки; Ответ на вопрос анализа Boss.</li>
-    <li data-pts="1">Необязательно (+ бонус): Опыт работы с Docker + nginx <code>docker compose ps (докер сочиняет пс)</code> и ~ ~ ~ статьями <code>curl (по умолчанию)</code> результаты; заключение (пункт 4 6).</li>
+    <li data-pts="1">Необязательно (+ бонус): Опыт работы с Docker + nginx <code>docker compose ps</code> и <code>curl</code> результаты; заключение (пункт 4 6).</li>
   </ul>
 </section>
 
@@ -1322,7 +1344,7 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
   ["DTM natijalarini ko‘rsatuvchi sayt: odatda 50 so‘rov/s, natijalar e’lon qilingan soatda 5 000 so‘rov/s gacha (shartli).","Uzum’dagi kichik do‘kon brendining o‘z sayti: «11.11» aksiyasida trafik 20 barobar oshadi; savatcha saqlanishi muhim.","Universitet HEMIS’iga o‘xshash tizimning baholar sahifasi: semestr yakunida bir kunda barcha talabalar kiradi.","Telegram-bot backend’i (webhook): xabarlar notekis keladi, ba’zi buyruqlar 10 soniyagacha ishlaydi.","Onlayn o‘yin serveri (UDP): o‘yinchilar O‘zbekiston va Qozog‘istondan, kechikish juda muhim.","To‘lov xizmati (Payme/Click turidagi) API’si: yangi versiya xavfsiz chiqarilishi va TLS majburiy.","my.gov.uz’ga o‘xshash davlat xizmatlari portali: /api, /static va /admin qismlari alohida guruhlarda.","Videodars platformasi: videolar CDN orqali, API va yuklash (upload) xizmatlari alohida.","Taksi agregatori: haydovchilar har 5 soniyada koordinata yuboradi (ko‘p qisqa so‘rov), mijozlar ilovasi alohida.","IT Park startapi: SaaS ilova, ikki xil quvvatdagi serverlar (eski va yangi) birga ishlaydi.","Shahar poliklinikalari navbat tizimi: ertalab 8:00–9:00 da keskin cho‘qqi, kechasi deyarli bo‘sh.","Futbol klubining chipta sotish sayti: o‘yin chiptalari sotuvga chiqqan daqiqada katta navbat."]
   </script></div>
-  <div class="table-wrap"><div class="cap">Критерии оценки (самостоятельная работа)</div>
+  <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
     <tr><td>Архитектурная схема правильная: зона 2+, тип балансатора (L4/L7) основанный, правила четкие</td><td>1</td></tr>
     <tr><td>Параметры алгоритма и health check соответствуют характеристике варианта, время обнаружения рассчитано</td><td>1</td></tr>
@@ -1353,8 +1375,8 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
 </section>
-<nav class="pager"><a class="prev" href="11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><small>← Предыдущий урок</small><b>Лабораторная работа 11 . Настройка виртуальной сети (VPC/VNet), субсетей и IP-адресов</b></a><a class="next" href="13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><small>Следующий урок →</small><b>Лабораторная работа 13 . Аутентификация и авторизация пользователей в облачной среде</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · На базе научной программы " Облачные технологии " (БТ1506) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><small>← Предыдущее занятие</small><b>Лабораторная работа 11. Настройка виртуальной сети (VPC/VNet), Subnet и IP-адресов</b></a><a class="next" href="13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><small>Следующее занятие →</small><b>Лабораторная работа 13. Аутентификация и авторизация пользователей в облачной среде</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · По программе курса «Облачные технологии» (BT1506) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">:ik-uy: Главная · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>

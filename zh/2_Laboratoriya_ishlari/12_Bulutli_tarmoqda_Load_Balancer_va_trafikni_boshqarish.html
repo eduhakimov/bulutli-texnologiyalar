@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>实验室12：云端负载平衡和流量管理</title>
-<meta name="description" content="11.11是乌兹木的交易日，DTM结果公布的那一天，Payme获得奖学金的那一天.所有这些都会在几分钟内增加十倍的流量.一个服务器无法承受这一点.今天我们将学习Load Balancer如何分配请求到服务器中，healt">
+<title>实验课 12. 云网络中的 Load Balancer 与流量管理 — 云技术</title>
+<meta name="description" content="Uzum的“11.11”促销日、DTM成绩公布的那一小时、奖学金到账日的Payme——这些场景中流量几分钟内就增长十倍。一台服务器扛不住。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html">
 <meta name="theme-color" content="#F3F7FC">
@@ -611,11 +611,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "laboratoriya", "num": 12, "prog": "bulut", "title": "Bulutli tarmoqda Load Balancer va trafikni boshqarish", "lead": "Uzum’dagi «11.11» savdo kuni, DTM natijalari e’lon qilingan soat, stipendiya tushgan kuni Payme — bularning hammasida trafik bir necha daqiqada o‘n barobar oshadi. Bitta server buni ko‘tarolmaydi. Bugun <b>Load Balancer</b> (yuklama muvozanatlagich) qanday qilib so‘rovlarni serverlarga taqsimlashini, <b>health check</b> buzilgan serverni qanday «sezishini» va <b>autoscaling</b> serverlar sonini o‘zi qanday o‘zgartirishini simulyatorda ko‘rasiz, AWS CLI trenajorida haqiqiy ALB yig‘asiz va taqsimlash algoritmlarini Python’da yozasiz.", "duration": "2 个学时（80 分钟）", "goals": ["L4 (tarmoq) va L7 (ilova) darajasidagi yuklama muvozanatlagichlarni farqlab, vazifaga mosini tanlay olasiz", "round robin, weighted, least connections va IP hash algoritmlarining ishlash tamoyilini tushuntirib, ularni Python’da modellashtira olasiz", "health check parametrlari (interval, threshold) asosida buzilgan serverni aniqlash vaqtini hisoblay olasiz", "target group, listener va yo‘naltirish qoidalaridan iborat ALB’ni CLI buyruqlari bilan yig‘a olasiz", "autoscaling guruhini (min/desired/max, CPU maqsadi, cooldown) sozlab, trafik cho‘qqisida uning xatti-harakatini tahlil qila olasiz", "canary va blue-green usullarida trafikni vaznli taqsimlash rejasini tuza olasiz", "kompyuteringizda Docker va nginx yordamida kichik yuklama muvozanatlagich yig‘ib sinay olasiz"], "plan": ["Bulutli tarmoqda Load Balancer va trafikni boshqarish"], "file": "12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "laboratoriya", "num": 12, "prog": "bulut", "title": "云网络中的 Load Balancer 与流量管理", "lead": "Uzum的“11.11”促销日、DTM成绩公布的那一小时、奖学金到账日的Payme——这些场景中流量几分钟内就增长十倍。一台服务器扛不住。今天你将在模拟器中看到<b>负载均衡器</b>（Load Balancer）如何把请求分发给各服务器、<b>健康检查</b>如何“察觉”故障服务器、<b>自动伸缩</b>如何自行增减服务器数量，在AWS CLI练习器中搭建真正的ALB，并用Python编写分发算法。", "duration": "2 个学时（80 分钟）", "goals": ["能够区分L4（传输网络层）和L7（应用层）负载均衡器，并按任务选用", "能够说明round robin、weighted、least connections和IP hash算法的工作原理，并用Python建模", "能够根据健康检查参数（interval、threshold）计算发现故障服务器所需时间", "能够用CLI命令搭建由目标组、监听器和路由规则组成的ALB", "能够配置自动伸缩组（min/desired/max、CPU目标值、cooldown），并分析流量高峰时它的行为", "能够为金丝雀发布和蓝绿部署制定按权重分配流量的方案", "能够在自己电脑上用Docker和nginx搭建并测试一个小型负载均衡器"], "plan": ["云网络中的 Load Balancer 与流量管理"], "file": "12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
-  <span class="crumb">/ 实验室工作 / 12号</span>
+  <span class="crumb">/ 实验课 / 实验课 12</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -631,18 +631,18 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">实验室工作 · 云技术</span>
-  <h1>Bulutli tarmoqda Load Balancer va trafikni boshqarish</h1>
-  <p class="lead">Uzum’dagi «11.11» savdo kuni, DTM natijalari e’lon qilingan soat, stipendiya tushgan kuni Payme — bularning hammasida trafik bir necha daqiqada o‘n barobar oshadi. Bitta server buni ko‘tarolmaydi. Bugun <b>Load Balancer</b> (yuklama muvozanatlagich) qanday qilib so‘rovlarni serverlarga taqsimlashini, <b>health check</b> buzilgan serverni qanday «sezishini» va <b>autoscaling</b> serverlar sonini o‘zi qanday o‘zgartirishini simulyatorda ko‘rasiz, AWS CLI trenajorida haqiqiy ALB yig‘asiz va taqsimlash algoritmlarini Python’da yozasiz.</p>
+  <span class="kicker">实验课 · 云技术</span>
+  <h1>云网络中的 Load Balancer 与流量管理</h1>
+  <p class="lead">Uzum的“11.11”促销日、DTM成绩公布的那一小时、奖学金到账日的Payme——这些场景中流量几分钟内就增长十倍。一台服务器扛不住。今天你将在模拟器中看到<b>负载均衡器</b>（Load Balancer）如何把请求分发给各服务器、<b>健康检查</b>如何“察觉”故障服务器、<b>自动伸缩</b>如何自行增减服务器数量，在AWS CLI练习器中搭建真正的ALB，并用Python编写分发算法。</p>
   <div class="meta">
-    <span class="chip">：双册： <b>实验室工作12</b></span>
-    <span class="chip">⏱ <b>2个学术小时 （80分钟）</b></span>
-    <span class="chip">两个云： <b>云模拟器</b> · 控制台</span>
-    <span class="chip">一个服务器 一个风险</span>
+    <span class="chip">:ik-kitob: <b>实验课 12</b></span>
+    <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
+    <span class="chip">:ik-bulut: <b>云模拟器</b> · 控制台</span>
+    <span class="chip">⚡ 一台服务器，一个风险点</span>
   </div>
   <div class="num">12</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>L4 (tarmoq) va L7 (ilova) darajasidagi yuklama muvozanatlagichlarni farqlab, vazifaga mosini tanlay olasiz</li><li>round robin, weighted, least connections va IP hash algoritmlarining ishlash tamoyilini tushuntirib, ularni Python’da modellashtira olasiz</li><li>health check parametrlari (interval, threshold) asosida buzilgan serverni aniqlash vaqtini hisoblay olasiz</li><li>target group, listener va yo‘naltirish qoidalaridan iborat ALB’ni CLI buyruqlari bilan yig‘a olasiz</li><li>autoscaling guruhini (min/desired/max, CPU maqsadi, cooldown) sozlab, trafik cho‘qqisida uning xatti-harakatini tahlil qila olasiz</li><li>canary va blue-green usullarida trafikni vaznli taqsimlash rejasini tuza olasiz</li><li>kompyuteringizda Docker va nginx yordamida kichik yuklama muvozanatlagich yig‘ib sinay olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>Bulutli tarmoqda Load Balancer va trafikni boshqarish</li></ol></div></div><div class="pyto"><p>负载平衡员是餐厅的管理者：让客人坐到空桌子上，让生病的服务员下班，如果出现过多的人群，他会调用额外的服务员. <b>有条件的</b> 目的是理解机制.</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够区分L4（传输网络层）和L7（应用层）负载均衡器，并按任务选用</li><li>能够说明round robin、weighted、least connections和IP hash算法的工作原理，并用Python建模</li><li>能够根据健康检查参数（interval、threshold）计算发现故障服务器所需时间</li><li>能够用CLI命令搭建由目标组、监听器和路由规则组成的ALB</li><li>能够配置自动伸缩组（min/desired/max、CPU目标值、cooldown），并分析流量高峰时它的行为</li><li>能够为金丝雀发布和蓝绿部署制定按权重分配流量的方案</li><li>能够在自己电脑上用Docker和nginx搭建并测试一个小型负载均衡器</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>云网络中的 Load Balancer 与流量管理</li></ol></div></div><div class="pyto"><p>负载平衡员是餐厅的管理者：让客人坐到空桌子上，让生病的服务员下班，如果出现过多的人群，他会调用额外的服务员. <b>有条件的</b> 目的是理解机制.</p></div></section>
 <style>
   #a12-lb{--a12-or:#EA580C}
   #a12-lb .a12-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
@@ -690,7 +690,7 @@ code{color:var(--accent)}
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
   <p class="lead-p">在打开卡片之前，请给我们定义.这些术语是第7条第7.3款所包含的 - 今天我们将手工制作它们.</p>
-  <div class="w-flip" data-title="8 个术语"><script type="application/json">
+  <div class="w-flip" data-title="8个术语"><script type="application/json">
   [
    {"t":"Load Balancer (yuklama muvozanatlagich)","d":"Mijozlar so‘rovlarini bir nechta serverga taqsimlovchi tarmoq xizmati yoki dasturi. Foydalanuvchi bitta manzilni ko‘radi, orqada esa o‘nlab server ishlaydi."},
    {"t":"L4 va L7 muvozanatlagich","d":"L4 (transport darajasi) — faqat IP manzil va portga qarab TCP/UDP ulanishni yo‘naltiradi, juda tez. L7 (ilova darajasi) — HTTP so‘rovni «o‘qiydi»: yo‘l (/api), xost nomi, sarlavhalar bo‘yicha qaror qabul qiladi."},
@@ -708,7 +708,7 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p>负载平衡器提供三个答案： <b>在哪里</b> 发送 （算法和规则） <b>不应发送给</b> （健康检查） 和 <b>需要多少服务器</b> 大型服务提供商的名称不尽相同，但基本概念是一样的.</p>
   <div class="table-wrap"><div class="cap">表12.1 . 提供商的负载平衡服务 （概况）</div>
-  <table><thead><tr><th>级别</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th><th>何时选择</th></tr></thead><tbody>
+  <table><thead><tr><th>度</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th><th>何时选择</th></tr></thead><tbody>
     <tr><td><b>L7</b> （HTTP/ HTTPS） 没有</td><td>应用程序负载均衡器 （ALB）</td><td>应用程序网关; 全球范围的 Front Door</td><td>应用程序负载平衡器 （作为云负载平衡的一部分）</td><td>网站，REST API，路由或域名导航，TLS终止</td></tr>
     <tr><td><b>L4</b> （TCP/ UDP） 没有</td><td>网络负载平衡器 （NLB）</td><td>在 Azure 负载平衡器中</td><td>网络负载均衡器</td><td>游戏服务器，互联网，数据库代理，超低延迟</td></tr>
     <tr><td><b>DNS / 全球</b></td><td>53路线 （重量，地理位置和健康记录）</td><td>流量管理器</td><td>云DNS，全球负载均衡器</td><td>在多个区域之间分配流量，灾难恢复</td></tr>
@@ -751,7 +751,7 @@ code{color:var(--accent)}
     <tr><td><b>IP 哈希 / 粘性会话</b></td><td>一个客户端始终会在同一服务器上 （根据IP缓存或cookie）</td><td>在会话服务器内存中保存的旧应用程序</td><td>分布可能不均; 如果服务器关闭 ， 会话会被丢失</td></tr>
   </tbody></table></div>
   <div class="callout info"><span class="ct">健康检查设置</span><p><b>时间间隔</b> 检查之间的时间 （例如10秒）. <b>时间终止</b> 等待回复的时间 （例如5秒）. <b>不健康的门</b> 在连续几次失败检查后，服务器会被排除 （例如2）. <b>健康的门</b> 在成功检查后返回的序列数 （例如 3）. 估计测定时间 ≈间隔 × unhealthy threshold = 10 × 2 = 20 s. 在此20秒内，到受损服务器的请求可能会错误地返回因此参数被选择为平衡： 检查服务器的频率过多，反应缓慢.</p></div>
-  <div class="w-tf" data-title="热身：4 个想法"><script type="application/json">
+  <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"L4 muvozanatlagich so‘rovning URL yo‘liga (/api yoki /images) qarab yo‘naltira oladi.","a":false,"e":"L4 faqat IP va port darajasida ishlaydi, HTTP mazmunini o‘qimaydi. Yo‘l bo‘yicha yo‘naltirish — L7 (ALB, Application Gateway) vazifasi."},
    {"s":"Health check nosog‘lom deb belgilagan serverga muvozanatlagich yangi so‘rov yubormaydi.","a":true,"e":"Aynan shu sababli bitta server buzilsa ham foydalanuvchilar xizmatdan foydalanishda davom etadi."},
    {"s":"Autoscaling yoqilgan bo‘lsa, min va max chegaralarini berish shart emas.","a":false,"e":"Chegaralar majburiy: min — doimiy ishonchlilik uchun (odatda kamida 2), max — xarajat nazorati uchun."},
@@ -760,7 +760,7 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="实验课" data-sub="实验课 12">
-  <h2>Bulutli tarmoqda Load Balancer va trafikni boshqarish</h2>
+  <h2>云网络中的 Load Balancer 与流量管理</h2>
   <div class="callout def"><span class="ct">工作的目的</span><p>实践学习负载平衡器类型 （L4/L7），分发算法和健康检查机制;组建一个包含目标群，收听者和转向规则的负载均衡器;分析自动扩展小组在交通高峰上的行为;培养卡纳里方式重量分配流量的技能.</p></div>
 
   <h3>设备和软件</h3>
@@ -768,45 +768,67 @@ code{color:var(--accent)}
   <table><thead><tr><th>工具</th><th>作用</th><th>是否必填？</th></tr></thead><tbody>
     <tr><td>计算机 + 现代浏览器</td><td>课堂模拟器和训练机</td><td>是</td></tr>
     <tr><td>Docker桌面 （Windows/ macOS） 或Docker引擎 （Linux） 的版本</td><td>在PC上运行3个Web服务器和nginx平衡器</td><td>推做家庭作业</td></tr>
-    <tr><td>nginx （一个Docker图像） <code>在 nginx：alpine</code>） 或 HAProxy</td><td>本地L7平衡器</td><td>与 Docker 一起使用</td></tr>
-    <tr><td><code>这里是</code> （安装在 Windows 10/11 上），可选： <code>没有</code>, <code>没有</code> 或根据 <code>k6 在</code></td><td>发送请求并进行加载测试</td><td>curl  是的，其他的是任意</td></tr>
+    <tr><td>nginx （一个Docker图像） <code>nginx:alpine</code>） 或 HAProxy</td><td>本地L7平衡器</td><td>与 Docker 一起使用</td></tr>
+    <tr><td><code>curl</code> （安装在 Windows 10/11 上），可选： <code>hey</code>, <code>ab</code> 或根据 <code>k6</code></td><td>发送请求并进行加载测试</td><td>curl  是的，其他的是任意</td></tr>
     <tr><td>AWS CLI / Azure CLI / gcloud 和免费级别的帐户</td><td>真正的云平衡器</td><td>任选  在课堂上足够的滑梯</td></tr>
   </tbody></table></div>
   <div class="callout warn"><span class="ct">货币和安全规则</span><p>云中的负载平衡器通常 <b>每个工作小时</b> 无论是免费还是非免费的，这取决于服务提供商.如果你在实时账户中测试，你会发现 <b>调整一个平衡器，一个目标组，一个自动扩展组和服务器.</b> 关闭. 只能使用加载测试 <b>在您的</b> 发送压力测试到一个陌生网站 （比如政府网站） 是违法行为，被视为DDoS攻击.</p></div>
 
   <h3>执行步骤</h3>
   <ol class="steps">
-    <li><div class="st-title">准备服务器</div><p>运行至少两个相同的Web服务器 （云上的在两个不同的区域，家庭中的两个Docker容器）. 每个都返回其名称 （<code>web-1 的位置</code>, <code>web-2 的</code>） 可以查看请求到达的服务器.</p></li>
-    <li><div class="st-title">健康检查地址</div><p>应用中的轻度 <code>/健康</code> 创建一个地址：它返回200 OK ，并且不会像数据库那样进行严格的检查 （否则数据库减速会导致所有服务器突然变得"不健康"）.</p></li>
-    <li><div class="st-title">创建目标组</div><p>协议和端口 （HTTP： 80），健康检查路径 （<code>/健康</code>），interval，timeout，threshold值. 将服务器注册为一个组 （register）.</p></li>
+    <li><div class="st-title">准备服务器</div><p>运行至少两个相同的Web服务器 （云上的在两个不同的区域，家庭中的两个Docker容器）. 每个都返回其名称 （<code>web-1</code>, <code>web-2</code>） 可以查看请求到达的服务器.</p></li>
+    <li><div class="st-title">健康检查地址</div><p>应用中的轻度 <code>/health</code> 创建一个地址：它返回200 OK ，并且不会像数据库那样进行严格的检查 （否则数据库减速会导致所有服务器突然变得"不健康"）.</p></li>
+    <li><div class="st-title">创建目标组</div><p>协议和端口 （HTTP： 80），健康检查路径 （<code>/health</code>），interval，timeout，threshold值. 将服务器注册为一个组 （register）.</p></li>
     <li><div class="st-title">创建负载均衡器</div><p>选择类型 （HTTP/HTTPS 的 L7， ALB）. 至少 <b>在两个区域</b> 在安全组中，只打开 80/443 端口. 而服务器的安全组则可以将流量 <b>仅使用平衡器</b> 让他接受.</p></li>
-    <li><div class="st-title">列表和规则</div><p>添加HTTP：80 （或带证书的HTTPS：443） listener;标准操作是向目标群组. 附加规则： <code>/api/* 没有</code> → API 团队 <code>admin.example.uz 没有</code> → 管理团队.</p></li>
-    <li><div class="st-title">检查</div><p>查看服务器状态 （<i>健康的</i> 应该是），然后调整器将 DNS 名字重复使用 <code>这里是</code> 发送回复 <code>web-1 的位置</code>, <code>web-2 的</code> 需要在互联网上交换.</p></li>
+    <li><div class="st-title">列表和规则</div><p>添加HTTP：80 （或带证书的HTTPS：443） listener;标准操作是向目标群组. 附加规则： <code>/api/*</code> → API 团队 <code>admin.example.uz</code> → 管理团队.</p></li>
+    <li><div class="st-title">检查</div><p>查看服务器状态 （<i>健康的</i> 应该是），然后调整器将 DNS 名字重复使用 <code>curl</code> 发送回复 <code>web-1</code>, <code>web-2</code> 需要在互联网上交换.</p></li>
     <li><div class="st-title">工程经验</div><p>暂停一个服务器. 测量健康检查将其关闭的时间 <code>区间 × 门</code> 再启动服务器 它回来的时间是多少？</p></li>
     <li><div class="st-title">自动扩展</div><p>将自动扩展组 （最小2，最大6，目标CPU60%） 连接到平衡器的目标组.通过负载测试来增加流量，并观察服务器数量，CPU和错误图表.</p></li>
     <li><div class="st-title">清除</div><p>完成后，按服务器顺序删除：自动扩展组 → 负载平衡器 → 目标组 → 并检查账单页面.</p></li>
   </ol>
 
   <h3>主页： Docker + nginx 的微平衡器</h3>
-  <p>没有云计算，你也可以在你的计算机上使用同样的机制. 在一个文件中创建两个文件并将它们分为两种类型. <code>docker compose up -d 进行编写</code> 现在，请你给我一个命令.</p>
+  <p>没有云计算，你也可以在你的计算机上使用同样的机制. 在一个文件中创建两个文件并将它们分为两种类型. <code>docker compose up -d</code> 现在，请你给我一个命令.</p>
   <div class="grid c2">
-    <pre class="code"><span class="code-cap">在docker-compose.yml中</span>服务： web1：图像： nginxdemos/hello：plain-text web2：图片： nginxdemos / hello： plain-text web3：图片： nginxDemos / hello：plain-text lb：图片： nginx：alpine ports： - "8080：80" volumes： - ./nginx.conf：/etc/nginx/conf.d/default.conf：ro depends_on： [web1， web2， web3]</pre>
-    <pre class="code"><span class="code-cap">这里是 nginx.conf</span><span class="tk">上游的</span> 后端 {
-    <span class="tc"># 算法：标准轮回</span>
-    <span class="tc"># least_conn; 或是 ip_hash</span>
-    服务器 web1：80 weight=3;服务器 web2：80 weight=1;服务器 web3：80 max_fails=2 fail_timeout=20s; }
-<span class="tk">服务器</span> { listen 80; location / { proxy_pass http：//backend; proxy_set_header X-Forwarded $proxy_add_x_forwarded_for; } } 没有任何一个字符串</pre>
+    <pre class="code"><span class="code-cap">docker-compose.yml</span>services:
+  web1:
+    image: nginxdemos/hello:plain-text
+  web2:
+    image: nginxdemos/hello:plain-text
+  web3:
+    image: nginxdemos/hello:plain-text
+  lb:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [web1, web2, web3]</pre>
+    <pre class="code"><span class="code-cap">nginx.conf</span><span class="tk">upstream</span> backend {
+    <span class="tc"># algoritm: standart — round robin</span>
+    <span class="tc"># least_conn;   yoki   ip_hash;</span>
+    server web1:80 weight=3;
+    server web2:80 weight=1;
+    server web3:80 max_fails=2 fail_timeout=20s;
+}
+<span class="tk">server</span> {
+    listen 80;
+    location / {
+        proxy_pass http://backend;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}</pre>
   </div>
-  <p>验证 （Git Bash 或 Linux终端）： <code>for i in 1 2 3 4 5 6 7 8; do curl -s localhost：8080. grep " 服务器名"; done</code> 服务器名字行显示容器名称 （ID）; <code>在web1</code> 容器的约3倍 （weight=3）. <code>docker 编写停止 web3</code> 关闭一个 nginx 服务器，看看结果有什么变化. <b>负数</b> 检查 （只有当真实请求失败时） <code>max_fails</code> 云平衡器可以使用 <b>活动</b> 发送一个健康检查.</p>
+  <p>验证 （Git Bash 或 Linux终端）： <code>for i in 1 2 3 4 5 6 7 8; do curl -s localhost:8080 | grep "Server name"; done</code> 服务器名字行显示容器名称 （ID）; <code>web1</code> 容器的约3倍 （weight=3）. <code>docker compose stop web3</code> 关闭一个 nginx 服务器，看看结果有什么变化. <b>负数</b> 检查 （只有当真实请求失败时） <code>max_fails</code> 云平衡器可以使用 <b>活动</b> 发送一个健康检查.</p>
 
   <h3>模拟器 1： 负载均衡 + 自动扩展</h3>
   <p>下面是一个有三个服务器的系统. <b>web-3 的</b> 旧的，较弱的服务器 （容量为30个请求/秒，其余的是50个）.选择算法，调整流量，杀死服务器，看看健康检查能在多长时间内检测到它. 跳动按将像葡萄交易日那样增加380个请求/秒的流量. 每一步=5秒模拟时间; 每10秒检查一次健康状况，不健康的门=2，健康的门=3. <b>有条件的</b>.</p>
   <div class="card" id="a12-lb">
-    <div class="a12-top"><b>：ik-网络： 云端主机 · 负载均衡器 · shop-alb</b><span class="a12-clock" style="font:600 .82rem var(--f-mono)">在t = 0s</span><span class="row"><button class="btn sm primary a12-go" type="button">开始</button><button class="btn sm a12-step" type="button">+1 步</button><button class="btn sm a12-rst" type="button">重来</button></span></div>
+    <div class="a12-top"><b>:ik-tarmoq: BulutKonsol · Load Balancer · shop-alb</b><span class="a12-clock" style="font:600 .82rem var(--f-mono)">t = 0 秒</span><span class="row"><button class="btn sm primary a12-go" type="button">开始</button><button class="btn sm a12-step" type="button">+1 步</button><button class="btn sm a12-rst" type="button">重来</button></span></div>
     <div class="a12-ctl">
-      <div><label>算法</label><select class="a12-alg"><option value="rr">轮回组合</option><option value="wrr">Weighted round robin</option><option value="lc">Least connections</option><option value="ip">IP 哈希 （粘性）</option></select></div>
+      <div><label>算法</label><select class="a12-alg"><option value="rr">轮回组合</option><option value="wrr">加权轮询（Weighted round robin）</option><option value="lc">Least connections</option><option value="ip">IP 哈希 （粘性）</option></select></div>
       <div><label>流量： <b class="a12-rv">80</b> 查询时间</label><input type="range" class="a12-rps" min="10" max="300" step="10" value="80" aria-label="trafik"></div>
-      <div><label>自动扩展</label><div class="row"><label style="margin:0;color:var(--text)"><input type="checkbox" class="a12-auto"> yoqilgan</label><button class="btn sm a12-spk" type="button">峰值 （380/秒）</button></div></div>
+      <div><label>自动扩展</label><div class="row"><label style="margin:0;color:var(--text)"><input type="checkbox" class="a12-auto"> 已开启</label><button class="btn sm a12-spk" type="button">峰值 （380/秒）</button></div></div>
       <div><label>min / max / 目标 CPU %</label><div class="row" style="gap:4px"><input type="number" class="a12-min" value="2" min="1" max="4" style="width:56px" aria-label="min"><input type="number" class="a12-max" value="8" min="2" max="10" style="width:56px" aria-label="max"><input type="number" class="a12-tg" value="60" min="30" max="90" step="5" style="width:60px" aria-label="目标CPU"></div></div>
     </div>
     <canvas class="a12-cv" width="760" height="220" aria-label="动画查询"></canvas>
@@ -821,7 +843,7 @@ code{color:var(--accent)}
       <div><small>总错误的查询</small><b class="a12-k6">0</b></div>
     </div>
     <ul class="a12-mis"></ul>
-    <div class="a12-log">Simulyator tayyor. «Boshlash» tugmasini bosing.</div>
+    <div class="a12-log">模拟器已就绪。请点击“开始”按钮。</div>
   </div>
   <script>
   (function(){
@@ -832,7 +854,7 @@ code{color:var(--accent)}
     var MIS=[['HC','Serverni «o‘ldiring» va health check uni aylanishdan chiqarishini kuting'],['BACK','O‘ldirilgan serverni qayta yoqing — u 3 ta muvaffaqiyatli tekshiruvdan keyin qaytadi'],['W','Weighted algoritmda web-3 vaznini boshqalarnikidan kichik qilib, uning CPU’ini 100% dan pastga tushiring (trafik ≥ 100/s)'],['FAIL','Autoscaling o‘chiq holda «Cho‘qqi» bosing va xatolar paydo bo‘lishini ko‘ring'],['AS','Autoscaling yoqilgan holda cho‘qqida 3 qadam ketma-ket xatolar 1% dan kam bo‘lsin (maslahat: kuchsiz web-3 ni unutmang — algoritmni tanlang)'],['IN','Cho‘qqidan keyin autoscaling serverlar sonini kamaytirganini (scale-in) kuzating']];
     var done={};
     function reset(){ S={t:0,base:80,spike:0,alg:'rr',auto:false,cool:0,srv:[],n:0,errTot:0,cost:0,okStreak:0,peak:0,last:{}}; dots=[]; key='';
-      add(false,50); add(false,50); add(false,30); q('.a12-log').textContent='Simulyator tayyor. «Boshlash» tugmasini bosing.'; render(); }
+      add(false,50); add(false,50); add(false,30); q('.a12-log').textContent='模拟器已就绪。请点击“开始”按钮。'; render(); }
     function add(boot,cap){ S.n++; S.srv.push({id:'web-'+S.n,cap:cap||50,w:5,alive:!boot,boot:boot?3:0,healthy:!boot,f:0,o:0,load:0,cpu:0,killed:false}); }
     function log(t){ var l=q('.a12-log'); l.textContent+='\n[t='+(S.t*5)+' s] '+t; l.scrollTop=l.scrollHeight; }
     function ok(k){ if(!done[k]){ done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]); } mis(); }
@@ -924,7 +946,7 @@ code{color:var(--accent)}
   <div class="callout tip"><span class="ct">模拟器的结论</span><p>1） 在轮中，软Web3是第一个达到100%的服务器. 算法没有看到功率. 重量化或最小连接会解决这个问题. 2） 服务器死后，大约有 <b>1020 秒</b> 它仍然在流通中，并且当它被请求时会产生错误. 健康检查不是免费的，它有"盲期". 3） 自动扩展服务器 <b>不是立即</b>并且加上上载时间和冷却时间：在峰值开始时会有几秒钟的误差. 因此，预先知道的峰值 （交易日，结果公布） <b>按时间表</b> （预定缩放） 进行扩展.</p></div>
 
   <h3>模拟器 2： 使用AWS CLI组建ALB （终端训练）</h3>
-  <p>现在我们从命令行组装这个设备. <code>aws elbv2 没有</code> 模拟大部分命令并检查您的设置.实验室资源已准备好：VPC <code>vpc-0abc1234 没有</code>，子网 <code>小网-0aaa1111</code> （区域a） 和 <code>在subnet-0bbb2222中</code> （区域b） 安全组 <code>sg-0web1234 在线阅读</code>服务器 <code>编辑时间：</code> 和第 <code>在i-0web0002</code>. 自动创建RNA <code>时间：</code> 和第 <code>$ 1 美元</code> 它们被保留在变量中. <code>帮助</code> 帮助 <code>印度语</code> 下一步的提示.</p>
+  <p>现在我们从命令行组装这个设备. <code>aws elbv2</code> 模拟大部分命令并检查您的设置.实验室资源已准备好：VPC <code>vpc-0abc1234</code>，子网 <code>subnet-0aaa1111</code> （区域a） 和 <code>subnet-0bbb2222</code> （区域b） 安全组 <code>sg-0web1234</code>服务器 <code>i-0web0001</code> 和第 <code>i-0web0002</code>. 自动创建RNA <code>$TG</code> 和第 <code>$LB</code> 它们被保留在变量中. <code>help</code> 帮助 <code>hint</code> 下一步的提示.</p>
   <div class="card" id="a12-cli">
     <ul class="a12-tasks"></ul>
     <div class="a12-scr" aria-live="polite"></div>
@@ -1017,7 +1039,7 @@ code{color:var(--accent)}
     out('ALB trenajori (eu-central-1). Topshiriqlarni tartib bilan bajaring. Yordam: help, maslahat: hint'); tasks();
   })();
   </script>
-  <div class="callout note"><span class="ct">在Azure和谷歌云上</span><p>想法相同，名称不同. 在Azure上： <code>在 network lb create</code> （L4） 或 <code>创建一个网络应用程序-网关</code> （L7）;服务器加入后端池，健康检查  健康测试. 在Google云中：后端服务 + 健康检查 + URL 地图 + 目标代理 + 向前规则链 （<code>创建云计算后端服务 ...</code>） 在每一项： <b>服务器群 → 健康检查 → 入口点 （听众/前端） → 规则</b>.</p></div>
+  <div class="callout note"><span class="ct">在Azure和谷歌云上</span><p>想法相同，名称不同. 在Azure上： <code>az network lb create</code> （L4） 或 <code>az network application-gateway create</code> （L7）;服务器加入后端池，健康检查  健康测试. 在Google云中：后端服务 + 健康检查 + URL 地图 + 目标代理 + 向前规则链 （<code>gcloud compute backend-services create …</code>） 在每一项： <b>服务器群 → 健康检查 → 入口点 （听众/前端） → 规则</b>.</p></div>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
@@ -1039,7 +1061,7 @@ code{color:var(--accent)}
 
   <h3>2. 情况解决方案</h3>
   <div class="w-match" data-title="哪个技术或算法适合什么情况？"><script type="application/json">
-  [["Telegram-botga ulanuvchi uzoq muddatli WebSocket ulanishlar, davomiyligi har xil","Least connections"],["Bitta yangi server 2 barobar kuchli, qolganlari bir xil","Weighted round robin"],["Eski ilova: sessiya server xotirasida saqlanadi","Sticky session / IP hash"],["/api/* so‘rovlar bitta guruhga, rasmlar boshqasiga","L7 yo‘l bo‘yicha yo‘naltirish (ALB)"],["Onlayn o‘yin serveri, UDP trafik, minimal kechikish","L4 muvozanatlagich (NLB)"],["Yangi versiyani avval 5% foydalanuvchida sinash","Canary (vaznli taqsimot)"],["Har yili ma’lum kunda bo‘ladigan DTM natijalari cho‘qqisi","Jadval bo‘yicha oldindan masshtablash (scheduled scaling)"]]
+  [["Telegram-botga ulanuvchi uzoq muddatli WebSocket ulanishlar, davomiyligi har xil","Least connections"],["Bitta yangi server 2 barobar kuchli, qolganlari bir xil","加权轮询（Weighted round robin）"],["Eski ilova: sessiya server xotirasida saqlanadi","Sticky session / IP hash"],["/api/* so‘rovlar bitta guruhga, rasmlar boshqasiga","L7 yo‘l bo‘yicha yo‘naltirish (ALB)"],["Onlayn o‘yin serveri, UDP trafik, minimal kechikish","L4 muvozanatlagich (NLB)"],["Yangi versiyani avval 5% foydalanuvchida sinash","Canary (vaznli taqsimot)"],["Har yili ma’lum kunda bo‘ladigan DTM natijalari cho‘qqisi","Jadval bo‘yicha oldindan masshtablash (scheduled scaling)"]]
   </script></div>
 
   <h3>3. 轮回组分</h3>
@@ -1167,7 +1189,7 @@ for _ in range(k):
     print(f"{ip} -> server-{nomer}")
 print("Taqsimot:", " ".join(str(h) for h in hisob))
   </script></div>
-  <div class="callout info"><span class="ct">为什么IP哈希不一样？</span><p>在第9题的第一试验中，有三分之一的服务器没有接收到客户端.在现实系统中也是如此：一个企业网络或移动运营商NAT背后拥有数千个用户 <b>一个IP</b> 所有这些数据都被存储在一个服务器上. <code>在 % n</code> 服务器数量变化 （n = 3 → 4），几乎所有的客户端都会转移到另一个服务器. <b>连续分类</b> 这也适用于第9章的分布式数据库.</p></div>
+  <div class="callout info"><span class="ct">为什么IP哈希不一样？</span><p>在第9题的第一试验中，有三分之一的服务器没有接收到客户端.在现实系统中也是如此：一个企业网络或移动运营商NAT背后拥有数千个用户 <b>一个IP</b> 所有这些数据都被存储在一个服务器上. <code>% n</code> 服务器数量变化 （n = 3 → 4），几乎所有的客户端都会转移到另一个服务器. <b>连续分类</b> 这也适用于第9章的分布式数据库.</p></div>
 </section>
 
 <section class="sec" data-toc="常见错误" data-sub="注意">
@@ -1175,7 +1197,7 @@ print("Taqsimot:", " ".join(str(h) for h in hisob))
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
     <tr><td>在服务器安全组中 ， 80 端口是全网的</td><td>攻击者通过平衡器直接进入服务器 （WAF，rate limit已关闭）</td><td>服务器只接受来自平衡器安全组的流量</td></tr>
     <tr><td>所有服务器在一个区域</td><td>关闭一个数据中心 ， 停止整个服务</td><td>至少有两个区域，在自动升级组</td></tr>
-    <tr><td>健康检查路径  主页或重搜索</td><td>如果数据库超载 ，所有服务器都会突然失灵</td><td>轻松的 <code>/健康</code> 地址是200 OK</td></tr>
+    <tr><td>健康检查路径  主页或重搜索</td><td>如果数据库超载 ，所有服务器都会突然失灵</td><td>轻松的 <code>/health</code> 地址是200 OK</td></tr>
     <tr><td>在服务器内存中保存会话</td><td>在扩展或故障时，用户会退出系统，篮子会消失</td><td>无状态附件： 会话在Redis或数据库</td></tr>
     <tr><td>在自动扩展中设置最大限度过大</td><td>机器人攻击或错误循环会导致数百个服务器关闭，并造成巨额账单</td><td>逻辑最大值 + 预算警告 + 限速</td></tr>
     <tr><td>忽略冷却/加载时间</td><td>峰值开始时出现错误;服务器数量增加 （添加删除）</td><td>降温，更柔软的扩展边界，可以预先调整到特定的顶点</td></tr>
@@ -1207,12 +1229,12 @@ print(f"Kerak: {kerak} server")
   <h2>Boss level</h2>
   <div class="boss">
     <h3>主人级： 葡萄交易日的自动升级模拟 <span class="xp">+ 70 个XP</span></h3>
-    <p>你写下自动扩展组的逻辑，然后在每分钟的流量中测试它. 输入：第一行 <code>小米最大</code>在第2行是单个服务器的功率 （请求/s），在第3行是目标CPU （%），然后是每分钟rps （整数），最后 <code>没有</code>. 服务器数量 = min.</p>
+    <p>你写下自动扩展组的逻辑，然后在每分钟的流量中测试它. 输入：第一行 <code>min max</code>在第2行是单个服务器的功率 （请求/s），在第3行是目标CPU （%），然后是每分钟rps （整数），最后 <code>tamom</code>. 服务器数量 = min.</p>
     <ul class="checklist">
-      <li data-pts="1">每分钟需要的数量： <code>需要 = ceil （（rps × 100 / （力量 × 目标））</code>， 然后 <code>[min, max]</code> 现在我们可以看到，</li>
-      <li data-pts="1">立即扩展： <code>需要的 &gt; 目前的</code> 如果是 <code>当前 = 需要</code>. 谨慎进行扩展： <code>需要的 &lt; 目前的</code> 状态 <b>连续2分钟</b> 如果重复，则在第二分钟 <code>当前 = 需要</code> （计算器返回零）; <code>需要 ≥ 当前</code> 这样一来，计算器就会返回零.</li>
-      <li data-pts="1">每分钟：<code>N 分钟： R rps -&gt; 服务器 S，CPU C%</code>这里是. <code>C = min（100，rps × 100 // （S × 功率））</code>; 如果 <code>rps 的时间 &gt; 功率 × S</code> 是行末的<code>， 已被拒绝 X</code>增加 （X = 额外的rps）.</li>
-      <li data-pts="1">在最后：<code>服务器时间： ...</code>（每分钟的服务器总量） 和<code>被拒绝的请求： ...</code>».</li>
+      <li data-pts="1">每分钟需要的数量： <code>kerak = ceil(rps × 100 / (quvvat × maqsad))</code>， 然后 <code>[min, max]</code> 现在我们可以看到，</li>
+      <li data-pts="1">立即扩展： <code>kerak &gt; joriy</code> 如果是 <code>joriy = kerak</code>. 谨慎进行扩展： <code>kerak &lt; joriy</code> 状态 <b>连续2分钟</b> 如果重复，则在第二分钟 <code>joriy = kerak</code> （计算器返回零）; <code>需要 ≥ 当前</code> 这样一来，计算器就会返回零.</li>
+      <li data-pts="1">每分钟：<code>N-daqiqa: R rps -&gt; S server, CPU C%</code>这里是. <code>C = min(100, rps × 100 // (S × quvvat))</code>; 如果 <code>rps &gt; 功率 × S</code> 是行末的<code>， 已被拒绝 X</code>增加 （X = 额外的rps）.</li>
+      <li data-pts="1">在最后：<code>Server-daqiqa: …</code>（每分钟的服务器总量） 和<code>被拒绝的请求： ...</code>».</li>
     </ul>
     <div class="w-py" id="py-9" data-title="自动升级模拟" data-stdin="2 6\n100\n60\n100\n400\n700\n300\n200\n100\ntamom" data-rows="18">
     <script type="text/plain" class="kod">
@@ -1275,14 +1297,14 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
     <li>自动扩展：min （可靠性），max （成本），目标CPU，cooldown;预先到一个特定的峰值.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">：二级：</span><b>葡萄销售日</b>清晨10点开始折扣，工程师们按计划提前一小时加载服务器，而自动扩展则会带来意想不到的额外负荷.</div>
-    <div><span class="e">： 小额：</span><b>延伸的更新</b>新的支付模块首先会被发送给小部分用户 （canary）;如果错误增加，它将在一个按下恢复到旧版本.</div>
-    <div><span class="e">学生：</span><b>my.gov.uz 和 DTM</b>预先知道结果公布的日期，系统将为这一天准备充电;等候室也会调整流量.</div>
+    <div><span class="e">:ik-savat:</span><b>Uzum促销日</b>上午10:00开始打折——工程师提前一小时按计划增加服务器，意外的额外负载则由自动伸缩承担。</div>
+    <div><span class="e">:ik-pul:</span><b>Payme更新</b>新支付模块先开放给小比例用户（金丝雀）；错误增多时——一键回退到旧版本。</div>
+    <div><span class="e">:ik-talaba:</span><b>my.gov.uz和DTM</b>成绩公布日期事先已知——系统为这一天预留容量；排队页面（waiting room）也能削平流量。</div>
   </div>
-  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5个问题"><script type="application/json">
   [{"q":"So‘rovni URL yo‘li (/api/* yoki /images/*) bo‘yicha turli serverlar guruhiga yuborish uchun qaysi muvozanatlagich kerak?","o":["L7 (masalan, Application Load Balancer)","L4 (Network Load Balancer)","DNS yozuvi","Faqat firewall"],"a":0,"e":"HTTP mazmunini faqat ilova darajasidagi (L7) muvozanatlagich o‘qiydi."},
    {"q":"Interval 15 s, unhealthy threshold 3. Buzilgan server taxminan qancha vaqtda aylanishdan chiqariladi?","o":["45 s","18 s","5 s","15 s"],"a":0,"e":"15 × 3 = 45 soniya — ketma-ket uchta muvaffaqiyatsiz tekshiruv kerak."},
-   {"q":"Serverlar quvvati har xil (biri 2 barobar kuchli). Qaysi algoritm eng oddiy yechim?","o":["Weighted round robin","Oddiy round robin","IP hash","Tasodifiy tanlash"],"a":0,"e":"Kuchli serverga 2 barobar katta vazn beriladi."},
+   {"q":"Serverlar quvvati har xil (biri 2 barobar kuchli). Qaysi algoritm eng oddiy yechim?","o":["加权轮询（Weighted round robin）","Oddiy round robin","IP hash","Tasodifiy tanlash"],"a":0,"e":"Kuchli serverga 2 barobar katta vazn beriladi."},
    {"q":"Autoscaling guruhida max chegarasi nima uchun kerak?","o":["Xarajatni nazorat qilish va nazoratsiz o‘sishdan himoya","Serverlarni tezroq yuklash","Health check’ni o‘chirish","Kechikishni nolga tushirish"],"a":0,"e":"Bot hujumi yoki xato bo‘lsa ham serverlar soni belgilangan chegaradan oshmaydi."},
    {"q":"Canary deployment’da nima qilinadi?","o":["Trafikning kichik qismi yangi versiyaga yo‘naltirilib, xatolar kuzatiladi","Barcha trafik birdaniga yangi versiyaga o‘tadi","Eski versiya o‘chirib tashlanadi","Faqat test serverida sinaladi, foydalanuvchilar ko‘rmaydi"],"a":0,"e":"Masalan, 5% → 25% → 100%; muammo chiqsa, vazn yana 0% ga qaytariladi."}]
   </script></div>
@@ -1310,9 +1332,9 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
     <li data-pts="1">模拟器1：为四个算法 （流量120/s） 每台服务器的CPU性能表，并得出结论说哪一个算法对web-3最好.</li>
     <li data-pts="1">不良的经验：服务器被杀和关闭时，与公式进行对比; 完成所有6个任务的截图.</li>
     <li data-pts="1">自动缩放实验：在自动缩放的高峰期，对错误数量和价格进行了 （有条件） 的比较.</li>
-    <li data-pts="1">模拟器 2： 截图所有 7 个任务的完成情况 ， <code>aws elbv2 没有</code> 命令的任务 （从第 1 行）.</li>
+    <li data-pts="1">模拟器 2： 截图所有 7 个任务的完成情况 ， <code>aws elbv2</code> 命令的任务 （从第 1 行）.</li>
     <li data-pts="1">39任务和Boss级别代码，检查结果;回答Boss分析问题.</li>
-    <li data-pts="1">任选 （+奖金）： Docker + nginx 的经验 <code>docker 编写 ps</code> 和第 <code>这里是</code> 结果;结论 （46段）.</li>
+    <li data-pts="1">任选 （+奖金）： Docker + nginx 的经验 <code>docker compose ps</code> 和第 <code>curl</code> 结果;结论 （46段）.</li>
   </ul>
 </section>
 
@@ -1353,8 +1375,8 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
-<nav class="pager"><a class="prev" href="11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><small>← 上一个课</small><b>实验室11：虚拟网络 （VPC/VNet），子网和IP地址的配置</b></a><a class="next" href="13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><small>下一个课 →</small><b>实验室13：在云环境中使用户身份认证和授权</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 基于"云技术"科学计划 （BT1506） · 安迪жан州立大学 <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">： 首页 · eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><small>← 上一课</small><b>实验课 11. 配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址</b></a><a class="next" href="13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><small>下一课 →</small><b>实验课 13. 云环境中的用户身份认证与授权</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《云技术》课程大纲（BT1506） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>
