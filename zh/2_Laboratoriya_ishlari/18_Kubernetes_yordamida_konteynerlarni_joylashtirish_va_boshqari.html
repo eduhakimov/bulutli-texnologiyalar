@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "laboratoriya", "num": 18, "prog": "bulut", "title": "使用 Kubernetes 部署和管理容器", "lead": "用<code>docker run</code>运行一个容器很简单。可如果在Uzum打折日需要同样的容器50个，其中一个崩了，新版本又要在用户无感知的情况下发布呢？这就是<b>Kubernetes</b>的工作。今天你将在kubectl练习器中“实时”管理集群：创建Deployment、扩缩容、用Service对外开放、更新和回滚版本、删除Pod观察自愈，并测试自动伸缩。", "duration": "2 个学时（80 分钟）", "goals": ["你可以解释Kubernetes集群的结构 （控制平面，节点， pod， Deployment， ReplicaSet， Service）", "使用 kubectl 您可以创建部署，扩展，通过服务打开，查看日志和状态命令", "通过滚动更新和回转，您可以计算maxSurge/maxUnavailable的值", "编写一个 Deployment YAML 表达式，并检查它的错误 （选择器，标签，图像标签，资源）", "您可以在Python中模拟HPA自动调整公式和调度器逻辑", "你能区分管理的 Kubernetes 服务 （ECS，AKS，GKE） 和本地工具 （minikube，kind）？"], "plan": ["使用 Kubernetes 部署和管理容器"], "file": "18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "laboratoriya", "num": 18, "prog": "bulut", "title": "使用 Kubernetes 部署和管理容器", "lead": "用<code>docker run</code>运行一个容器很简单。可如果在Uzum打折日需要同样的容器50个，其中一个崩了，新版本又要在用户无感知的情况下发布呢？这就是<b>Kubernetes</b>的工作。今天你将在kubectl练习器中“实时”管理集群：创建Deployment、扩缩容、用Service对外开放、更新和回滚版本、删除Pod观察自愈，并测试自动伸缩。", "duration": "2 个学时（80 分钟）", "goals": ["解释Kubernetes集群的组成（control plane、节点、pod、Deployment、ReplicaSet、Service）", "使用kubectl执行创建和伸缩Deployment、通过Service对外暴露、查看日志和状态的命令", "执行rolling update和rollback，并计算maxSurge/maxUnavailable参数", "编写Deployment的YAML清单，并找出其中的错误（selector、标签、镜像标签、资源）", "用Python模拟HPA自动伸缩公式和调度器（scheduler）逻辑", "说出托管Kubernetes服务（EKS、AKS、GKE）与本地工具（minikube、kind）的区别"], "plan": ["使用 Kubernetes 部署和管理容器"], "file": "18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -642,7 +642,7 @@ code{color:var(--accent)}
   </div>
   <div class="num">18</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>你可以解释Kubernetes集群的结构 （控制平面，节点， pod， Deployment， ReplicaSet， Service）</li><li>使用 kubectl 您可以创建部署，扩展，通过服务打开，查看日志和状态命令</li><li>通过滚动更新和回转，您可以计算maxSurge/maxUnavailable的值</li><li>编写一个 Deployment YAML 表达式，并检查它的错误 （选择器，标签，图像标签，资源）</li><li>您可以在Python中模拟HPA自动调整公式和调度器逻辑</li><li>你能区分管理的 Kubernetes 服务 （ECS，AKS，GKE） 和本地工具 （minikube，kind）？</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用 Kubernetes 部署和管理容器</li></ol></div></div><div class="pyto"><p>在Kubernetes中，你不能使用命令. <b>任何情况</b> 你会说："让我们有3个网页，然后控制器将它逼近真实状态，不管子死了或节点掉了.</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>解释Kubernetes集群的组成（control plane、节点、pod、Deployment、ReplicaSet、Service）</li><li>使用kubectl执行创建和伸缩Deployment、通过Service对外暴露、查看日志和状态的命令</li><li>执行rolling update和rollback，并计算maxSurge/maxUnavailable参数</li><li>编写Deployment的YAML清单，并找出其中的错误（selector、标签、镜像标签、资源）</li><li>用Python模拟HPA自动伸缩公式和调度器（scheduler）逻辑</li><li>说出托管Kubernetes服务（EKS、AKS、GKE）与本地工具（minikube、kind）的区别</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用 Kubernetes 部署和管理容器</li></ol></div></div><div class="pyto"><p>在 Kubernetes 中你不是下命令，而是声明<b>期望状态</b>：“web 要有 3 个副本”。之后控制器会不断让实际状态向期望状态靠拢——即使 Pod 死掉、节点宕机也是如此。</p></div></section>
 <style>
   #a18-k8s .a18-cl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
   @media (max-width:700px){#a18-k8s .a18-cl{grid-template-columns:1fr}}
@@ -674,12 +674,12 @@ code{color:var(--accent)}
   #a18-ym .a18-chk li.bad{color:#DC2626}
   .a18-svg text{font-family:var(--f-body)}
 </style>
-<div class="hook"><b class="q">昨天晚上23：59，乌祖姆的服务器从3台升至40台，在半夜又下降到3台.</b><p>没有人在晚上起床连接服务器. <b>集装箱管弦乐器</b> 运行最著名的 Kubernetes （简称 K8s）. 它会随着下载而增加和减少容器副本，用新版本替换已故的，逐步发布新的版本，如果有错误的话将其返回一个命令. 在实验室8，你用 Docker 创建了一个容器;今天我们将它们 <b>一个团队</b> 您将会学习如何作为一个管理者.</p></div>
+<div class="hook"><b class="q">昨晚 23:59，Uzum 的“11.11”大促开始了。服务器数量从 3 台增加到 40 台，半夜又降回 3 台。这是谁干的？</b><p>并没有人半夜起来手动加服务器。这类系统通常运行着<b>容器编排器</b>——最流行的是 Kubernetes（简称 K8s）。它根据负载增减容器副本数量，用新副本替换故障副本，逐步发布新版本，出错时一条命令即可回滚。实验课 8 中你用 Docker 创建了一个容器；今天你将学习把它们作为<b>一个团队</b>来管理。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <p class="lead-p">在你打开卡片之前，请先告诉我它有什么意思.</p>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <p class="lead-p">翻开卡片之前，先试着自己说出定义。</p>
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"Klaster (cluster)","d":"库伯内特所控制的机器集合：控制平面 （API服务器，调度器，控制器等） 和工作节点 （worker nodes），它们运行着子."},
    {"t":"Pod","d":"在Kubernetes中最小的启动单元：一个或多个容器，共享IP地址和磁盘. Pod通常通过部署而不是手工创建."},
@@ -695,32 +695,32 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
-  <p>在第11讲中，我们看到了微服务和库伯内特的架构. <b>声明式管理</b>： 您可以在YAML文件中输入需要的形 （<code>kubectl apply -f</code>）， Kubernetes 则会自行决定如何实现并持续监控结果 （即和解循环）.</p>
+  <p>第11讲我们了解了微服务和 Kubernetes 架构。最重要的思想是<b>声明式管理</b>：你在 YAML 文件中写明“应该是什么样”（<code>kubectl apply -f</code>），Kubernetes 自行决定“如何”达到，并持续监视结果（调谐循环，reconciliation loop）。</p>
   <figure class="fig">
-    <svg class="a18-svg" viewBox="0 0 740 250" role="img" aria-label="Kubernetes 集群： kubectl API 在服务器上，调度器将节点配置为节点，Service 将流量分配到节点">
+    <svg class="a18-svg" viewBox="0 0 740 250" role="img" aria-label="Kubernetes 集群：kubectl 访问 API 服务器，调度器把 Pod 分配到节点上，Service 将流量分发给各 Pod">
       <defs><marker id="a18-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#94A3B8"/></marker></defs>
       <rect x="10" y="20" width="120" height="50" rx="12" fill="rgba(14,165,233,.12)" stroke="#0EA5E9"/><text x="70" y="50" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">kubectl</text>
       <path d="M130 45 L180 45" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a18-ar)"/>
       <rect x="182" y="10" width="250" height="75" rx="12" fill="rgba(234,88,12,.10)" stroke="#EA580C"/><text x="307" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">控制平面</text>
-      <text x="196" y="52" font-size="10.5" fill="currentColor">API 服务器 · etcd （状态）</text><text x="196" y="72" font-size="10.5" fill="currentColor">时间表 · 控制器</text>
-      <rect x="470" y="10" width="260" height="75" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="600" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">服务： web （负载平衡）</text><text x="600" y="54" text-anchor="middle" font-size="10.5" fill="currentColor">选择器： app=web</text><text x="600" y="72" text-anchor="middle" font-size="10.5" fill="currentColor">外部IP → 分组</text>
-      <rect x="20" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="130" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">节点-1 （）</text>
-      <rect x="260" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="370" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-2 （子） 在</text>
-      <rect x="500" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="610" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">节点-3 （）</text>
-      <rect x="40" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="80" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">在 web</text>
-      <rect x="135" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="175" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">在线播放</text>
-      <rect x="290" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="330" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">在 web</text>
-      <rect x="530" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="570" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">在 web</text>
+      <text x="196" y="52" font-size="10.5" fill="currentColor">API 服务器 · etcd（状态）</text><text x="196" y="72" font-size="10.5" fill="currentColor">调度器 · 控制器</text>
+      <rect x="470" y="10" width="260" height="75" rx="12" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="600" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Service: web (LoadBalancer)</text><text x="600" y="54" text-anchor="middle" font-size="10.5" fill="currentColor">selector: app=web</text><text x="600" y="72" text-anchor="middle" font-size="10.5" fill="currentColor">外部 IP → 分发到各 Pod</text>
+      <rect x="20" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="130" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-1 (kubelet)</text>
+      <rect x="260" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="370" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-2 (kubelet)</text>
+      <rect x="500" y="120" width="220" height="110" rx="12" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="610" y="140" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">node-3 (kubelet)</text>
+      <rect x="40" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="80" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <rect x="135" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="175" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod api</text>
+      <rect x="290" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="330" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
+      <rect x="530" y="160" width="80" height="34" rx="8" fill="rgba(14,165,233,.18)" stroke="#0EA5E9"/><text x="570" y="181" text-anchor="middle" font-size="10.5" fill="currentColor">pod web</text>
       <path d="M307 85 L307 118" stroke="#EA580C" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a18-ar)"/><text x="315" y="108" font-size="10" fill="currentColor">部署</text>
       <path d="M560 85 L90 158 M590 85 L330 158 M620 85 L570 158" stroke="#059669" stroke-width="1.2" fill="none" stroke-dasharray="3 3"/>
     </svg>
-    <figcaption>图 18.1 . kubectl 将任意状态写入 API 服务器;调度器将 pod 放到空资源节点中; Service <code>app=web</code> 它可以找到相关的群体，并将流量分配给它们.</figcaption>
+    <figcaption>图 18.1 kubectl 把期望状态写入 API 服务器；调度器把 Pod 分配到有空闲资源的节点上；Service 找到带 <code>app=web</code> 标签的 Pod，并把流量分发给它们。</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">表18.1 . 在哪里可以启动Kubernetes</div>
-  <table><thead><tr><th>选项</th><th>示例</th><th>谁来管理</th><th>何时方便</th></tr></thead><tbody>
-    <tr><td>本地 （学习）</td><td>minicube，kind， 在 Docker 桌面上的 Kubernetes，k3d</td><td>您可以在自己的电脑上</td><td>学习，测试</td></tr>
-    <tr><td>可管理的 （managed）</td><td>亚马逊 EKS，Azure AKS，谷歌 GKE，Yandex管理服务</td><td>提供者管理控制平面，您可以使用节点和应用程序</td><td>制作时间</td></tr>
-    <tr><td>在您的服务器上</td><td>kubeadm，k3s，牧场主</td><td>完全是你</td><td>特殊需求，自己的数据中心</td></tr>
+  <div class="table-wrap"><div class="cap">表 18.1 可以在哪里运行 Kubernetes</div>
+  <table><thead><tr><th>选项</th><th>示例</th><th>由谁管理</th><th>何时方便</th></tr></thead><tbody>
+    <tr><td>本地（学习用）</td><td>minikube、kind、Docker Desktop 内置 Kubernetes、k3d</td><td>你自己，在自己的电脑上</td><td>学习、测试</td></tr>
+    <tr><td>托管（managed）</td><td>Amazon EKS、Azure AKS、Google GKE、Yandex Managed Service for Kubernetes</td><td>提供商管理控制平面，你管理节点和应用</td><td>生产环境</td></tr>
+    <tr><td>在自有服务器上</td><td>kubeadm、k3s、Rancher</td><td>完全由你管理</td><td>特殊需求、自有数据中心</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"如果在部署中手动删除一个Pod，Kubernetes会创建新的Pod.","a":true,"e":"ReplicaSet可以保存任意数量的副本，如果实际状态低于预期数量，则会创建一个新的代码组."},
@@ -732,44 +732,44 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="实验课" data-sub="实验课 18">
   <h2>使用 Kubernetes 部署和管理容器</h2>
-  <div class="callout def"><span class="ct">工作的目的</span><p>在Kubernetes集群中，将容器化应用程序作为部署，扩展它，通过Service发布到外部网络，逐步更新和倒退版本，并实践自我恢复和自动扩展机制; 学习如何正确编写部署YAML表达式.</p></div>
+  <div class="callout def"><span class="ct">实验目的</span><p>在 Kubernetes 集群中以 Deployment 方式部署容器化应用，对其扩缩容，通过 Service 暴露到外部网络，滚动更新版本并回滚，实际观察自愈和自动扩缩容机制；掌握正确编写 Deployment YAML 清单的技能。</p></div>
 
-  <h3>设备和软件</h3>
-  <div class="table-wrap"><div class="cap">表18.2 . 工作所需的工具</div>
-  <table><thead><tr><th>工具</th><th>作用</th><th>是否必填？</th></tr></thead><tbody>
-    <tr><td>计算机 + 浏览器</td><td>集群模拟器，YAML检查器和Python任务</td><td>是</td></tr>
-    <tr><td><code>kubectl</code></td><td>用于集群的命令行工具</td><td>对于家庭作业</td></tr>
-    <tr><td>minikube 或 kind （使用 Docker 桌面），或安装在 Docker 桌面上的 Kubernetes</td><td>在计算机上使用单节点学习集群</td><td>适用于家庭任务 （建议使用 8 GB 的内存）</td></tr>
-    <tr><td>可管理的集群：GKE，AKS，EKS或Yandex Managed Kubernetes</td><td>真实云集群</td><td>任意的会很快变得更贵，请在工作结束时关闭</td></tr>
+  <h3>设备与软件</h3>
+  <div class="table-wrap"><div class="cap">表 18.2 实验所需工具</div>
+  <table><thead><tr><th>工具</th><th>作用</th><th>是否必需？</th></tr></thead><tbody>
+    <tr><td>电脑 + 浏览器</td><td>集群模拟器、YAML 检查器和 Python 任务</td><td>是</td></tr>
+    <tr><td><code>kubectl</code></td><td>用于操作集群的命令行工具</td><td>用于课后作业</td></tr>
+    <tr><td>minikube 或 kind（配合 Docker Desktop），或 Docker Desktop 内置的 Kubernetes</td><td>电脑上的单节点学习集群</td><td>用于课后作业（建议至少 8 GB 内存）</td></tr>
+    <tr><td>托管集群：GKE、AKS、EKS 或 Yandex Managed Kubernetes</td><td>真实的云端集群</td><td>可选——费用涨得很快，实验结束后请删除</td></tr>
   </tbody></table></div>
-  <div class="callout warn"><span class="ct">货币备忘录</span><p>在云集群中，节点是虚拟服务器，而LoadBalancer类型的服务则会创建一个独立的负载平衡器. <code>kubectl delete svc web</code> 关闭集群本身;否则，一个空的集群也会收到钱.</p></div>
+  <div class="callout warn"><span class="ct">费用提醒</span><p>云端集群中的节点就是普通虚拟服务器，LoadBalancer 类型的 Service 还会另外创建收费的负载均衡器。实验结束后执行 <code>kubectl delete svc web</code> 并删除集群本身；否则空集群照样收费。</p></div>
 
   <h3>执行步骤</h3>
   <ol class="steps">
     <li><div class="st-title">启动集群</div><p>本地： <code>minikube start</code> 或根据 <code>kind create cluster</code>在云端： <code>gcloud container clusters create-auto lab --region=europe-west3</code>， 然后 <code>get-credentials</code>.</p></li>
-    <li><div class="st-title">检查连接</div><p><code>kubectl get nodes</code> 节点 <i>准备好了</i> 现在，我们需要在这个状态下.</p></li>
-    <li><div class="st-title">创建部署</div><p><code>kubectl create deployment web --image=nginx:1.27 --replicas=3</code> 或使用YAML文件 <code>kubectl apply -f deployment.yaml</code>.</p></li>
+    <li><div class="st-title">检查连接</div><p><code>kubectl get nodes</code>——节点应处于 <i>Ready</i> 状态。</p></li>
+    <li><div class="st-title">创建 Deployment</div><p><code>kubectl create deployment web --image=nginx:1.27 --replicas=3</code> 或使用YAML文件 <code>kubectl apply -f deployment.yaml</code>.</p></li>
     <li><div class="st-title">查看状态</div><p><code>kubectl get pods -o wide</code>, <code>kubectl describe pod NOM</code>, <code>kubectl logs NOM</code>.</p></li>
-    <li><div class="st-title">打开外部</div><p><code>kubectl expose deployment web --port=80 --type=LoadBalancer</code>在小立方体上 <code>minikube service web</code>.</p></li>
-    <li><div class="st-title">缩放</div><p><code>kubectl scale deployment web --replicas=5</code>; 自动： <code>kubectl autoscale deployment web --min=2 --max=8 --cpu-percent=60</code> （需要metrics服务器）</p></li>
-    <li><div class="st-title">更新和恢复</div><p><code>kubectl set image deployment/web nginx=nginx:1.28</code>, <code>kubectl rollout status deployment/web</code>如果有问题 <code>kubectl rollout undo deployment/web</code>.</p></li>
-    <li><div class="st-title">尝试自行恢复</div><p>删除一个主题： <code>kubectl delete pod NOM</code> 会在几秒钟内出现一个新的.</p></li>
-    <li><div class="st-title">清除</div><p><code>kubectl delete svc web</code>, <code>kubectl delete deployment web</code>地方集群; <code>minikube delete</code>在控制台中移除云端.</p></li>
+    <li><div class="st-title">对外暴露</div><p><code>kubectl expose deployment web --port=80 --type=LoadBalancer</code>在小立方体上 <code>minikube service web</code>.</p></li>
+    <li><div class="st-title">扩展性</div><p><code>kubectl scale deployment web --replicas=5</code>; 自动： <code>kubectl autoscale deployment web --min=2 --max=8 --cpu-percent=60</code> （需要metrics服务器）</p></li>
+    <li><div class="st-title">更新与回滚</div><p><code>kubectl set image deployment/web nginx=nginx:1.28</code>, <code>kubectl rollout status deployment/web</code>如果有问题 <code>kubectl rollout undo deployment/web</code>.</p></li>
+    <li><div class="st-title">测试自愈能力</div><p>删除一个 Pod：<code>kubectl delete pod NOM</code>——几秒内就会出现新的。</p></li>
+    <li><div class="st-title">清除</div><p>执行 <code>kubectl delete svc web</code>、<code>kubectl delete deployment web</code>；本地集群用 <code>minikube delete</code> 删除，云端集群在控制台删除。</p></li>
   </ol>
 
-  <h3>模拟器： kubectl 和实时集群</h3>
-  <p>下面是3个节点的集群. 命令结果在终端上显示，而子则在节点内显示：颜色为版本，分数等待 （Pending/Creating）. 使用下面的按键来修改节点故障和流量. <code>help</code> 命令列表，上方的箭头是前一个命令.</p>
+  <h3>模拟器：kubectl 与实时集群</h3>
+  <p>下面是一个 3 节点集群。命令结果显示在终端里，Pod 则在节点内“实时”呈现：颜色代表版本，虚线表示等待中（Pending/创建中）。用下方按钮模拟节点故障和改变流量。<code>help</code> 列出命令，向上方向键调出上一条命令。</p>
   <div class="card" id="a18-k8s">
     <ul class="a18-tasks"></ul>
-    <div class="a18-svc">服务： 暂无</div>
+    <div class="a18-svc">Service：尚无</div>
     <div class="a18-cl"></div>
     <div class="a18-bar">
-      <button class="btn sm a18-fail" type="button">node-2 已关闭</button>
+      <button class="btn sm a18-fail" type="button">node-2 故障</button>
       <button class="btn sm a18-heal" type="button">恢复 node-2</button>
-      <span>流量： <input type="range" class="a18-rps" min="0" max="3000" step="100" value="300"> <b class="a18-rpsv">300</b> 查询时间 · CPU： <b class="a18-cpu">—</b></span>
+      <span>流量： <input type="range" class="a18-rps" min="0" max="3000" step="100" value="300"> <b class="a18-rpsv">300</b> 请求/秒 · CPU：<b class="a18-cpu">—</b></span>
     </div>
     <div class="a18-scr" aria-live="polite"></div>
-    <div class="a18-in"><span>$</span><input type="text" class="a18-cmd" autocomplete="off" spellcheck="false" aria-label="这是一个 kubectl 命令"><button class="btn sm primary a18-run" type="button">Enter</button></div>
+    <div class="a18-in"><span>$</span><input type="text" class="a18-cmd" autocomplete="off" spellcheck="false" aria-label="kubectl 命令"><button class="btn sm primary a18-run" type="button">Enter</button></div>
   </div>
   <script>
   (function(){
@@ -820,7 +820,7 @@ code{color:var(--accent)}
         box.innerHTML='<h5><span>'+nd.n+'</span><span>'+(nd.up?'Ready':'NotReady')+' · '+ps.filter(function(p){return p.st!=='Terminating';}).length+'/'+CAP+'</span></h5><div class="a18-pods"></div>';
         var pc=box.querySelector('.a18-pods'); ps.forEach(function(p){ var e=document.createElement('span'); e.className='a18-pod '+(p.st==='Running'?'v'+(((p.ver-1)%3)+1):p.st==='Terminating'?'v'+(((p.ver-1)%3)+1)+' term':'pend'); e.textContent=p.name.split('-').slice(-1)[0]+' '+(p.st==='Running'?p.image.split(':')[1]||p.image:p.st); e.title=p.name+' · '+p.image+' · '+p.st; pc.appendChild(e); }); cl.appendChild(box); });
       var pend=pods.filter(function(p){return !p.node;}); if(pend.length){ var b=document.createElement('div'); b.className='a18-node'; b.innerHTML='<h5><span>待办 （没有空位）</span><span>'+pend.length+'</span></h5>'; cl.appendChild(b); }
-      var s=svcs.web; q('.a18-svc').textContent=s?('Service web ('+s.type+') → '+(s.type==='LoadBalancer'?'EXTERNAL-IP 34.89.12.7:':'ClusterIP 10.96.14.22:')+s.port+' · endpointlar: '+live('web').filter(function(p){return p.st==='Running';}).length):'服务： 暂无'; }
+      var s=svcs.web; q('.a18-svc').textContent=s?('Service web ('+s.type+') → '+(s.type==='LoadBalancer'?'EXTERNAL-IP 34.89.12.7:':'ClusterIP 10.96.14.22:')+s.port+' · endpointlar: '+live('web').filter(function(p){return p.st==='Running';}).length):'Service：尚无'; }
     function pad(s,n){s=String(s); while(s.length<n) s+=' '; return s;}
     function getPods(wide,sel){ var L=pods.filter(function(p){ return !sel || p.dep===sel; }); if(!L.length){out('在默认命名空间中没有发现资源.');return;}
       out(pad('NAME',26)+pad('READY',8)+pad('STATUS',19)+pad('RESTARTS',10)+pad('AGE',6)+(wide?pad('IP',13)+'NODE':''));
@@ -887,10 +887,10 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>修复部署表达式</h3>
-  <p>下面的 <code>deployment.yaml</code>有一些错误. 编辑文本 检查列表会立即更新. 当所有都变成绿色时，在上方的终端 <code>kubectl apply -f deployment.yaml</code> 执行命令：将manifesto应用到集群中. 在YAML 中，空格 （2个以上） 是重要的，tab符号不使用</p>
+  <h3>修复 Deployment 清单</h3>
+  <p>下面的 <code>deployment.yaml</code> 中有几处错误。编辑文本——检查清单会立即更新。全部变绿后，在上方终端执行 <code>kubectl apply -f deployment.yaml</code>：清单即应用到集群。YAML 中空格很重要（每级 2 个），不使用制表符。</p>
   <div class="card" id="a18-ym">
-    <textarea class="a18-ta" spellcheck="false" aria-label="deployment. yaml 没有">apiVersion: v1
+    <textarea class="a18-ta" spellcheck="false" aria-label="deployment.yaml">apiVersion: v1
 kind: Deployment
 metadata:
   name: web
@@ -938,7 +938,7 @@ spec:
     chk();
   })();
   </script>
-  <div class="callout tip"><span class="ct">建议： 资源块</span><p>在容器底部 （与image和 ports相同） 添加：</p>
+  <div class="callout tip"><span class="ct">提示：resources 块</span><p>添加在容器下（与 image 和 ports 同一层级）：</p>
   <pre class="code">          resources:
             requests:
               cpu: "100m"
@@ -957,20 +957,20 @@ spec:
 
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
-  <p class="lead-p">8个任务：轻松 → 难度大. 在Python任务中，你将模拟Kubernetes内部的机制 （HPA，滚动更新，标签选择器，配额）. <code>input()</code> 没有邀请文本.</p>
+  <p class="lead-p">共 8 个任务，由易到难。Python 任务中你将模拟 Kubernetes 内部机制（HPA、滚动更新、标签选择器、配额）。<code>input()</code> 不要带提示文字。</p>
 
-  <h3>1 . 发布附件到集群的程序</h3>
-  <div class="w-order" data-title="在 Kubernetes 中安装应用程序的顺序"><script type="application/json">
+  <h3>1. 将应用发布到集群的顺序</h3>
+  <div class="w-order" data-title="在 Kubernetes 中部署应用的顺序"><script type="application/json">
   ["编译应用程序容器图像并将其上传到注册表 （docker build， docker push）","检查集群连接 （kubectl get nodes）","编写部署说明书 （图像，复制品，标签和资源）","kubectl apply -f deployment.yaml bilan qo‘llash","检查 kubectl get pods 和 pods 是否正在运行","创建服务 （expose） 并将应用程序打开网络","使用set image或更新的manifesto发布新版本","如果有问题 ，请使用 kubectl rollout undo 恢复"]
   </script></div>
 
-  <h3>2 ， 对象的功能</h3>
-  <div class="w-match" data-title="将 Kubernetes 对象关联到任务"><script type="application/json">
+  <h3>2. 对象 ↔ 作用</h3>
+  <div class="w-match" data-title="将 Kubernetes 对象与其作用连起来"><script type="application/json">
   [["Pod","一个或多个容器：共享IP和磁盘"],["Deployment","想要的图像和副本数量，更新策略"],["ReplicaSet","确保N个品牌的运行"],["Service (LoadBalancer)","对 Pod 组的常规外部地址"],["HorizontalPodAutoscaler","根据上传量调整副本数"],["ConfigMap / Secret","将设置和隐私数据与图像分开保存"],["Namespace","在集群中将资源分成组 （社区，环境）"]]
   </script></div>
 
-  <h3>3 ， HPA 的公式</h3>
-  <div class="w-py" id="py-1" data-title="3 ， 自动设置决策" data-desc="输入：当前副本，CPU平均负载 （%），目标 （%），以及min和max.需要的 = 当前 ×负载/目标，然后将其带到 [min， max] 中. 需要的副本：N 和 值：增加 /减少 /保持不变 ." data-stdin="3\n90\n60\n2 10">
+  <h3>3. HPA 公式</h3>
+  <div class="w-py" id="py-1" data-title="3. 自动扩缩容决策" data-desc="输入：当前副本数、平均 CPU 负载（%）、目标值（%），以及同一行中的 min 和 max。所需副本数 = ⌈当前 × 负载 / 目标⌉，再限制到 [min, max] 区间。输出“Kerakli replikalar: N”和“Amal: ko‘paytirish / kamaytirish / o‘zgarishsiz”。" data-stdin="3\n90\n60\n2 10">
   <script type="text/plain" class="kod">
 import math
 joriy = int(input())
@@ -996,8 +996,8 @@ else:
     print("Amal: o‘zgarishsiz")
   </script></div>
 
-  <h3>4 ， 滚动更新边界</h3>
-  <div class="w-py" id="py-2" data-title="4. maxSurge 和maxUnavailable 无法使用" data-desc="输入：replicas，maxSurge，maxUnavailable （数字或百分比，例如25%）.将百分比的maxSurge圆上方，maxUnavailable圆下方 （Kubernetes规则） 最多的一组：R+S和最少的一组：R−U." data-stdin="4\n25%\n25%">
+  <h3>4. 滚动更新的边界</h3>
+  <div class="w-py" id="py-2" data-title="4. maxSurge 与 maxUnavailable" data-desc="输入：replicas、maxSurge、maxUnavailable（整数或百分比，例如 25%）。百分比形式的 maxSurge 向上取整，maxUnavailable 向下取整（Kubernetes 规则）。输出“Eng ko‘p pod: R+S”和“Eng kam tayyor pod: R−U”。" data-stdin="4\n25%\n25%">
   <script type="text/plain" class="kod">
 import math
 r = int(input())
@@ -1016,8 +1016,8 @@ print(f"Eng ko‘p pod: {r + s}")
 print(f"Eng kam tayyor pod: {r - u}")
   </script></div>
 
-  <h3>5. 分析 kubectl get pods 的结果</h3>
-  <div class="w-py" id="py-3" data-title="5 ， 病例统计" data-desc="首先列出NAME READY STATUS RESTARTS AGE的标题，然后列出pods，最后是完整的.按状态名字排序，按每个状态 （STATUS） 的pod数列出：情况：n，然后列出：全部重新启动：k." data-stdin="NAME READY STATUS RESTARTS AGE\nweb-7d4b9-abcde 1/1 Running 0 5m\nweb-7d4b9-fghij 1/1 Running 1 5m\napi-55c8f-klmno 0/1 CrashLoopBackOff 6 9m\nworker-6bd7-pqrst 0/1 Pending 0 1m\ntamom">
+  <h3>5. 分析 kubectl get pods 的输出</h3>
+  <div class="w-py" id="py-3" data-title="5. Pod 状态统计" data-desc="第一行是表头（NAME READY STATUS RESTARTS AGE），然后是各 Pod 行，以“tamom”结束。按状态名称字母顺序，对每种状态（STATUS）以“Holat: n”格式输出 Pod 数量，再输出“Jami qayta ishga tushishlar: k”。" data-stdin="NAME READY STATUS RESTARTS AGE\nweb-7d4b9-abcde 1/1 Running 0 5m\nweb-7d4b9-fghij 1/1 Running 1 5m\napi-55c8f-klmno 0/1 CrashLoopBackOff 6 9m\nworker-6bd7-pqrst 0/1 Pending 0 1m\ntamom">
   <script type="text/plain" class="kod">
 input()  # sarlavha
 holat = {}
@@ -1039,8 +1039,8 @@ for h in sorted(holat):
 print(f"Jami qayta ishga tushishlar: {restart}")
   </script></div>
 
-  <h3>6. 电压选择器</h3>
-  <div class="w-py" id="py-4" data-title="6. kubectl 获取 pods -l ..." data-desc="在第一个行，selector k=v，k2=v2，然后在n和n行中，pod_name k=v，k=v.请将SELECTOR中的所有对匹配的 pod 名字列出一行空格;如果没有的话，那么就选择&quot;No resources found&quot;." data-stdin="app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db">
+  <h3>6. 标签选择器</h3>
+  <div class="w-py" id="py-4" data-title="6. kubectl get pods -l …" data-desc="第一行是选择器“k=v,k2=v2”，然后是 n 和 n 行“pod_nomi k=v,k=v”。把匹配选择器中所有键值对的 Pod 名称以空格分隔输出在一行；如果一个也没有，输出“No resources found”。" data-stdin="app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db">
   <script type="text/plain" class="kod">
 sel = dict(x.split("=") for x in input().split(","))
 n = int(input())
@@ -1059,8 +1059,8 @@ for _ in range(n):
 print(" ".join(topildi) if topildi else "No resources found")
   </script></div>
 
-  <h3>7 . 名字空间配额</h3>
-  <div class="w-py" id="py-5" data-title="7 ， 检查CPU配额" data-desc="在第一行名字空间 CPU 配额 （4，1.5核心或2000m），然后在第 n 行和 n 列中，请将cpu_request的复制值 （例如，3250m或11） 表示总请求的CPU数量以千米为单位." data-stdin="4\n3\n3 250m\n2 500m\n1 1">
+  <h3>7. 命名空间配额</h3>
+  <div class="w-py" id="py-5" data-title="7. 检查 CPU 配额" data-desc="第一行是命名空间的 CPU 配额（“4”“1.5”核或“2000m”），然后是 n 和 n 行“replikalar cpu_request”（例如 3 250m 或 1 1）。以毫核为单位输出总请求 CPU：“So‘ralgan: Xm / Km”，以及“Ruxsat”或“Rad: kvotadan Ym oshdi”。" data-stdin="4\n3\n3 250m\n2 500m\n1 1">
   <script type="text/plain" class="kod">
 def m(s):
     # "250m" -> 250, "1" -> 1000, "1.5" -> 1500
@@ -1080,8 +1080,8 @@ print(f"So‘ralgan: {jami}m / {kvota}m")
 print("Ruxsat" if jami <= kvota else f"Rad: kvotadan {jami - kvota}m oshdi")
   </script></div>
 
-  <h3>8.情况 原因</h3>
-  <div class="w-quiz" data-title="8. 为什么电池没有工作？ （诊断）"><script type="application/json">
+  <h3>8. 状态 ↔ 原因</h3>
+  <div class="w-quiz" data-title="8. Pod 为什么不工作？（诊断）"><script type="application/json">
   [{"q":"底层状态 <b>图像拉回关</b>最可能的原因是？","o":["错误的表单名称或标签，或者无法访问已关闭的注册表","没有足够的CPU","应用程序启动，但错误地立即退出","Service yaratilmagan"],"a":0,"e":"无法加载贝图像 <code>kubectl describe pod</code> 您可以在\"事件\"中找到特定的消息."},
    {"q":"底层状态 <b>没有任何问题</b>首先，我们需要做些什么？","o":["在 kubectl logs POD --previous 中读取应用程序错误","修改图片标签","重新加载图片","使用LoadBalancer进行服务"],"a":0,"e":"容器正在运行或崩，原因通常在应用程序日志 （设置，密码，端口） 中."},
    {"q":"底层状态 <b>待办的</b> 我们在Events上使用了\"Insufficient cpu\".","o":["减少请求或添加节点到集群","重新加载图片","手动移动主题到另一个按","Namespace’ni o‘chirish"],"a":0,"e":"调度器找不到可容纳请求的节点."}]
@@ -1091,15 +1091,15 @@ print("Ruxsat" if jami <= kvota else f"Rad: kvotadan {jami - kvota}m oshdi")
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>标志</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td><code>image: nginx:latest</code> 或不符的图像</td><td>不知道正在运行的版本，反转不可靠</td><td>精确标签 （nginx：1.27） 或摘要</td></tr>
-    <tr><td>选择器和模板标签不匹配</td><td>应用错误或没有服务端点</td><td>一样的 <code>应用： web</code> 标签：</td></tr>
-    <tr><td>没有指定资源请求</td><td>没有HPA，错误的调度器</td><td>每个容器的请求 （cpu ，内存） 和 limits.memory</td></tr>
-    <tr><td>手动创建 （运行） 副本</td><td>如果关闭了 ，则无法恢复</td><td>通过 Deployment</td></tr>
-    <tr><td>错误的标签或反向缩短</td><td>错误如： mapping values are not allowed</td><td>只有空格， 2 个; 在编辑器中使用 YAML</td></tr>
-    <tr><td>在表格或文件中公开写入密码和密钥</td><td>通过存储器删除</td><td>这是一个Secret对象或云中的秘密数据服务</td></tr>
-    <tr><td>离开实验室后留下云集群</td><td>继续支付终端和LoadBalancer的费用</td><td>删除服务，部署和集群</td></tr>
+    <tr><td><code>image: nginx:latest</code> 或不带标签的镜像</td><td>不知道运行的是哪个版本，回滚不可靠</td><td>使用确切标签（nginx:1.27）或摘要（digest）</td></tr>
+    <tr><td>选择器与模板标签不匹配</td><td>apply 报错，或 Service 端点为空</td><td>使用一致的 <code>app: web</code> 标签</td></tr>
+    <tr><td>未指定 resources.requests</td><td>HPA 无法工作，调度器分配不当</td><td>为每个容器设置 requests（cpu、memory）和 limits.memory</td></tr>
+    <tr><td>手动创建 Pod（kubectl run）</td><td>删除后不会自动恢复</td><td>通过 Deployment 创建</td></tr>
+    <tr><td>YAML 中使用制表符或缩进错误</td><td>出现“mapping values are not allowed”之类的错误</td><td>只用空格，每级 2 个；编辑器开启 YAML 模式</td></tr>
+    <tr><td>把密码和密钥明文写进镜像或清单</td><td>通过代码仓库泄露</td><td>使用 Secret 对象或云机密管理服务</td></tr>
+    <tr><td>实验结束后保留云端集群</td><td>节点和 LoadBalancer 持续计费</td><td>删除 Service、deployment 和集群</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-6" data-bug data-title="搜索： HPA计数器" data-desc="程序应该读取当前副本，CPU负载 （%），目标 （%） 和 min，max，并输出：N的必要副本：N：N = current × load / target，然后将其带到 [min， max] 中. 该代码有3个错误." data-stdin="3\n90\n60\n2 10">
+  <div class="w-py" id="py-6" data-bug data-title="找 Bug：HPA 计算器" data-desc="程序应读取当前副本数、CPU 负载（%）、目标值（%）以及同一行中的 min、max，并输出“Kerakli replikalar: N”：N = ⌈当前 × 负载 / 目标⌉，再限制到 [min, max] 区间。代码中有 3 处错误。" data-stdin="3\n90\n60\n2 10">
   <script type="text/plain" class="kod">
 joriy = int(input())
 yuk = float(input())
@@ -1125,12 +1125,12 @@ print(f"Kerakli replikalar: {kerak}")
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>管理层：您的自定义调度器 <span class="xp">+ 60 XP 的时间</span></h3>
-    <p>Kubernetes 调度器将每个节点分配到一个资源充足的节点. 写出简化的"最少配置"策略. 输入： k 个节点，然后在 k 行中<code>nom cpu_m ram_Mi</code>（种群），然后在n个行中排列的种群数量<code>pod cpu_m ram_Mi</code>（请求）</p>
+    <h3>Boss 关卡：自己实现调度器 <span class="xp">+60 XP</span></h3>
+    <p>Kubernetes 调度器把每个 Pod 放到资源足够的节点上。请编写它的简化版“最少分配”（least allocated）策略。输入：节点数 k，然后 k 行“<code>nom cpu_m ram_Mi</code>”（容量），接着是 Pod 数 n 和 n 行“<code>pod cpu_m ram_Mi</code>”（requests）。</p>
     <ul class="checklist">
-      <li data-pts="1">在包含CPU和RAM的节点之间，按每一个 pod 的顺序 <b>最多的CPU空位</b> 转到 （如果等于 ，则是列表中的第一个）：<code>pod -> tugun</code>»;</li>
-      <li data-pts="1">如果没有容纳节点：<code>pod -> Pending</code>»;</li>
-      <li data-pts="1">在每个节点的末尾：<code>nom: CPU band/jami m, RAM band/jami Mi</code>».</li>
+      <li data-pts="1">按输入顺序放置每个 Pod：在 CPU 和内存都放得下的节点中，选<b>空闲 CPU 最多</b>的那个（并列时取列表中靠前者）：“<code>pod -> tugun</code>”；</li>
+      <li data-pts="1">如果没有放得下的节点：“<code>pod -> Pending</code>”；</li>
+      <li data-pts="1">最后对每个节点输出：“<code>nom: CPU band/jami m, RAM band/jami Mi</code>”。</li>
     </ul>
     <div class="w-py" id="py-7" data-title="迷你调度器" data-stdin="3\nnode-1 2000 4096\nnode-2 2000 4096\nnode-3 1000 2048\n5\nweb-1 500 512\nweb-2 500 512\napi-1 1000 1024\ndb-1 1500 3072\nml-1 2000 2048" data-rows="16">
     <script type="text/plain" class="kod">
@@ -1165,25 +1165,25 @@ for _ in range(n):
 for t in tugun:
     print(f"{t[0]}: CPU {t[3]}/{t[1]}m, RAM {t[4]}/{t[2]}Mi")
     </script></div>
-    <p style="font-size:.9rem;color:var(--muted)">注意： 在测试1中 <code>ml-1</code> 对于一个实体集群，它总共有1500m的CPU空间，但它不会被分割成几个节点中的个子块.因此，在实体集群中，Cluster Autoscaler会添加新的节点.</p>
+    <p style="font-size:.9rem;color:var(--muted)">请注意：测试 1 中，对 <code>ml-1</code> 而言，集群总共有 1500m 空闲 CPU，但分散在多个节点上——单个 Pod 无法拆分。因此在真实集群中，Cluster Autoscaler 会增加新节点。</p>
   </div>
 </section>
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
-    <li>Deployment → ReplicaSet → Pod; 服务根据标签来查找Pod.</li>
-    <li>创建/应用，获取，描述，日志，缩放，曝光，设置图像，推出状态.</li>
-    <li>删除的Pod会被创建新的Pod，然后恢复到任何状态.</li>
-    <li>滚动更新：maxSurge （上升），maxUnavailable （下降）; 在错误的标签中停止推出，返回undo.</li>
-    <li>HPA： 当前 × 上载/目标， [min， max];如果没有指定 requests，则无法工作.</li>
+    <li>Deployment → ReplicaSet → Pod；Service 按标签查找 Pod。</li>
+    <li>create / apply、get、describe、logs、scale、expose、set image、rollout status | undo、delete。</li>
+    <li>被删除的 Pod 会被新 Pod 替代——期望状态总会恢复。</li>
+    <li>滚动更新：maxSurge（上限）、maxUnavailable（下限）；标签错误时 rollout 停滞，用 undo 回滚。</li>
+    <li>HPA：⌈当前 × 负载 / 目标⌉，[min, max]；未设置 requests 则无法工作。</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-savat:</span><b>打折日</b>电商平台的负载增长数倍——HPA和集群自动伸缩会增加Pod和节点。</div>
     <div><span class="e">:ik-takror:</span><b>应用更新</b>银行或支付应用更新时服务不中断——滚动更新正是为此。</div>
     <div><span class="e">:ik-qalqon:</span><b>服务器宕机时</b>即使一个节点故障，Kubernetes也会在其他节点上重新拉起Pod。</div>
   </div>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"部署中的一个子被手动关闭了.怎么回事？","o":["创建一个新的副本集，并恢复复制量","也关闭了部署","服务可能会失效","没有什么了 ，只剩下1个子"],"a":0,"e":"任何状态 （replicas） 不变的控制器将立即弥补差异."},
    {"q":"服务类型是通过云平衡器将应用程序发送到集群之外的？","o":["LoadBalancer","ClusterIP","Headless","ExternalName"],"a":0,"e":"LoadBalancer provayderning tashqi balanslagichini yaratadi; ClusterIP faqat klaster ichida."},
    {"q":"新版本出现了错误. 最快的返回命令？","o":["在 kubectl rollout undo deployment/web 中使用","kubectl 删除部署 web","kubectl scale deployment web --replicas=0","kubectl 显示部署web"],"a":0,"e":"undo 将服务恢复到以前的ReplicaSet，不会停止."},
@@ -1195,58 +1195,58 @@ for t in tugun:
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>库伯内特集群是由什么组成的？</summary><p>控制平面 （API服务器，etcd，调度器，控制器管理器） 和工作节点 （盒子，容器环境， kube-proxy）.应用程序以Pod形式运行在节点上.</p></details>
-    <details class="qa"><summary>解释Pod，ReplicaSet和部署之间的关系.</summary><p>部署定义了所需的情况 （图像，副本数量，策略），并为每个版本创建一个ReplicaSet; ReplicaSet可以容纳确切的N个pods; pod是集装箱本身.</p></details>
-    <details class="qa"><summary>什么是宣言式和命令式的区别？</summary><p>命令式 （kubectl create，scale）.声明式 （YAML + kubectl apply），库贝内特斯会发现并解决差异. 在生产中，陈述文件将存储在Git上.</p></details>
-    <details class="qa"><summary>服务类型和它们的功能是什么？</summary><p>集群IP 仅在集群内定位;NodePort 通过每个节点的端口;LoadBalancer 通过云平衡器进行外部IP.</p></details>
-    <details class="qa"><summary>滚动更新是如何工作的？ maxSurge 和 maxUnavailable 是什么意思？</summary><p>旧的 pod 会被逐步更换为新的. maxSurge 可能是多于所需数量的 pod; maxUnavailable 可能在更新时不存在多少 pod.</p></details>
-    <details class="qa"><summary>如何实现反转，为什么可以这样做？</summary><p><code>kubectl rollout undo deployment/NOM</code>部署保留了旧的ReplicaSet，所以返回以前版本意味着缩大旧的ReplicaSet.</p></details>
-    <details class="qa"><summary>如何使用HPA？</summary><p>定期测量 （例如 CPU） 的指标，并以 [min， max] 间的时间变更所需的复制值： = current × current_metric / target. Metrics-server 和容器需要 resources.requests.</p></details>
-    <details class="qa"><summary>什么是 ImagePullBackOff，CrashLoopBackOff 和 Pending 的情况？</summary><p>ImagePullBackOff 无法加载图像;CrashLoopBackOff  ？？ 的容器正在运行中故障;待定时间表找不到位置，或者图片仍在加载.</p></details>
-    <details class="qa"><summary>什么是ECS，ACS和GKE？它们与本地迷你不同吗？</summary><p>这些是管理的 Kubernetes 服务：提供商控制控制平面，节点连接到云服务器，LoadBalancer 和磁盘. minicube/kind 在计算机上的小集群用于学习和测试.</p></details>
+    <details class="qa"><summary>Kubernetes 集群由哪些部分组成？</summary><p>控制平面（API server、etcd、scheduler、controller manager）和工作节点（kubelet、容器运行时、kube-proxy）。应用以 Pod 形式运行在节点上。</p></details>
+    <details class="qa"><summary>请说明 Pod、ReplicaSet 和 Deployment 之间的关系。</summary><p>Deployment 定义期望状态（镜像、副本数、策略），并为每个版本创建一个 ReplicaSet；ReplicaSet 保证恰好有 N 个 Pod；Pod 就是容器本身。</p></details>
+    <details class="qa"><summary>声明式管理与命令式管理有什么区别？</summary><p>命令式是“做这件事”（kubectl create、scale）。声明式是“要达到这样”（YAML + kubectl apply），Kubernetes 自己找出差异并消除。生产环境中清单保存在 Git 里。</p></details>
+    <details class="qa"><summary>Service 有哪些类型，各自有什么作用？</summary><p>ClusterIP——仅集群内部的固定地址；NodePort——通过每个节点的端口访问；LoadBalancer——借助云负载均衡器提供外部 IP。三者都按 selector 查找 Pod。</p></details>
+    <details class="qa"><summary>滚动更新如何工作？maxSurge 和 maxUnavailable 表示什么？</summary><p>旧 Pod 逐步被新 Pod 替换。maxSurge 表示最多可超出期望数量多少个 Pod；maxUnavailable 表示更新期间最多允许多少个 Pod 不可用。</p></details>
+    <details class="qa"><summary>如何回滚？为什么能够回滚？</summary><p><code>kubectl rollout undo deployment/NOM</code>。Deployment 保留旧的 ReplicaSet（历史记录），因此回到上一版本就是把旧 ReplicaSet 扩容。</p></details>
+    <details class="qa"><summary>HPA 如何工作？它需要什么？</summary><p>它定期测量指标（如 CPU），按公式 所需 = ⌈当前 × 当前指标 / 目标⌉ 在 [min, max] 范围内调整副本数。需要 metrics-server，且容器须设置 resources.requests。</p></details>
+    <details class="qa"><summary>Pod 状态 ImagePullBackOff、CrashLoopBackOff 和 Pending 分别表示什么？</summary><p>ImagePullBackOff——无法拉取镜像；CrashLoopBackOff——容器启动后反复崩溃；Pending——调度器找不到可放置的节点，或镜像仍在拉取。</p></details>
+    <details class="qa"><summary>EKS、AKS、GKE 是什么？它们与本地的 minikube/kind 有何区别？</summary><p>它们是托管 Kubernetes 服务：控制平面由提供商管理，节点是云服务器，LoadBalancer 和磁盘对接云服务。minikube/kind 则是运行在电脑上、用于学习和测试的小型集群。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="报告格式" data-sub="提交">
   <h2>报告格式</h2>
-  <p>实验室工作报告以单个PDF或DOCX文件的形式提交. 请确定以下项目分数将自动积累.</p>
+  <p>实验报告以一个 PDF 或 DOCX 文件的形式提交。请逐项勾选以下内容——分数会自动累加。</p>
   <ul class="checklist">
-    <li data-pts="1">标题：工作名称，学生的姓名，团队，日期;工作的目的 （12句）.</li>
-    <li data-pts="1">在模拟器中执行了 10 个任务的截图和使用 kubectl 命令列表 （每个 1 行注释）.</li>
-    <li data-pts="1">没有标签的更新经验：get pods结果，推出状态消息和后续状态.</li>
-    <li data-pts="1">修复了 deployment.yaml 的全文和apply结果</li>
-    <li data-pts="1">HPA实验：流量值，CPU百分比和复制数表 （至少3行）.</li>
-    <li data-pts="1">37-Python任务和boss级代码，检查结果; bug 中有3个错误说明.</li>
-    <li data-pts="1">家庭作业 （可选，额外的分数）：在minicube或kind上截图相同的命令.</li>
+    <li data-pts="1">封面：实验名称、学生姓名、班级、日期；实验目的（1–2 句话）。</li>
+    <li data-pts="1">模拟器中完成 10 个任务的截图，以及所用 kubectl 命令清单（每条一行说明）。</li>
+    <li data-pts="1">用不存在的标签更新的实验：get pods 结果、rollout status 提示信息以及 undo 之后的状态。</li>
+    <li data-pts="1">修正后的 deployment.yaml 全文及 apply 结果。</li>
+    <li data-pts="1">HPA 实验：流量值、CPU 百分比和副本数的表格（至少 3 行）。</li>
+    <li data-pts="1">Python 任务 3–7 和 Boss 关卡代码及检查结果；对找 Bug 练习中 3 处错误的说明。</li>
+    <li data-pts="1">课后作业（选做，加分）：在 minikube 或 kind 上执行相同命令的截图。</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>学习基于Docker和Kubernetes的容器技术</b> （6小时）. 对于您的应用程序： 1） 分容器图 （哪个服务是单独的容器）; 2） 每一个 Dockerfile 的概念 （主形象，端口）; 3） Kubernetes 表达式： Deployment （复制品，资源，标签） 和 Service （类型）; 4） 扩展计划 （HPA，min/max，目标CPU对哪个服务）; 5） 更新策略和回滚计划; 6） 选择并推本地集群 （微型/类） 或受控 （ECS/ACS/GKE）.</p>
+  <p>课程大纲中的自主学习题目：<b>“基于 Docker 和 Kubernetes 学习容器技术”</b>（6 学时）。针对你所选变体中的应用：1）容器划分方案（哪些服务单独成容器）；2）每个容器的 Dockerfile 思路（基础镜像、端口）；3）Kubernetes 清单：Deployment（replicas、resources、标签）和 Service（类型）；4）扩缩容计划（哪个服务用 HPA、min/max、目标 CPU）；5）更新策略和回滚计划；6）选择本地集群（minikube/kind）还是托管集群（EKS/AKS/GKE）并说明理由。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["电报机器人 + PostgreSQL + Redis （顺序）","在线商店：前端，目录API，订单API，支付服务.","大学LMS：一个Web应用程序，测试服务和文件上传服务.","出租车预订系统：客户API，司机API，地图/路线服务.","新闻门户：网站，评论服务，搜索 （Elasticsearch）.","医院的排队系统：排队API，短信通知服务，管理面板.","在线影院：目录，用户资料，推服务.","餐厅的配送：菜单API，订单和快递服务.","物联网监控：接收服务，分析服务，仪表板.","图书馆：目录，预订和提醒服务.","金融钱包：身份验证，账户和交易服务.","培训平台：视频服务，课程API，证书生成器."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>集装箱划分方案和 Dockerfile 的想法</td><td>1</td></tr>
-    <tr><td>部署和服务表达式是正确的 （标签，资源，类型）</td><td>1</td></tr>
-    <tr><td>基于HPA和分级计划</td><td>1</td></tr>
-    <tr><td>更新/回滚策略和集群选择</td><td>1</td></tr>
-    <tr><td>图形化，图表和资料来源</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>容器划分方案和 Dockerfile 思路</td><td>1</td></tr>
+    <tr><td>Deployment 和 Service 清单正确（标签、resources、类型）</td><td>1</td></tr>
+    <tr><td>HPA 和扩缩容计划有依据</td><td>1</td></tr>
+    <tr><td>更新/回滚策略及集群选择</td><td>1</td></tr>
+    <tr><td>排版格式、示意图、参考来源</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>声明式</b>你只要写下任何一个状态，集群就会不断地重建它.</div>
-    <div><b>三层楼</b>通过 Deployment → ReplicaSet → Pod; Service 标签来设置一个永久地址.</div>
-    <div><b>自动恢复</b>如果地板或子掉下来，副本就会在另一个位置重新起立.</div>
-    <div><b>安全更新</b>在滚动更新中断;如果错误，则撤销推出.</div>
-    <div><b>自动调试</b>虽然HPA的公式很简单，但它没有请求就无法实现.</div>
-    <div><b>YAML 的纪律</b>标签的确切性，相关标签，资源，正确的退缩.</div>
-    <div><b>不要忘记钱</b>云集群和 LoadBalancer 在运行结束时会被关闭.</div>
+    <div><b>声明式</b>你写出期望状态——集群持续把它维持住。</div>
+    <div><b>三层结构</b>Deployment → ReplicaSet → Pod；Service 通过标签提供固定地址。</div>
+    <div><b>自愈</b>Pod 或节点故障时，副本会在别处重新拉起。</div>
+    <div><b>安全更新</b>滚动更新不中断服务；出错就用 rollout undo。</div>
+    <div><b>自动扩缩容</b>HPA 公式很简单，但没有 requests 就无法工作。</div>
+    <div><b>YAML 规范</b>确切标签、匹配的标签键值、资源设置、正确缩进。</div>
+    <div><b>别忘了费用</b>实验结束后删除云端集群和 LoadBalancer。</div>
   </div>
 </section>
 <section class="final" id="natija">

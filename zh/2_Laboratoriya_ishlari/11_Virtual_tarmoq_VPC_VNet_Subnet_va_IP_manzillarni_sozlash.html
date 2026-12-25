@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "laboratoriya", "num": 11, "prog": "bulut", "title": "配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址", "lead": "云中的每台服务器都“住”在某个地方——那就是它的<b>虚拟网络</b>。今天你将为网店设计自己的VPC：计算CIDR地址块，划分公有和私有子网，连接Internet Gateway、NAT和路由表。在网络搭建模拟器中组建一个数据库对互联网隐藏但仍能下载更新的网络，并在练习器中练习AWS CLI / gcloud命令。", "duration": "2 个学时（80 分钟）", "goals": ["能够读懂CIDR表示法（10.0.1.0/24），并计算网络地址、广播地址、掩码和主机数", "能够从RFC 1918私有地址范围中为VPC/VNet选择合适的地址块", "能够按可用区把VPC划分为互不重叠的公有子网和私有子网", "能够配置Internet Gateway、NAT网关和路由表，并说明流量路径", "能够用AWS CLI和gcloud命令创建VPC、子网和路由", "能够编写处理IP地址和子网的Python程序（ipaddress模块）"], "plan": ["配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址"], "file": "11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "laboratoriya", "num": 11, "prog": "bulut", "title": "配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址", "lead": "云中的每台服务器都“住”在某个地方——那就是它的<b>虚拟网络</b>。今天你将为网店设计自己的VPC：计算CIDR地址块，划分公有和私有子网，连接Internet Gateway、NAT和路由表。在网络搭建模拟器中组建一个数据库对互联网隐藏但仍能下载更新的网络，并在练习器中练习AWS CLI / gcloud命令。", "duration": "2 个学时（80 分钟）", "goals": ["读懂CIDR表示法（10.0.1.0/24），并计算网络地址、广播地址、掩码和主机数", "从RFC 1918私有地址范围中为VPC/VNet选择合适的地址块", "按可用区把VPC划分为互不重叠的公有子网和私有子网", "配置Internet Gateway、NAT网关和路由表，并说明流量路径", "用AWS CLI和gcloud命令创建VPC、子网和路由", "编写处理IP地址和子网的Python程序（ipaddress模块）"], "plan": ["配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址"], "file": "11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -642,7 +642,7 @@ code{color:var(--accent)}
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够读懂CIDR表示法（10.0.1.0/24），并计算网络地址、广播地址、掩码和主机数</li><li>能够从RFC 1918私有地址范围中为VPC/VNet选择合适的地址块</li><li>能够按可用区把VPC划分为互不重叠的公有子网和私有子网</li><li>能够配置Internet Gateway、NAT网关和路由表，并说明流量路径</li><li>能够用AWS CLI和gcloud命令创建VPC、子网和路由</li><li>能够编写处理IP地址和子网的Python程序（ipaddress模块）</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址</li></ol></div></div><div class="pyto"><p>在纸面上启动网络计划： <b>宽的</b> 区块 （/16），每个区域和层 <b>一个单独</b> 子网 （/24），可以扩展. 很难更改：你不能简单地在 VPC 中增加一个子网的 CIDR.</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>读懂CIDR表示法（10.0.1.0/24），并计算网络地址、广播地址、掩码和主机数</li><li>从RFC 1918私有地址范围中为VPC/VNet选择合适的地址块</li><li>按可用区把VPC划分为互不重叠的公有子网和私有子网</li><li>配置Internet Gateway、NAT网关和路由表，并说明流量路径</li><li>用AWS CLI和gcloud命令创建VPC、子网和路由</li><li>编写处理IP地址和子网的Python程序（ipaddress模块）</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址</li></ol></div></div><div class="pyto"><p>网络规划先在纸上进行：为 VPC 划一个<b>较大的</b>地址块（/16），为每个可用区和每一层划分<b>独立的</b>子网（/24），并为今后扩展预留空间。事后修改很困难：VPC 中正在运行的子网，其 CIDR 无法直接“扩大”。</p></div></section>
 <style>
   #a11-vpc .a11-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.14),rgba(234,88,12,.10));border:1px solid var(--line);margin-bottom:12px}
   #a11-vpc .a11-top b{font-family:var(--f-display)}
@@ -695,12 +695,12 @@ code{color:var(--accent)}
   #a11-cli .a11-tasks code{font-size:.78rem}
   .a11-svg text{font-family:var(--f-body)}
 </style>
-<div class="hook"><b class="q">为什么平不能在网上访问银行数据库，但每天晚上都会下载安全更新？</b><p>想象一下支付系统，就像PayPal或Click一样.客户端应用程序连接到Web服务器，它将与互联网联系起来. <b>打开的</b>. 存储现金余额的数据库则 <b>没有私人</b> 网络：没有外部人员可以直接访问.但是，数据库服务器需要下载操作系统更新. 这种"单向门"是如何构建的？ 答案是正确的规划 <b>虚拟网络</b>如今，你会用自己的手来组建这些"门和通道"系统.</p></div>
+<div class="hook"><b class="q">为什么从互联网连“ping”都到不了银行的数据库，它却每晚都能下载安全更新？</b><p>设想一个像 Payme 或 Click 这样的支付系统。客户端应用连接到对互联网<b>开放</b>的 Web 服务器。而保存账户余额的数据库位于<b>私有</b>网络中：外部任何人都无法直接连接它。尽管如此，数据库服务器仍需下载操作系统更新。这种“单向门”是如何搭建的？答案是规划得当的<b>虚拟网络</b>：子网、路由表、Internet Gateway 和 NAT。今天你就要亲手搭建这套“门与通道”系统。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <p class="lead-p">记住定义，然后点击卡片.这些术语也适用于负载平衡器 12.</p>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <p class="lead-p">先自己回忆定义，再点击卡片。这些术语在实验课 12（Load Balancer）中也会用到。</p>
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"VPC / VNet (Virtual Private Cloud / Virtual Network)","d":"Provayder bulutida sizga ajratilgan, boshqa mijozlardan mantiqan ajratilgan virtual tarmoq. AWS va Google Cloud’da — VPC, Azure’da — Virtual Network (VNet)."},
    {"t":"CIDR (Classless Inter-Domain Routing)","d":"IP manzil blokini «manzil/prefiks» ko‘rinishida yozish: <code>10.0.0.0/16</code> — birinchi 16 bit tarmoqni, qolgan 16 bit xostlarni bildiradi (65 536 ta manzil)."},
@@ -716,45 +716,45 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
-  <p>在第7讲中，我们看到云网络是软件网络，它建立在物理电缆上. 今天的实验室的基础是 <b>正确计算地址</b>一个IPv4地址是32位的. CIDR前告诉你有多少比特属于网络，剩下的比特属于主机.</p>
-  <div class="table-wrap"><div class="cap">表11.1 . 常用的前 （在AWS上允许子网： / 16 到 / 28）</div>
-  <table><thead><tr><th>前缀</th><th>Niqob (mask)</th><th>总地址</th><th>在传统网络中，主机</th><th>可以在AWS/Azure子网上使用</th><th>常见用途</th></tr></thead><tbody>
-    <tr><td><code>/16</code></td><td>255.255.0.0</td><td>65 536</td><td>65 534</td><td>65 531</td><td>整个VPC</td></tr>
-    <tr><td><code>/20</code></td><td>255.255.240.0</td><td>4 096</td><td>4 094</td><td>4 091</td><td>大子网 （容器集群）</td></tr>
+  <p>第7讲中我们看到，云网络是“画”在物理线缆之上的软件网络。今天实验的基础是<b>正确计算地址</b>。IPv4 地址由 32 位组成。CIDR 前缀说明其中有多少位属于网络部分，其余位用于主机。</p>
+  <div class="table-wrap"><div class="cap">表 11.1　常用前缀（AWS 子网允许范围：/16 到 /28）</div>
+  <table><thead><tr><th>前缀</th><th>Niqob (mask)</th><th>地址总数</th><th>传统网络中的主机数</th><th>AWS/Azure 子网中可用数</th><th>常见用途</th></tr></thead><tbody>
+    <tr><td><code>/16</code></td><td>255.255.0.0</td><td>65 536</td><td>65 534</td><td>65 531</td><td>整个 VPC</td></tr>
+    <tr><td><code>/20</code></td><td>255.255.240.0</td><td>4 096</td><td>4 094</td><td>4 091</td><td>大型子网（容器集群）</td></tr>
     <tr><td><code>/24</code></td><td>255.255.255.0</td><td>256</td><td>254</td><td>251</td><td>标准子网</td></tr>
-    <tr><td><code>/26</code></td><td>255.255.255.192</td><td>64</td><td>62</td><td>59</td><td>小服务子网</td></tr>
-    <tr><td><code>/28</code></td><td>255.255.255.240</td><td>16</td><td>14</td><td>11</td><td>在 AWS 中最小的子网</td></tr>
+    <tr><td><code>/26</code></td><td>255.255.255.192</td><td>64</td><td>62</td><td>59</td><td>小型服务子网</td></tr>
+    <tr><td><code>/28</code></td><td>255.255.255.240</td><td>16</td><td>14</td><td>11</td><td>AWS 中最小的子网</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">为什么五个地址会消失呢？</span><p>在每一个子网上，AWS会保留5个地址. <code>10.0.1.0/24</code> 在： <code>.0</code> 网络地址 <code>.1</code> VPC路由器， <code>.2</code> 对于DNS， <code>.3</code> 为未来的需要储备 <code>.255</code> broadcast （VPC 不支持广播，但会占用地址）. Azure 也在每个子网上占用5个地址. Google Cloud 在每一个子网的首要范围中占用4个地址. 所以请务必查看供应商规则来计算子网大小.</p></div>
+  <div class="callout info"><span class="ct">为什么会“少掉”5 个地址？</span><p>AWS 在每个子网中为自身保留 5 个地址。例如在 <code>10.0.1.0/24</code> 中：<code>.0</code> 是网络地址，<code>.1</code> 是 VPC 路由器，<code>.2</code> 用于 DNS，<code>.3</code> 预留给将来使用，<code>.255</code> 是广播地址（VPC 中不使用广播，但该地址仍被保留）。Azure 同样在每个子网中保留 5 个地址。Google Cloud 则在每个子网的主范围中保留 4 个地址。因此“计算”子网大小时务必查看服务商的规则。</p></div>
   <figure class="fig">
-    <svg class="a11-svg" viewBox="0 0 760 330" role="img" aria-label="三层线上商店 VPC 模式：公共和私有子网，IGW 和 NAT">
+    <svg class="a11-svg" viewBox="0 0 760 330" role="img" aria-label="三层网上商店的 VPC 示意图：公有子网与私有子网、IGW 和 NAT">
       <defs><marker id="a11-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#64748B"/></marker></defs>
-      <rect x="300" y="6" width="160" height="34" rx="10" fill="rgba(100,116,139,.12)" stroke="#64748B"/><text x="380" y="28" text-anchor="middle" font-size="13" fill="currentColor">互联网 （客户）</text>
+      <rect x="300" y="6" width="160" height="34" rx="10" fill="rgba(100,116,139,.12)" stroke="#64748B"/><text x="380" y="28" text-anchor="middle" font-size="13" fill="currentColor">互联网（买家）</text>
       <path d="M380 40 L380 66" stroke="#64748B" stroke-width="1.6" marker-end="url(#a11-ar)"/>
       <rect x="320" y="68" width="120" height="28" rx="8" fill="rgba(5,150,105,.14)" stroke="#059669"/><text x="380" y="87" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">Internet Gateway</text>
       <rect x="20" y="104" width="720" height="218" rx="16" fill="rgba(14,165,233,.05)" stroke="#0EA5E9" stroke-dasharray="6 4"/>
-      <text x="34" y="124" font-size="12.5" font-weight="700" fill="#0284C7">VPC uzum-lab 10.0.0.0/16 · 地区欧盟中心-1</text>
-      <rect x="34" y="134" width="340" height="180" rx="12" fill="none" stroke="#94A3B8"/><text x="44" y="150" font-size="11.5" fill="currentColor">区域A （欧盟中心-1a）</text>
-      <rect x="386" y="134" width="340" height="180" rx="12" fill="none" stroke="#94A3B8"/><text x="396" y="150" font-size="11.5" fill="currentColor">区B （欧盟中心-1b）</text>
-      <rect x="46" y="158" width="316" height="62" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="56" y="176" font-size="12" font-weight="700" fill="currentColor">公众号 10.0.1.0/24</text><text x="56" y="194" font-size="11" fill="currentColor">网络服务器 （大众IP） · NAT网关</text><text x="56" y="211" font-size="10.5" fill="#059669">0.0.0.0/0 → IGW</text>
-      <rect x="398" y="158" width="316" height="62" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="408" y="176" font-size="12" font-weight="700" fill="currentColor">公众号b 10.0.2.0/24</text><text x="408" y="194" font-size="11" fill="currentColor">备份的 Web 服务器</text><text x="408" y="211" font-size="10.5" fill="#059669">0.0.0.0/0 → IGW</text>
-      <rect x="46" y="236" width="316" height="66" rx="10" fill="rgba(234,88,12,.09)" stroke="#EA580C"/><text x="56" y="254" font-size="12" font-weight="700" fill="currentColor">专家 10 . 011 / 24</text><text x="56" y="272" font-size="11" fill="currentColor">数据库 （仅提供私有IP）</text><text x="56" y="290" font-size="10.5" fill="#EA580C">0.0.0.0/0 → NAT （只有输出）</text>
-      <rect x="398" y="236" width="316" height="66" rx="10" fill="rgba(234,88,12,.09)" stroke="#EA580C"/><text x="408" y="254" font-size="12" font-weight="700" fill="currentColor">私人-b 10.0.12.0/24 年</text><text x="408" y="272" font-size="11" fill="currentColor">基础副本</text><text x="408" y="290" font-size="10.5" fill="#EA580C">0.0.0.0/0 → NAT</text>
+      <text x="34" y="124" font-size="12.5" font-weight="700" fill="#0284C7">VPC“uzum-lab” 10.0.0.0/16 · 区域 eu-central-1</text>
+      <rect x="34" y="134" width="340" height="180" rx="12" fill="none" stroke="#94A3B8"/><text x="44" y="150" font-size="11.5" fill="currentColor">可用区 A（eu-central-1a）</text>
+      <rect x="386" y="134" width="340" height="180" rx="12" fill="none" stroke="#94A3B8"/><text x="396" y="150" font-size="11.5" fill="currentColor">可用区 B（eu-central-1b）</text>
+      <rect x="46" y="158" width="316" height="62" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="56" y="176" font-size="12" font-weight="700" fill="currentColor">public-a 10.0.1.0/24</text><text x="56" y="194" font-size="11" fill="currentColor">Web 服务器（公网 IP）· NAT gateway</text><text x="56" y="211" font-size="10.5" fill="#059669">0.0.0.0/0 → IGW</text>
+      <rect x="398" y="158" width="316" height="62" rx="10" fill="rgba(5,150,105,.10)" stroke="#059669"/><text x="408" y="176" font-size="12" font-weight="700" fill="currentColor">public-b 10.0.2.0/24</text><text x="408" y="194" font-size="11" fill="currentColor">备用 Web 服务器</text><text x="408" y="211" font-size="10.5" fill="#059669">0.0.0.0/0 → IGW</text>
+      <rect x="46" y="236" width="316" height="66" rx="10" fill="rgba(234,88,12,.09)" stroke="#EA580C"/><text x="56" y="254" font-size="12" font-weight="700" fill="currentColor">private-a 10.0.11.0/24</text><text x="56" y="272" font-size="11" fill="currentColor">数据库（仅私有 IP）</text><text x="56" y="290" font-size="10.5" fill="#EA580C">0.0.0.0/0 → NAT（仅出站）</text>
+      <rect x="398" y="236" width="316" height="66" rx="10" fill="rgba(234,88,12,.09)" stroke="#EA580C"/><text x="408" y="254" font-size="12" font-weight="700" fill="currentColor">private-b 10.0.12.0/24</text><text x="408" y="272" font-size="11" fill="currentColor">数据库副本</text><text x="408" y="290" font-size="10.5" fill="#EA580C">0.0.0.0/0 → NAT</text>
       <path d="M360 96 L250 156" stroke="#059669" stroke-width="1.6" marker-end="url(#a11-ar)"/>
       <path d="M400 96 L520 156" stroke="#059669" stroke-width="1.6" marker-end="url(#a11-ar)"/>
       <path d="M200 222 L200 234" stroke="#64748B" stroke-width="1.4" marker-end="url(#a11-ar)"/>
     </svg>
-    <figcaption>图11.1 三层网上商店网络：公共子网中的Web层，私有子网的数据库;每个层分为两个区域. 在VPC中 <code>local</code> 通过路由，一个Web服务器可以轻松地连接到数据库.</figcaption>
+    <figcaption>图 11.1　三层网上商店的网络：Web 层位于公有子网，数据库位于私有子网；每一层分布在两个可用区。借助 VPC 内部的 <code>local</code> 路由，Web 服务器可以顺利连接数据库。</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">表11.2. 三个提供商的相同想法 不同的名称</div>
+  <div class="table-wrap"><div class="cap">表 11.2　三家服务商的同一思路——不同名称</div>
   <table><thead><tr><th>概念</th><th>AWS</th><th>Microsoft Azure</th><th>Google Cloud</th></tr></thead><tbody>
-    <tr><td>虚拟网络</td><td>VPC （属于该地区）</td><td>虚拟网络，VNet （地区相关）</td><td>VPC网络 （全球，子网区域）</td></tr>
-    <tr><td>子网规模</td><td>一个可用区</td><td>在VNet中，在整个地区</td><td>一个区域</td></tr>
-    <tr><td>在线访问</td><td>互联网网关 + 路由</td><td>系统路由，公共IP，NAT网关</td><td>标准网路 + 外部 IP，云 NAT</td></tr>
-    <tr><td>防火墙级别</td><td>安全组 （资源）， 网络 ACL （子网）</td><td>Network Security Group (NSG)</td><td>VPC 防火墙规则</td></tr>
-    <tr><td>连接网络</td><td>VPC 对， 通道网关</td><td>网络对接</td><td>VPC 网络对接</td></tr>
+    <tr><td>虚拟网络</td><td>VPC（属于某一区域）</td><td>Virtual Network（VNet，属于某一区域）</td><td>VPC network（全局，子网为区域级）</td></tr>
+    <tr><td>子网范围</td><td>单个可用区</td><td>在 VNet 内，覆盖整个区域</td><td>单个区域</td></tr>
+    <tr><td>访问互联网</td><td>Internet Gateway + 路由</td><td>系统路由、公网 IP、NAT Gateway</td><td>默认互联网路由 + 外部 IP、Cloud NAT</td></tr>
+    <tr><td>防火墙层级</td><td>Security Group（资源）、Network ACL（子网）</td><td>Network Security Group (NSG)</td><td>VPC 防火墙规则</td></tr>
+    <tr><td>网络互联</td><td>VPC Peering、Transit Gateway</td><td>VNet Peering</td><td>VPC Network Peering</td></tr>
   </tbody></table></div>
-  <div class="callout note"><span class="ct">安全组和网络ACL 简称</span><p>路由表包 <b>在哪里</b> 防火墙的规则会让你知道这些数据包是从哪里来的. <b>能否进行</b>？. 在 AWS 中，安全组在服务器 （网络接口） 层面上运行并记住状态：如果允许输入请求，则会自动发出回复. 而网络 ACL 在子网边界上运行，无状态. 详细信息可在 13 和 14 实验室中查看.</p></div>
+  <div class="callout note"><span class="ct">Security Group 与 Network ACL——简要说明</span><p>路由表回答的是“数据包<b>走哪条路</b>？”。防火墙规则回答的是“<b>能否放行</b>这个数据包？”。在 AWS 中，Security Group 工作在服务器（网络接口）层面并记住状态（stateful）：只要允许了入站请求，响应就会自动放行。Network ACL 则工作在子网边界且无状态（stateless）。详见实验课 13 和 14。</p></div>
   <div class="w-tf" data-title="热身：5 个想法"><script type="application/json">
   [{"s":"<code>10.0.0.0/16</code> blokida 65 536 ta manzil bor.","a":true,"e":"32 − 16 = 16 bit xost uchun; 2<sup>16</sup> = 65 536."},
    {"s":"VPC uchun istalgan ommaviy manzil blokini (masalan, 8.8.0.0/16) tanlash yaxshi amaliyot.","a":false,"e":"Ommaviy blok internetdagi haqiqiy manzillar bilan to‘qnashadi. RFC 1918 xususiy diapazonlaridan foydalaniladi."},
@@ -765,63 +765,63 @@ code{color:var(--accent)}
 </section>
 <section class="sec" data-toc="实验课" data-sub="实验课 11">
   <h2>配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址</h2>
-  <div class="callout def"><span class="ct">工作的目的</span><p>获得云虚拟网络 （VPC/VNet） 的设计和配置技能：计算 CIDR 地址块，根据可用区分 VPC 为公共和私有子网，设置 Internet Gateway，NAT 门户和路由表，通过连接测试验证结果.</p></div>
+  <div class="callout def"><span class="ct">实验目的</span><p>培养设计和配置云虚拟网络（VPC/VNet）的技能：计算 CIDR 地址块、按可用区将 VPC 划分为公有和私有子网、配置 Internet Gateway、NAT gateway 和路由表，并通过连通性测试验证结果。</p></div>
 
-  <h3>设备和软件</h3>
-  <div class="table-wrap"><div class="cap">表11.3 . 工作所需的工具</div>
-  <table><thead><tr><th>工具</th><th>作用</th><th>是否必填？</th></tr></thead><tbody>
-    <tr><td>计算机 + 现代浏览器</td><td>课堂网络构建员，子网计算器，终端训练</td><td>是</td></tr>
-    <tr><td>这本书或 <i>draw.io 的时间</i> 绘图工具 （如diagrams. net）</td><td>绘制网络图 （用于报告）</td><td>是</td></tr>
-    <tr><td>Python 3 （使用<code>ipaddress</code> 在标准库中）</td><td>子网计算</td><td>在浏览器中运行</td></tr>
-    <tr><td>您可以使用AWS CLI，Azure CLI或谷歌云 CLI</td><td>创建一个真实的 VPC/VNet</td><td>可选的家庭作业</td></tr>
-    <tr><td>云提供商帐户 （免费学位或学生计划）</td><td>使用真实资源</td><td>可选  在课堂上只需模拟器</td></tr>
+  <h3>设备与软件</h3>
+  <div class="table-wrap"><div class="cap">表 11.3　实验所需工具</div>
+  <table><thead><tr><th>工具</th><th>作用</th><th>是否必需？</th></tr></thead><tbody>
+    <tr><td>电脑 + 现代浏览器</td><td>教材中的网络搭建器、子网计算器和终端训练器</td><td>是</td></tr>
+    <tr><td>笔记本或 <i>draw.io</i>（diagrams.net）之类的绘图工具</td><td>绘制网络拓扑图（用于报告）</td><td>是</td></tr>
+    <tr><td>Python 3（<code>ipaddress</code> 模块属于标准库）</td><td>子网计算</td><td>在教材内直接于浏览器中运行</td></tr>
+    <tr><td>AWS CLI、Azure CLI 或 Google Cloud CLI</td><td>创建真实的 VPC/VNet</td><td>课后作业选用</td></tr>
+    <tr><td>云服务商账户（免费层或学生项目）</td><td>操作真实资源</td><td>可选——课堂上用模拟器即可</td></tr>
   </tbody></table></div>
-  <div class="callout warn"><span class="ct">货币和安全规则</span><p>大多数服务提供商都会免费创建VPC，子网，路由表和Internet Gateway. <b>NAT 网关</b> 和第 <b>公共IPv4地址</b> 通常按小时付费 （价格因提供商和地区而异，经常有所变化）. 当实时操作结束后，请关闭NAT网关并释放未连接的公共IP地址. 永远不要给数据库分配公共IP地址.</p></div>
+  <div class="callout warn"><span class="ct">费用与安全规则</span><p>大多数服务商创建 VPC、子网、路由表和 Internet Gateway 不单独收费，但 <b>NAT gateway</b> 和<b>公网 IPv4 地址</b>通常按小时收费（价格取决于服务商和区域，且经常变化）。在真实账户中，实验一结束就删除 NAT gateway 并释放未绑定的公网 IP。永远不要给数据库分配公网 IP。</p></div>
 
   <h3>执行步骤</h3>
   <ol class="steps">
-    <li><div class="st-title">设置一个地址图</div><p>选择 RFC 1918 中的 VPC 的区块，例如 <code>10.0.0.0/16</code>. 考虑将来连接其他 VPC 或办公网络 （VPN）：大学网络 <code>192.168.0.0/16</code> 如果您使用的是 VPC，请选择另一个区块，否则将会出现地址切断.</p></li>
-    <li><div class="st-title">创建一个VPC</div><p>在主机上 <i>VPC → 创建一个VPC</i> （Azure： 没有） <i>虚拟网络 → Create</i>在 Google 云端： <i>VPC网络 → 创建</i>， 子网模式 <i>没有Custom</i>给出一个例子. <code>uzum-lab</code>然后输入CIDR块.</p></li>
-    <li><div class="st-title">分离子网</div><p>每个区域一个公共和一个私有子网： <code>public-a 10.0.1.0/24</code>, <code>public-b 10.0.2.0/24</code>, <code>private-a 10.0.11.0/24</code>, <code>private-b 10.0.12.0/24</code>设置一个编号系统： 19 公开， 1119 私有.子网必须不相互交叉并且在VPC内.</p></li>
-    <li><div class="st-title">Internet Gateway</div><p>创建IGW并将其传输到VPC <b>连接</b> 创建但未连接的IGW将无法执行任何操作.</p></li>
-    <li><div class="st-title">大众路线图</div><p>创建一个新的路线图 <code>0.0.0.0/0 → igw-…</code> 添加路线，并将所有大众子网与该表相关联.现在这些子网是真正的"大众".</p></li>
-    <li><div class="st-title">NAT 网关</div><p>在 NAT 网关中 <b>公开的</b> 访问子网 （分配公共IP）. 对于私有子网 ，单独的路由表： <code>0.0.0.0/0 → nat-…</code>.</p></li>
-    <li><div class="st-title">部署服务器</div><p>将 Web 服务器置于公共子网 （具有公共 IP），数据库置于私有子网 （仅具有私有 IP）.</p></li>
-    <li><div class="st-title">尝试连接</div><p>从互联网到网络服务器 （HTTP） 应该工作;从互联网到数据库不应该工作;从数据库到互联网 （例如， <code>sudo apt update</code>） 必须通过NAT运行;从Web服务器到数据库 <code>local</code> 它们可以通过路由来运行.</p></li>
-    <li><div class="st-title">文件化和清理</div><p>绘制一个图表，建立一个子网 （名称，CIDR，区域，路由，可用IP的数量） 表. 在实时账户中，关闭NAT门户和公共IP.</p></li>
+    <li><div class="st-title">制定地址规划</div><p>从 RFC 1918 地址范围中为 VPC 选择一个地址块，如 <code>10.0.0.0/16</code>。要考虑将来与其他 VPC 或办公网络（VPN）互联：如果大学网络使用 <code>192.168.0.0/16</code>，VPC 就换一个地址块——否则地址会重叠。</p></li>
+    <li><div class="st-title">创建 VPC</div><p>在控制台中选择 <i>VPC → Create VPC</i>（Azure：<i>Virtual networks → Create</i>，Google Cloud：<i>VPC networks → Create</i>，子网模式选 <i>Custom</i>）。输入名称，如 <code>uzum-lab</code>，并填写 CIDR 地址块。</p></li>
+    <li><div class="st-title">划分子网</div><p>每个可用区各一个公有子网和一个私有子网：<code>public-a 10.0.1.0/24</code>、<code>public-b 10.0.2.0/24</code>、<code>private-a 10.0.11.0/24</code>、<code>private-b 10.0.12.0/24</code>。编号要有规律：1–9 为公有，11–19 为私有。子网之间不得重叠，且必须位于 VPC 范围内。</p></li>
+    <li><div class="st-title">Internet Gateway</div><p>创建 IGW 并将其<b>附加</b>（attach）到 VPC。已创建但未附加的 IGW 什么作用都没有。</p></li>
+    <li><div class="st-title">公有路由表</div><p>新建一个路由表，添加路由 <code>0.0.0.0/0 → igw-…</code>，并把公有子网关联（associate）到该表。现在这些子网才真正是“公有”的。</p></li>
+    <li><div class="st-title">NAT gateway</div><p>将 NAT gateway 放在<b>公有</b>子网中（为其分配公网 IP）。私有子网使用单独的路由表：<code>0.0.0.0/0 → nat-…</code>。</p></li>
+    <li><div class="st-title">部署服务器</div><p>将 Web 服务器放在公有子网（带公网 IP），数据库放在私有子网（仅私有 IP）。</p></li>
+    <li><div class="st-title">测试连通性</div><p>从互联网到 Web 服务器（HTTP）应能访问；从互联网到数据库应无法访问；从数据库访问互联网（如 <code>sudo apt update</code>）应经 NAT 成功；从 Web 服务器到数据库应经 <code>local</code> 路由成功。</p></li>
+    <li><div class="st-title">记录并清理</div><p>绘制拓扑图，编制子网表（名称、CIDR、可用区、路由、可用 IP 数量）。在真实账户中删除 NAT gateway 和公网 IP。</p></li>
   </ol>
 
-  <h3>模拟器 1： VPC网络构建器</h3>
-  <p>在左侧面板上，将您的网络集合为：VPC → 子网 →  шлюз → 服务器.右边是实时更新图表.在子网卡上的选择可以改变其路径.最后点击试连接按.模拟器检查四条流量通道，并执行 <b>任务</b>ni belgilaydi.</p>
+  <h3>模拟器 1：VPC 网络搭建器</h3>
+  <p>在左侧面板中搭建网络：VPC → 子网 → 网关 → 服务器。右侧拓扑图实时更新。可以用子网卡片上的下拉项修改其路由。最后点击“测试连通性”按钮——模拟器会检查四条流量路径并标记<b>任务</b>。</p>
   <div class="card" id="a11-vpc">
     <div class="a11-top"><b>:ik-bulut: BulutKonsol · VPC Dashboard</b><span class="a11-st" style="font:600 .82rem var(--f-mono)">VPC：无</span></div>
     <div class="a11-cols">
       <div class="a11-panel">
-        <h4>1 ， VPC 公司</h4>
-        <label>这是一个IPv4 CIDR块</label>
-        <div class="a11-row2"><select class="a11-vcidr"><option>10.0.0.0/16</option><option>172.31.0.0/16</option><option>192.168.0.0/24</option><option>8.8.0.0/16</option></select><button class="btn sm primary a11-mkvpc" type="button">创建一个VPC</button></div>
-        <h4 style="margin-top:12px">2 ， 添加子网</h4>
+        <h4>1. VPC</h4>
+        <label>IPv4 CIDR 地址块</label>
+        <div class="a11-row2"><select class="a11-vcidr"><option>10.0.0.0/16</option><option>172.31.0.0/16</option><option>192.168.0.0/24</option><option>8.8.0.0/16</option></select><button class="btn sm primary a11-mkvpc" type="button">创建 VPC</button></div>
+        <h4 style="margin-top:12px">2. 添加子网</h4>
         <div class="a11-row2"><div><label>名称</label><input type="text" class="a11-sname" value="public-a"></div><div><label>CIDR</label><input type="text" class="a11-scidr" value="10.0.1.0/24"></div></div>
-        <div class="a11-row2"><div><label>区域 （AZ）</label><select class="a11-saz"><option value="a">eu-central-1a</option><option value="b">eu-central-1b</option></select></div><div><label>路由 （0.0.0.0/0）</label><select class="a11-srt"><option value="igw">→ IGW （大规模）</option><option value="nat">→ NAT （私有）</option><option value="local">只有本地</option></select></div></div>
+        <div class="a11-row2"><div><label>可用区（AZ）</label><select class="a11-saz"><option value="a">eu-central-1a</option><option value="b">eu-central-1b</option></select></div><div><label>路由（0.0.0.0/0）</label><select class="a11-srt"><option value="igw">→ IGW（公有）</option><option value="nat">→ NAT（私有）</option><option value="local">仅 local</option></select></div></div>
         <div class="row" style="margin-top:8px"><button class="btn sm a11-addsn" type="button">添加子网</button></div>
-        <h4 style="margin-top:12px">3 ， 门口</h4>
-        <div class="row"><button class="btn sm a11-igw" type="button">创建和连接IGW</button></div>
-        <label>NAT 网关所在的子网络</label>
-        <div class="a11-row2"><select class="a11-natsn"></select><button class="btn sm a11-nat" type="button">NAT 的位置</button></div>
+        <h4 style="margin-top:12px">3. 网关</h4>
+        <div class="row"><button class="btn sm a11-igw" type="button">创建并附加 IGW</button></div>
+        <label>放置 NAT gateway 的子网</label>
+        <div class="a11-row2"><select class="a11-natsn"></select><button class="btn sm a11-nat" type="button">部署 NAT</button></div>
         <h4 style="margin-top:12px">4. 服务器</h4>
-        <div class="a11-row2"><div><label>网站服务器子网</label><select class="a11-websn"></select></div><div><label>基础子网</label><select class="a11-dbsn"></select></div></div>
-        <label><input type="checkbox" class="a11-webpub" checked> 将公共IP发送到 web 服务器</label>
-        <label><input type="checkbox" class="a11-dbpub"> 将公共IP输入数据库</label>
-        <div class="row" style="margin-top:8px"><button class="btn sm a11-place" type="button">服务器的位置</button><button class="btn sm primary a11-test" type="button">测试连接</button></div>
+        <div class="a11-row2"><div><label>Web 服务器子网</label><select class="a11-websn"></select></div><div><label>数据库子网</label><select class="a11-dbsn"></select></div></div>
+        <label><input type="checkbox" class="a11-webpub" checked> 给 Web 服务器分配公网 IP</label>
+        <label><input type="checkbox" class="a11-dbpub"> 给数据库分配公网 IP</label>
+        <div class="row" style="margin-top:8px"><button class="btn sm a11-place" type="button">部署服务器</button><button class="btn sm primary a11-test" type="button">测试连通性</button></div>
       </div>
       <div>
-        <div class="a11-map"><div class="a11-vt"><span class="a11-vname">没有创建VPC</span><span class="a11-vfree"></span></div><div class="a11-azs"><div class="a11-az" data-az="a"><small>区域A · eu-central-1a</small></div><div class="a11-az" data-az="b"><small>区B · eu-central-1b</small></div></div>
-          <div class="a11-gw"><span class="a11-gigw">IGW： 没有</span><span class="a11-gnat">没有NAT</span></div></div>
-        <div class="a11-panel" style="margin-top:10px"><h4>连接测试</h4><ul class="a11-res"><li>没有测试过.</li></ul></div>
+        <div class="a11-map"><div class="a11-vt"><span class="a11-vname">尚未创建 VPC</span><span class="a11-vfree"></span></div><div class="a11-azs"><div class="a11-az" data-az="a"><small>可用区 A · eu-central-1a</small></div><div class="a11-az" data-az="b"><small>可用区 B · eu-central-1b</small></div></div>
+          <div class="a11-gw"><span class="a11-gigw">IGW：无</span><span class="a11-gnat">NAT：无</span></div></div>
+        <div class="a11-panel" style="margin-top:10px"><h4>连通性测试</h4><ul class="a11-res"><li>尚未测试。</li></ul></div>
         <div class="a11-panel" style="margin-top:10px"><h4>任务</h4><ul class="a11-mis"></ul></div>
       </div>
     </div>
-    <div class="a11-log">创建一个 VPC 的 Dashboard.</div>
+    <div class="a11-log">VPC Dashboard。请先创建 VPC。</div>
   </div>
   <script>
   (function(){
@@ -906,14 +906,14 @@ code{color:var(--accent)}
     render();
   })();
   </script>
-  <div class="callout tip"><span class="ct">在模拟器中的实验</span><p>1) <code>8.8.0.0/16</code> 创建一个VPC 什么样的警告？ 2） 在子网上 <code>10.0.1.7/24</code> 写下：模拟器会提供正确的网络地址. 3） 将 NAT 安置在私有子网上，然后运行测试. 4） 给某个公共IP并将其移动到公共子网上. 正在处理中，但为什么这是一个错误？</p></div>
+  <div class="callout tip"><span class="ct">模拟器中的实验</span><p>1）尝试用 <code>8.8.0.0/16</code> 创建 VPC——会出现什么警告？2）给子网填写 <code>10.0.1.7/24</code>——模拟器会建议正确的网络地址。3）把 NAT 放到私有子网中并运行测试。4）给数据库分配公网 IP 并移到公有子网——“能用”，但为什么这是错误的？</p></div>
 
-  <h3>模拟器 2： 子网计算器</h3>
-  <p>输入IP地址和前.蓝色比特是网络区，紫黄色比特是主机区. 点击滑块一下就能看到两倍地址的变化.</p>
+  <h3>模拟器 2：子网计算器</h3>
+  <p>输入 IP 地址和前缀。蓝色位是网络部分，橙色位是主机部分。注意观察：滑块移动一档，地址数量就变化一倍。</p>
   <div class="card" id="a11-calc">
     <div class="grid c2">
       <div><label style="font-size:.8rem;color:var(--muted)">IP 地址</label><input type="text" class="a11-ip" value="10.0.11.77" style="width:100%;font-family:var(--f-mono)"></div>
-      <div><label style="font-size:.8rem;color:var(--muted)">序列： <b class="a11-pv" style="font-family:var(--f-mono)">/24</b></label><input type="range" class="a11-pr" min="8" max="30" value="24" aria-label="prefiks"></div>
+      <div><label style="font-size:.8rem;color:var(--muted)">前缀：<b class="a11-pv" style="font-family:var(--f-mono)">/24</b></label><input type="range" class="a11-pr" min="8" max="30" value="24" aria-label="prefiks"></div>
     </div>
     <div class="a11-bits"></div>
     <div class="a11-out"></div>
@@ -941,12 +941,12 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>终端训练器： aws ec2 和 gcloud</h3>
-  <p>现在我们可以从命令行上构建相同的网络.训练器模拟了AWS CLI和谷歌云CLI的一部分：<code>vpc-…</code>, <code>igw-…</code>） 从前一个命令的输出中移动. <code>help</code> 命令列表 <code>clear</code> 清理. 上箭头是前一个命令.</p>
+  <h3>终端训练器：aws ec2 与 gcloud</h3>
+  <p>现在从命令行搭建同样的网络。训练器模拟了 AWS CLI 和 Google Cloud CLI 的一部分：标识符（<code>vpc-…</code>、<code>igw-…</code>）请从前面命令的输出中复制。<code>help</code> —— 命令列表，<code>clear</code> —— 清屏。向上箭头 —— 上一条命令。</p>
   <div class="card" id="a11-cli">
     <ul class="a11-tasks"></ul>
     <div class="a11-scr" aria-live="polite"></div>
-    <div class="a11-in"><span>学生 @ lab： ~ $</span><input type="text" class="a11-cmd" autocomplete="off" spellcheck="false" aria-label="命令"><button class="btn sm primary a11-run" type="button">Enter</button></div>
+    <div class="a11-in"><span>talaba@lab:~$</span><input type="text" class="a11-cmd" autocomplete="off" spellcheck="false" aria-label="命令"><button class="btn sm primary a11-run" type="button">Enter</button></div>
   </div>
   <script>
   (function(){
@@ -1029,20 +1029,20 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
-  <p class="lead-p">9个任务：轻松 → 难度. 在Python任务中 <code>input()</code> 在没有邀请文本的情况下， 写出一个结果， 就像你在示例中做的那样. <code>ipaddress</code> 可以使用标准模块，但是如果不用模块来计算3，4，那么你会得到更强的理解.</p>
+  <p class="lead-p">9 个任务：由易到难。在 Python 任务中，<code>input()</code> 不要带提示文字，输出结果须与示例完全一致。可以使用标准模块 <code>ipaddress</code>，但任务 3 和 4 请试着不用模块“手工”计算——这样理解更扎实。</p>
 
-  <h3>1. 建设VPC的顺序</h3>
-  <div class="w-order" data-title="建设大众和私人子网VPC的程序"><script type="application/json">
+  <h3>1. 搭建 VPC 的步骤</h3>
+  <div class="w-order" data-title="搭建带公有和私有子网的 VPC 的顺序"><script type="application/json">
   ["Manzil rejasini tuzish (RFC 1918 blok, kesishmaydigan subnetlar)","VPC’ni CIDR blok bilan yaratish","Zonalar bo‘yicha ommaviy va xususiy subnetlarni yaratish","Internet Gateway yaratish va VPC’ga ulash","Ommaviy marshrut jadvaliga 0.0.0.0/0 → IGW qo‘shib, ommaviy subnetlarni bog‘lash","NAT gateway’ni ommaviy subnetga joylash","Xususiy marshrut jadvaliga 0.0.0.0/0 → NAT qo‘shib, xususiy subnetlarni bog‘lash","Serverlarni joylash va ulanishni sinash"]
   </script></div>
 
-  <h3>2. 组件任务</h3>
-  <div class="w-match" data-title="根据网络组件的功能进行配置"><script type="application/json">
+  <h3>2. 组件 ↔ 功能</h3>
+  <div class="w-match" data-title="将网络组件与其功能配对"><script type="application/json">
   [["Internet Gateway","VPC va internet o‘rtasida ikki tomonlama aloqa"],["NAT gateway","Xususiy serverlarga faqat chiquvchi internet ulanishi"],["Marshrut jadvali","Paket qaysi «eshik» orqali ketishini belgilaydi"],["local marshrut","VPC ichidagi barcha subnetlarni o‘zaro bog‘laydi"],["Security Group","Server darajasidagi holatni eslovchi firewall"],["Network ACL","Subnet chegarasidagi holatsiz filtr"],["VPC Peering","Ikki VPC’ni xususiy manzillar orqali ulash"]]
   </script></div>
 
-  <h3>3. 前 → 地址数</h3>
-  <div class="w-py" id="py-1" data-title="3 ， 地址数量" data-desc="输入前p （1628）. 取出两个行： 总地址：X和 AWS：Y （每一个亚网上有5个地址）." data-stdin="24">
+  <h3>3. 前缀 → 地址数量</h3>
+  <div class="w-py" id="py-1" data-title="3. 地址数量" data-desc="输入前缀 p（16–28）。输出两行：「Jami manzillar: X」和「AWS: Y」（AWS 在每个子网中保留 5 个地址）。" data-stdin="24">
   <script type="text/plain" class="kod">
 p = int(input())
   </script>
@@ -1054,8 +1054,8 @@ print(f"Jami manzillar: {jami}")
 print(f"AWS: {jami - 5}")
   </script></div>
 
-  <h3>4. 前 → 面具</h3>
-  <div class="w-py" id="py-2" data-title="4. 网络罩" data-desc="输入前p （032）. 将相应的表格以点式十进制形式生成，例如24 → 255.255.255.0." data-stdin="20">
+  <h3>4. 前缀 → 掩码</h3>
+  <div class="w-py" id="py-2" data-title="4. 网络掩码" data-desc="输入前缀 p（0–32）。以点分十进制形式输出对应的掩码，例如 24 → 255.255.255.0。" data-stdin="20">
   <script type="text/plain" class="kod">
 p = int(input())
 # maslahat: "1" * p + "0" * (32 - p) — 32 bitli satr
@@ -1068,8 +1068,8 @@ oktetlar = [str(int(bitlar[i:i + 8], 2)) for i in range(0, 32, 8)]
 print(".".join(oktetlar))
   </script></div>
 
-  <h3>5 从主机地址到网络地址</h3>
-  <div class="w-py" id="py-3" data-title="5 ， 网络地址" data-desc="输入一个行以IP/prefixs形式 （例如10.0.1.77/24）. 网络： 以X/p形式输出网址." data-stdin="172.16.37.200/20">
+  <h3>5. 由主机地址求网络地址</h3>
+  <div class="w-py" id="py-3" data-title="5. 网络地址" data-desc="输入形如“IP/prefiks”的字符串（例如 10.0.1.77/24）。以「Tarmoq: X/p」的格式输出网络地址。" data-stdin="172.16.37.200/20">
   <script type="text/plain" class="kod">
 import ipaddress
 s = input().strip()
@@ -1082,8 +1082,8 @@ tarmoq = ipaddress.ip_interface(s).network
 print(f"Tarmoq: {tarmoq}")
   </script></div>
 
-  <h3>6. IP 是否属于子网？</h3>
-  <div class="w-py" id="py-4" data-title="6 在子网上的IP" data-desc="第一个行是子网CIDR，第二个行是IP地址. 如果 IP在子网内，请输出&quot;内部&quot;，否则输出&quot;外部&quot;." data-stdin="10.0.11.0/24\n10.0.11.200">
+  <h3>6. IP 是否属于该子网？</h3>
+  <div class="w-py" id="py-4" data-title="6. 子网中的 IP" data-desc="第一行是子网的 CIDR，第二行是 IP 地址。若 IP 在子网内输出「Ichida」，否则输出「Tashqarida」。" data-stdin="10.0.11.0/24\n10.0.11.200">
   <script type="text/plain" class="kod">
 import ipaddress
 subnet = input().strip()
@@ -1100,8 +1100,8 @@ else:
     print("Tashqarida")
   </script></div>
 
-  <h3>7 ， 切断检测器 （在点击前）</h3>
-  <div class="w-py" id="py-5" data-title="7. CIDR 的切断" data-desc="两个 VPC 的 CIDR 块将被输入为两行. 如果它们有共同的地址，那么它们会&quot;交叉&quot;，不能&quot;点击&quot;;否则，它们不会&quot;交叉&quot;，可以&quot;点击&quot;." data-stdin="10.0.0.0/16\n10.0.5.0/24">
+  <h3>7. 重叠检测器（建立 peering 之前）</h3>
+  <div class="w-py" id="py-5" data-title="7. CIDR 重叠" data-desc="两个 VPC 的 CIDR 地址块分两行输入。若存在公共地址输出「Kesishadi — peering mumkin emas」，否则输出「Kesishmaydi — peering mumkin」。" data-stdin="10.0.0.0/16\n10.0.5.0/24">
   <script type="text/plain" class="kod">
 a = input().strip()
 b = input().strip()
@@ -1117,8 +1117,8 @@ else:
     print("Kesishmaydi — peering mumkin")
   </script></div>
 
-  <h3>8. 将VPC分成等部分</h3>
-  <div class="w-py" id="py-6" data-title="8. 同等的子网" data-desc="输入VPC CIDR和N （2的等级：2，4，8，....）. 将VPC分成N个相同的子网，并将每一个排在单独的一行中." data-stdin="10.0.0.0/16\n4">
+  <h3>8. 将 VPC 等分</h3>
+  <div class="w-py" id="py-6" data-title="8. 等分子网" data-desc="输入 VPC 的 CIDR 和 N（2 的幂：2、4、8……）。将 VPC 划分为 N 个相等的子网，每个单独一行输出。" data-stdin="10.0.0.0/16\n4">
   <script type="text/plain" class="kod">
 import ipaddress
 vpc = ipaddress.ip_network(input().strip())
@@ -1134,8 +1134,8 @@ for s in vpc.subnets(prefixlen_diff=qadam):
     print(s)
   </script></div>
 
-  <h3>9. 广播与主机间距 （无模块）</h3>
-  <div class="w-py" id="py-7" data-title="9. 主机间距" data-desc="网络地址 （例如10.0.1.0） 和前在单独的行中输入.根据AWS规则，取出服务器所赋予的第一个和最后一个地址： 第一： X （网络+4） 和 末： Y （广播-1）. 不用ipaddress模块来解决" data-stdin="10.0.1.0\n24">
+  <h3>9. 广播地址与主机范围（不用模块）</h3>
+  <div class="w-py" id="py-7" data-title="9. 主机范围" data-desc="网络地址（例如 10.0.1.0）和前缀分行输入。按 AWS 规则输出可分配给服务器的第一个和最后一个地址：「Birinchi: X」（网络地址 + 4）和「Oxirgi: Y」（广播地址 − 1）。请不使用 ipaddress 模块求解。" data-stdin="10.0.1.0\n24">
   <script type="text/plain" class="kod">
 manzil = input().strip()
 p = int(input())
@@ -1162,16 +1162,16 @@ print(f"Oxirgi: {ip(broadcast - 1)}")
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td>对于VPC来说，这个块太小了 （<code>/24</code>)</td><td>几个月后 ，新的子网将没有空间;迁移很难</td><td>VPC <code>/16</code>，子网 <code>/24</code> 周围有储备空间</td></tr>
-    <tr><td>与Office或其他VPC相同的区块</td><td>无法在以后连接VPN或点击</td><td>组织统一地址计划 （IPAM表）</td></tr>
-    <tr><td><code>10.0.1.7/24</code> 像是"主机"这样的文字</td><td>控制台报错或理解不同的网络</td><td>网络地址： <code>10.0.1.0/24</code></td></tr>
-    <tr><td>没有创建IGW，未连接或不添加路由</td><td>服务器有公共IP，但无法打开网站</td><td>添加一个IGW <code>0.0.0.0/0 → IGW</code> + 将子网连接到表</td></tr>
-    <tr><td>将 NAT 安装到私有子网</td><td>无法访问私人服务器</td><td>在NAT 公共子网上</td></tr>
-    <tr><td>将公共IP分配给数据库</td><td>数据库从网络上扫描，开始密码攻击</td><td>基于私有子网，只允许Web层</td></tr>
-    <tr><td>所有子网都在一个区域</td><td>如果区域失效，整个服务将停止</td><td>每个层至少有2个区域</td></tr>
-    <tr><td>忘记预订的 5 个地址</td><td>设置 / 28 子网容纳 16 台服务器</td><td>在AWS和Azure： 2<sup>32−p 的值</sup> − 5</td></tr>
+    <tr><td>VPC 地址块过小（<code>/24</code>）</td><td>几个月后就没有空间划分新子网；迁移代价很高</td><td>VPC 用 <code>/16</code>，子网约 <code>/24</code>，并预留空间</td></tr>
+    <tr><td>与办公网络或其他 VPC 使用相同地址块</td><td>以后无法建立 VPN 或 peering</td><td>全组织统一的地址规划（IPAM 表）</td></tr>
+    <tr><td>像 <code>10.0.1.7/24</code> 这样填写“主机”地址</td><td>控制台报错，或被理解为另一个网络</td><td>使用网络地址：<code>10.0.1.0/24</code></td></tr>
+    <tr><td>IGW 已创建但未附加，或未添加路由</td><td>服务器有公网 IP，但网站打不开</td><td>附加 IGW + <code>0.0.0.0/0 → IGW</code> + 将子网关联到路由表</td></tr>
+    <tr><td>把 NAT 放在私有子网</td><td>私有服务器无法访问互联网</td><td>NAT 应放在公有子网</td></tr>
+    <tr><td>给数据库分配公网 IP</td><td>数据库会被互联网扫描，并开始遭受密码猜测攻击</td><td>数据库放在私有子网，只允许 Web 层访问</td></tr>
+    <tr><td>所有子网都在同一可用区</td><td>该可用区故障时整个服务停摆</td><td>每一层至少分布在 2 个可用区</td></tr>
+    <tr><td>忘记保留的 5 个地址</td><td>以为 /28 子网能放下 16 台服务器</td><td>在 AWS 和 Azure 中：2<sup>32−p</sup> − 5</td></tr>
   </tbody></table></div>
-  <div class="w-py" id="py-8" data-bug data-title="： 子网大小计算器" data-desc="应用程序应该读取前，并输出&quot;Jami：X&quot;和&quot;AWS：Y&quot; （AWS包含5个地址）. 它有3个错误. 找到并修复它." data-stdin="24">
+  <div class="w-py" id="py-8" data-bug data-title="找 Bug：子网大小计算器" data-desc="程序应读取前缀并输出「Jami: X」和「AWS: Y」（AWS 保留 5 个地址）。其中有 3 处错误，请找出并改正。" data-stdin="24">
   <script type="text/plain" class="kod">
 p = input()
 jami = 2 ** 32 - p
@@ -1192,13 +1192,13 @@ print("AWS:", aws)
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>主人级： IT Park 创业公司的 VPC 策划师 <span class="xp">+ 70 个XP</span></h3>
-    <p>州的一家创业公司正在开发一个类似于Uzum的小市场.作为网络工程师，你会编写一款自动识别子网的软件.第一行是VPC CIDR （以网络地址形式），下列行是<code>nom prefiks</code>（前1628），最后 <code>tamom</code>.</p>
+    <h3>Boss 关卡：IT Park 创业公司的 VPC 规划器 <span class="xp">+70 XP</span></h3>
+    <p>安集延的一家创业公司正在搭建类似 Uzum 的小型电商平台。你作为网络工程师编写一个自动分配子网的程序。第一行是 VPC 的 CIDR（以网络地址形式给出），后续各行为“<code>nom prefiks</code>”（前缀 16–28），最后是 <code>tamom</code>。</p>
     <ul class="checklist">
-      <li data-pts="1">第一个行：如果 VPC RFC 1918 的范围之一 （10.0.0.0/8， 172.16.0.0/12， 192.168.0.0/16），则<code>VPC: CIDR (xususiy)</code>，否则是<code>VPC: CIDR (xususiy emas!)</code>»;</li>
-      <li data-pts="1">按次序划分子网：每一个为前一个，其体积为 <b>平面的</b> 从最小的地址开始 （可除以地址的大小）; 输出<code>nom: X/p, AWS: N IP</code>»;</li>
-      <li data-pts="1">如果子网大于VPC或无法容纳剩余空间<code>名称： 空间不足</code>（指标保持在位）;</li>
-      <li data-pts="1">最后一行：<code>Ajratildi: B / V IP</code>是分离的子网容量和VPC容量的总和.</li>
+      <li data-pts="1">第一行：若 VPC 位于 RFC 1918 范围（10.0.0.0/8、172.16.0.0/12、192.168.0.0/16）之一内，输出“<code>VPC: CIDR (xususiy)</code>”，否则输出“<code>VPC: CIDR (xususiy emas!)</code>”；</li>
+      <li data-pts="1">按输入顺序分配子网：每个子网位于前一个之后，从按自身大小<b>对齐</b>（地址能被子网大小整除）的最小地址开始；输出“<code>nom: X/p, AWS: N IP</code>”；</li>
+      <li data-pts="1">若子网大于 VPC 或剩余空间放不下，输出“<code>nom: joy yetmadi</code>”（指针保持不动）；</li>
+      <li data-pts="1">最后一行：“<code>Ajratildi: B / V IP</code>”——已分配子网大小之和与 VPC 大小。</li>
     </ul>
     <div class="w-py" id="py-9" data-title="VPC 规划器" data-stdin="10.0.0.0/24\na 26\nb 28\nc 26\ntamom" data-rows="18">
     <script type="text/plain" class="kod">
@@ -1257,18 +1257,18 @@ print(f"Ajratildi: {band} / {hajm} IP")
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
-    <li>地址数 = 2<sup>32 - 前</sup>在AWS和Azure的子网上，它少了5个.</li>
-    <li>VPC  RFC 1918 （10/8，172.16/12，192.168/16） 的区块，不要与其他网络交叉.</li>
-    <li>大众子网 = 在路由中 <code>0.0.0.0/0 → IGW</code>;私有 = 没有直接访问IGW的路径.</li>
-    <li>NAT 位于公共子网上，只提供给私有服务器的输出.</li>
-    <li>每个层至少有2个区域;数据库永远不会接收公共IP.</li>
+    <li>地址数量 = 2<sup>32 − prefiks</sup>；AWS 和 Azure 子网中要少 5 个。</li>
+    <li>VPC 从 RFC 1918 地址块（10/8、172.16/12、192.168/16）中选取，且不与其他网络重叠。</li>
+    <li>公有子网 = 路由中有 <code>0.0.0.0/0 → IGW</code>；私有子网 = 没有直达 IGW 的路径。</li>
+    <li>NAT 位于公有子网，只为私有服务器提供出站访问。</li>
+    <li>每一层至少分布在 2 个可用区；数据库绝不分配公网 IP。</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-uy:</span><b>居民楼</b>VPC是整栋楼，子网是各个单元门，IGW是大门，NAT是只能从里面打开的门，路由表是电梯里的按钮。</div>
     <div><span class="e">:ik-pul:</span><b>Payme / Click</b>客户端应用与公开的Web层通信；保存账户余额的数据库在私有网络中，外部看不到。</div>
     <div><span class="e">:ik-talaba:</span><b>HEMIS</b>大学内部网络要通过VPN连接云上的VPC，两者的地址块不能重叠。</div>
   </div>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"<code>10.0.4.0/22</code> blokida nechta manzil bor?","o":["1024","512","4096","22"],"a":0,"e":"32 − 22 = 10 bit; 2<sup>10</sup> = 1024."},
    {"q":"Subnetni ommaviy qiladigan narsa nima?","o":["Marshrut jadvalida 0.0.0.0/0 → Internet Gateway borligi","Nomida «public» so‘zi","Kattaligi /24 bo‘lishi","Unda NAT yo‘qligi"],"a":0,"e":"Faqat marshrut belgilaydi. Nom — shunchaki yorliq."},
    {"q":"Qaysi blok VPC uchun yaroqli xususiy diapazon?","o":["172.20.0.0/16","172.40.0.0/16","8.8.0.0/16","11.0.0.0/16"],"a":0,"e":"172.16.0.0/12 diapazoni 172.16.0.0 dan 172.31.255.255 gacha."},
@@ -1280,57 +1280,57 @@ print(f"Ajratildi: {band} / {hajm} IP")
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>什么是VPC （VNet），它与传统的办公网络有何区别？</summary><p>在提供者云中，您可以使用一个专属的，逻辑上隔离的虚拟网络. 实际上的开关和电缆是软件配置：子网，路由，门和防火墙只需几分钟就能通过控制台，CLI或代码来创建.</p></details>
-    <details class="qa"><summary>什么是CIDR？ <code>10.0.0.0/16</code> 现在可以解释吗？</summary><p>地址和前：第一个16位 （10.0） 网络，其余的16位是主机.区块10.0.0.0到10.0.255.255，共65536个地址.</p></details>
-    <details class="qa"><summary>RFC 1918 规定了哪些范围，为什么是 VPC 的选择？</summary><p>10.0.0.0/8，172.16.0.0/12，192.168.0.0/16. 它们不是在互联网上路由，所以不会与真实的网络地址发生冲突.</p></details>
-    <details class="qa"><summary>在AWS子网上，有哪些5个地址被占用？</summary><p>网络地址，VPC路由器 （+1），DNS （+2），备份 （+3） 和最后的 （广播） 地址. 在Azure中也包含5个地址.</p></details>
-    <details class="qa"><summary>公有子网与私有子网有何区别？</summary><p>在大众子网的路线图上 <code>0.0.0.0/0 → IGW</code> 通过公共IP，您可以在网上查看它中的资源.私有子网络没有这样的路径;只能通过NAT访问互联网.</p></details>
-    <details class="qa"><summary>那么，NAT网关是如何工作的呢？为什么它在公共子网络上存在呢？</summary><p>在私人服务器的输出包中，它将源地址更换为其公共IP并返回回复制. 它不能从外部开始新的连接. 它必须通过IGW登录互联网，因此它会在公共子网络上运行.</p></details>
-    <details class="qa"><summary>为什么子网被分为多个存在区？</summary><p>区域是数据中心，具有独立的电源和网络.如果一个区域失效，另一个区域中的副本将继续服务 （在实验室12与负载平衡器相结合）.</p></details>
-    <details class="qa"><summary>什么是VPC对接的条件？</summary><p>连接的 VPC 的 CIDR 块不应该交叉;路由表将添加一个引导到对抗 VPC 块的点击连接的路径.</p></details>
+    <details class="qa"><summary>什么是 VPC（VNet）？它与传统办公网络有什么区别？</summary><p>这是服务商云中分配给你的、逻辑隔离的虚拟网络。它以软件方式配置，取代物理交换机和线缆：子网、路由、网关和防火墙可通过控制台、CLI 或代码在几分钟内创建。</p></details>
+    <details class="qa"><summary>CIDR 写法表示什么？请解释 <code>10.0.0.0/16</code>。</summary><p>地址加前缀：前 16 位（10.0）是网络部分，其余 16 位是主机部分。地址块范围从 10.0.0.0 到 10.0.255.255，共 65 536 个地址。</p></details>
+    <details class="qa"><summary>RFC 1918 规定了哪些地址范围？为什么 VPC 正是选用这些范围？</summary><p>10.0.0.0/8、172.16.0.0/12、192.168.0.0/16。它们在互联网上不被路由，因此不会与真实的互联网地址冲突。</p></details>
+    <details class="qa"><summary>AWS 子网中保留哪 5 个地址？</summary><p>网络地址、VPC 路由器（+1）、DNS（+2）、将来预留（+3）和最后一个（广播）地址。Azure 同样保留 5 个地址。</p></details>
+    <details class="qa"><summary>公有子网与私有子网有何区别？</summary><p>公有子网的路由表中有 <code>0.0.0.0/0 → IGW</code>，其中带公网 IP 的资源可从互联网访问到。私有子网没有这样的路径，只能通过 NAT 访问互联网。</p></details>
+    <details class="qa"><summary>NAT gateway 是如何工作的？为什么它位于公有子网？</summary><p>它把私有服务器出站数据包的源地址替换为自己的公网 IP，并将响应转回。外部无法主动发起新连接。它自身需要经 IGW 访问互联网，因此部署在公有子网中。</p></details>
+    <details class="qa"><summary>为什么要把子网分布到多个可用区？</summary><p>可用区是拥有独立供电和网络的数据中心。一个可用区故障时，其他可用区中的副本会继续提供服务（实验课 12 中我们用 Load Balancer 将它们组合起来）。</p></details>
+    <details class="qa"><summary>建立 VPC Peering 需要满足什么条件？</summary><p>两个待连接 VPC 的 CIDR 地址块不能重叠；并在路由表中添加一条把对端 VPC 地址块指向 peering 连接的路由。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="报告格式" data-sub="提交">
   <h2>报告格式</h2>
-  <p>实验室工作报告以单个PDF或DOCX文件的形式提交. 标记完成项目 分数将自动积累.</p>
+  <p>实验报告以一个 PDF 或 DOCX 文件提交。勾选已完成的项目——分数会自动累计。</p>
   <ul class="checklist">
-    <li data-pts="1">标题：工作名称，学生姓名，团队，日期;工作的目的.</li>
-    <li data-pts="1">地址计划表：VPC CIDR，每个子网 （名称，CIDR，区域，公共/私有，总和可在 AWS 上使用的 IP 号码）.</li>
-    <li data-pts="1">网络图 （draw.io 或手动）：IGW，NAT，子网，服务器，路由表</li>
-    <li data-pts="1">在网络模拟器中完成6次任务和4次连接试验的截图.</li>
-    <li data-pts="1">在终端训练器中 ，所有命令执行的截图和每个命令的任务 （从第 1 行）.</li>
-    <li data-pts="1">39任务和Boss级代码以及检查结果.</li>
-    <li data-pts="1">总结：为什么数据库需要在私有子网上，它如何获得更新？</li>
+    <li data-pts="1">封面：实验名称、学生姓名、班级、日期；实验目的。</li>
+    <li data-pts="1">地址规划表：VPC 的 CIDR 及每个子网（名称、CIDR、可用区、公有/私有、IP 总数和 AWS 中可用数）。</li>
+    <li data-pts="1">网络拓扑图（draw.io 或手绘）：IGW、NAT、子网、服务器、路由表。</li>
+    <li data-pts="1">网络搭建模拟器中 6 个任务和 4 项连通性测试完成的截图。</li>
+    <li data-pts="1">终端训练器中所有命令执行完成的截图，以及每条命令的作用（各 1 行）。</li>
+    <li data-pts="1">任务 3–9 和 Boss 关卡的代码及检查结果。</li>
+    <li data-pts="1">小结：用 4–6 句话回答问题“为什么数据库应放在私有子网中？它如何获得更新？”。</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>云网络基础设施：VPC，子网，路由和负载平衡</b> （6小时）. 在这个实验室中，您将完成 VPC，子网和路由部分 （负载平衡12实验室） 的任务. 对于你选择的组织： 1） 基于VPC地址块进行选择; 2） 构建至少2个区域×2层 （公共/私人） 子网计划，计算每个可在AWS上使用的IP数量; 3） 写出路由表; 4） 绘制图谱; 5） 估计 NAT 网关和公共 IP 的月度成本，并给定价格.</p>
+  <p>课程大纲中的自主学习题目：<b>“云网络基础设施：VPC、子网、路由与负载均衡”</b>（6 学时）。本实验完成该题目中 VPC、子网和路由部分（负载均衡在实验课 12 中）。针对你所分配变体中的组织：1）选择 VPC 地址块并说明理由；2）制定至少 2 个可用区 × 2 层（公有/私有）的子网规划，并计算每个子网在 AWS 中的可用 IP 数；3）写出路由表；4）绘制拓扑图；5）按假设价格估算 NAT gateway 和公网 IP 的月费用。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Onlayn do‘kon (Uzum’dagi sotuvchi brendi): veb-sayt, buyurtmalar bazasi, rasm-kesh serveri. Universitet tarmog‘i 10.0.0.0/16 bilan VPN ulanishi rejalashtirilgan.","HEMIS bilan integratsiyalashgan fakultet hisobot tizimi: veb-panel, hisobot generatori, PostgreSQL bazasi.","To‘lov xizmati (Payme/Click’ga o‘xshash startap): API shlyuzi, tranzaksiya xizmati, ikki zonali baza replikasi.","Telegram-bot orqali taksi chaqirish xizmati: webhook serveri, navbat (queue) xizmati, baza.","Shahar poliklinikasi: navbatga onlayn yozilish sayti va bemorlar ma’lumotlari bazasi (maxfiylik yuqori).","IT Park startapi: mobil ilova backend’i, 3 ta mikroxizmat, kesh (Redis) va baza.","my.gov.uz’ga o‘xshash murojaatlar portali: ommaviy forma, ichki ko‘rib chiqish paneli, hujjatlar arxivi.","Masofaviy ta’lim platformasi (LMS): video striming serveri, test tizimi, baza; kelajakda 10 baravar o‘sish kutilmoqda.","Fermer xo‘jaligi IoT tizimi: datchiklardan ma’lumot qabul qiluvchi server, tahlil serveri, baza (internetga faqat chiqish).","Bank filiali uchun ichki tizim: faqat VPN orqali kiriladigan ilova, ommaviy subnetsiz arxitektura.","Onlayn kinoteatr: veb-front, tavsiya xizmati, foydalanuvchilar bazasi; ikki regionda VPC (peering uchun kesishmaydigan bloklar).","Sport klubi a’zolik tizimi: sayt, to‘lov integratsiyasi, kichik baza; minimal xarajat talab qilinadi (/24 VPC)."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>正确选择和基础的VPC块 （RFC 1918，不切断，增长储备）</td><td>1</td></tr>
-    <tr><td>子网计划：CIDRs是正确的，不会切断，IP数量计算正确</td><td>1</td></tr>
-    <tr><td>路由表 （IGW，NAT，local） 是完整且准确的</td><td>1</td></tr>
-    <tr><td>图表清晰，区块和层次显示</td><td>1</td></tr>
-    <tr><td>条件成本计算和结论</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>VPC 地址块选择正确且有依据（RFC 1918、不重叠、预留增长空间）</td><td>1</td></tr>
+    <tr><td>子网规划：CIDR 正确、互不重叠，IP 数量计算无误</td><td>1</td></tr>
+    <tr><td>路由表（IGW、NAT、local）完整且正确</td><td>1</td></tr>
+    <tr><td>拓扑图清晰，标明了可用区和层次</td><td>1</td></tr>
+    <tr><td>假设费用估算与小结</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>计划第一</b>很难更改后的地址块 为VPC，请获取RFC 1918的一个宽而不可切断的区块.</div>
-    <div><b>一个公式</b>地址 = 2<sup>32 − p</sup>在AWS和Azure的子网上， - 5</div>
-    <div><b>路由定义公共</b><code>0.0.0.0/0 → IGW</code> 是公共的，是私有的.</div>
-    <div><b>三个条件</b>从互联网访问： 连接IGW + 路由 + 公开IP （以及防火墙权限）.</div>
-    <div><b>NAT  一面门</b>它可以在公共子网上存储，只能给私人服务器输出.</div>
-    <div><b>层和区域</b>每个层至少有两个区域.</div>
-    <div><b>用代码重复</b>在控制台上的每一步 <code>aws ec2</code> 或根据 <code>gcloud</code> 这样做，就像神所吩咐我们一样.</div>
+    <div><b>规划先行</b>地址块事后难以修改——为 VPC 选一个较大且不重叠的 RFC 1918 地址块。</div>
+    <div><b>公式</b>地址数 = 2<sup>32 − p</sup>；AWS 和 Azure 子网中再减 5。</div>
+    <div><b>是否公有由路由决定</b><code>有 0.0.0.0/0 → IGW</code> 即为公有，没有则为私有。</div>
+    <div><b>三个条件</b>要从互联网访问：IGW 已附加 + 路由 + 公网 IP（以及防火墙放行）。</div>
+    <div><b>NAT 是单向门</b>位于公有子网，只为私有服务器提供出站访问。</div>
+    <div><b>分层与可用区</b>Web 公有，数据库私有；每层至少分布在两个可用区。</div>
+    <div><b>可用代码重现</b>在控制台做的每一步，也可以用 <code>aws ec2</code> 或 <code>gcloud</code> 命令完成。</div>
   </div>
 </section>
 <section class="final" id="natija">
