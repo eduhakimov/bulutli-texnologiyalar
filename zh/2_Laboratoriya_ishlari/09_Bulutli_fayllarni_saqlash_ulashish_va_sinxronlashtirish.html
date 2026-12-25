@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/09_Bulutli_fayllarni_saqlash_ulashish_va_sinxronlashtirish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/09_Bulutli_fayllarni_saqlash_ulashish_va_sinxronlashtirish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/09_Bulutli_fayllarni_saqlash_ulashish_va_sinxronlashtirish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/09_Bulutli_fayllarni_saqlash_ulashish_va_sinxronlashtirish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/09_Bulutli_fayllarni_saqlash_ulashish_va_sinxronlashtirish.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A09", "kind": "laboratoriya", "num": 9, "prog": "bulut", "title": "云文件的存储、共享与同步", "lead": "Telegram机器人用户发来的图片、HEMIS里的命令副本、Uzum上的商品照片——都“放”在某个地方。今天我们走进这个“某个地方”：<b>对象存储</b>（bucket、对象、键）、文件的<b>安全共享</b>（限时链接）、<b>版本控制</b>以及两台设备间的<b>同步</b>。bucket模拟器、同步冲突游戏和CLI练习器在等着你。", "duration": "2 个学时（80 分钟）", "goals": ["解释对象存储的结构（存储桶、对象、键、前缀、元数据），并选择正确的存储桶名称", "区分文件共享的三个级别（私有、公开、限时链接），并说明哪种适合当前情况", "创建限时（presigned）链接并计算其有效期", "演示版本控制的工作方式及其对存储容量的影响", "区分单向同步与双向同步、冲突（conflict）及其解决方法", "使用aws s3、gsutil/gcloud storage和rclone命令上传、列出和同步文件", "用Python按存储类别和容量计算月度费用"], "plan": ["云文件的存储、共享与同步"], "file": "09_Bulutli_fayllarni_saqlash_ulashish_va_sinxronlashtirish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A09", "kind": "laboratoriya", "num": 9, "prog": "bulut", "title": "云文件的存储、共享与同步", "lead": "Telegram机器人用户发来的图片、HEMIS里的命令副本、Uzum上的商品照片——都“放”在某个地方。今天我们走进这个“某个地方”：<b>对象存储</b>（bucket、对象、键）、文件的<b>安全共享</b>（限时链接）、<b>版本控制</b>以及两台设备间的<b>同步</b>。bucket模拟器、同步冲突游戏和CLI练习器在等着你。", "duration": "2课时（80分钟）", "goals": ["解释对象存储的结构（存储桶、对象、键、前缀、元数据），并选择正确的存储桶名称", "区分文件共享的三个级别（私有、公开、限时链接），并说明哪种适合当前情况", "创建限时（presigned）链接并计算其有效期", "演示版本控制的工作方式及其对存储容量的影响", "区分单向同步与双向同步、冲突（conflict）及其解决方法", "使用aws s3、gsutil/gcloud storage和rclone命令上传、列出和同步文件", "用Python按存储类别和容量计算月度费用"], "plan": ["云文件的存储、共享与同步"], "file": "09_Bulutli_fayllarni_saqlash_ulashish_va_sinxronlashtirish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -691,14 +691,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片前，先试着自己说出定义。这些术语在实验课 10（备份）中也会用到。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"存储对象","d":"这是一个服务，可以将文件存储为\"代码 → 对象\"，而不是一个文件树. 例如：Amazon S3，Azure Blob Storage，Google Cloud Storage，Yandex Object Storage."},
-   {"t":"桶 （篮子，容器）","d":"Obyektlar saqlanadigan eng yuqori «idish». Nomi ko‘pincha butun provayder bo‘yicha noyob bo‘lishi kerak; region va kirish sozlamalari bucket darajasida beriladi. Azure’da bunga «container» mos keladi."},
-   {"t":"对象和密钥 （object， key）","d":"Obyekt — fayl mazmuni + metama’lumot. Kalit — uning bucket ichidagi to‘liq nomi, masalan <code>rasmlar/2026/avatar.png</code>."},
-   {"t":"Prefiks (prefix)","d":"关键的初始部分 （<code>rasmlar/2026/</code>控制台将其显示为文件，但它实际上只是名称的一部分."},
-   {"t":"暂时链接 （有标签的URL，SAS）","d":"这是一个签名的链接，可以暂时访问被关闭的对象. 过期后将会失效. 在 Azure 中使用的是 SAS token，在 Google 中使用的是 signed URL."},
-   {"t":"Versiyalash (versioning)","d":"桶设置：当你在同一密钥上写新文件时，旧的文件不会被删除，而是作为旧版本保存. 这可以防止随机删除和重写."},
-   {"t":"Sinxronlash (sync)","d":"将两个位置的文件集放在同一状态.单边 （源 → 标签） 或双边 （两侧变化相互转换）."},
-   {"t":"存储类 （storage class）","d":"价格和速度的存储级别：常用 （标准/热），不经常使用 （酷） 和档案 （档案 /冰川）. 在更便宜的类中，学习成本较高，时间也较慢."}
+   {"t":"对象存储（Object Storage）","d":"不以文件夹树、而以“键 → 对象”对的形式存储文件的服务。例如：Amazon S3、Azure Blob Storage、Google Cloud Storage、Yandex Object Storage。"},
+   {"t":"存储桶（bucket）","d":"存放对象的最顶层“容器”。名称通常须在整个提供商范围内唯一；区域和访问设置在存储桶级别指定。Azure 中对应的概念是 “container”。"},
+   {"t":"对象与键（object、key）","d":"对象 = 文件内容 + 元数据。键是它在存储桶内的完整名称，例如 <code>rasmlar/2026/avatar.png</code>。"},
+   {"t":"前缀（prefix）","d":"键的开头部分（<code>rasmlar/2026/</code>）。控制台把它显示成文件夹，但实际上只是名称的一部分。"},
+   {"t":"限时链接（presigned URL、SAS）","d":"对私有对象授予临时访问权限的签名链接。到期后失效。Azure 中为 SAS token，Google 中为 signed URL。"},
+   {"t":"版本控制（versioning）","d":"存储桶设置：向同一个键写入新文件时，旧文件不删除，而是作为旧版本保留。可防止误删和覆盖。"},
+   {"t":"同步（sync）","d":"让两处的文件集合保持一致。单向（源 → 目标）或双向（两边的改动互相传递）。"},
+   {"t":"存储类型（storage class）","d":"按价格和速度划分的存储级别：频繁访问（Standard / Hot）、低频访问（Infrequent / Cool）和归档（Archive / Glacier）。越便宜的类型，读取越贵越慢。"}
   ]
   </script></div>
 </section>
@@ -744,11 +744,11 @@ code{color:var(--accent)}
   <p>在<b>单向</b>（one-way）同步中，以源端为“准”：目标端缺少或已变化的文件从源端复制过去（<code>aws s3 sync ./sayt s3://bucket</code>）。加上 <code>--delete</code> 选项时，源端没有的文件会从目标端删除——务必小心！在<b>双向</b>（two-way）同步中（Google Drive、OneDrive、Dropbox 客户端以及 <code>rclone bisync</code>），两端的更改会互相传递；如果同一文件在两端都被改过，就会产生<b>冲突</b>（conflict），程序通常会把第二个版本以“conflicted copy”的名称保存下来。</p>
   <div class="callout info"><span class="ct">它如何知道文件变了？</span><p>同步工具通常按<b>大小</b>、<b>修改时间</b>和/或<b>哈希值</b>（校验和，如 MD5 或 ETag）来比较文件。比较大小和时间速度快，但可能被误导；哈希更可靠，但需要读完整个文件才能算出。</p></div>
   <div class="w-tf" data-title="热身：5 个想法"><script type="application/json">
-  [{"s":"在存储对象时 <code>rasmlar/2026/</code> 是一个真实的文件，必须单独创建它.","a":false,"e":"这只是一个键的前. 控制台将其作为文件，但当该对象被加载时它会自动变成\"文件\"."},
-   {"s":"暂时链接允许在不打开bucket的情况下共享封闭对象.","a":true,"e":"链接是签名的，也是暂时的：桶将被关闭，只允许该对象临时访问."},
-   {"s":"如果版本设置开启，重写文件10次不会改变存储容量.","a":false,"e":"每个旧版本都会占用空间和被淘汰，所以我们设置了删除旧版本的生命周期."},
-   {"s":"<code>aws s3 sync --delete</code> 可能会从标签中删除没有在源文件的文件.","a":true,"e":"--delete 将标记转换为源的真实副本 请先试用 --drun."},
-   {"s":"存档级是最便宜的，所以对于经常浏览的化身图片来说也是最佳选择.","a":false,"e":"存档成本低廉，但读取速度昂贵且慢 （有时需要数小时）. 常见的文件类别是标准/热."}]
+  [{"s":"在对象存储中，<code>rasmlar/2026/</code> 是一个必须单独创建的真实文件夹。","a":false,"e":"它只是键的前缀。控制台把它显示为文件夹，但上传对象时它会自动“出现”。"},
+   {"s":"限时链接可以在不公开存储桶的情况下分享私有对象。","a":true,"e":"链接经过签名且有时限：存储桶保持私有，只对该对象临时授权。"},
+   {"s":"开启版本控制后，把文件覆盖 10 次不会改变存储容量。","a":false,"e":"每个旧版本也占空间并计费。因此要配置删除旧版本的规则（lifecycle）。"},
+   {"s":"<code>aws s3 sync --delete</code> 可能删除目标端中源端没有的文件。","a":true,"e":"--delete 会让目标端成为源端的精确副本，请先用 --dryrun 试一下。"},
+   {"s":"归档存储类型最便宜，所以对经常打开的头像图片也是最佳选择。","a":false,"e":"归档存储便宜，但读取昂贵且缓慢（有时要数小时）。经常读取的文件应放在 Standard/Hot 类型。"}]
   </script></div>
 </section>
 
@@ -790,7 +790,7 @@ code{color:var(--accent)}
         <label>存储桶名称（3–63 个字符：a–z、0–9、连字符）</label>
         <input type="text" class="a09-name" placeholder="例如 adu-bt-lab09-aliyev" autocomplete="off" spellcheck="false">
         <label>地域</label>
-        <select class="a09-reg"><option>eu-central-1 (Frankfurt)</option><option>eu-north-1 (Stokgolm)</option><option>me-central-1 (BAA)</option><option>us-east-1 (Virjiniya)</option></select>
+        <select class="a09-reg"><option>eu-central-1 (Frankfurt)</option><option value="eu-north-1 (Stokgolm)">eu-north-1（斯德哥尔摩）</option><option>me-central-1 (BAA)</option><option>us-east-1 (Virjiniya)</option></select>
         <div class="row" style="margin-top:8px"><button class="btn sm primary a09-mk" type="button">创建</button><button class="btn sm a09-ver" type="button">版本控制：关闭</button></div>
         <h4 style="margin-top:14px">2. 上传文件</h4>
         <label>对象键（含前缀）</label>
@@ -817,64 +817,64 @@ code{color:var(--accent)}
     var w=document.getElementById('a09-bkt'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var S={b:null,reg:'',ver:false,min:0,obj:{},order:[],links:[]};
-    var MIS=[['NAME','创建一个符合规则的名字的 bucket'],['PFX','在一个前中上传至少2个文件 （例如图片/...）'],['VER','启动版本检查并重新加载一个文件 （2+版本）'],['LINK','创建关闭文件的临时链接并尝试打开'],['EXP','移动时间以查看已过期链接是否被拒绝'],['PUB','只有一个 site / prefix 的文件公开'],['STR','检查未知人不能打开封闭的文件']];
+    var MIS=[['NAME','创建一个名称符合规则的存储桶'],['PFX','向同一前缀下至少上传 2 个文件（如 rasmlar/...）'],['VER','开启版本控制并重新上传一个文件（2 个以上版本）'],['LINK','为私有文件创建限时链接并打开试试'],['EXP','快进时间，确认过期链接被拒绝'],['PUB','只把 sayt/ 前缀下的一个文件设为公开（public）'],['STR','确认陌生人无法打开私有文件']];
     var done={};
     function hhmm(m){var d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return (d?d+' kun ':'')+(h<10?'0':'')+h+':'+(mi<10?'0':'')+mi;}
     function log(t){var l=q('.a09-log'); l.textContent+='\n['+hhmm(S.min)+'] '+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=q('.a09-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
-      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Konsol holatini skrinshot qilib, hisobotga qo‘shing.'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 所有任务已完成！请截取控制台状态并添加到报告中。'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('任务完成： '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function nameErr(n){
-      if(n.length<3||n.length>63) return '长度为363个字符 （现在 '+n.length+')';
-      if(/[A-Z]/.test(n)) return '不能使用大写';
-      if(/[^a-z0-9-]/.test(n)) return 'faqat a–z, 0–9 va chiziqcha (-) mumkin; nuqta, pastki chiziq, bo‘sh joy va o‘zbekcha belgilar bu simulyatorda taqiqlangan';
-      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return '必须以字母或数字开始';
-      if(n.indexOf('--')>=0) return '不推连续两行';
-      if(['test','bucket','my-bucket','rasmlar','backup'].indexOf(n)>=0) return '这个名字已经被另一个用户使用了 （这个名称在整个服务提供商中是独一无二的！）';
+      if(n.length<3||n.length>63) return '长度必须为 3–63 个字符（当前 '+n.length+')';
+      if(/[A-Z]/.test(n)) return '不允许大写字母';
+      if(/[^a-z0-9-]/.test(n)) return '只能使用 a–z、0–9 和连字符（-）；本模拟器禁止点号、下划线、空格和乌兹别克语字符';
+      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return '必须以字母或数字开头和结尾';
+      if(n.indexOf('--')>=0) return '不建议连续使用两个连字符';
+      if(['test','bucket','my-bucket','rasmlar','backup'].indexOf(n)>=0) return '该名称已被其他用户占用（名称在整个提供商范围内唯一！）';
       return '';
     }
     function totalMB(){var t=0; S.order.forEach(function(k){S.obj[k].v.forEach(function(v){t+=v.mb;});}); return t;}
     function table(){
       var tb=q('.a09-tb'); tb.innerHTML='';
-      if(!S.order.length){tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">Bucket bo‘sh</td></tr>';}
+      if(!S.order.length){tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">存储桶为空</td></tr>';}
       S.order.forEach(function(k){ var o=S.obj[k], tr=document.createElement('tr');
         var vs=o.v.map(function(v,i){return (i===o.v.length-1?'<b>v'+v.id+'</b>':'v'+v.id)+' ('+v.mb+' MB)';}).join(', ');
-        tr.innerHTML='<td><code>'+k+'</code></td><td>'+vs+(o.v.length>1?' <span class="a09-tag vr">'+o.v.length+' versiya</span>':'')+'</td><td>'+(o.pub?'<span class="a09-tag pb">ochiq</span>':'<span class="a09-tag pv">yopiq</span>')+'</td>'+
-          '<td><button class="btn sm" type="button" data-a="pub" data-k="'+k+'">'+(o.pub?'Yopish':'Ochiq qilish')+'</button> <button class="btn sm" type="button" data-a="sign" data-k="'+k+'">Muddatli havola</button> <button class="btn sm" type="button" data-a="anon" data-k="'+k+'">Begona odam</button> <button class="btn sm" type="button" data-a="del" data-k="'+k+'">O‘chirish</button></td>';
+        tr.innerHTML='<td><code>'+k+'</code></td><td>'+vs+(o.v.length>1?' <span class="a09-tag vr">'+o.v.length+' 版本</span>':'')+'</td><td>'+(o.pub?'<span class="a09-tag pb">公开</span>':'<span class="a09-tag pv">私有</span>')+'</td>'+
+          '<td><button class="btn sm" type="button" data-a="pub" data-k="'+k+'">'+(o.pub?'Yopish':'设为公开')+'</button> <button class="btn sm" type="button" data-a="sign" data-k="'+k+'">Muddatli havola</button> <button class="btn sm" type="button" data-a="anon" data-k="'+k+'">Begona odam</button> <button class="btn sm" type="button" data-a="del" data-k="'+k+'">删除</button></td>';
         tb.appendChild(tr); });
-      q('.a09-sum').textContent=S.b?('Jami saqlanmoqda: '+totalMB().toFixed(2)+' MB · oyiga ≈ '+(totalMB()/1024*0.023).toFixed(5)+' $ (shartli 0.023 $/GB)'):'';
+      q('.a09-sum').textContent=S.b?('存储总量： '+totalMB().toFixed(2)+' MB · 每月 ≈ '+(totalMB()/1024*0.023).toFixed(5)+' $（假设 0.023 $/GB）'):'';
     }
     function showLinks(){ var d=q('.a09-link'); if(!S.links.length){d.style.display='none';return;} d.style.display='';
       d.innerHTML=''; S.links.forEach(function(L,i){ var left=L.exp-S.min; var p=document.createElement('div'); p.style.margin='4px 0';
-        p.innerHTML='https://'+S.b+'.storage.example/'+L.key+'?X-Expires='+L.dur*60+'&amp;X-Signature='+L.sig+'... <br><span style="color:'+(left>0?'var(--ok)':'#DC2626')+'">'+(left>0?'时间： 再次 '+left+' daqiqa':'muddati tugagan')+'</span> <button class="btn sm" type="button" data-l="'+i+'">Havolani ochish</button>';
+        p.innerHTML='https://'+S.b+'.storage.example/'+L.key+'?X-Expires='+L.dur*60+'&amp;X-Signature='+L.sig+'... <br><span style="color:'+(left>0?'var(--ok)':'#DC2626')+'">'+(left>0?'有效期还剩 '+left+' 分钟':'已过期')+'</span> <button class="btn sm" type="button" data-l="'+i+'">打开链接</button>';
         d.appendChild(p); }); }
-    q('.a09-mk').addEventListener('click',function(){ if(S.b){log('在这个模拟器中 ，只需要一个 bucket： '+S.b);return;} var n=q('.a09-name').value.trim(), e=nameErr(n);
-      if(e){log('Xato: «'+n+'» — '+e+'.');return;} S.b=n; S.reg=q('.a09-reg').value; q('.a09-bn').textContent='bucket: '+n; log('Bucket «'+n+'» yaratildi, region: '+S.reg+'. Ochiq kirishni bloklash: yoqilgan (sukut bo‘yicha).'); ok('NAME'); table(); });
-    q('.a09-ver').addEventListener('click',function(){ if(!S.b){log('首先创建一个桶.');return;} S.ver=!S.ver; this.textContent='Versiyalash: '+(S.ver?'yoqilgan':'o‘chiq'); log(S.ver?'已启用版本管理. 重写的文件将被保存为旧版本.':'已停止版本处理 （保留现有版本）.'); });
-    q('.a09-up').addEventListener('click',function(){ if(!S.b){log('首先创建一个桶.');return;}
+    q('.a09-mk').addEventListener('click',function(){ if(S.b){log('本模拟器中一个存储桶就够了： '+S.b);return;} var n=q('.a09-name').value.trim(), e=nameErr(n);
+      if(e){log('错误：“'+n+'» — '+e+'.');return;} S.b=n; S.reg=q('.a09-reg').value; q('.a09-bn').textContent='bucket: '+n; log('Bucket «'+n+'”已创建，区域： '+S.reg+'。阻止公开访问：已开启（默认）。'); ok('NAME'); table(); });
+    q('.a09-ver').addEventListener('click',function(){ if(!S.b){log('请先创建存储桶。');return;} S.ver=!S.ver; this.textContent='版本控制： '+(S.ver?'yoqilgan':'已删除'); log(S.ver?'版本控制已开启。现在被覆盖的文件会作为旧版本保留。':'版本控制已暂停（现有版本保留）。'); });
+    q('.a09-up').addEventListener('click',function(){ if(!S.b){log('请先创建存储桶。');return;}
       var k=q('.a09-key').value.trim(), mb=Math.round(parseFloat(q('.a09-size').value)*100)/100;
-      if(!k){log('Kalitni kiriting.');return;} if(!(mb>0)){log('总体积必须是正数.');return;}
-      if(k.charAt(0)==='/'){log('Kalit «/» bilan boshlanmaydi — bu fayl tizimi yo‘li emas. Masalan: hujjatlar/fayl.pdf');return;}
-      if(/\s/.test(k)) log('警告：关键字包含空格的链接将会被转换为20%，可能造成混乱.请使用线条.');
-      if(S.obj[k]){ if(S.ver){ S.obj[k].v.push({id:S.obj[k].v.length+1,mb:mb}); log('PUT '+k+' → yangi versiya v'+S.obj[k].v.length+'. Eski versiyalar saqlandi.'); if(S.obj[k].v.length>=2) ok('VER'); }
-        else { S.obj[k].v=[{id:1,mb:mb}]; log('PUT '+k+' → 版本打开：旧文件被重写了！'); } }
-      else { S.obj[k]={v:[{id:1,mb:mb}],pub:false}; S.order.push(k); log('PUT '+k+' ('+mb+' MB） 已上传，登录：关闭'); }
+      if(!k){log('请输入键名。');return;} if(!(mb>0)){log('大小必须为正数。');return;}
+      if(k.charAt(0)==='/'){log('键不以 “/” 开头，它不是文件系统路径。例如：hujjatlar/fayl.pdf');return;}
+      if(/\s/.test(k)) log('警告：键中有空格，在链接里会变成 %20，容易混乱。请用连字符。');
+      if(S.obj[k]){ if(S.ver){ S.obj[k].v.push({id:S.obj[k].v.length+1,mb:mb}); log('PUT '+k+' → 新版本 v'+S.obj[k].v.length+'。旧版本已保留。'); if(S.obj[k].v.length>=2) ok('VER'); }
+        else { S.obj[k].v=[{id:1,mb:mb}]; log('PUT '+k+' → 版本控制未开启：旧文件已被覆盖，无法恢复！'); } }
+      else { S.obj[k]={v:[{id:1,mb:mb}],pub:false}; S.order.push(k); log('PUT '+k+' ('+mb+' MB）已上传，访问权限：私有。'); }
       var pf={}; S.order.forEach(function(x){var i=x.lastIndexOf('/'); if(i>0){var p=x.slice(0,i+1); pf[p]=(pf[p]||0)+1;}}); for(var p in pf){ if(pf[p]>=2) ok('PFX'); }
       table(); });
     q('.a09-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var k=b.getAttribute('data-k'), a=b.getAttribute('data-a'), o=S.obj[k]; if(!o) return;
-      if(a==='pub'){ o.pub=!o.pub; if(o.pub){ log('Obyekt «'+k+'已公开：现在任何知道链接的人都可以阅读它.'); if(/^(hujjat|shaxsiy|pasport|chek|private)/.test(k)) log('危险！个人文件的前打开了.在现实生活中，这可能是数据泄露.请立即关闭并使用临时链接.'); }
-        else log('Obyekt «'+k+'» yopildi.');
+      if(a==='pub'){ o.pub=!o.pub; if(o.pub){ log('对象 «'+k+'» 已设为公开：现在任何知道链接的人都能读取它。'); if(/^(hujjat|shaxsiy|pasport|chek|private)/.test(k)) log('危险！个人文档前缀被公开了。现实中这就是数据泄露。请立即关闭，改用限时链接。'); }
+        else log('对象 «'+k+'”已关闭公开访问。');
         var pubs=S.order.filter(function(x){return S.obj[x].pub;}); if(pubs.length===1 && pubs[0].indexOf('sayt/')===0) ok('PUB'); }
-      if(a==='sign'){ var d=parseInt(q('.a09-exp').value,10); S.links.push({key:k,exp:S.min+d,dur:d,sig:Math.random().toString(16).slice(2,10)}); log('创建一个临时链接： '+k+', muddat '+d+' daqiqa (tugaydi: '+hhmm(S.min+d)+').'+(d>=1440?' 提示：对于个人文件来说，1天或更长的时间太长了.':'')); showLinks(); }
-      if(a==='anon'){ if(o.pub) log('陌生人： GET '+k+' 文件已打开 （对象已经打开）.'); else { log('陌生人： GET '+k+' → 403 AccessDenied. 没有签名无法打开已关闭的对象'); ok('STR'); } }
-      if(a==='del'){ if(S.ver){ log('DELETE '+k+' → 打开版本：添加了删除标记， '+o.v.length+' 现在还在保存和补充. （模拟器将其从列表中删除了）'); } else log('DELETE '+k+' → 已被永久删除，无法恢复.');
+      if(a==='sign'){ var d=parseInt(q('.a09-exp').value,10); S.links.push({key:k,exp:S.min+d,dur:d,sig:Math.random().toString(16).slice(2,10)}); log('限时链接已创建： '+k+'，有效期 '+d+' 分钟（到期时间： '+hhmm(S.min+d)+').'+(d>=1440?' 提示：个人文件设 1 天及以上就太长了。':'')); showLinks(); }
+      if(a==='anon'){ if(o.pub) log('陌生人：GET '+k+' → 200 OK。文件已打开（对象是公开的）。'); else { log('陌生人：GET '+k+' → 403 AccessDenied。没有签名无法打开私有对象。'); ok('STR'); } }
+      if(a==='del'){ if(S.ver){ log('DELETE '+k+' → 版本控制已开启：已添加“删除标记”（delete marker）， '+o.v.length+' 个版本仍在存储并计费。（模拟器中已从列表移除。）'); } else log('DELETE '+k+' → 已彻底删除，无法恢复。');
         delete S.obj[k]; S.order=S.order.filter(function(x){return x!==k;}); }
       table(); });
     q('.a09-link').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var L=S.links[+b.getAttribute('data-l')];
-      if(!S.obj[L.key]){log('GET (imzoli) '+L.key+' → 404 NoSuchKey： 对象已被删除');return;}
-      if(S.min<L.exp){ log('GET (imzoli) '+L.key+' → 200 OK. 已连接文件，但桶已经关闭'); ok('LINK'); }
-      else { log('GET (imzoli) '+L.key+' → 403 AccessDenied： 请求已过期 . 链接的期限 '+hhmm(L.exp)+' da tugagan.'); if(done.LINK) ok('EXP'); } });
-    function tick(m){ S.min+=m; q('.a09-clock').textContent='vaqt: '+hhmm(S.min); log('Vaqt '+m+' daqiqaga surildi.'); showLinks(); }
+      if(!S.obj[L.key]){log('GET（带签名） '+L.key+' → 404 NoSuchKey：对象已删除。');return;}
+      if(S.min<L.exp){ log('GET（带签名） '+L.key+' → 200 OK。文件已分享，存储桶仍保持私有。'); ok('LINK'); }
+      else { log('GET（带签名） '+L.key+' → 403 AccessDenied: Request has expired. 链接有效期 '+hhmm(L.exp)+' 时已到期。'); if(done.LINK) ok('EXP'); } });
+    function tick(m){ S.min+=m; q('.a09-clock').textContent='时间： '+hhmm(S.min); log('时间 '+m+' 分钟后。'); showLinks(); }
     q('.a09-t5').addEventListener('click',function(){tick(5);}); q('.a09-t15').addEventListener('click',function(){tick(15);}); q('.a09-t60').addEventListener('click',function(){tick(60);});
     mis(); table();
   })();
@@ -897,46 +897,46 @@ code{color:var(--accent)}
   <script>
   (function(){
     var w=document.getElementById('a09-sync'); if(!w) return;
-    var N={nb:'Noutbuk',tf:'Telefon'};
+    var N={nb:'笔记本电脑',tf:'电话'};
     var D={nb:{on:true,base:1,mod:false,txt:'v1'},tf:{on:true,base:1,mod:false,txt:'v1'}};
     var C={v:1,txt:'v1',conf:null}, edits=0, done={};
-    var MIS=[['FLOW','在笔记本上编辑，并与笔记本 → 云 → 手机链同步'],['CONF','在线编辑两台设备，产生冲突'],['RES','通过手动合并来解决冲突'],['LOST','在单向模式下监视手机的编辑丢失']];
+    var MIS=[['FLOW','在笔记本上编辑，并按“笔记本 → 云端 → 手机”链路同步'],['CONF','在两台设备上离线编辑，制造冲突'],['RES','通过手动合并解决冲突'],['LOST','在单向模式下，观察手机上的编辑丢失']];
     function log(t){var l=w.querySelector('.a09-log'); l.textContent+='\n'+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=w.querySelector('.a09-mis'); ul.innerHTML=''; MIS.forEach(function(m){var li=document.createElement('li'); li.style.color=done[m[0]]?'var(--ok)':'var(--text-2)'; li.style.fontWeight=done[m[0]]?'600':'400'; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li);}); }
-    function ok(k){ if(!done[k]){done[k]=true; log('>> Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function ok(k){ if(!done[k]){done[k]=true; log('>> 任务完成： '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function mode(){return w.querySelector('.a09-mode').value;}
     function draw(){
       ['nb','tf'].forEach(function(k){ var d=D[k], box=w.querySelector('[data-d="'+k+'"]');
-        box.querySelector('.a09-st').innerHTML='<div class="a09-f">holat: <b>'+(d.on?'onlayn':'oflayn')+'</b></div><div class="a09-f">nusxa: <b>'+d.txt+'</b></div><div class="a09-f">asos versiya: v'+d.base+(d.mod?' · <b>o‘zgartirilgan</b>':' · o‘zgarishsiz')+'</div>';
-        box.querySelector('[data-a="net"]').textContent=d.on?'设为离线':'Onlayn qilish'; });
+        box.querySelector('.a09-st').innerHTML='<div class="a09-f">状态：<b>'+(d.on?'onlayn':'oflayn')+'</b></div><div class="a09-f">副本：<b>'+d.txt+'</b></div><div class="a09-f">基准版本：v'+d.base+(d.mod?' · <b>已修改</b>':' · 无改动')+'</div>';
+        box.querySelector('[data-a="net"]').textContent=d.on?'设为离线':'联网'; });
       var cb=w.querySelector('[data-d="cl"]');
-      cb.querySelector('.a09-st').innerHTML='<div class="a09-f">joriy versiya: <b>v'+C.v+'</b></div><div class="a09-f">mazmun: <b>'+C.txt+'</b></div>'+(C.conf?'<div class="a09-f cf">这里是 （conflicted copy， '+N[C.conf.from]+').docx</div>':'');
+      cb.querySelector('.a09-st').innerHTML='<div class="a09-f">当前版本：<b>v'+C.v+'</b></div><div class="a09-f">内容：<b>'+C.txt+'</b></div>'+(C.conf?'<div class="a09-f cf">kurs-ishi (conflicted copy, '+N[C.conf.from]+').docx</div>':'');
       cb.querySelector('.a09-res').style.display=C.conf?'':'none';
     }
     function sync(k){ var d=D[k], o=k==='nb'?'tf':'nb';
-      if(!d.on){log(N[k]+': oflayn — sinxronlash imkonsiz. O‘zgarishlar navbatda kutadi.');return;}
-      if(C.conf){log(N[k]+': avval bulutdagi ziddiyatni hal qiling.');return;}
+      if(!d.on){log(N[k]+'：离线，无法同步。改动在队列中等待。');return;}
+      if(C.conf){log(N[k]+'：请先解决云端的冲突。');return;}
       if(mode()==='one'){
-        if(k==='nb'){ if(d.mod){C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log('笔记本电脑 → 云端：已上传 （v'+C.v+'在单边模式下，笔记本电脑是唯一的真相来源.');} else log('笔记本电脑：没有修改，没有下载.'); }
-        else { if(d.mod){ log('云 → 手机 （镜子）： 在手机上'+d.txt+'» o‘chirilib, bulutdagi v'+C.v+' 没有任何修改！'); d.txt=C.txt; d.base=C.v; d.mod=false; ok('LOST'); }
-          else if(C.v>d.base){d.txt=C.txt; d.base=C.v; log('Bulut → telefon: v'+C.v+' yuklab olindi.');} else log('电话：已经是新的了.'); }
+        if(k==='nb'){ if(d.mod){C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log('笔记本 → 云端：已上传（v'+C.v+'）。在单向模式下，笔记本是唯一的“事实来源”。');} else log('笔记本：没有改动，无需上传。'); }
+        else { if(d.mod){ log('云端 → 手机（镜像）：手机上的 «'+d.txt+'» 被删除，并替换为云端的 v'+C.v+' 。编辑内容丢失！'); d.txt=C.txt; d.base=C.v; d.mod=false; ok('LOST'); }
+          else if(C.v>d.base){d.txt=C.txt; d.base=C.v; log('云端 → 手机：v'+C.v+' 已下载。');} else log('手机：已是最新。'); }
         draw(); return; }
-      if(d.mod && C.v===d.base){ C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log(N[k]+' → 云端： 新版本'+C.v+' yuklandi.'); if(k==='nb') done._up=true; }
-      else if(!d.mod && C.v>d.base){ d.txt=C.txt; d.base=C.v; log('Bulut → '+N[k]+': v'+C.v+' yuklab olindi.'); if(k==='tf' && done._up) ok('FLOW'); }
-      else if(d.mod && C.v>d.base){ C.conf={from:k,txt:d.txt}; log('ZIDDIYAT! '+N[k]+' v'+d.base+' 已经在云端使用.'+C.v+' 有. 创建了冲突副本，使得这两个修改都能保存下来.'); d.mod=false; d.txt=C.txt; d.base=C.v; ok('CONF'); }
-      else log(N[k]+': hammasi sinxron, o‘zgarish yo‘q.');
+      if(d.mod && C.v===d.base){ C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log(N[k]+' → 云端：新版本 v'+C.v+' 已上传。'); if(k==='nb') done._up=true; }
+      else if(!d.mod && C.v>d.base){ d.txt=C.txt; d.base=C.v; log('云端 → '+N[k]+': v'+C.v+' 已下载。'); if(k==='tf' && done._up) ok('FLOW'); }
+      else if(d.mod && C.v>d.base){ C.conf={from:k,txt:d.txt}; log('冲突！ '+N[k]+' v'+d.base+' 版本是本次编辑的基础，但云端已经有 v'+C.v+' 。为保留两处改动，已创建 “conflicted copy”。'); d.mod=false; d.txt=C.txt; d.base=C.v; ok('CONF'); }
+      else log(N[k]+'：全部已同步，没有改动。');
       draw(); }
     w.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
       if(b.hasAttribute('data-r')){ var r=b.getAttribute('data-r'), cf=C.conf; C.v++;
-        if(r==='mg'){ C.txt='v'+C.v+' (birlashtirilgan: '+C.txt+' + '+cf.txt+')'; log('手动整合： 保存了两个版本 → v'+C.v+'. Endi har ikkala qurilmani sinxronlang.'); ok('RES'); }
-        else { var keep=(r===cf.from)?cf.txt:C.txt; C.txt=keep; log(N[r]+' nusxasi tanlandi → v'+C.v+'. Ikkinchi nusxadagi tahrirlar yo‘qoldi (agar ularni qo‘lda ko‘chirmagan bo‘lsangiz).'); }
+        if(r==='mg'){ C.txt='v'+C.v+' （已合并： '+C.txt+' + '+cf.txt+')'; log('已手动合并：两处编辑均保留 → v'+C.v+'。现在请同步两台设备。'); ok('RES'); }
+        else { var keep=(r===cf.from)?cf.txt:C.txt; C.txt=keep; log(N[r]+' 的副本已选中 → v'+C.v+'。第二个副本中的编辑已丢失（除非你手动搬了过来）。'); }
         C.conf=null; draw(); return; }
       var box=b.closest('[data-d]'); if(!box) return; var k=box.getAttribute('data-d'), a=b.getAttribute('data-a'); if(!D[k]) return; var d=D[k];
-      if(a==='edit'){ edits++; d.mod=true; d.txt='v'+d.base+' + '+N[k].toLowerCase()+' tahriri #'+edits; log(N[k]+': fayl tahrirlandi ('+(d.on?'onlayn':'oflayn')+').'); }
-      if(a==='net'){ d.on=!d.on; log(N[k]+': '+(d.on?'internetga ulandi.':'没有互联网 （公共汽车，地铁等）.')); }
+      if(a==='edit'){ edits++; d.mod=true; d.txt='v'+d.base+' + '+N[k].toLowerCase()+' 的编辑 #'+edits; log(N[k]+'：文件已编辑（'+(d.on?'onlayn':'oflayn')+').'); }
+      if(a==='net'){ d.on=!d.on; log(N[k]+': '+(d.on?'已连接互联网。':'网络断开了（在公交车上、地铁里……）。')); }
       if(a==='sync') sync(k);
       draw(); });
-    w.querySelector('.a09-mode').addEventListener('change',function(){ log('Rejim o‘zgardi: '+(mode()==='one'?'一面镜像 （例如 aws s3 sync --delete 或 rclone sync）':'双向 （例如，Drive/OneDrive客户端或rclone bisync）')); });
+    w.querySelector('.a09-mode').addEventListener('change',function(){ log('模式已更改： '+(mode()==='one'?'单向镜像（如 aws s3 sync --delete 或 rclone sync）。':'双向（如 Drive/OneDrive 客户端或 rclone bisync）。')); });
     draw(); mis();
   })();
   </script>
@@ -953,10 +953,10 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a09-cli'); if(!w) return;
     var scr=w.querySelector('.a09-scr'), inp=w.querySelector('.a09-cmd');
-    var T=[['mb','<code>aws s3 mb s3://adu-lab09</code> 创建一个 bucket'],['cp','<code>aws s3 cp hisobot.pdf s3://adu-lab09/hujjatlar/</code>'],['ls','<code>aws s3 ls s3://adu-lab09 --recursive</code>'],['dry','<code>aws s3 sync ./sayt s3://adu-lab09/sayt --dryrun</code>'],['sync','<code>aws s3 sync ./sayt s3://adu-lab09/sayt</code>'],['inc','<code>echo "yangilik" &gt;&gt; sayt/index.html</code>, so‘ng sync’ni qayta bajaring — faqat 1 fayl ketadi'],['pre','<code>aws s3 presign s3://adu-lab09/hujjatlar/hisobot.pdf --expires-in 900</code>'],['rc','<code>rclone ls bulut:adu-lab09</code> yoki <code>gcloud storage ls gs://adu-lab09</code>']];
+    var T=[['mb','<code>aws s3 mb s3://adu-lab09</code> — 创建存储桶'],['cp','<code>aws s3 cp hisobot.pdf s3://adu-lab09/hujjatlar/</code>'],['ls','<code>aws s3 ls s3://adu-lab09 --recursive</code>'],['dry','<code>aws s3 sync ./sayt s3://adu-lab09/sayt --dryrun</code>'],['sync','<code>aws s3 sync ./sayt s3://adu-lab09/sayt</code>'],['inc','执行 <code>echo "yangilik" &gt;&gt; sayt/index.html</code>，然后再次运行 sync，只会传输 1 个文件'],['pre','<code>aws s3 presign s3://adu-lab09/hujjatlar/hisobot.pdf --expires-in 900</code>'],['rc','<code>rclone ls bulut:adu-lab09</code> 或 <code>gcloud storage ls gs://adu-lab09</code>']];
     var done={}, B=null, R={}, L={'sayt/index.html':{s:2140,h:1},'sayt/style.css':{s:980,h:1},'sayt/logo.png':{s:15320,h:1},'hisobot.pdf':{s:412000,h:1}}, changed=false;
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a09-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha topshiriqlar bajarildi!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a09-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 全部任务完成！'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function need(){ if(!B){out('make_bucket failed: An error occurred (NoSuchBucket): The specified bucket does not exist\n(trenajor) Avval aws s3 mb s3://adu-lab09');return true;} return false; }
     function syncPlan(){ var p=[]; Object.keys(L).forEach(function(f){ if(f.indexOf('sayt/')!==0) return; var key='sayt/'+f.slice(5); var r=R[key]; if(!r||r.s!==L[f].s||r.h!==L[f].h) p.push([f,key]); }); return p; }
@@ -966,50 +966,50 @@ code{color:var(--accent)}
       if(s==='help'){out('aws s3 mb s3://NOM | aws s3 cp FAYL s3://NOM/PREFIKS/ | aws s3 ls s3://NOM [--recursive] | aws s3 sync ./sayt s3://NOM/sayt [--dryrun] [--delete] | aws s3 presign s3://NOM/KALIT --expires-in SONIYA | aws s3 rm s3://NOM/KALIT | gcloud storage ls gs://NOM | rclone ls bulut:NOM | ls | echo "matn" >> sayt/index.html | clear');return;}
       if(s==='ls'||s==='ls -l'){out('hisobot.pdf\nsayt/\n  index.html  style.css  logo.png');return;}
       var m=s.match(/^aws s3 mb s3:\/\/([^\s\/]+)$/);
-      if(m){ if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(m[1])){out('没有删除： s3：//'+m[1]+' An error occurred (InvalidBucketName)\n(trenajor) Nom: 3–63 belgi, kichik harf, raqam, chiziqcha.');return;}
-        if(B){out('无法使用 make_bucket：');return;} B=m[1]; out('make_bucket: '+B); if(B==='adu-lab09') ok('mb'); else out('(trenajor) Topshiriqda adu-lab09 nomi so‘ralgan, lekin bucket yaratildi.'); return; }
+      if(m){ if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(m[1])){out('make_bucket failed: s3://'+m[1]+' An error occurred (InvalidBucketName)\n（模拟器）名称：3–63 个字符，小写字母、数字、连字符。');return;}
+        if(B){out('make_bucket failed: BucketAlreadyOwnedByYou');return;} B=m[1]; out('make_bucket: '+B); if(B==='adu-lab09') ok('mb'); else out('（模拟器）任务要求的名称是 adu-lab09，不过存储桶已创建。'); return; }
       m=s.match(/^aws s3 cp (\S+) s3:\/\/([^\/\s]+)\/(\S*)$/);
-      if(m){ if(need()) return; if(m[2]!==B){out('上传失败了： NoSuchBucket');return;} if(!L[m[1]]){out('用户提供的路径 '+m[1]+' does not exist.');return;}
+      if(m){ if(need()) return; if(m[2]!==B){out('upload failed: NoSuchBucket');return;} if(!L[m[1]]){out('The user-provided path '+m[1]+' does not exist.');return;}
         var key=m[3]===''||/\/$/.test(m[3])?m[3]+m[1].split('/').pop():m[3]; R[key]={s:L[m[1]].s,h:L[m[1]].h}; out('upload: ./'+m[1]+' to s3://'+B+'/'+key); if(key==='hujjatlar/hisobot.pdf') ok('cp'); return; }
       m=s.match(/^aws s3 ls s3:\/\/([^\/\s]+)\/?( --recursive)?$/);
-      if(m){ if(need()) return; var ks=Object.keys(R).sort(); if(!ks.length){out('(bucket bo‘sh)');return;}
+      if(m){ if(need()) return; var ks=Object.keys(R).sort(); if(!ks.length){out('（存储桶为空）');return;}
         if(m[2]){ ks.forEach(function(k){var sz=String(R[k].s); out('2026-11-28 10:15:0'+(k.length%10)+' '+('          '+sz).slice(-10)+' '+k);}); ok('ls'); }
-        else { var pf={}; ks.forEach(function(k){var i=k.indexOf('/'); if(i>0) pf[k.slice(0,i+1)]=1; else out('2026-11-28 10:15:00 '+R[k].s+' '+k);}); Object.keys(pf).forEach(function(p){out('                           PRE '+p);}); out('(trenajor) Prefikslar «PRE» deb ko‘rsatiladi. Barcha obyektlar uchun --recursive qo‘shing.'); }
+        else { var pf={}; ks.forEach(function(k){var i=k.indexOf('/'); if(i>0) pf[k.slice(0,i+1)]=1; else out('2026-11-28 10:15:00 '+R[k].s+' '+k);}); Object.keys(pf).forEach(function(p){out('                           PRE '+p);}); out('（模拟器）前缀显示为 “PRE”。要列出所有对象请加 --recursive。'); }
         return; }
       m=s.match(/^aws s3 sync \.?\/?sayt\/? s3:\/\/([^\/\s]+)\/sayt\/?((?: --dryrun| --delete)*)$/);
-      if(m){ if(need()) return; if(m[1]!==B){out('致命的错误： NoSuchBucket');return;} var dry=m[2].indexOf('--dryrun')>=0, p=syncPlan();
-        if(!p.length){out('(o‘zgarish yo‘q — hech narsa yuklanmadi)');return;}
+      if(m){ if(need()) return; if(m[1]!==B){out('fatal error: NoSuchBucket');return;} var dry=m[2].indexOf('--dryrun')>=0, p=syncPlan();
+        if(!p.length){out('（没有改动，未上传任何内容）');return;}
         p.forEach(function(x){ out((dry?'(dryrun) ':'')+'upload: '+x[0]+' to s3://'+B+'/'+x[1]); if(!dry) R[x[1]]={s:L[x[0]].s,h:L[x[0]].h}; });
-        if(dry){ok('dry'); out('(trenajor) --dryrun: hech narsa yuklanmadi, faqat reja ko‘rsatildi.');}
+        if(dry){ok('dry'); out('（模拟器）--dryrun：没有上传任何内容，只显示了计划。');}
         else { if(changed && p.length===1) ok('inc'); else ok('sync'); }
         return; }
       if(/^echo ["'][^"']*["'] >> sayt\/index\.html$/.test(s)){ L['sayt/index.html'].s+=s.split(/["']/)[1].length+1; L['sayt/index.html'].h++; changed=true; out(''); return; }
       m=s.match(/^aws s3 presign s3:\/\/([^\/\s]+)\/(\S+)( --expires-in (\d+))?$/);
-      if(m){ if(need()) return; if(!R[m[2]]){out('(trenajor) Diqqat: bunday obyekt yo‘q, lekin presign baribir havola yasaydi — u ochilganda 404 beradi. Avval faylni yuklang.');return;}
-        var sec=m[4]?parseInt(m[4],10):3600; if(sec>604800){out('发生错误： 预签名的URL不能超过7天 （604800秒） 的有效期 .');return;}
+      if(m){ if(need()) return; if(!R[m[2]]){out('（模拟器）注意：没有这个对象，但 presign 仍会生成链接，打开时返回 404。请先上传文件。');return;}
+        var sec=m[4]?parseInt(m[4],10):3600; if(sec>604800){out('An error occurred: Presigned URLs cannot be valid for more than 7 days (604800 seconds).');return;}
         out('https://'+B+'.s3.eu-central-1.amazonaws.com/'+m[2]+'?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE...&X-Amz-Expires='+sec+'&X-Amz-Signature=7c1e...');
-        if(!m[3]) out('(trenajor) --expires-in berilmadi: sukut bo‘yicha 3600 soniya (1 soat).');
+        if(!m[3]) out('（模拟器）未指定 --expires-in：默认 3600 秒（1 小时）。');
         if(sec===900 && m[2]==='hujjatlar/hisobot.pdf') ok('pre'); return; }
-      m=s.match(/^aws s3 rm s3:\/\/([^\/\s]+)\/(\S+)$/); if(m){ if(need()) return; if(R[m[2]]){delete R[m[2]]; out('delete: s3://'+B+'/'+m[2]);} else out('(obyekt topilmadi)'); return; }
+      m=s.match(/^aws s3 rm s3:\/\/([^\/\s]+)\/(\S+)$/); if(m){ if(need()) return; if(R[m[2]]){delete R[m[2]]; out('delete: s3://'+B+'/'+m[2]);} else out('（未找到对象）'); return; }
       m=s.match(/^(gcloud storage ls gs:\/\/|rclone ls bulut:)([a-z0-9-]+)\/?$/);
       if(m){ if(need()) return; var ks2=Object.keys(R).sort(); if(m[1].indexOf('gcloud')===0) ks2.forEach(function(k){out('gs://'+B+'/'+k);}); else ks2.forEach(function(k){out(('         '+R[k].s).slice(-9)+' '+k);});
-        out('(trenajor) Boshqa vosita, boshqa provayder — lekin «bucket + kalit» g‘oyasi bir xil.'); ok('rc'); return; }
-      if(/^(aws|gcloud|rclone)\b/.test(s)){out('(trenajor) Buyruq tanilmadi yoki xato yozilgan. help ni kiriting.');return;}
-      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+        out('（模拟器）工具不同、提供商不同，但“存储桶 + 键”的思路是一样的。'); ok('rc'); return; }
+      if(/^(aws|gcloud|rclone)\b/.test(s)){out('（模拟器）命令无法识别或拼写有误。请输入 help。');return;}
+      out('bash: '+s.split(' ')[0]+': command not found  （模拟器：help）');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a09-run').addEventListener('click',go);
-    out('这是一个Object Storage CLI训练器. 帮助： help'); tasks();
+    out('Object Storage CLI 模拟器。帮助：help'); tasks();
   })();
   </script>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"暂时链接和封闭的bucket","task":"<p>桶已关闭. 学生 <code>aws s3 presign … --expires-in 600</code> 于是他用电话给一个朋友发了个链接， 20分钟后他的朋友打开了.</p>","predict":{"q":"Nima bo‘ladi?","o":["Fayl ochiladi","403： 链接已过期","保持桶开放","文件会消失"],"a":1},"result":"<code>403 AccessDenied — Request has expired</code>","why":"600 soniya = 10 daqiqa. 20 daqiqadan keyin imzo kuchini yo‘qotgan.","more":"过期后，你需要创建一个新的链接. Bucket 将会一直关闭."},
-   {"t":"版本和删除","task":"<p>Versiyalash yoqilgan bucket’dagi <code>hujjatlar/shartnoma.pdf</code> (3 ta versiya, har biri 2 MB) konsolda «Delete» qilindi.</p>","predict":{"q":"存储容量是多少？","o":["0 MB","2 MB","6 MB （保留版本）","只有删除符号，0 MB"],"a":2},"result":"剩下大约6MB","why":"Versiyalangan bucket’da oddiy o‘chirish faqat «o‘chirish belgisi» (delete marker) qo‘yadi; eski versiyalar joyida turadi va to‘lanadi.","more":"要永久删除，您需要删除特定版本或使用生命周期规则清理旧版本."},
-   {"t":"sync --delete","task":"<p>本地化 <code>sayt/</code> 文件里有三个文件. <code>sayt/</code> 在前中包含 5 个文件 （另一个程序员添加了 2 个）. 学生 <code>aws s3 sync ./sayt s3://bucket/sayt --delete</code> 现在，他已经完成了.</p>","predict":{"q":"有多少文件留在云端？","o":["5 ta","3 ta","8 ta","0 ta"],"a":1},"result":"3 ta","why":"--delete 将标记转换为源文件的真实副本： 删除了 2 个没有在源文件中的文件.","more":"因此 ，首先 <code>--dryrun</code>：它会显示\"删除： ...\"，但不会删除任何内容."},
-   {"t":"双向同步","task":"<p>Dilnoza oflayn holatda telefonda va noutbukda bitta <code>referat.docx</code> faylini turlicha tahrirladi. Keyin avval noutbuk, so‘ng telefon internetga ulandi.</p>","predict":{"q":"通常会发生什么？","o":["电话副本可以静默关闭笔记本","冲突： 将第二个副本存储为conflicted copy","自动将两个编辑组合在一起","文件会消失"],"a":1},"result":"显示一个冲突的副本","why":"Mijoz dasturi ikkala o‘zgarishni yo‘qotmaslik uchun ikkinchisini alohida fayl qilib saqlaydi; qaysi biri to‘g‘ri ekanini inson hal qiladi.","more":"像Google Docs这样的在线编辑器可以实时整合这些修改，因此几乎没有这种冲突."}]
+  [{"t":"限时链接与私有存储桶","task":"<p>存储桶是私有的。学生用 <code>aws s3 presign … --expires-in 600</code> 生成链接，通过 Telegram 发给朋友。朋友 20 分钟后打开链接。</p>","predict":{"q":"会发生什么？","o":["文件能打开","403：链接已过期","存储桶变为公开","文件会消失"],"a":1},"result":"<code>403 AccessDenied — Request has expired</code>","why":"600 秒 = 10 分钟。20 分钟后签名已失效。","more":"过期后需要重新生成链接，而存储桶始终保持私有。"},
+   {"t":"版本控制与删除","task":"<p>在开启版本控制的存储桶中，于控制台对 <code>hujjatlar/shartnoma.pdf</code>（3 个版本，每个 2 MB）执行了 “Delete”。</p>","predict":{"q":"存储容量会是多少？","o":["0 MB","2 MB","6 MB（版本仍保留）","只有删除标记，0 MB"],"a":2},"result":"大约仍有 6 MB","why":"在启用版本控制的存储桶中，普通删除只会添加“删除标记”（delete marker）；旧版本原样保留并计费。","more":"要彻底删除，需要删除指定版本，或用 lifecycle 规则清理到期的旧版本。"},
+   {"t":"sync --delete","task":"<p>本地 <code>sayt/</code> 文件夹中有 3 个文件。云端 <code>sayt/</code> 前缀下有 5 个文件（其中 2 个是另一位开发者添加的）。学生执行了 <code>aws s3 sync ./sayt s3://bucket/sayt --delete</code>。</p>","predict":{"q":"云端还剩几个文件？","o":["5 ta","3 ta","8 ta","0 ta"],"a":1},"result":"3 ta","why":"--delete 使目标端成为源端的精确副本：源端没有的 2 个文件会被删除。","more":"所以要先用 <code>--dryrun</code>：它会显示 “delete: …” 行，但什么也不删除。"},
+   {"t":"双向同步","task":"<p>Dilnoza 在离线状态下，在手机和笔记本上对同一个 <code>referat.docx</code> 文件做了不同的修改。之后笔记本先联网，手机后联网。</p>","predict":{"q":"通常会发生什么？","o":["手机副本悄悄删掉笔记本副本","冲突：第二个副本以 “conflicted copy” 命名保存","两处编辑自动合并","文件会消失"],"a":1},"result":"出现 “conflicted copy”","why":"为了两处改动都不丢失，客户端把第二份另存为单独文件，由人决定哪个正确。","more":"而 Google Docs 等在线编辑器实时合并改动，所以几乎不会出现这种冲突。"}]
   </script></div>
 </section>
 
@@ -1019,12 +1019,12 @@ code{color:var(--accent)}
 
   <h3>1. 安全分享文件的步骤</h3>
   <div class="w-order" data-title="Telegram 机器人向用户发送付款收据"><script type="application/json">
-  ["机器人以PDF形式创建支票","PDF yopiq bucket’ga cheklar/2026/ID.pdf kaliti bilan yuklanadi","机器人会在 IAM 的许可下为该对象创建 10 分钟的临时链接","链接只能在 Telegram 中发送给支票持有者","用户通过链接下载支票","10分钟后，链接会停止工作，而这个桶将永远关闭"]
+  ["机器人生成 PDF 格式的收据","PDF 以键 cheklar/2026/ID.pdf 上传到私有存储桶","机器人用其 IAM 权限为该对象生成 10 分钟的限时链接","链接只通过 Telegram 发给收据所有者","用户通过链接下载收据","10 分钟后链接失效，而存储桶始终保持私有"]
   </script></div>
 
   <h3>2. 场景 ↔ 正确方案</h3>
   <div class="w-match" data-title="哪种设置适合哪种场景？"><script type="application/json">
-  [["乌兹木商店的产品图片必须在网站上公开","仅为此前公开阅读 （public-read）"],["一次性发送学生从HEMIS获得的资料","暂时链接 （有标签的URL）"],["程序错误地重写了一个重要的文件","版本修复 恢复旧版本"],["两年来没有打开的旧视频课程","存档类别"],["从计算机移动网站文件到云端","一边同步 （aws s3 sync）"],["在两个设备上线下编辑同一个文件的结果","冲突"]]
+  [["Uzum 店铺的商品图片要在网站上对所有人可见","只对该前缀开放公开读取（public-read）"],["把从 HEMIS 取得的学生证明一次性发送出去","限时链接（presigned URL）"],["开发者误覆盖了一个重要文件","版本控制：恢复旧版本"],["两年没打开过的旧视频课","归档存储类"],["把网站文件原样从电脑复制到云端","单向同步（aws s3 sync）"],["在两台设备上离线编辑同一文件的结果","冲突：“conflicted copy”"]]
   </script></div>
 
   <h3>3. 按存储类别计算费用</h3>
@@ -1034,7 +1034,7 @@ hajm = float(input())
 sinf = input().strip()
 oqish = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"100\nstandard\n50","out":"Oylik: 2.30 $"},{"in":"100\nia\n50","out":"Oylik: 1.75 $"},{"in":"100\narxiv\n50","out":"Oylik: 1.90 $","nom":"arxivni tez-tez o‘qish qimmat"},{"in":"500\narxiv\n0","out":"Oylik: 2.00 $"},{"in":"20\nia\n30","out":"Oylik: 0.55 $"},{"in":"10\nglacier\n1","out":"Noma’lum sinf"}]</script>
+  <script type="application/json" class="testlar">[{"in":"100\nstandard\n50","out":"Oylik: 2.30 $"},{"in":"100\nia\n50","out":"Oylik: 1.75 $"},{"in":"100\narxiv\n50","out":"Oylik: 1.90 $","nom":"频繁读取归档很昂贵"},{"in":"500\narxiv\n0","out":"Oylik: 2.00 $"},{"in":"20\nia\n30","out":"Oylik: 0.55 $"},{"in":"10\nglacier\n1","out":"Noma’lum sinf"}]</script>
   <script type="text/plain" class="yechim">
 hajm = float(input())
 sinf = input().strip()
@@ -1052,7 +1052,7 @@ else:
   <script type="text/plain" class="kod">
 nom = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"adu-bt-lab09","out":"To‘g‘ri"},{"in":"Adu-Lab","out":"Noto‘g‘ri","nom":"katta harf"},{"in":"ab","out":"Noto‘g‘ri","nom":"2 belgi"},{"in":"uzum.rasmlar.2026","out":"To‘g‘ri","nom":"nuqtalar"},{"in":"lab..09","out":"Noto‘g‘ri","nom":"ikki nuqta"},{"in":"-lab09","out":"Noto‘g‘ri","nom":"chiziqcha bilan boshlanadi"},{"in":"lab09-","out":"Noto‘g‘ri"},{"in":"my_bucket","out":"Noto‘g‘ri","nom":"pastki chiziq"},{"in":"abc","out":"To‘g‘ri","nom":"aynan 3"}]</script>
+  <script type="application/json" class="testlar">[{"in":"adu-bt-lab09","out":"To‘g‘ri"},{"in":"Adu-Lab","out":"Noto‘g‘ri","nom":"大写字母"},{"in":"ab","out":"Noto‘g‘ri","nom":"2 个字符"},{"in":"uzum.rasmlar.2026","out":"To‘g‘ri","nom":"点号"},{"in":"lab..09","out":"Noto‘g‘ri","nom":"两个点"},{"in":"-lab09","out":"Noto‘g‘ri","nom":"以连字符开头"},{"in":"lab09-","out":"Noto‘g‘ri"},{"in":"my_bucket","out":"Noto‘g‘ri","nom":"下划线"},{"in":"abc","out":"To‘g‘ri","nom":"恰好 3"}]</script>
   <script type="text/plain" class="yechim">
 nom = input().strip()
 ruxsat = "abcdefghijklmnopqrstuvwxyz0123456789-."
@@ -1070,7 +1070,7 @@ else:
 vaqt = input().strip()
 soniya = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10:00\n900","out":"Tugaydi: 10:15"},{"in":"08:30\n3600","out":"Tugaydi: 09:30"},{"in":"23:50\n1200","out":"Tugaydi: 00:10 (+1 kun)","nom":"yarim tundan o‘tadi"},{"in":"09:00\n90","out":"Tugaydi: 09:01","nom":"90 soniya = 1 daqiqa + qoldiq"},{"in":"12:00\n604800","out":"Tugaydi: 12:00 (+7 kun)","nom":"aynan 7 kun"},{"in":"12:00\n700000","out":"Xato: 7 kundan oshmasin"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10:00\n900","out":"Tugaydi: 10:15"},{"in":"08:30\n3600","out":"Tugaydi: 09:30"},{"in":"23:50\n1200","out":"Tugaydi: 00:10 (+1 kun)","nom":"跨越午夜"},{"in":"09:00\n90","out":"Tugaydi: 09:01","nom":"90 秒 = 1 分钟 + 余数"},{"in":"12:00\n604800","out":"Tugaydi: 12:00 (+7 kun)","nom":"恰好 7 天"},{"in":"12:00\n700000","out":"Xato: 7 kundan oshmasin"}]</script>
   <script type="text/plain" class="yechim">
 vaqt = input().strip()
 soniya = int(input())
@@ -1092,7 +1092,7 @@ else:
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nreferat.docx 2\nlogo.png 1\nreferat.docx 3\nreferat.docx 4","out":"Versiyalash bilan: 10 MB\nVersiyalashsiz: 5 MB"},{"in":"2\na.txt 5\nb.txt 7","out":"Versiyalash bilan: 12 MB\nVersiyalashsiz: 12 MB","nom":"takrorsiz"},{"in":"3\nvideo.mp4 300\nvideo.mp4 300\nvideo.mp4 310","out":"Versiyalash bilan: 910 MB\nVersiyalashsiz: 310 MB"},{"in":"1\nx 0","out":"Versiyalash bilan: 0 MB\nVersiyalashsiz: 0 MB"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nreferat.docx 2\nlogo.png 1\nreferat.docx 3\nreferat.docx 4","out":"Versiyalash bilan: 10 MB\nVersiyalashsiz: 5 MB"},{"in":"2\na.txt 5\nb.txt 7","out":"Versiyalash bilan: 12 MB\nVersiyalashsiz: 12 MB","nom":"不重复"},{"in":"3\nvideo.mp4 300\nvideo.mp4 300\nvideo.mp4 310","out":"Versiyalash bilan: 910 MB\nVersiyalashsiz: 310 MB"},{"in":"1\nx 0","out":"Versiyalash bilan: 0 MB\nVersiyalashsiz: 0 MB"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 jami = 0
@@ -1111,7 +1111,7 @@ print(f"Versiyalashsiz: {sum(oxirgi.values())} MB")
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nindex.html a1\nstyle.css b2\nlogo.png c3\n2\nindex.html a1\nstyle.css b0","out":"yangilash: style.css\nyangi: logo.png\nYuklanadi: 2 ta"},{"in":"2\na.txt 11\nb.txt 22\n2\nb.txt 22\na.txt 11","out":"Hammasi sinxron","nom":"tartibi boshqacha, lekin bir xil"},{"in":"2\na.txt 11\nb.txt 22\n0","out":"yangi: a.txt\nyangi: b.txt\nYuklanadi: 2 ta","nom":"bulut bo‘sh"},{"in":"1\nreferat.docx ff\n3\nreferat.docx ff\neski.txt 01\nx.png 02","out":"Hammasi sinxron","nom":"bulutda ortiqcha fayllar (o‘chirilmaydi)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nindex.html a1\nstyle.css b2\nlogo.png c3\n2\nindex.html a1\nstyle.css b0","out":"yangilash: style.css\nyangi: logo.png\nYuklanadi: 2 ta"},{"in":"2\na.txt 11\nb.txt 22\n2\nb.txt 22\na.txt 11","out":"Hammasi sinxron","nom":"顺序不同，但内容相同"},{"in":"2\na.txt 11\nb.txt 22\n0","out":"yangi: a.txt\nyangi: b.txt\nYuklanadi: 2 ta","nom":"云端为空"},{"in":"1\nreferat.docx ff\n3\nreferat.docx ff\neski.txt 01\nx.png 02","out":"Hammasi sinxron","nom":"云端多出的文件（不删除）"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 lokal = []
@@ -1181,7 +1181,7 @@ if tekshir <= tugash:
 else:
     print("403 Expired")
   </script>
-  <script type="application/json" class="testlar">[{"in":"600\n15\n610","out":"200 OK"},{"in":"600\n15\n615","out":"403 Expired","nom":"aynan tugash daqiqasi"},{"in":"600\n15\n700","out":"403 Expired"},{"in":"0\n1440\n1439","out":"200 OK"}]</script>
+  <script type="application/json" class="testlar">[{"in":"600\n15\n610","out":"200 OK"},{"in":"600\n15\n615","out":"403 Expired","nom":"恰好到期的那一分钟"},{"in":"600\n15\n700","out":"403 Expired"},{"in":"0\n1440\n1439","out":"200 OK"}]</script>
   <script type="text/plain" class="yechim">
 yaratildi = int(input())
 muddat = int(input())
@@ -1209,7 +1209,7 @@ else:
 n = int(input())
 # lokal va bulut ro‘yxatlarini lug‘atlarga o‘qing
     </script>
-    <script type="application/json" class="testlar">[{"in":"3\nreja.docx 10 aa\nlogo.png 5 bb\nbudjet.xlsx 7 cc\n3\nreja.docx 12 ax\nlogo.png 5 bb\nshartnoma.pdf 9 dd","out":"yuklash: budjet.xlsx\nyuklab olish: reja.docx\nyuklab olish: shartnoma.pdf\nAmallar: 3"},{"in":"2\na.txt 1 x\nb.txt 2 y\n2\nb.txt 2 y\na.txt 1 x","out":"Sinxron"},{"in":"1\nreferat.docx 20 k1\n1\nreferat.docx 20 k2","out":"ziddiyat: referat.docx\nAmallar: 1","nom":"teng vaqt, turli xesh"},{"in":"2\nz.txt 9 q1\nm.txt 30 w2\n1\nm.txt 25 w1","out":"yuklash: m.txt\nyuklash: z.txt\nAmallar: 2","nom":"lokal yangiroq"},{"in":"0\n2\nb 1 h\na 1 g","out":"yuklab olish: a\nyuklab olish: b\nAmallar: 2","nom":"lokal bo‘sh"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nreja.docx 10 aa\nlogo.png 5 bb\nbudjet.xlsx 7 cc\n3\nreja.docx 12 ax\nlogo.png 5 bb\nshartnoma.pdf 9 dd","out":"yuklash: budjet.xlsx\nyuklab olish: reja.docx\nyuklab olish: shartnoma.pdf\nAmallar: 3"},{"in":"2\na.txt 1 x\nb.txt 2 y\n2\nb.txt 2 y\na.txt 1 x","out":"Sinxron"},{"in":"1\nreferat.docx 20 k1\n1\nreferat.docx 20 k2","out":"ziddiyat: referat.docx\nAmallar: 1","nom":"时间相同，哈希不同"},{"in":"2\nz.txt 9 q1\nm.txt 30 w2\n1\nm.txt 25 w1","out":"yuklash: m.txt\nyuklash: z.txt\nAmallar: 2","nom":"本地版本更新"},{"in":"0\n2\nb 1 h\na 1 g","out":"yuklab olish: a\nyuklab olish: b\nAmallar: 2","nom":"本地为空"}]</script>
     <script type="text/plain" class="yechim">
 def oqi():
     k = int(input())
@@ -1259,11 +1259,11 @@ else:
     <div><span class="e">:ik-talaba:</span><b>HEMIS和my.gov.uz</b>证明和个人文件绝不放在公开链接上——只能在授权后或凭临时许可访问。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"Obyektli saqlashda <code>rasmlar/2026/a.jpg</code> kalitidagi <code>rasmlar/2026/</code> qismi nima?","o":["Kalit prefiksi","单独创建的文件","Bucket nomi","Fayl versiyasi"],"a":0,"e":"在对象存储中没有真正的文件  将控制台以文件形式输出序列."},
-   {"q":"如何在没有打开桶的情况下将个人文件分成10分钟？","o":["暂时链接 （预设的URL / SAS）","发布一个 Bucket","使用密码写入电子邮件","告诉朋友一个桶名"],"a":0,"e":"签名的期限链接只允许一个对象，并且仅限于指定时间."},
-   {"q":"已将一个5MB的文件重载到启用版本的桶中4次 （每次为5MB）. 大概占有多少空间？","o":["20 MB","5 MB","0 MB","4 MB"],"a":0,"e":"Barcha 4 versiya saqlanadi: 4 × 5 = 20 MB."},
-   {"q":"<code>aws s3 sync ./sayt s3://b/sayt --dryrun</code> 他会做什么？","o":["显示移动的内容，但不会改变任何内容","删除所有文件","将文件转换为存档类","Bucket yaratadi"],"a":0,"e":"：计划，但没有行动."},
-   {"q":"哪个存储类别适用于那些在两年内没有人打开的档案文件，但法律要求保存？","o":["档案 （档案 / 冰川）","Standard (Hot)","虚拟服务器磁盘","Brauzer keshi"],"a":0,"e":"Saqlash juda arzon; kamdan-kam o‘qilgani uchun o‘qishning qimmatligi muammo emas."}]
+  [{"q":"在对象存储中，键 <code>rasmlar/2026/a.jpg</code> 里的 <code>rasmlar/2026/</code> 部分是什么？","o":["键前缀","需要单独创建的文件夹","存储桶名称","文件版本"],"a":0,"e":"对象存储中没有真正的文件夹，控制台把前缀显示成文件夹。"},
+   {"q":"不公开存储桶、把个人文档分享 10 分钟的最佳方法是什么？","o":["限时链接（presigned URL / SAS）","把存储桶设为公开","用邮件发送带密码的文件","把存储桶名称告诉朋友"],"a":0,"e":"签名的限时链接只对一个对象、在规定时间内授权。"},
+   {"q":"向开启版本控制的存储桶上传同一个 5 MB 文件 4 次（每次 5 MB）。大约占用多少空间？","o":["20 MB","5 MB","0 MB","4 MB"],"a":0,"e":"4 个版本全部保留：4 × 5 = 20 MB。"},
+   {"q":"<code>aws s3 sync ./sayt s3://b/sayt --dryrun</code> 他会做什么？","o":["显示将复制什么，但不做任何改动","删除所有文件","把文件转入归档类型","创建存储桶"],"a":0,"e":"--dryrun 即“空跑”：只输出计划，不执行操作。"},
+   {"q":"两年没人打开、但依法必须保存的归档文件适合哪种存储类型？","o":["归档（Archive / Glacier）","Standard (Hot)","虚拟服务器磁盘","浏览器缓存"],"a":0,"e":"存储非常便宜；由于很少读取，读取费用高也不成问题。"}]
   </script></div>
 </section>
 
@@ -1299,7 +1299,7 @@ else:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“云数据存储技术与现代 Cloud Storage 服务的使用”</b>（6 学时）。为你所分配变体中的组织制定文件存储与分享方案：1）存储哪些文件及其大致容量；2）存储桶名称和前缀结构；3）哪些文件私有、哪些公开、哪些通过限时链接分享（注明有效期）；4）关于版本控制和存储类别的决定；5）同步方案（谁、从哪里、向哪个方向）；6）按假设价格计算的月度费用。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["一个通过电报机器人接收订单的零售商店：客户照片和支票.","大学系：来自HEMIS的导出报告，教学方法集和视频讲座.","在Uzum Market，卖衣服的品牌：产品图片，价格表和供应商合同.","在私人诊所：X光照，检测结果和发送给病人.","移动游戏创业公司：将游戏资源 （图形，声音） 和构建内容分享给测试人员.","学校：学生的家庭作业 （图片，PDF） 和评估报告给家长.","出版：手稿版本，封面设计和发送文件给印刷厂.","公证办公室：暂时分发扫描文件和现成的文档给客户.","地方新闻网站：文章图片，视频报道和档案.","建筑公司：与工程师平板相同步CAD图纸和照片.","婚礼录像工作室：大尺寸原始视频，然后将已编辑的影片发送给客户.","学生创意团队：播客音频，剧本和社交媒体图片."]
+  ["通过 Telegram 机器人接单的花店：客户图片和收据。","大学教研室：从 HEMIS 导出的报表、教学资料和视频讲座。","在 Uzum Market 销售的服装品牌：商品图片、价格表、供应商合同。","私立诊所：X 光影像、化验结果以及向患者发送结果。","IT Park 入驻的手游初创公司：游戏素材（图像、声音）以及向内测者分享构建版本。","中小学：学生作业（图片、PDF）和给家长的成绩报告。","出版社：书稿版本、封面设计以及向印刷厂发送文件。","公证处：扫描文件以及向客户临时分享办好的文件。","州级新闻网站：文章图片、视频报道和归档。","建筑公司：图纸（CAD）、现场照片、与工程师平板同步。","婚礼影像工作室：大体积原始视频、向客户发送剪辑好的影片。","学生创意团队：播客音频、脚本和社交媒体图片。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1497,7 +1497,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1511,7 +1511,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1520,7 +1520,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1643,7 +1643,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

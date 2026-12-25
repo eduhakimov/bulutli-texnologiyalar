@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "laboratoriya", "num": 12, "prog": "bulut", "title": "云网络中的 Load Balancer 与流量管理", "lead": "Uzum的“11.11”促销日、DTM成绩公布的那一小时、奖学金到账日的Payme——这些场景中流量几分钟内就增长十倍。一台服务器扛不住。今天你将在模拟器中看到<b>负载均衡器</b>（Load Balancer）如何把请求分发给各服务器、<b>健康检查</b>如何“察觉”故障服务器、<b>自动伸缩</b>如何自行增减服务器数量，在AWS CLI练习器中搭建真正的ALB，并用Python编写分发算法。", "duration": "2 个学时（80 分钟）", "goals": ["区分L4（传输网络层）和L7（应用层）负载均衡器，并按任务选用", "说明round robin、weighted、least connections和IP hash算法的工作原理，并用Python建模", "根据健康检查参数（interval、threshold）计算发现故障服务器所需时间", "用CLI命令搭建由目标组、监听器和路由规则组成的ALB", "配置自动伸缩组（min/desired/max、CPU目标值、cooldown），并分析流量高峰时它的行为", "为金丝雀发布和蓝绿部署制定按权重分配流量的方案", "在自己电脑上用Docker和nginx搭建并测试一个小型负载均衡器"], "plan": ["云网络中的 Load Balancer 与流量管理"], "file": "12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A12", "kind": "laboratoriya", "num": 12, "prog": "bulut", "title": "云网络中的 Load Balancer 与流量管理", "lead": "Uzum的“11.11”促销日、DTM成绩公布的那一小时、奖学金到账日的Payme——这些场景中流量几分钟内就增长十倍。一台服务器扛不住。今天你将在模拟器中看到<b>负载均衡器</b>（Load Balancer）如何把请求分发给各服务器、<b>健康检查</b>如何“察觉”故障服务器、<b>自动伸缩</b>如何自行增减服务器数量，在AWS CLI练习器中搭建真正的ALB，并用Python编写分发算法。", "duration": "2课时（80分钟）", "goals": ["区分L4（传输网络层）和L7（应用层）负载均衡器，并按任务选用", "说明round robin、weighted、least connections和IP hash算法的工作原理，并用Python建模", "根据健康检查参数（interval、threshold）计算发现故障服务器所需时间", "用CLI命令搭建由目标组、监听器和路由规则组成的ALB", "配置自动伸缩组（min/desired/max、CPU目标值、cooldown），并分析流量高峰时它的行为", "为金丝雀发布和蓝绿部署制定按权重分配流量的方案", "在自己电脑上用Docker和nginx搭建并测试一个小型负载均衡器"], "plan": ["云网络中的 Load Balancer 与流量管理"], "file": "12_Bulutli_tarmoqda_Load_Balancer_va_trafikni_boshqarish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -692,14 +692,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片前，先试着自己说出定义。这些术语在第7讲的 7.3 节中已经引入——今天我们亲手配置它们。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Load Balancer (yuklama muvozanatlagich)","d":"Mijozlar so‘rovlarini bir nechta serverga taqsimlovchi tarmoq xizmati yoki dasturi. Foydalanuvchi bitta manzilni ko‘radi, orqada esa o‘nlab server ishlaydi."},
-   {"t":"L4 va L7 muvozanatlagich","d":"L4 (transport darajasi) — faqat IP manzil va portga qarab TCP/UDP ulanishni yo‘naltiradi, juda tez. L7 (ilova darajasi) — HTTP so‘rovni «o‘qiydi»: yo‘l (/api), xost nomi, sarlavhalar bo‘yicha qaror qabul qiladi."},
-   {"t":"Target group (maqsadli guruh)","d":"Load Balancer so‘rov yuboradigan serverlar (yoki konteynerlar, IP manzillar) to‘plami. Har bir guruhning o‘z porti va health check sozlamasi bo‘ladi."},
-   {"t":"Listener (tinglovchi)","d":"Load Balancer’ning ma’lum protokol va portda (masalan, HTTPS:443) kiruvchi ulanishlarni kutuvchi qismi. Unga yo‘naltirish qoidalari biriktiriladi."},
-   {"t":"Health check (sog‘liq tekshiruvi)","d":"Muvozanatlagich har bir serverga muntazam (masalan, har 10 soniyada) so‘rov yuborib, javob olinsa — sog‘lom, ketma-ket bir necha marta olinmasa — nosog‘lom deb belgilaydi va unga trafik yubormaydi."},
-   {"t":"Taqsimlash algoritmi","d":"Keyingi so‘rov qaysi serverga borishini hal qiluvchi qoida: round robin (navbat bilan), weighted (vazn bo‘yicha), least connections (eng kam band), IP hash (mijoz IP’siga bog‘lab)."},
-   {"t":"Autoscaling (avtomatik masshtablash)","d":"Yuklama ko‘rsatkichiga (CPU, so‘rovlar soni) qarab serverlar sonini min va max chegaralari orasida avtomatik ko‘paytirish (scale-out) yoki kamaytirish (scale-in)."},
-   {"t":"Canary / blue-green deployment","d":"Yangi versiyani xavfsiz chiqarish usullari: canary — trafikning kichik qismini (masalan, 5%) yangi versiyaga berish; blue-green — ikki to‘liq muhit orasida trafikni birdaniga almashtirish."}
+   {"t":"负载均衡器（Load Balancer）","d":"把客户端请求分配到多台服务器的网络服务或程序。用户只看到一个地址，背后却有几十台服务器在工作。"},
+   {"t":"L4 与 L7 负载均衡器","d":"L4（传输层）只根据 IP 地址和端口转发 TCP/UDP 连接，速度很快。L7（应用层）会“读取” HTTP 请求，按路径 (/api)、主机名和请求头做决定。"},
+   {"t":"目标组（target group）","d":"Load Balancer 向其发送请求的一组服务器（或容器、IP 地址）。每个组有自己的端口和健康检查设置。"},
+   {"t":"监听器（Listener）","d":"Load Balancer 中在特定协议和端口（例如 HTTPS:443）上等待入站连接的部分。路由规则绑定在它上面。"},
+   {"t":"Health check（健康检查）","d":"均衡器定期（例如每 10 秒）向每台服务器发送请求：收到响应则标记为健康；连续几次收不到则标记为不健康，并停止向其发送流量。"},
+   {"t":"分配算法","d":"决定下一个请求发给哪台服务器的规则：round robin（轮询）、weighted（按权重）、least connections（最空闲优先）、IP hash（按客户端 IP 绑定）。"},
+   {"t":"自动扩缩容（Autoscaling）","d":"根据负载指标（CPU、请求数），在 min 和 max 之间自动增加 (scale-out) 或减少 (scale-in) 服务器数量。"},
+   {"t":"金丝雀 / 蓝绿部署（Canary / blue-green deployment）","d":"安全发布新版本的方法：canary 把一小部分流量（例如 5%）交给新版本；blue-green 在两套完整环境之间一次性切换流量。"}
   ]
   </script></div>
 </section>
@@ -752,10 +752,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">Health check 参数</span><p><b>Interval</b>——两次检查的间隔（如 10 秒）。<b>Timeout</b>——等待响应的时间（如 5 秒）。<b>Unhealthy threshold</b>——连续失败多少次后剔除服务器（如 2）。<b>Healthy threshold</b>——连续成功多少次后恢复（如 3）。大致的发现时间 ≈ interval × unhealthy threshold = 10 × 2 = 20 秒。在这 20 秒内，发往故障服务器的请求可能返回错误——因此参数要权衡选取：检查过频会给服务器增加额外负载，过疏则反应迟缓。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"L4 muvozanatlagich so‘rovning URL yo‘liga (/api yoki /images) qarab yo‘naltira oladi.","a":false,"e":"L4 faqat IP va port darajasida ishlaydi, HTTP mazmunini o‘qimaydi. Yo‘l bo‘yicha yo‘naltirish — L7 (ALB, Application Gateway) vazifasi."},
-   {"s":"Health check nosog‘lom deb belgilagan serverga muvozanatlagich yangi so‘rov yubormaydi.","a":true,"e":"Aynan shu sababli bitta server buzilsa ham foydalanuvchilar xizmatdan foydalanishda davom etadi."},
-   {"s":"Autoscaling yoqilgan bo‘lsa, min va max chegaralarini berish shart emas.","a":false,"e":"Chegaralar majburiy: min — doimiy ishonchlilik uchun (odatda kamida 2), max — xarajat nazorati uchun."},
-   {"s":"Least connections algoritmi uzoq davom etadigan ulanishlar (masalan, video yoki WebSocket) uchun round robin’dan ko‘ra adolatliroq.","a":true,"e":"Round robin so‘rovlar sonini teng bo‘ladi, lekin ularning davomiyligini hisobga olmaydi; least connections joriy bandlikka qaraydi."}]
+  [{"s":"L4 负载均衡器可以根据请求的 URL 路径（/api 或 /images）进行转发。","a":false,"e":"L4 只工作在 IP 和端口层面，不读取 HTTP 内容。按路径路由是 L7（ALB、Application Gateway）的职责。"},
+   {"s":"对于健康检查判定为不健康的服务器，均衡器不会再发送新请求。","a":true,"e":"正因如此，即使一台服务器出故障，用户仍能继续使用服务。"},
+   {"s":"启用 autoscaling 后，就不必设置 min 和 max 限值了。","a":false,"e":"限值是必需的：min 保证持续的可靠性（通常至少为 2），max 用于控制成本。"},
+   {"s":"对于持续时间长的连接（如视频或 WebSocket），least connections 算法比 round robin 更公平。","a":true,"e":"Round robin 平均分配请求数量，但不考虑请求时长；least connections 关注当前的繁忙程度。"}]
   </script></div>
 </section>
 
@@ -826,8 +826,8 @@ code{color:var(--accent)}
   <div class="card" id="a12-lb">
     <div class="a12-top"><b>:ik-tarmoq: BulutKonsol · Load Balancer · shop-alb</b><span class="a12-clock" style="font:600 .82rem var(--f-mono)">t = 0 秒</span><span class="row"><button class="btn sm primary a12-go" type="button">开始</button><button class="btn sm a12-step" type="button">+1 步</button><button class="btn sm a12-rst" type="button">重来</button></span></div>
     <div class="a12-ctl">
-      <div><label>算法</label><select class="a12-alg"><option value="rr">Round robin</option><option value="wrr">加权轮询（Weighted round robin）</option><option value="lc">Least connections</option><option value="ip">IP hash（sticky）</option></select></div>
-      <div><label>流量：<b class="a12-rv">80</b> 请求/秒</label><input type="range" class="a12-rps" min="10" max="300" step="10" value="80" aria-label="trafik"></div>
+      <div><label>算法</label><select class="a12-alg"><option value="rr">Round robin</option><option value="wrr">加权轮询（Weighted round robin）</option><option value="lc">最少连接（Least connections）</option><option value="ip">IP hash（sticky）</option></select></div>
+      <div><label>流量：<b class="a12-rv">80</b> 请求/秒</label><input type="range" class="a12-rps" min="10" max="300" step="10" value="80" aria-label="流量"></div>
       <div><label>Autoscaling</label><div class="row"><label style="margin:0;color:var(--text)"><input type="checkbox" class="a12-auto"> 已开启</label><button class="btn sm a12-spk" type="button">高峰（380/秒）</button></div></div>
       <div><label>最小 / 最大 / 目标 CPU %</label><div class="row" style="gap:4px"><input type="number" class="a12-min" value="2" min="1" max="4" style="width:56px" aria-label="min"><input type="number" class="a12-max" value="8" min="2" max="10" style="width:56px" aria-label="max"><input type="number" class="a12-tg" value="60" min="30" max="90" step="5" style="width:60px" aria-label="目标 CPU"></div></div>
     </div>
@@ -851,26 +851,26 @@ code{color:var(--accent)}
     function q(s){return w.querySelector(s);}
     var PRICE=0.04, HT=3, UT=2, G=[14,9,6,11,8,5,13,7,10,4,8,5];
     var S, timer=null, dots=[], key='';
-    var MIS=[['HC','Serverni «o‘ldiring» va health check uni aylanishdan chiqarishini kuting'],['BACK','O‘ldirilgan serverni qayta yoqing — u 3 ta muvaffaqiyatli tekshiruvdan keyin qaytadi'],['W','Weighted algoritmda web-3 vaznini boshqalarnikidan kichik qilib, uning CPU’ini 100% dan pastga tushiring (trafik ≥ 100/s)'],['FAIL','Autoscaling o‘chiq holda «Cho‘qqi» bosing va xatolar paydo bo‘lishini ko‘ring'],['AS','Autoscaling yoqilgan holda cho‘qqida 3 qadam ketma-ket xatolar 1% dan kam bo‘lsin (maslahat: kuchsiz web-3 ni unutmang — algoritmni tanlang)'],['IN','Cho‘qqidan keyin autoscaling serverlar sonini kamaytirganini (scale-in) kuzating']];
+    var MIS=[['HC','“杀掉”一台服务器，等待健康检查将其移出轮询'],['BACK','重新启动被杀掉的服务器——它在 3 次检查成功后重新加入'],['W','使用 weighted 算法，把 web-3 的权重设得比其他服务器小，使其 CPU 降到 100% 以下（流量 ≥ 100/s）'],['FAIL','在关闭 autoscaling 的情况下点击“高峰”，观察错误的出现'],['AS','在开启 autoscaling 的情况下，高峰期连续 3 步使错误率低于 1%（提示：别忘了性能较弱的 web-3——选好算法）'],['IN','高峰过后，观察 autoscaling 减少服务器数量 (scale-in)']];
     var done={};
     function reset(){ S={t:0,base:80,spike:0,alg:'rr',auto:false,cool:0,srv:[],n:0,errTot:0,cost:0,okStreak:0,peak:0,last:{}}; dots=[]; key='';
       add(false,50); add(false,50); add(false,30); q('.a12-log').textContent='模拟器已就绪。请点击“开始”按钮。'; render(); }
     function add(boot,cap){ S.n++; S.srv.push({id:'web-'+S.n,cap:cap||50,w:5,alive:!boot,boot:boot?3:0,healthy:!boot,f:0,o:0,load:0,cpu:0,killed:false}); }
     function log(t){ var l=q('.a12-log'); l.textContent+='\n[t='+(S.t*5)+' s] '+t; l.scrollTop=l.scrollHeight; }
-    function ok(k){ if(!done[k]){ done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]); } mis(); }
+    function ok(k){ if(!done[k]){ done[k]=true; log('任务完成： '+MIS.filter(function(m){return m[0]===k;})[0][1]); } mis(); }
     function mis(){ var ul=q('.a12-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]]) c++; });
-      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Simulyator holatini skrinshot qilib hisobotga qo‘shing.'; ul.appendChild(li); } }
+      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 所有任务已完成！请把模拟器状态截图放进报告。'; ul.appendChild(li); } }
     function shares(list){ var n=list.length, i, t=0, r=[]; if(!n) return r;
       if(S.alg==='rr'){ for(i=0;i<n;i++) r.push(1/n); return r; }
       if(S.alg==='wrr'){ list.forEach(function(s){t+=s.w;}); list.forEach(function(s){r.push(t?s.w/t:1/n);}); return r; }
       if(S.alg==='lc'){ list.forEach(function(s){t+=s.cap;}); list.forEach(function(s){r.push(s.cap/t);}); return r; }
       for(i=0;i<n;i++) r.push(0); G.forEach(function(g,j){ r[(j*7+3)%n]+=g/100; }); return r; }
     function tick(){
-      S.t++; var rps=S.spike>0?380:S.base; if(S.spike>0){ S.spike--; if(S.spike===0) log('Cho‘qqi tugadi, trafik '+S.base+'/s ga qaytdi.'); }
-      S.srv.forEach(function(s){ if(s.boot>0){ s.boot--; if(s.boot===0){ s.alive=true; log(s.id+' yuklandi, health check’dan o‘tishi kutilmoqda.'); } } });
+      S.t++; var rps=S.spike>0?380:S.base; if(S.spike>0){ S.spike--; if(S.spike===0) log('高峰结束，流量为 '+S.base+'/秒，已恢复。'); }
+      S.srv.forEach(function(s){ if(s.boot>0){ s.boot--; if(s.boot===0){ s.alive=true; log(s.id+' 已启动，等待通过健康检查。'); } } });
       if(S.t%2===0) S.srv.forEach(function(s){ if(s.boot>0) return;
-        if(s.alive){ s.f=0; if(!s.healthy){ s.o++; if(s.o>=HT){ s.healthy=true; s.o=0; log(s.id+': '+HT+' ta tekshiruv muvaffaqiyatli → sog‘lom, trafik yana yuboriladi.'); if(s.killed){ s.killed=false; ok('BACK'); } } } }
-        else { s.o=0; if(s.healthy){ s.f++; log(s.id+': health check javob bermadi ('+s.f+'/'+UT+').'); if(s.f>=UT){ s.healthy=false; s.f=0; log(s.id+' NOSOG‘LOM deb belgilandi va aylanishdan chiqarildi.'); if(s.killed) ok('HC'); } } } });
+        if(s.alive){ s.f=0; if(!s.healthy){ s.o++; if(s.o>=HT){ s.healthy=true; s.o=0; log(s.id+': '+HT+' 次检查成功 → 健康，重新向其发送流量。'); if(s.killed){ s.killed=false; ok('BACK'); } } } }
+        else { s.o=0; if(s.healthy){ s.f++; log(s.id+'：健康检查无响应（'+s.f+'/'+UT+').'); if(s.f>=UT){ s.healthy=false; s.f=0; log(s.id+' 被标记为不健康，并移出轮询。'); if(s.killed) ok('HC'); } } } });
       var list=S.srv.filter(function(s){return s.healthy;}), sh=shares(list), err=0;
       S.srv.forEach(function(s){ s.load=0; s.cpu=0; });
       list.forEach(function(s,i){ s.load=rps*sh[i]; if(!s.alive){ err+=s.load; } else if(s.load>s.cap){ err+=s.load-s.cap; } });
@@ -883,8 +883,8 @@ code{color:var(--accent)}
       if(S.auto){ if(S.cool>0) S.cool--; else {
         var tg=+q('.a12-tg').value||60, mn=+q('.a12-min').value||2, mx=+q('.a12-max').value||8;
         var want=Math.ceil(rps/(50*tg/100)); want=Math.max(mn,Math.min(mx,want));
-        if(want>S.srv.length){ var k=want-S.srv.length; for(var j=0;j<k;j++) add(true,50); S.cool=4; log('AUTOSCALING: CPU '+avg.toFixed(0)+'% > '+tg+'% → +'+k+' server (yuklanish ~15 s). Cooldown 20 s.'); }
-        else if(want<S.srv.length && avg<tg*0.7){ var rm=S.srv[S.srv.length-1]; S.srv.pop(); S.cool=6; log('AUTOSCALING: yuklama past → '+rm.id+' o‘chirildi (scale-in). Cooldown 30 s.'); } } }
+        if(want>S.srv.length){ var k=want-S.srv.length; for(var j=0;j<k;j++) add(true,50); S.cool=4; log('AUTOSCALING: CPU '+avg.toFixed(0)+'% > '+tg+'% → +'+k+' 服务器（启动约 15 s）。Cooldown 20 s。'); }
+        else if(want<S.srv.length && avg<tg*0.7){ var rm=S.srv[S.srv.length-1]; S.srv.pop(); S.cool=6; log('AUTOSCALING：负载低 → '+rm.id+' 已移除 (scale-in)。Cooldown 30 s。'); } } }
       S.peak=Math.max(S.peak,S.srv.length);
       if(S.spike>0 && !S.auto && err>0) ok('FAIL');
       if(S.spike>0 && S.auto){ if(ep<1) S.okStreak++; else S.okStreak=0; if(S.okStreak>=3) ok('AS'); } else S.okStreak=0;
@@ -897,18 +897,18 @@ code{color:var(--accent)}
     function render(){
       var box=q('.a12-srv'), k=S.srv.map(function(s){return s.id;}).join(',');
       if(k!==key){ key=k; box.innerHTML=''; S.srv.forEach(function(s,i){ var d=document.createElement('div'); d.className='a12-s'; d.setAttribute('data-i',i);
-        d.innerHTML='<b>'+s.id+'</b><span class="a12-st"></span><div style="color:var(--muted)">quvvat '+s.cap+'/s</div><div class="a12-b"><i></i></div><div class="a12-l"></div><div class="row"><span>vazn</span><input type="number" min="0" max="10" value="'+s.w+'" class="a12-w" aria-label="vazn"><button class="btn sm a12-kill" type="button">O‘ldirish</button></div>'; box.appendChild(d); }); }
+        d.innerHTML='<b>'+s.id+'</b><span class="a12-st"></span><div style="color:var(--muted)">容量 '+s.cap+'/s</div><div class="a12-b"><i></i></div><div class="a12-l"></div><div class="row"><span>vazn</span><input type="number" min="0" max="10" value="'+s.w+'" class="a12-w" aria-label="权重"><button class="btn sm a12-kill" type="button">杀掉</button></div>'; box.appendChild(d); }); }
       Array.prototype.forEach.call(box.children,function(d){ var s=S.srv[+d.getAttribute('data-i')]; if(!s) return;
-        var st=s.boot>0?'<span class="a12-tag w">yuklanmoqda</span>':(!s.alive&&s.healthy?'<span class="a12-tag u">o‘lik, lekin hali aylanishda!</span>':(s.healthy?'<span class="a12-tag h">healthy</span>':(s.alive?'<span class="a12-tag w">tiklanmoqda '+s.o+'/'+HT+'</span>':'<span class="a12-tag u">unhealthy</span>')));
+        var st=s.boot>0?'<span class="a12-tag w">启动中</span>':(!s.alive&&s.healthy?'<span class="a12-tag u">已宕机，但仍在轮询中！</span>':(s.healthy?'<span class="a12-tag h">healthy</span>':(s.alive?'<span class="a12-tag w">恢复中 '+s.o+'/'+HT+'</span>':'<span class="a12-tag u">unhealthy</span>')));
         d.querySelector('.a12-st').innerHTML=st; d.className='a12-s'+(!s.alive&&s.boot===0?' bad':'')+(s.boot>0?' boot':'');
         var i=d.querySelector('.a12-b i'); i.style.width=s.cpu+'%'; i.className=s.cpu>=100?'red':(s.cpu>=75?'hot':'');
-        d.querySelector('.a12-l').textContent='CPU '+s.cpu.toFixed(0)+'% · '+s.load.toFixed(0)+' so‘rov/s';
-        d.querySelector('.a12-kill').textContent=s.alive||s.boot>0?'O‘ldirish':'Qayta yoqish'; });
+        d.querySelector('.a12-l').textContent='CPU '+s.cpu.toFixed(0)+'% · '+s.load.toFixed(0)+' 次请求/s';
+        d.querySelector('.a12-kill').textContent=s.alive||s.boot>0?'杀掉':'重新开启'; });
       var L=S.last;
       q('.a12-clock').textContent='t = '+(S.t*5)+' s'; q('.a12-k1').textContent=(L.n!==undefined?L.n:S.srv.length)+' / '+S.srv.length;
       q('.a12-k2').textContent=L.avg!==undefined?L.avg.toFixed(0)+'%':'—'; q('.a12-k3').textContent=L.lat?Math.round(L.lat)+' ms':'—';
       q('.a12-k4').textContent=L.ep!==undefined?L.ep.toFixed(1)+'%':'0%'; q('.a12-k4').style.color=L.ep>0?'#DC2626':'';
-      q('.a12-k5').textContent=(S.srv.length*PRICE).toFixed(2)+' $/soat · jami '+S.cost.toFixed(4)+' $'; q('.a12-k6').textContent=S.errTot;
+      q('.a12-k5').textContent=(S.srv.length*PRICE).toFixed(2)+' $/小时 · 合计 '+S.cost.toFixed(4)+' $'; q('.a12-k6').textContent=S.errTot;
     }
     var cv=q('.a12-cv'), cx=cv.getContext('2d');
     function pos(i,n){ var H=cv.height; return {x:cv.width-110,y:(i+0.5)*H/Math.max(n,1)}; }
@@ -931,14 +931,14 @@ code{color:var(--accent)}
     q('.a12-go').addEventListener('click',function(){ if(timer){ clearInterval(timer); timer=null; this.textContent='继续'; } else { timer=setInterval(tick,900); this.textContent='暂停'; } });
     q('.a12-step').addEventListener('click',tick);
     q('.a12-rst').addEventListener('click',function(){ if(timer){ clearInterval(timer); timer=null; q('.a12-go').textContent='开始'; } reset(); });
-    q('.a12-alg').addEventListener('change',function(){ S.alg=this.value; log('Algoritm: '+this.options[this.selectedIndex].text+(S.alg==='ip'?' — mijozlar guruhlari IP xeshi bo‘yicha bog‘lanadi, taqsimot notekis bo‘lishi mumkin.':'')); });
+    q('.a12-alg').addEventListener('change',function(){ S.alg=this.value; log('Algoritm: '+this.options[this.selectedIndex].text+(S.alg==='ip'?' ：客户端分组按 IP 哈希绑定，分配可能不均匀。':'')); });
     q('.a12-rps').addEventListener('input',function(){ S.base=+this.value; q('.a12-rv').textContent=this.value; });
-    q('.a12-auto').addEventListener('change',function(){ S.auto=this.checked; S.cool=0; log('Autoscaling '+(S.auto?'yoqildi (maqsad: o‘rtacha CPU '+q('.a12-tg').value+'%).':'o‘chirildi.')); });
-    q('.a12-spk').addEventListener('click',function(){ S.spike=24; log('CHO‘QQI: savdo boshlandi! Trafik 380 so‘rov/s (2 daqiqa).'); if(!timer) q('.a12-go').click(); });
-    q('.a12-add').addEventListener('click',function(){ if(S.srv.length>=10){ log('Maksimum 10 server.'); return; } add(true,50); log('Server qo‘lda qo‘shildi, yuklanmoqda.'); render(); });
+    q('.a12-auto').addEventListener('change',function(){ S.auto=this.checked; S.cool=0; log('Autoscaling '+(S.auto?'已启用（目标：平均 CPU '+q('.a12-tg').value+'%).':'已删除。')); });
+    q('.a12-spk').addEventListener('click',function(){ S.spike=24; log('高峰：促销开始！流量 380 次请求/s（2 分钟）。'); if(!timer) q('.a12-go').click(); });
+    q('.a12-add').addEventListener('click',function(){ if(S.srv.length>=10){ log('Maksimum 10 server.'); return; } add(true,50); log('已手动添加服务器，正在启动。'); render(); });
     q('.a12-srv').addEventListener('click',function(e){ var b=e.target.closest('.a12-kill'); if(!b) return; var s=S.srv[+b.closest('.a12-s').getAttribute('data-i')]; if(!s) return;
-      if(s.alive||s.boot>0){ s.alive=false; s.boot=0; s.killed=true; log(s.id+' to‘satdan o‘chdi (jarayon qulab tushdi). Muvozanatlagich buni hali bilmaydi…'); }
-      else { s.alive=true; log(s.id+' qayta ishga tushirildi. Health check tasdiqlashini kuting.'); } render(); });
+      if(s.alive||s.boot>0){ s.alive=false; s.boot=0; s.killed=true; log(s.id+' 突然宕机（进程崩溃）。均衡器还不知道……'); }
+      else { s.alive=true; log(s.id+' 已重启。请等待 health check 确认。'); } render(); });
     q('.a12-srv').addEventListener('input',function(e){ if(!e.target.classList.contains('a12-w')) return; var s=S.srv[+e.target.closest('.a12-s').getAttribute('data-i')]; if(s){ s.w=Math.max(0,Math.min(10,+e.target.value||0)); } });
     reset(); mis(); requestAnimationFrame(draw);
   })();
@@ -960,11 +960,11 @@ code{color:var(--accent)}
     var LBA='arn:aws:elasticloadbalancing:eu-central-1:123456789012:loadbalancer/app/web-alb/50dc6c495c0c9188';
     var DNS='web-alb-1234567890.eu-central-1.elb.amazonaws.com';
     var SUB=['subnet-0aaa1111','subnet-0bbb2222'], INS=['i-0web0001','i-0web0002'];
-    var T=[['tg','Target group: <code>web-tg</code>, HTTP, port 80, health check yo‘li <code>/health</code>'],['reg','Ikkala serverni target groupga ro‘yxatdan o‘tkazing'],['lb','<code>web-alb</code> muvozanatlagichini ikki zonadagi subnetlarda yarating'],['lst','HTTP:80 listener: standart amal — <code>$TG</code> ga forward'],['hl','<code>describe-target-health</code> bilan holatni tekshiring (healthy)'],['curl','<code>curl</code> sikli bilan javoblar ikki server orasida almashishini ko‘ring'],['ngx','Mahalliy nginx konfiguratsiyasini <code>nginx -t</code> bilan tekshiring']];
+    var T=[['tg','Target group：<code>web-tg</code>，HTTP，端口 80，健康检查路径 <code>/health</code>'],['reg','把两台服务器注册到 target group'],['lb','在两个可用区的子网中创建 <code>web-alb</code> 负载均衡器'],['lst','HTTP:80 监听器：默认操作——forward 到 <code>$TG</code>'],['hl','用 <code>describe-target-health</code> 检查状态 (healthy)'],['curl','用 <code>curl</code> 循环观察响应在两台服务器之间交替'],['ngx','用 <code>nginx -t</code> 检查本地 nginx 配置']];
     var done={}, st={tg:false,hc:'/',reg:[],lb:false,lst:false,rr:0};
     function out(t){ scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight; }
     function tasks(){ var ul=w.querySelector('.a12-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]]) c++; });
-      if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: ALB tayyor! Endi xuddi shu buyruqlarni hisobotga izoh bilan yozing.'; ul.appendChild(li); } }
+      if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: ALB 搭建完成！现在把这些命令连同注释写进报告。'; ul.appendChild(li); } }
     function ok(k){ done[k]=true; tasks(); }
     function fl(s){ var t=s.split(' '), f={}, k=null; t.forEach(function(x){ if(x.indexOf('--')===0){ k=x.slice(2); f[k]=f[k]||[]; } else if(k) f[k].push(x); }); return f; }
     function one(f,k){ return f[k]&&f[k].length?f[k].join(' '):''; }
@@ -977,76 +977,76 @@ code{color:var(--accent)}
       if(!done.hl) return 'aws elbv2 describe-target-health --target-group-arn $TG';
       if(!done.curl) return 'for i in 1 2 3 4; do curl -s http://'+DNS+'; done';
       return 'nginx -t'; }
-    function curl(n){ for(var i=0;i<n;i++){ out('Salom! Javob berdi: web-'+((st.rr%2)+1)+' ('+INS[st.rr%2]+')'); st.rr++; } }
+    function curl(n){ for(var i=0;i<n;i++){ out('你好！响应服务器：web-'+((st.rr%2)+1)+' ('+INS[st.rr%2]+')'); st.rr++; } }
     function run(c){
       var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return;
       if(s==='clear'){ scr.textContent=''; return; }
       if(s==='help'){ out('Buyruqlar: aws elbv2 create-target-group | register-targets | create-load-balancer | create-listener | describe-target-health | describe-load-balancers\n           curl -s http://DNS | for i in 1 2 3 4; do curl -s http://DNS; done | nginx -t | echo $TG | echo $LB | hint | clear'); return; }
-      if(s==='hint'){ out('Maslahat: '+hint()); return; }
+      if(s==='hint'){ out('提示： '+hint()); return; }
       if(s==='echo $TG'){ out(st.tg?TGA:''); return; }
       if(s==='echo $LB'){ out(st.lb?LBA:''); return; }
       var f=fl(s);
       if(/^aws elbv2 create-target-group /.test(s)){
-        if(one(f,'name')!=='web-tg'){ out('(trenajor) Topshiriq bo‘yicha nom: --name web-tg'); return; }
-        if(!/^(HTTP|HTTPS|TCP)$/.test(one(f,'protocol'))||!one(f,'port')){ out('aws: error: --protocol va --port majburiy (masalan, --protocol HTTP --port 80).'); return; }
-        if(one(f,'protocol')!=='HTTP'||one(f,'port')!=='80'){ out('(trenajor) Serverlar ichki tarmoqda HTTP:80 da ishlaydi. TLS muvozanatlagichda ochiladi.'); return; }
-        if(one(f,'vpc-id')!=='vpc-0abc1234'){ out('An error occurred (ValidationError): VPC ID ko‘rsatilmagan yoki noto‘g‘ri. Laboratoriya VPC: vpc-0abc1234'); return; }
+        if(one(f,'name')!=='web-tg'){ out('（模拟器）任务要求的名称：--name web-tg'); return; }
+        if(!/^(HTTP|HTTPS|TCP)$/.test(one(f,'protocol'))||!one(f,'port')){ out('aws: error: 必须指定 --protocol 和 --port（例如 --protocol HTTP --port 80）。'); return; }
+        if(one(f,'protocol')!=='HTTP'||one(f,'port')!=='80'){ out('（模拟器）服务器在内网以 HTTP:80 运行。TLS 在负载均衡器上终止。'); return; }
+        if(one(f,'vpc-id')!=='vpc-0abc1234'){ out('An error occurred (ValidationError): 未指定 VPC ID 或 ID 错误。实验用 VPC：vpc-0abc1234'); return; }
         st.hc=one(f,'health-check-path')||'/'; st.tg=true;
-        out('{\n    "TargetGroups": [{\n        "TargetGroupArn": "'+TGA+'",\n        "TargetGroupName": "web-tg",\n        "Protocol": "HTTP", "Port": 80, "VpcId": "vpc-0abc1234",\n        "HealthCheckPath": "'+st.hc+'",\n        "HealthCheckIntervalSeconds": 30, "HealthyThresholdCount": 5, "UnhealthyThresholdCount": 2\n    }]\n}\n(trenajor) ARN $TG o‘zgaruvchisiga saqlandi.');
-        if(st.hc==='/health') ok('tg'); else out('(trenajor) Health check yo‘li «'+st.hc+'». Topshiriq: --health-check-path /health. Qayta yarating.');
+        out('{\n    "TargetGroups": [{\n        "TargetGroupArn": "'+TGA+'",\n        "TargetGroupName": "web-tg",\n        "Protocol": "HTTP", "Port": 80, "VpcId": "vpc-0abc1234",\n        "HealthCheckPath": "'+st.hc+'",\n        "HealthCheckIntervalSeconds": 30, "HealthyThresholdCount": 5, "UnhealthyThresholdCount": 2\n    }]\n}\n（模拟器）ARN 已保存到变量 $TG。');
+        if(st.hc==='/health') ok('tg'); else out('（模拟器）健康检查路径“'+st.hc+'»。任务要求：--health-check-path /health。请重新创建。');
         return; }
       if(/^aws elbv2 register-targets /.test(s)){
-        if(!st.tg){ out('An error occurred (TargetGroupNotFound): avval target group yarating.'); return; }
-        if(!isTG(one(f,'target-group-arn'))){ out('An error occurred (ValidationError): --target-group-arn noto‘g‘ri. $TG dan foydalaning.'); return; }
+        if(!st.tg){ out('An error occurred (TargetGroupNotFound): 请先创建 target group。'); return; }
+        if(!isTG(one(f,'target-group-arn'))){ out('An error occurred (ValidationError): --target-group-arn 错误。请使用 $TG。'); return; }
         var ids=(f.targets||[]).map(function(x){ var m=x.match(/^Id=(i-[0-9a-z]+)/); return m?m[1]:null; });
         if(!ids.length||ids.some(function(x){return !x;})){ out('aws: error: --targets formati: Id=i-0web0001 Id=i-0web0002'); return; }
-        var bad=ids.filter(function(x){return INS.indexOf(x)<0;}); if(bad.length){ out('An error occurred (InvalidTarget): '+bad[0]+' — bunday server yo‘q.'); return; }
-        ids.forEach(function(x){ if(st.reg.indexOf(x)<0) st.reg.push(x); }); out('(javob bo‘sh — muvaffaqiyatli) Ro‘yxatda: '+st.reg.join(', '));
-        if(st.reg.length>=2) ok('reg'); else out('(trenajor) Bitta server — bitta xavf. Ikkinchisini ham qo‘shing.'); return; }
+        var bad=ids.filter(function(x){return INS.indexOf(x)<0;}); if(bad.length){ out('An error occurred (InvalidTarget): '+bad[0]+' ：没有这台服务器。'); return; }
+        ids.forEach(function(x){ if(st.reg.indexOf(x)<0) st.reg.push(x); }); out('（响应为空表示成功）已注册： '+st.reg.join(', '));
+        if(st.reg.length>=2) ok('reg'); else out('（模拟器）只有一台服务器就存在单点风险。请把第二台也加上。'); return; }
       if(/^aws elbv2 create-load-balancer /.test(s)){
-        if(one(f,'name')!=='web-alb'){ out('(trenajor) Topshiriq bo‘yicha nom: --name web-alb'); return; }
-        var sb=f.subnets||[]; if(sb.some(function(x){return SUB.indexOf(x)<0;})){ out('An error occurred (SubnetNotFound): noma’lum subnet. Mavjud: '+SUB.join(', ')); return; }
+        if(one(f,'name')!=='web-alb'){ out('（模拟器）任务要求的名称：--name web-alb'); return; }
+        var sb=f.subnets||[]; if(sb.some(function(x){return SUB.indexOf(x)<0;})){ out('An error occurred (SubnetNotFound): 未知子网。可用子网： '+SUB.join(', ')); return; }
         if(sb.length<2||sb[0]===sb[1]){ out('An error occurred (ValidationError): At least two subnets in two different Availability Zones must be specified'); return; }
-        if(!f['security-groups']) out('(trenajor) Ogohlantirish: --security-groups berilmadi — standart guruh ishlatiladi. Yaxshi amaliyot: sg-0web1234 (faqat 80/443).');
-        st.lb=true; out('{\n    "LoadBalancers": [{\n        "LoadBalancerArn": "'+LBA+'",\n        "DNSName": "'+DNS+'",\n        "Scheme": "internet-facing", "Type": "application",\n        "State": {"Code": "provisioning"},\n        "AvailabilityZones": [{"ZoneName": "eu-central-1a"}, {"ZoneName": "eu-central-1b"}]\n    }]\n}\n(trenajor) ARN $LB o‘zgaruvchisiga saqlandi.'); ok('lb'); return; }
+        if(!f['security-groups']) out('（模拟器）警告：未指定 --security-groups，将使用默认安全组。推荐做法：sg-0web1234（仅开放 80/443）。');
+        st.lb=true; out('{\n    "LoadBalancers": [{\n        "LoadBalancerArn": "'+LBA+'",\n        "DNSName": "'+DNS+'",\n        "Scheme": "internet-facing", "Type": "application",\n        "State": {"Code": "provisioning"},\n        "AvailabilityZones": [{"ZoneName": "eu-central-1a"}, {"ZoneName": "eu-central-1b"}]\n    }]\n}\n（模拟器）ARN 已保存到变量 $LB。'); ok('lb'); return; }
       if(/^aws elbv2 create-listener /.test(s)){
-        if(!st.lb){ out('An error occurred (LoadBalancerNotFound): avval muvozanatlagich yarating.'); return; }
-        if(!isLB(one(f,'load-balancer-arn'))){ out('An error occurred (ValidationError): --load-balancer-arn noto‘g‘ri. $LB dan foydalaning.'); return; }
-        if(one(f,'protocol')!=='HTTP'||one(f,'port')!=='80'){ out('(trenajor) Topshiriq: --protocol HTTP --port 80. (HTTPS:443 uchun --certificates ham kerak bo‘ladi.)'); return; }
+        if(!st.lb){ out('An error occurred (LoadBalancerNotFound): 请先创建负载均衡器。'); return; }
+        if(!isLB(one(f,'load-balancer-arn'))){ out('An error occurred (ValidationError): --load-balancer-arn 错误。请使用 $LB。'); return; }
+        if(one(f,'protocol')!=='HTTP'||one(f,'port')!=='80'){ out('（模拟器）任务要求：--protocol HTTP --port 80。（若用 HTTPS:443，还需要 --certificates。）'); return; }
         var da=one(f,'default-actions'), m=da.match(/^Type=forward,TargetGroupArn=(\S+)$/);
         if(!m){ out('aws: error: --default-actions formati: Type=forward,TargetGroupArn=$TG'); return; }
-        if(!isTG(m[1])||!st.tg){ out('An error occurred (TargetGroupNotFound): ko‘rsatilgan target group topilmadi.'); return; }
+        if(!isTG(m[1])||!st.tg){ out('An error occurred (TargetGroupNotFound): 未找到指定的 target group。'); return; }
         st.lst=true; out('{\n    "Listeners": [{\n        "ListenerArn": "arn:aws:elasticloadbalancing:eu-central-1:123456789012:listener/app/web-alb/50dc6c495c0c9188/f2f7dc8efc522ab2",\n        "Port": 80, "Protocol": "HTTP",\n        "DefaultActions": [{"Type": "forward", "TargetGroupArn": "'+TGA+'"}]\n    }]\n}'); ok('lst'); return; }
       if(/^aws elbv2 describe-target-health /.test(s)){
-        if(!st.tg||!isTG(one(f,'target-group-arn'))){ out('An error occurred (TargetGroupNotFound): --target-group-arn $TG ni ko‘rsating.'); return; }
-        if(!st.reg.length){ out('{\n    "TargetHealthDescriptions": []\n}\n(trenajor) Guruh bo‘sh — serverlarni register qiling.'); return; }
+        if(!st.tg||!isTG(one(f,'target-group-arn'))){ out('An error occurred (TargetGroupNotFound): 请指定 --target-group-arn $TG。'); return; }
+        if(!st.reg.length){ out('{\n    "TargetHealthDescriptions": []\n}\n（模拟器）组内为空——请注册服务器。'); return; }
         var lines=st.reg.map(function(x){ return st.lst?'        {"Target": {"Id": "'+x+'", "Port": 80}, "TargetHealth": {"State": "healthy"}}':'        {"Target": {"Id": "'+x+'", "Port": 80}, "TargetHealth": {"State": "unused", "Reason": "Target.NotInUse", "Description": "Target group is not configured to receive traffic from the load balancer"}}'; });
         out('{\n    "TargetHealthDescriptions": [\n'+lines.join(',\n')+'\n    ]\n}');
-        if(st.lst && st.reg.length>=2) ok('hl'); else if(!st.lst) out('(trenajor) «unused»: guruh hali hech qaysi listenerga ulanmagan.'); return; }
+        if(st.lst && st.reg.length>=2) ok('hl'); else if(!st.lst) out('（模拟器）“unused”：该组尚未关联到任何 listener。'); return; }
       if(s==='aws elbv2 describe-load-balancers'){ out(st.lb?'{\n    "LoadBalancers": [{"LoadBalancerName": "web-alb", "DNSName": "'+DNS+'", "State": {"Code": "active"}}]\n}':'{\n    "LoadBalancers": []\n}'); return; }
       var lp=s.match(/^for i in ([0-9 ]+); do curl -s (http:\/\/)?(\S+); done$/), cu=s.match(/^curl( -s)? (http:\/\/)?(\S+)$/);
       if(lp||cu){ var host=(lp?lp[3]:cu[3]).replace(/\/$/,'');
-        if(host!==DNS){ out('curl: (6) Could not resolve host: '+host+'\n(trenajor) Muvozanatlagich DNS nomi: '+(st.lb?DNS:'avval ALB yarating')); return; }
-        if(!st.lst){ out('curl: (7) Failed to connect to '+DNS+' port 80: Connection refused\n(trenajor) Listener yo‘q — muvozanatlagich 80-portni tinglamayapti.'); return; }
-        var n=lp?lp[1].trim().split(' ').length:1; curl(n); if(n>=2) ok('curl'); else out('(trenajor) Bir nechta so‘rov yuboring: for i in 1 2 3 4; do curl -s http://'+DNS+'; done'); return; }
+        if(host!==DNS){ out('curl: (6) Could not resolve host: '+host+'\n(trenajor) Muvozanatlagich DNS nomi: '+(st.lb?DNS:'请先创建 ALB')); return; }
+        if(!st.lst){ out('curl: (7) Failed to connect to '+DNS+' port 80: Connection refused\n（模拟器）没有 listener——负载均衡器未监听 80 端口。'); return; }
+        var n=lp?lp[1].trim().split(' ').length:1; curl(n); if(n>=2) ok('curl'); else out('（模拟器）请发送多个请求：for i in 1 2 3 4; do curl -s http://'+DNS+'; done'); return; }
       if(s==='nginx -t'){ out('nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful'); ok('ngx'); return; }
-      if(/^aws /.test(s)){ out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help yoki hint ni kiriting.'); return; }
-      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+      if(/^aws /.test(s)){ out('（模拟器）模拟器中没有该命令或拼写错误。请输入 help 或 hint。'); return; }
+      out('bash: '+s.split(' ')[0]+': command not found  （模拟器：help）');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a12-run').addEventListener('click',go);
-    out('ALB trenajori (eu-central-1). Topshiriqlarni tartib bilan bajaring. Yordam: help, maslahat: hint'); tasks();
+    out('ALB 模拟器 (eu-central-1)。请按顺序完成任务。帮助：help，提示：hint'); tasks();
   })();
   </script>
   <div class="callout note"><span class="ct">在 Azure 和 Google Cloud 中</span><p>思路相同，名称不同。在 Azure 中：<code>az network lb create</code>（L4）或 <code>az network application-gateway create</code>（L7）；服务器加入“backend pool”，health check 称为“health probe”。在 Google Cloud 中：backend service + health check + URL map + target proxy + forwarding rule 链条（<code>gcloud compute backend-services create …</code>）。各家都是：<b>服务器组 → 健康检查 → 入口（listener/frontend）→ 规则</b>。</p></div>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Bitta subnet","task":"<p>Talaba ALB yaratishda faqat <code>--subnets subnet-0aaa1111</code> ni ko‘rsatdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["ALB bitta zonada yaratiladi","Xato: kamida ikki zonadagi ikki subnet kerak","ALB avtomatik ikkinchi subnet yaratadi","Hech narsa chiqmaydi"],"a":1},"result":"<code>At least two subnets in two different Availability Zones must be specified</code>","why":"Application Load Balancer yuqori mavjudlik uchun kamida ikki zonada joylashadi.","more":"Shuning uchun 11-laboratoriyada har zonada alohida subnet yaratgan edik."},
-   {"t":"Unutilgan listener","task":"<p>Target group yaratildi, serverlar register qilindi, ALB yaratildi, lekin listener qo‘shilmadi. Talaba <code>describe-target-health</code> ni bajardi.</p>","predict":{"q":"Serverlar holati qanday?","o":["healthy","unhealthy","unused (Target.NotInUse)","draining"],"a":2},"result":"<code>unused</code>","why":"Target group hech qaysi listener qoidasiga ulanmagan — muvozanatlagich unga trafik yubormaydi va tekshirmaydi.","more":"Listener + forward amali qo‘shilgach, holat <code>initial</code> → <code>healthy</code> ga o‘tadi."},
-   {"t":"Og‘ir health check","task":"<p>Health check yo‘li <code>/health</code> har safar ma’lumotlar bazasiga murakkab so‘rov yuboradi. Bir kuni baza sekinlashdi va javoblar timeout’dan oshdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Faqat bitta server chetlatiladi","Barcha serverlar birdan nosog‘lom bo‘lib, sayt to‘liq ishlamay qoladi","Muvozanatlagich bazani qayta yoqadi","Hech narsa bo‘lmaydi"],"a":1},"result":"Barcha serverlar chetlatiladi","why":"Muammo serverlarda emas, umumiy bazada — lekin health check buni serverlar «kasal» deb tushunadi.","more":"Health check yengil bo‘lishi kerak: ilova jarayoni tirikligini tekshiradi, tashqi tizimlarni emas."},
-   {"t":"Sticky session va scale-in","task":"<p>Onlayn do‘konda savatcha server xotirasida saqlanadi, sticky session yoqilgan. Kechqurun autoscaling ikki serverni o‘chirdi.</p>","predict":{"q":"O‘sha serverlarga «yopishgan» xaridorlar bilan nima bo‘ladi?","o":["Hech narsa — savatcha saqlanadi","Ular boshqa serverga o‘tadi va savatchasi bo‘sh bo‘lib qoladi","Ular saytga kira olmaydi","Server o‘chishi to‘xtatiladi"],"a":1},"result":"Savatcha yo‘qoladi","why":"Holat (state) server xotirasida edi; server o‘chgach, u ham yo‘qoldi.","more":"To‘g‘ri yechim — stateless ilova: sessiya va savatcha Redis yoki ma’lumotlar bazasida saqlanadi, shunda istalgan server xizmat qiladi."}]
+  [{"t":"一个子网","task":"<p>一名学生创建 ALB 时只指定了 <code>--subnets subnet-0aaa1111</code>。</p>","predict":{"q":"会发生什么？","o":["ALB 会建在一个可用区中","报错：至少需要两个可用区的两个子网","ALB 会自动创建第二个子网","什么也不输出"],"a":1},"result":"<code>At least two subnets in two different Availability Zones must be specified</code>","why":"为实现高可用，Application Load Balancer 至少部署在两个可用区。","more":"所以我们在实验课 11 中为每个可用区单独创建了子网。"},
+   {"t":"被遗忘的 listener","task":"<p>已创建 target group、注册了服务器、创建了 ALB，但没有添加 listener。一名学生执行了 <code>describe-target-health</code>。</p>","predict":{"q":"服务器处于什么状态？","o":["healthy","unhealthy","unused (Target.NotInUse)","draining"],"a":2},"result":"<code>unused</code>","why":"target group 没有关联任何 listener 规则——负载均衡器既不向它发送流量，也不检查它。","more":"添加带 forward 操作的 listener 后，状态会从 <code>initial</code> 变为 <code>healthy</code>。"},
+   {"t":"过重的健康检查","task":"<p>健康检查路径 <code>/health</code> 每次都向数据库发送一个复杂查询。某天数据库变慢，响应超过了 timeout。</p>","predict":{"q":"会发生什么？","o":["只有一台服务器被剔除","所有服务器同时变为不健康，网站完全瘫痪","均衡器会重启数据库","什么都不会发生"],"a":1},"result":"所有服务器都被剔除","why":"问题不在服务器，而在共用的数据库，但健康检查会认为是服务器“生病”了。","more":"健康检查应当轻量：只检查应用进程是否存活，不检查外部系统。"},
+   {"t":"Sticky session 与 scale-in","task":"<p>某网店把购物车保存在服务器内存中，并启用了 sticky session。晚上 autoscaling 关掉了两台服务器。</p>","predict":{"q":"“粘”在这些服务器上的顾客会怎样？","o":["没有影响：购物车会保留","他们会转到别的服务器，购物车变空","他们无法访问网站","服务器关闭会被中止"],"a":1},"result":"购物车丢失","why":"状态保存在服务器内存中；服务器关掉后，状态也随之消失。","more":"正确做法是让应用无状态：会话和购物车保存在 Redis 或数据库中，这样任何一台服务器都能提供服务。"}]
   </script></div>
 </section>
 
@@ -1056,12 +1056,12 @@ code{color:var(--accent)}
 
   <h3>1. 搭建 ALB 的步骤</h3>
   <div class="w-order" data-title="在云上从零配置 L7 Load Balancer 的顺序"><script type="application/json">
-  ["Kamida ikki zonada serverlarni ishga tushirish va /health manzilini tayyorlash","Target group yaratish (HTTP:80, health check yo‘li /health)","Serverlarni target groupga ro‘yxatdan o‘tkazish (register-targets)","Ikki zonadagi subnetlarda Load Balancer yaratish va xavfsizlik guruhini biriktirish","Listener qo‘shish: standart amal — target groupga forward","Serverlar holati healthy ekanini tekshirish va DNS nomiga curl yuborish","Autoscaling guruhini target groupga ulash va yuklama testini o‘tkazish","Ish tugagach resurslarni o‘chirish va Billing’ni tekshirish"]
+  ["在至少两个可用区启动服务器并准备好 /health 地址","创建 target group（HTTP:80，健康检查路径 /health）","把服务器注册到 target group (register-targets)","在两个可用区的子网中创建 Load Balancer 并绑定安全组","添加 listener：默认操作为 forward 到 target group","确认服务器状态为 healthy，并对 DNS 名称执行 curl","把 autoscaling 组关联到 target group 并做负载测试","工作结束后删除资源并检查 Billing"]
   </script></div>
 
   <h3>2. 场景 ↔ 方案</h3>
   <div class="w-match" data-title="哪种技术或算法适合哪种场景？"><script type="application/json">
-  [["Telegram-botga ulanuvchi uzoq muddatli WebSocket ulanishlar, davomiyligi har xil","Least connections"],["Bitta yangi server 2 barobar kuchli, qolganlari bir xil","加权轮询（Weighted round robin）"],["Eski ilova: sessiya server xotirasida saqlanadi","Sticky session / IP hash"],["/api/* so‘rovlar bitta guruhga, rasmlar boshqasiga","L7 yo‘l bo‘yicha yo‘naltirish (ALB)"],["Onlayn o‘yin serveri, UDP trafik, minimal kechikish","L4 muvozanatlagich (NLB)"],["Yangi versiyani avval 5% foydalanuvchida sinash","Canary (vaznli taqsimot)"],["Har yili ma’lum kunda bo‘ladigan DTM natijalari cho‘qqisi","Jadval bo‘yicha oldindan masshtablash (scheduled scaling)"]]
+  [["连接 Telegram 机器人的长时间 WebSocket 连接，时长不一","最少连接（Least connections）"],["一台新服务器性能是其他的 2 倍，其余相同","加权轮询（Weighted round robin）"],["旧应用：会话保存在服务器内存中","Sticky session / IP hash"],["/api/* 请求发给一组，图片发给另一组","L7 按路径路由 (ALB)"],["在线游戏服务器，UDP 流量，延迟要求极低","L4 负载均衡器（NLB）"],["先让 5% 的用户试用新版本","Canary（加权分配）"],["每年固定日期出现的 DTM 成绩查询高峰","按计划提前扩缩容 (scheduled scaling)"]]
   </script></div>
 
   <h3>3. Round robin 分配</h3>
@@ -1070,7 +1070,7 @@ code{color:var(--accent)}
 n = int(input())
 m = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n10","out":"server-1: 4\nserver-2: 3\nserver-3: 3"},{"in":"4\n8","out":"server-1: 2\nserver-2: 2\nserver-3: 2\nserver-4: 2"},{"in":"5\n3","out":"server-1: 1\nserver-2: 1\nserver-3: 1\nserver-4: 0\nserver-5: 0","nom":"so‘rov serverdan kam"},{"in":"2\n7","out":"server-1: 4\nserver-2: 3"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n10","out":"server-1: 4\nserver-2: 3\nserver-3: 3"},{"in":"4\n8","out":"server-1: 2\nserver-2: 2\nserver-3: 2\nserver-4: 2"},{"in":"5\n3","out":"server-1: 1\nserver-2: 1\nserver-3: 1\nserver-4: 0\nserver-5: 0","nom":"请求数少于服务器数"},{"in":"2\n7","out":"server-1: 4\nserver-2: 3"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 m = int(input())
@@ -1085,7 +1085,7 @@ for i in range(1, n + 1):
 vaznlar = [int(x) for x in input().split()]
 m = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3 1\n8","out":"server-1: 6\nserver-2: 2"},{"in":"5 3 2\n20","out":"server-1: 10\nserver-2: 6\nserver-3: 4"},{"in":"1 1 1\n5","out":"server-1: 2\nserver-2: 2\nserver-3: 1","nom":"teng vazn = round robin"},{"in":"2 1\n4","out":"server-1: 3\nserver-2: 1","nom":"to‘liq bo‘lmagan aylanish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3 1\n8","out":"server-1: 6\nserver-2: 2"},{"in":"5 3 2\n20","out":"server-1: 10\nserver-2: 6\nserver-3: 4"},{"in":"1 1 1\n5","out":"server-1: 2\nserver-2: 2\nserver-3: 1","nom":"权重相等 = round robin"},{"in":"2 1\n4","out":"server-1: 3\nserver-2: 1","nom":"不完整的一轮"}]</script>
   <script type="text/plain" class="yechim">
 vaznlar = [int(x) for x in input().split()]
 m = int(input())
@@ -1105,7 +1105,7 @@ for i, h in enumerate(hisob, 1):
 n = int(input())
 amallar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n+ + + + -2 +","out":"Taqsimot: 1 2 3 1 2\nFaol: 2 1 1"},{"in":"2\n+ + -1 + +","out":"Taqsimot: 1 2 1 1\nFaol: 2 1"},{"in":"3\n+ -1 + + + -3 -2 + +","out":"Taqsimot: 1 1 2 3 2 3\nFaol: 1 1 1"},{"in":"1\n+ +","out":"Taqsimot: 1 1\nFaol: 2","nom":"bitta server"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n+ + + + -2 +","out":"Taqsimot: 1 2 3 1 2\nFaol: 2 1 1"},{"in":"2\n+ + -1 + +","out":"Taqsimot: 1 2 1 1\nFaol: 2 1"},{"in":"3\n+ -1 + + + -3 -2 + +","out":"Taqsimot: 1 1 2 3 2 3\nFaol: 1 1 1"},{"in":"1\n+ +","out":"Taqsimot: 1 1\nFaol: 2","nom":"单台服务器"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 amallar = input().split()
@@ -1129,7 +1129,7 @@ rps = int(input())
 quvvat = int(input())
 zaxira = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"900\n100\n25","out":"Kerak: 12 server"},{"in":"100\n100\n20","out":"Kerak: 2 server","nom":"minimum 2"},{"in":"1000\n50\n0","out":"Kerak: 20 server","nom":"aynan bo‘linadi"},{"in":"1001\n50\n0","out":"Kerak: 21 server","nom":"yuqoriga yaxlitlash"},{"in":"3000\n120\n30","out":"Kerak: 36 server"}]</script>
+  <script type="application/json" class="testlar">[{"in":"900\n100\n25","out":"Kerak: 12 server"},{"in":"100\n100\n20","out":"Kerak: 2 server","nom":"minimum 2"},{"in":"1000\n50\n0","out":"Kerak: 20 server","nom":"恰好整除"},{"in":"1001\n50\n0","out":"Kerak: 21 server","nom":"向上取整"},{"in":"3000\n120\n30","out":"Kerak: 36 server"}]</script>
   <script type="text/plain" class="yechim">
 rps = int(input())
 quvvat = int(input())
@@ -1161,7 +1161,7 @@ print(f"Qaytarish: {interval * healthy} s")
 jami = int(input())
 foiz = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"1000\n5","out":"Yangi (v2): 50\nEski (v1): 950"},{"in":"333\n10","out":"Yangi (v2): 33\nEski (v1): 300","nom":"pastga yaxlitlash"},{"in":"50\n0","out":"Yangi (v2): 0\nEski (v1): 50","nom":"0% — hali boshlanmagan"},{"in":"7\n100","out":"Yangi (v2): 7\nEski (v1): 0","nom":"100% — to‘liq o‘tish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1000\n5","out":"Yangi (v2): 50\nEski (v1): 950"},{"in":"333\n10","out":"Yangi (v2): 33\nEski (v1): 300","nom":"向下取整"},{"in":"50\n0","out":"Yangi (v2): 0\nEski (v1): 50","nom":"0%——尚未开始"},{"in":"7\n100","out":"Yangi (v2): 7\nEski (v1): 0","nom":"100%——完全切换"}]</script>
   <script type="text/plain" class="yechim">
 jami = int(input())
 foiz = int(input())
@@ -1176,7 +1176,7 @@ print(f"Eski (v1): {jami - yangi}")
 n = int(input())
 k = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n4\n10.0.0.1\n10.0.0.2\n192.168.1.10\n85.143.20.7","out":"10.0.0.1 -> server-3\n10.0.0.2 -> server-1\n192.168.1.10 -> server-3\n85.143.20.7 -> server-1\nTaqsimot: 2 0 2","nom":"notekis taqsimot"},{"in":"2\n3\n1.1.1.1\n1.1.1.2\n8.8.8.8","out":"1.1.1.1 -> server-1\n1.1.1.2 -> server-2\n8.8.8.8 -> server-1\nTaqsimot: 2 1"},{"in":"4\n2\n213.230.64.5\n213.230.64.5","out":"213.230.64.5 -> server-1\n213.230.64.5 -> server-1\nTaqsimot: 2 0 0 0","nom":"bir IP — doim bir server"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n4\n10.0.0.1\n10.0.0.2\n192.168.1.10\n85.143.20.7","out":"10.0.0.1 -> server-3\n10.0.0.2 -> server-1\n192.168.1.10 -> server-3\n85.143.20.7 -> server-1\nTaqsimot: 2 0 2","nom":"分配不均"},{"in":"2\n3\n1.1.1.1\n1.1.1.2\n8.8.8.8","out":"1.1.1.1 -> server-1\n1.1.1.2 -> server-2\n8.8.8.8 -> server-1\nTaqsimot: 2 1"},{"in":"4\n2\n213.230.64.5\n213.230.64.5","out":"213.230.64.5 -> server-1\n213.230.64.5 -> server-1\nTaqsimot: 2 0 0 0","nom":"同一 IP 总是同一台服务器"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 k = int(input())
@@ -1213,7 +1213,7 @@ print(f"Aniqlash: {interval + threshold} s")
 kerak = rps // quvvat
 print(f"Kerak: {kerak} server")
   </script>
-  <script type="application/json" class="testlar">[{"in":"10\n2\n450\n100","out":"Aniqlash: 20 s\nKerak: 5 server"},{"in":"5\n3\n400\n100","out":"Aniqlash: 15 s\nKerak: 4 server","nom":"aynan bo‘linadi"},{"in":"30\n2\n101\n50","out":"Aniqlash: 60 s\nKerak: 3 server"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10\n2\n450\n100","out":"Aniqlash: 20 s\nKerak: 5 server"},{"in":"5\n3\n400\n100","out":"Aniqlash: 15 s\nKerak: 4 server","nom":"恰好整除"},{"in":"30\n2\n101\n50","out":"Aniqlash: 60 s\nKerak: 3 server"}]</script>
   <script type="text/plain" class="yechim">
 interval = int(input())
 threshold = int(input())
@@ -1244,7 +1244,7 @@ maqsad = int(input())
 joriy = mn
 # daqiqalarni «tamom» kelguncha o‘qing
     </script>
-    <script type="application/json" class="testlar">[{"in":"2 6\n100\n60\n100\n400\n700\n300\n200\n100\ntamom","out":"1-daqiqa: 100 rps -> 2 server, CPU 50%\n2-daqiqa: 400 rps -> 6 server, CPU 66%\n3-daqiqa: 700 rps -> 6 server, CPU 100%, rad etildi 100\n4-daqiqa: 300 rps -> 6 server, CPU 50%\n5-daqiqa: 200 rps -> 4 server, CPU 50%\n6-daqiqa: 100 rps -> 4 server, CPU 25%\nServer-daqiqa: 28\nRad etilgan so‘rovlar: 100","nom":"savdo kuni"},{"in":"1 3\n50\n50\n20\n200\n200\ntamom","out":"1-daqiqa: 20 rps -> 1 server, CPU 40%\n2-daqiqa: 200 rps -> 3 server, CPU 100%, rad etildi 50\n3-daqiqa: 200 rps -> 3 server, CPU 100%, rad etildi 50\nServer-daqiqa: 7\nRad etilgan so‘rovlar: 100","nom":"max yetmaydi"},{"in":"2 4\n100\n70\n500\n100\n500\n100\n100\ntamom","out":"1-daqiqa: 500 rps -> 4 server, CPU 100%, rad etildi 100\n2-daqiqa: 100 rps -> 4 server, CPU 25%\n3-daqiqa: 500 rps -> 4 server, CPU 100%, rad etildi 100\n4-daqiqa: 100 rps -> 4 server, CPU 25%\n5-daqiqa: 100 rps -> 2 server, CPU 50%\nServer-daqiqa: 18\nRad etilgan so‘rovlar: 200","nom":"tebranishga qarshi himoya"}]</script>
+    <script type="application/json" class="testlar">[{"in":"2 6\n100\n60\n100\n400\n700\n300\n200\n100\ntamom","out":"1-daqiqa: 100 rps -> 2 server, CPU 50%\n2-daqiqa: 400 rps -> 6 server, CPU 66%\n3-daqiqa: 700 rps -> 6 server, CPU 100%, rad etildi 100\n4-daqiqa: 300 rps -> 6 server, CPU 50%\n5-daqiqa: 200 rps -> 4 server, CPU 50%\n6-daqiqa: 100 rps -> 4 server, CPU 25%\nServer-daqiqa: 28\nRad etilgan so‘rovlar: 100","nom":"促销日"},{"in":"1 3\n50\n50\n20\n200\n200\ntamom","out":"1-daqiqa: 20 rps -> 1 server, CPU 40%\n2-daqiqa: 200 rps -> 3 server, CPU 100%, rad etildi 50\n3-daqiqa: 200 rps -> 3 server, CPU 100%, rad etildi 50\nServer-daqiqa: 7\nRad etilgan so‘rovlar: 100","nom":"max 不够"},{"in":"2 4\n100\n70\n500\n100\n500\n100\n100\ntamom","out":"1-daqiqa: 500 rps -> 4 server, CPU 100%, rad etildi 100\n2-daqiqa: 100 rps -> 4 server, CPU 25%\n3-daqiqa: 500 rps -> 4 server, CPU 100%, rad etildi 100\n4-daqiqa: 100 rps -> 4 server, CPU 25%\n5-daqiqa: 100 rps -> 2 server, CPU 50%\nServer-daqiqa: 18\nRad etilgan so‘rovlar: 200","nom":"防抖动保护"}]</script>
     <script type="text/plain" class="yechim">
 mn, mx = map(int, input().split())
 quvvat = int(input())
@@ -1302,11 +1302,11 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
     <div><span class="e">:ik-talaba:</span><b>my.gov.uz和DTM</b>成绩公布日期事先已知——系统为这一天预留容量；排队页面（waiting room）也能削平流量。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"So‘rovni URL yo‘li (/api/* yoki /images/*) bo‘yicha turli serverlar guruhiga yuborish uchun qaysi muvozanatlagich kerak?","o":["L7 (masalan, Application Load Balancer)","L4 (Network Load Balancer)","DNS yozuvi","Faqat firewall"],"a":0,"e":"HTTP mazmunini faqat ilova darajasidagi (L7) muvozanatlagich o‘qiydi."},
-   {"q":"Interval 15 s, unhealthy threshold 3. Buzilgan server taxminan qancha vaqtda aylanishdan chiqariladi?","o":["45 s","18 s","5 s","15 s"],"a":0,"e":"15 × 3 = 45 soniya — ketma-ket uchta muvaffaqiyatsiz tekshiruv kerak."},
-   {"q":"Serverlar quvvati har xil (biri 2 barobar kuchli). Qaysi algoritm eng oddiy yechim?","o":["加权轮询（Weighted round robin）","Oddiy round robin","IP hash","Tasodifiy tanlash"],"a":0,"e":"Kuchli serverga 2 barobar katta vazn beriladi."},
-   {"q":"Autoscaling guruhida max chegarasi nima uchun kerak?","o":["Xarajatni nazorat qilish va nazoratsiz o‘sishdan himoya","Serverlarni tezroq yuklash","Health check’ni o‘chirish","Kechikishni nolga tushirish"],"a":0,"e":"Bot hujumi yoki xato bo‘lsa ham serverlar soni belgilangan chegaradan oshmaydi."},
-   {"q":"Canary deployment’da nima qilinadi?","o":["Trafikning kichik qismi yangi versiyaga yo‘naltirilib, xatolar kuzatiladi","Barcha trafik birdaniga yangi versiyaga o‘tadi","Eski versiya o‘chirib tashlanadi","Faqat test serverida sinaladi, foydalanuvchilar ko‘rmaydi"],"a":0,"e":"Masalan, 5% → 25% → 100%; muammo chiqsa, vazn yana 0% ga qaytariladi."}]
+  [{"q":"要按 URL 路径（/api/* 或 /images/*）把请求发给不同的服务器组，需要哪种负载均衡器？","o":["L7（例如 Application Load Balancer）","L4 (Network Load Balancer)","DNS 记录","只用防火墙"],"a":0,"e":"只有应用层 (L7) 负载均衡器能读取 HTTP 内容。"},
+   {"q":"间隔 15 s，unhealthy threshold 3。故障服务器大约多久后被移出轮询？","o":["45 s","18 s","5 s","15 s"],"a":0,"e":"15 × 3 = 45 秒——需要连续三次检查失败。"},
+   {"q":"服务器性能不同（其中一台强一倍）。哪种算法是最简单的解决办法？","o":["加权轮询（Weighted round robin）","普通轮询（round robin）","IP hash","随机选择"],"a":0,"e":"给性能强的服务器设置 2 倍权重。"},
+   {"q":"autoscaling 组为什么需要 max 上限？","o":["控制成本并防止无节制扩张","让服务器更快承载负载","关闭健康检查","把延迟降到零"],"a":0,"e":"即使遭遇机器人攻击或出现故障，服务器数量也不会超过设定上限。"},
+   {"q":"canary 部署是怎么做的？","o":["把一小部分流量引到新版本并监控错误","所有流量一次性切换到新版本","直接删除旧版本","只在测试服务器上验证，用户看不到"],"a":0,"e":"例如 5% → 25% → 100%；一旦出现问题，权重退回 0%。"}]
   </script></div>
 </section>
 
@@ -1342,7 +1342,7 @@ print(f"Rad etilgan so‘rovlar: {yoqotilgan}")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“云网络基础设施：VPC、子网、路由与负载均衡”</b>（6 学时）。这次重点是<b>负载均衡</b>部分。请针对你所分配变体中的服务准备：1）架构图（可用区、子网、负载均衡器类型及理由、target group、listener 规则）；2）分配算法和 health check 参数（含发现时间计算）；3）高峰流量的容量计算（服务器数量、min/max、目标 CPU）——使用假设数字；4）新版本发布计划（canary 或 blue-green、百分比和回退条件）。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["DTM natijalarini ko‘rsatuvchi sayt: odatda 50 so‘rov/s, natijalar e’lon qilingan soatda 5 000 so‘rov/s gacha (shartli).","Uzum’dagi kichik do‘kon brendining o‘z sayti: «11.11» aksiyasida trafik 20 barobar oshadi; savatcha saqlanishi muhim.","Universitet HEMIS’iga o‘xshash tizimning baholar sahifasi: semestr yakunida bir kunda barcha talabalar kiradi.","Telegram-bot backend’i (webhook): xabarlar notekis keladi, ba’zi buyruqlar 10 soniyagacha ishlaydi.","Onlayn o‘yin serveri (UDP): o‘yinchilar O‘zbekiston va Qozog‘istondan, kechikish juda muhim.","To‘lov xizmati (Payme/Click turidagi) API’si: yangi versiya xavfsiz chiqarilishi va TLS majburiy.","my.gov.uz’ga o‘xshash davlat xizmatlari portali: /api, /static va /admin qismlari alohida guruhlarda.","Videodars platformasi: videolar CDN orqali, API va yuklash (upload) xizmatlari alohida.","Taksi agregatori: haydovchilar har 5 soniyada koordinata yuboradi (ko‘p qisqa so‘rov), mijozlar ilovasi alohida.","IT Park startapi: SaaS ilova, ikki xil quvvatdagi serverlar (eski va yangi) birga ishlaydi.","Shahar poliklinikalari navbat tizimi: ertalab 8:00–9:00 da keskin cho‘qqi, kechasi deyarli bo‘sh.","Futbol klubining chipta sotish sayti: o‘yin chiptalari sotuvga chiqqan daqiqada katta navbat."]
+  ["公布 DTM 成绩的网站：平时 50 次请求/s，成绩发布时段最高 5 000 次请求/s（示意数据）。","Uzum 上一家小店品牌的自有网站：“11.11”促销时流量增长 20 倍；保住购物车很重要。","类似大学 HEMIS 系统的成绩页面：学期末所有学生在同一天登录。","Telegram 机器人后端 (webhook)：消息到达不均匀，有些命令要执行长达 10 秒。","在线游戏服务器 (UDP)：玩家来自乌兹别克斯坦和哈萨克斯坦，延迟非常关键。","支付服务（Payme/Click 类）的 API：新版本必须安全发布，且强制使用 TLS。","类似 my.gov.uz 的政务服务门户：/api、/static 和 /admin 分属不同的服务器组。","视频课程平台：视频走 CDN，API 与上传 (upload) 服务分开。","出租车聚合平台：司机每 5 秒发送一次坐标（大量短请求），乘客应用单独部署。","IT Park 初创公司：SaaS 应用，两种不同性能（新旧）的服务器一起工作。","市级门诊部排号系统：早上 8:00–9:00 出现急剧高峰，夜间几乎无人访问。","足球俱乐部售票网站：比赛门票开售的那一分钟出现长长的排队。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1540,7 +1540,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1554,7 +1554,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1563,7 +1563,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1686,7 +1686,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -677,14 +677,14 @@ code{color:var(--accent)}
   <p class="lead-p">Прежде чем открыть карточку, попробуйте сами сформулировать определение.</p>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"NoSQL (не только SQL)","d":"Базы данных, использующие другие модели данных (документ, ключевое значение, семья столбцов, граф), чем модель реляционной таблицы."},
-   {"t":"Документальная база данных (Document DB)","d":"Ma’lumot JSON’ga o‘xshash hujjatlarda saqlanadi; har hujjatning maydonlari har xil bo‘lishi mumkin. Misollar: MongoDB (bulutda MongoDB Atlas), Google Firestore, Azure Cosmos DB, Amazon DocumentDB."},
-   {"t":"База ключевых значений (key-value)","d":"Каждая запись хранится и читается по уникальному ключу самая простая и быстрая модель. Примеры: Redis, Amazon DynamoDB (key-value and document), Memcached."},
-   {"t":"Семейство столбцов (wide-column)","d":"Qatorlar kalit bo‘yicha guruhlanadi, har qatorda juda ko‘p ustun bo‘lishi mumkin; katta hajmdagi yozish uchun qulay. Misollar: Apache Cassandra, Google Bigtable, HBase."},
-   {"t":"Graf bazasi","d":"Данные хранятся как узлы и грани между ними: сеть друзей, рекомендации."},
-   {"t":"Ключ раздела (partition key, shard key)","d":"Yozuv qaysi serverga (bo‘limga) tushishini aniqlaydigan maydon. Yaxshi kalit yuklamani bo‘limlarga bir tekis taqsimlaydi; yomoni «issiq bo‘lim» (hot partition) hosil qiladi."},
-   {"t":"Конечная последовательность (eventual consistency)","d":"После записи реплики возвращаются в прежнее состояние не сразу, а через некоторое время."},
-   {"t":"TTL (Time To Live)","d":"Срок действия документа или ключа: после истечения срока его автоматически удаляет база данных."}
+   {"t":"NoSQL (Not only SQL)","d":"Базы, использующие модели данных, отличные от реляционных таблиц (документ, ключ-значение, семейство столбцов, граф). Обычно схема гибкая и масштабирование горизонтальное."},
+   {"t":"Документная БД (document DB)","d":"Данные хранятся в документах, похожих на JSON; поля каждого документа могут различаться. Примеры: MongoDB (в облаке MongoDB Atlas), Google Firestore, Azure Cosmos DB, Amazon DocumentDB."},
+   {"t":"База «ключ-значение» (key-value)","d":"Каждая запись хранится и читается по уникальному ключу — самая простая и быстрая модель. Примеры: Redis, Amazon DynamoDB (ключ-значение и документы), Memcached."},
+   {"t":"Семейство столбцов (wide-column)","d":"Строки группируются по ключу, в каждой может быть очень много столбцов; удобно для больших объёмов записи. Примеры: Apache Cassandra, Google Bigtable, HBase."},
+   {"t":"Графовая база","d":"Данные хранятся в виде узлов и рёбер (связей) между ними: сеть друзей, рекомендации. Примеры: Neo4j, Amazon Neptune."},
+   {"t":"Ключ секционирования (partition key, shard key)","d":"Поле, определяющее, на какой сервер (секцию) попадёт запись. Хороший ключ равномерно распределяет нагрузку по секциям; плохой создаёт «горячую секцию» (hot partition)."},
+   {"t":"Согласованность в конечном счёте (eventual consistency)","d":"После записи реплики приходят к одинаковому состоянию не мгновенно, а за короткое время. В этот период чтение может вернуть старое значение. Строгая (strong) согласованность всегда возвращает последнюю запись."},
+   {"t":"Время жизни пакета (TTL, Time To Live)","d":"Время жизни документа или ключа: по истечении база удаляет его автоматически. Удобно для сессий, одноразовых кодов, временных корзин."}
   ]
   </script></div>
 </section>
@@ -715,10 +715,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">Теорема CAP — в одной строке</span><p>Если в распределённой системе происходит разделение сети (P), система вынуждена выбирать либо <b>согласованность</b> (C — все видят одинаковые данные), либо <b>доступность</b> (A — на каждый запрос даётся ответ). Многие NoSQL-сервисы позволяют настраивать уровень согласованности: например, в DynamoDB чтение может быть согласованным в конечном счёте (по умолчанию) или строго согласованным; в Cosmos DB есть несколько уровней согласованности.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"В файловой базе документов в одном наборе могут быть разные поля.","a":true,"e":"Схема гибкая: на документе смартфона будет рам, на рубашке - размер."},
-   {"s":"В базах данных NoSQL нет понятия индекса.","a":false,"e":"Индексы есть , и это очень важно: фильтр без индекса сканирует коллекцию ."},
-   {"s":"Выбор поля date в качестве ключа раздела всегда лучший вариант.","a":false,"e":"Сегодня все записи попадают в один раздел горячий раздел. Ключ с несколькими значениями (например, user_id) лучше."},
-   {"s":"Читание сразу после записи в конечной последовательности может вернуть предыдущее значение.","a":true,"e":"Replikalar qisqa vaqt ichida yangilanadi; shu oraliqda eski nusxadan o‘qilishi mumkin."}]
+  [{"s":"В документной базе поля документов одной коллекции могут различаться.","a":true,"e":"Схема гибкая: в документе смартфона есть поле «ram», у рубашки — «размер»."},
+   {"s":"В NoSQL-базах нет понятия индекса.","a":false,"e":"Индексы есть и очень важны: фильтр без индекса просматривает всю коллекцию (collection scan)."},
+   {"s":"Выбрать ключом секционирования поле «дата» — всегда лучший вариант.","a":false,"e":"Все сегодняшние записи попадают в одну секцию — «горячую секцию». Лучше ключ с большим числом разных значений (например, user_id)."},
+   {"s":"При согласованности в конечном счёте чтение сразу после записи может вернуть старое значение.","a":true,"e":"Реплики обновляются за короткое время; в этом промежутке чтение может идти из старой копии."}]
   </script></div>
 </section>
 
@@ -766,12 +766,12 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a16-sh'); if(!w) return;
     var scr=w.querySelector('.a16-scr'), inp=w.querySelector('.a16-cmd'), ps=w.querySelector('.a16-ps');
-    var SEED=[{_id:1,nom:'Redmi Note 13',kategoriya:'telefon',narx:2900000,xususiyat:{ram:8,xotira:256},ombor:14},{_id:2,nom:'Samsung Galaxy A15',kategoriya:'telefon',narx:2100000,xususiyat:{ram:4,xotira:128},ombor:0},{_id:3,nom:'Paxta ko‘ylak',kategoriya:'kiyim',narx:180000,olcham:['M','L','XL'],ombor:40},{_id:4,nom:'Python darsligi',kategoriya:'kitob',narx:95000,muallif:'A. Karimov',ombor:12},{_id:5,nom:'Ноутбук Acer Aspire',kategoriya:'noutbuk',narx:6400000,xususiyat:{ram:16,xotira:512},ombor:3},{_id:6,nom:'Sport krossovka',kategoriya:'kiyim',narx:420000,olcham:['41','42','43'],ombor:9}];
+    var SEED=[{_id:1,nom:'Redmi Note 13',kategoriya:'telefon',narx:2900000,xususiyat:{ram:8,xotira:256},ombor:14},{_id:2,nom:'Samsung Galaxy A15',kategoriya:'telefon',narx:2100000,xususiyat:{ram:4,xotira:128},ombor:0},{_id:3,nom:'Paxta ko‘ylak',kategoriya:'kiyim',narx:180000,olcham:['M','L','XL'],ombor:40},{_id:4,nom:'Учебник по Python',kategoriya:'kitob',narx:95000,muallif:'A. Karimov',ombor:12},{_id:5,nom:'Noutbuk Acer Aspire',kategoriya:'noutbuk',narx:6400000,xususiyat:{ram:16,xotira:512},ombor:3},{_id:6,nom:'Спортивные кроссовки',kategoriya:'kiyim',narx:420000,olcham:['41','42','43'],ombor:9}];
     var DB={uzshop:{mahsulotlar:JSON.parse(JSON.stringify(SEED))},admin:{},local:{}}, IDX={'uzshop.mahsulotlar':['_id_']}, cur='test', hist=[], hi=0, oid=0;
-    var T=[['use','<code>use uzshop</code> перейти на базу'],['show','<code>show collections</code> просмотр пакетов'],['ins1','<code>insertOne</code> Добавить новый продукт с названием, категорией и ценой'],['insM','<code>insertMany</code> не менее 2 документов в одном приказе'],['find','<code>find</code> фильтр по категории'],['range','<code>$lt/$gt/$lte/$gte</code> — narx oralig‘i bo‘yicha qidiruv'],['sort','<code>.sort(...).limit(...)</code> — eng qimmat 3 ta mahsulot'],['upd','<code>updateOne</code> — <code>$set</code> yoki <code>$inc</code> bilan yangilash'],['idx','<code>createIndex</code> индекс в поле категории'],['del','<code>deleteOne</code> Удалить один документ']];
+    var T=[['use','<code>use uzshop</code> — перейдите в базу'],['show','<code>show collections</code> — посмотрите коллекции'],['ins1','<code>insertOne</code> — добавьте новый товар с названием, категорией и ценой'],['insM','<code>insertMany</code> — минимум 2 документа одной командой'],['find','<code>find</code> — фильтр по категории'],['range','<code>$lt/$gt/$lte/$gte</code> — поиск по диапазону цен'],['sort','<code>.sort(...).limit(...)</code> — 3 самых дорогих товара'],['upd','<code>updateOne</code> — обновление через <code>$set</code> или <code>$inc</code>'],['idx','<code>createIndex</code> — индекс по полю категории'],['del','<code>deleteOne</code> — удаление одного документа']];
     var done={};
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a16-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 10 topshiriq bajarildi — CRUD ko‘nikmasi tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a16-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Все 10 заданий выполнены — навык CRUD освоен!'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function lit(s){ s=s.trim(); if(s==='') return undefined;
       s=s.replace(/'([^'\\]*)'/g,function(m,a){return JSON.stringify(a);});
@@ -789,7 +789,7 @@ code{color:var(--accent)}
         if(k==='$gt') return v!==undefined&&v>x; if(k==='$gte') return v!==undefined&&v>=x; if(k==='$lt') return v!==undefined&&v<x; if(k==='$lte') return v!==undefined&&v<=x;
         if(k==='$in') return Array.isArray(x)&&x.some(function(y){return eq(v,y);}); if(k==='$nin') return Array.isArray(x)&&!x.some(function(y){return eq(v,y);});
         if(k==='$exists') return (v!==undefined)===!!x;
-        throw new Error('оператор , не поддерживаемый на тренажере: '+k); }); }
+        throw new Error('оператор не поддерживается тренажёром: '+k); }); }
     function match(d,f){ if(!f) return true; return Object.keys(f).every(function(k){ return cond(get(d,k),f[k]); }); }
     function fmt(d){ return JSON.stringify(d).replace(/"([A-Za-z_$][\w$]*)":/g,'$1: ').replace(/,(?=[A-Za-z_$"{\[])/g,', '); }
     function newId(){ oid++; return 'ObjectId(\'65f0c0de'+String(1000+oid)+'a1b2c3d4e5\')'; }
@@ -797,38 +797,38 @@ code{color:var(--accent)}
     function run(c){
       var s=c.trim(); out(cur+'> '+c); if(!s) return;
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('Buyruqlar: show dbs | use NOM | db | show collections | db.createCollection("nom")\n db.T.insertOne({...}) | db.T.insertMany([{...},{...}])\n db.T.find(filtr) [.sort({maydon: 1|-1})] [.limit(n)] | db.T.countDocuments(filtr)\n db.T.updateOne(filtr, {$set|$inc|$unset: {...}}) | db.T.updateMany(...)\n db.T.deleteOne(filtr) | db.T.deleteMany(filtr) | db.T.createIndex({maydon: 1}) | db.T.getIndexes() | db.T.drop()\n Operatorlar: $eq $ne $gt $gte $lt $lte $in $nin $exists');return;}
+      if(s==='help'){out('Команды: show dbs | use NOM | db | show collections | db.createCollection("nom")\n db.T.insertOne({...}) | db.T.insertMany([{...},{...}])\n db.T.find(filtr) [.sort({maydon: 1|-1})] [.limit(n)] | db.T.countDocuments(filtr)\n db.T.updateOne(filtr, {$set|$inc|$unset: {...}}) | db.T.updateMany(...)\n db.T.deleteOne(filtr) | db.T.deleteMany(filtr) | db.T.createIndex({maydon: 1}) | db.T.getIndexes() | db.T.drop()\n Операторы: $eq $ne $gt $gte $lt $lte $in $nin $exists');return;}
       if(s==='show dbs'||s==='show databases'){ Object.keys(DB).sort().forEach(function(k){ if(Object.keys(DB[k]).length||k==='admin'||k==='local') out(k+'   '+(k==='uzshop'?'48.00 KiB':'40.00 KiB')); }); return; }
       if(s==='db'){out(cur);return;}
       var m=s.match(/^use\s+([A-Za-z_][\w-]*)$/); if(m){cur=m[1]; ps.textContent=cur+'>'; out('switched to db '+cur); if(cur==='uzshop') ok('use'); return;}
-      if(s==='show collections'||s==='show tables'){ var cs=Object.keys(DB[cur]||{}); out(cs.length?cs.join('\n'):'(to‘plam yo‘q)'); if(cur==='uzshop'&&cs.length) ok('show'); return; }
+      if(s==='show collections'||s==='show tables'){ var cs=Object.keys(DB[cur]||{}); out(cs.length?cs.join('\n'):'(коллекций нет)'); if(cur==='uzshop'&&cs.length) ok('show'); return; }
       m=s.match(/^db\.createCollection\(\s*["']([\w-]+)["']\s*\)$/); if(m){ coll(m[1]); out('{ ok: 1 }'); return; }
       m=s.match(/^db\.([A-Za-z_]\w*)\.(\w+)\(([\s\S]*?)\)((?:\.(?:sort|limit|skip)\([^)]*\))*)\s*;?$/);
-      if(!m){ out('SyntaxError / trenajor bu buyruqni tanimadi. Namuna: db.mahsulotlar.find({kategoriya: "telefon"})  (help)'); return; }
+      if(!m){ out('SyntaxError / тренажёр не распознал эту команду. Пример: db.mahsulotlar.find({kategoriya: "telefon"})  (help)'); return; }
       var tn=m[1], op=m[2], args, chain=m[4]||'';
-      try{ args=split(m[3]).map(lit); }catch(e){ out('SyntaxError: ошибка в написании объекта. Ключ: значение, строки должны быть соседствующими, запятые - парными.'); return; }
+      try{ args=split(m[3]).map(lit); }catch(e){ out('SyntaxError: ошибка в записи объекта. Ключ: значение, строки в кавычках, скобки должны быть парными.'); return; }
       var C=coll(tn), key=cur+'.'+tn; if(!IDX[key]) IDX[key]=['_id_'];
       try{
-      if(op==='insertOne'){ var d=args[0]; if(!d||typeof d!=='object'||Array.isArray(d)){out('MongoInvalidArgumentError: insertOne принимает один объект');return;} if(d._id===undefined) d._id=newId(); C.push(d); out('{\n  acknowledged: true,\n  insertedId: '+d._id+'\n}'); if(cur==='uzshop'&&tn==='mahsulotlar'&&d.nom&&typeof d.narx==='number') ok('ins1'); else if(typeof d.narx!=='number') out('(trenajor) Maslahat: narx raqam bo‘lsin (qo‘shtirnoqsiz), aks holda $lt/$gt va saralash noto‘g‘ri ishlaydi.'); return; }
-      if(op==='insertMany'){ var a=args[0]; if(!Array.isArray(a)){out('MongoInvalidArgumentError: insertMany massiv qabul qiladi: [{...}, {...}]');return;} var ids=[]; a.forEach(function(d,i){ if(d._id===undefined) d._id=newId(); C.push(d); ids.push('    \''+i+'\': '+d._id); }); out('{\n  acknowledged: true,\n  insertedIds: {\n'+ids.join(',\n')+'\n  }\n}'); if(a.length>=2) ok('insM'); return; }
+      if(op==='insertOne'){ var d=args[0]; if(!d||typeof d!=='object'||Array.isArray(d)){out('MongoInvalidArgumentError: insertOne принимает один объект');return;} if(d._id===undefined) d._id=newId(); C.push(d); out('{\n  acknowledged: true,\n  insertedId: '+d._id+'\n}'); if(cur==='uzshop'&&tn==='mahsulotlar'&&d.nom&&typeof d.narx==='number') ok('ins1'); else if(typeof d.narx!=='number') out('(тренажёр) Совет: цена должна быть числом (без кавычек), иначе $lt/$gt и сортировка работают неверно.'); return; }
+      if(op==='insertMany'){ var a=args[0]; if(!Array.isArray(a)){out('MongoInvalidArgumentError: insertMany принимает массив: [{...}, {...}]');return;} var ids=[]; a.forEach(function(d,i){ if(d._id===undefined) d._id=newId(); C.push(d); ids.push('    \''+i+'\': '+d._id); }); out('{\n  acknowledged: true,\n  insertedIds: {\n'+ids.join(',\n')+'\n  }\n}'); if(a.length>=2) ok('insM'); return; }
       if(op==='find'||op==='findOne'){ var f=args[0], r=C.filter(function(d){return match(d,f);});
         var cm, re=/\.(sort|limit|skip)\(([^)]*)\)/g, hasS=false, hasL=false;
         while((cm=re.exec(chain))){ if(cm[1]==='sort'){ var so=lit(cm[2]); var ks=Object.keys(so); r=r.slice().sort(function(x,y){ for(var i=0;i<ks.length;i++){ var a1=get(x,ks[i]), b1=get(y,ks[i]); if(a1<b1) return -so[ks[i]]; if(a1>b1) return so[ks[i]]; } return 0; }); hasS=true; }
           if(cm[1]==='limit'){ r=r.slice(0,parseInt(cm[2],10)||0); hasL=true; } if(cm[1]==='skip'){ r=r.slice(parseInt(cm[2],10)||0); } }
         if(op==='findOne') r=r.slice(0,1);
-        if(!r.length) out(op==='findOne'?'null':'(hech narsa topilmadi)'); else r.forEach(function(d){out(fmt(d));});
+        if(!r.length) out(op==='findOne'?'null':'(ничего не найдено)'); else r.forEach(function(d){out(fmt(d));});
         if(cur==='uzshop'&&tn==='mahsulotlar'){ var fs=JSON.stringify(f||{});
           if(f&&f.kategoriya!==undefined) ok('find');
           if(/\$(lt|gt|lte|gte)/.test(fs)&&fs.indexOf('narx')>=0) ok('range');
           if(hasS&&hasL&&chain.indexOf('-1')>=0) ok('sort');
-          if(f&&Object.keys(f).length&&!(IDX[key].some(function(i){return Object.keys(f).some(function(k){return i.indexOf(k+'_')===0;});})) && C.length>5) out('(trenajor) Indekssiz filtr: '+C.length+' В большом наборе это медленно.'); }
+          if(f&&Object.keys(f).length&&!(IDX[key].some(function(i){return Object.keys(f).some(function(k){return i.indexOf(k+'_')===0;});})) && C.length>5) out('(тренажёр) Фильтр без индекса: '+C.length+' док. просмотрено полностью (COLLSCAN). На большой коллекции это медленно.'); }
         return; }
       if(op==='countDocuments'){ var n=C.filter(function(d){return match(d,args[0]);}).length; out(String(n)); return; }
       if(op==='updateOne'||op==='updateMany'){ var f2=args[0], u=args[1]; if(!u||typeof u!=='object'||!Object.keys(u).length||Object.keys(u)[0][0]!=='$'){out('MongoInvalidArgumentError: Update document requires atomic operators ($set, $inc, $unset)');return;}
         var hit=C.filter(function(d){return match(d,f2);}); if(op==='updateOne') hit=hit.slice(0,1);
-        hit.forEach(function(d){ Object.keys(u).forEach(function(o){ var v=u[o]; Object.keys(v).forEach(function(p){ if(o==='$set') setp(d,p,v[p]); else if(o==='$inc') setp(d,p,(get(d,p)||0)+v[p]); else if(o==='$unset'){ var a2=p.split('.'), t=d; for(var i=0;i<a2.length-1;i++){t=t&&t[a2[i]];} if(t) delete t[a2[a2.length-1]]; } else throw new Error('qo‘llab-quvvatlanmaydi: '+o); }); }); });
-        out('{\n  acknowledged: true,\n  insertedId: null,\n  matchedCount: '+hit.length+',\n  modifiedCount: '+hit.length+',\n  upsertedCount: 0\n}'); if(hit.length&&cur==='uzshop') ok('upd'); else if(!hit.length) out('(trenajor) Filtrga mos hujjat topilmadi — hech narsa o‘zgarmadi.'); return; }
-      if(op==='deleteOne'||op==='deleteMany'){ var f3=args[0]; if(op==='deleteMany'&&(!f3||!Object.keys(f3).length)) out('(trenajor) DIQQAT: bo‘sh filtr bilan deleteMany to‘plamdagi BARCHA hujjatlarni o‘chiradi!');
+        hit.forEach(function(d){ Object.keys(u).forEach(function(o){ var v=u[o]; Object.keys(v).forEach(function(p){ if(o==='$set') setp(d,p,v[p]); else if(o==='$inc') setp(d,p,(get(d,p)||0)+v[p]); else if(o==='$unset'){ var a2=p.split('.'), t=d; for(var i=0;i<a2.length-1;i++){t=t&&t[a2[i]];} if(t) delete t[a2[a2.length-1]]; } else throw new Error('не поддерживается: '+o); }); }); });
+        out('{\n  acknowledged: true,\n  insertedId: null,\n  matchedCount: '+hit.length+',\n  modifiedCount: '+hit.length+',\n  upsertedCount: 0\n}'); if(hit.length&&cur==='uzshop') ok('upd'); else if(!hit.length) out('(тренажёр) Документ по фильтру не найден — ничего не изменилось.'); return; }
+      if(op==='deleteOne'||op==='deleteMany'){ var f3=args[0]; if(op==='deleteMany'&&(!f3||!Object.keys(f3).length)) out('(тренажёр) ВНИМАНИЕ: deleteMany с пустым фильтром удалит ВСЕ документы коллекции!');
         var k2=0; for(var i=C.length-1;i>=0;i--){ if(match(C[i],f3)){ if(op==='deleteOne'){ /* birinchisini topish */ } } }
         if(op==='deleteOne'){ for(var j=0;j<C.length;j++){ if(match(C[j],f3)){ C.splice(j,1); k2=1; break; } } }
         else { var keep=C.filter(function(d){return !match(d,f3);}); k2=C.length-keep.length; C.length=0; keep.forEach(function(d){C.push(d);}); }
@@ -836,8 +836,8 @@ code{color:var(--accent)}
       if(op==='createIndex'){ var ix=args[0]; if(!ix||typeof ix!=='object'){out('MongoInvalidArgumentError: createIndex({maydon: 1})');return;} var nm=Object.keys(ix).map(function(k){return k+'_'+ix[k];}).join('_'); if(IDX[key].indexOf(nm)<0) IDX[key].push(nm); out(nm); if(ix.kategoriya!==undefined&&cur==='uzshop') ok('idx'); return; }
       if(op==='getIndexes'){ out('[\n'+IDX[key].map(function(n){return '  { v: 2, key: { '+(n==='_id_'?'_id: 1':n.replace(/_(-?1)(_|$)/g,': $1, ').replace(/, $/,''))+' }, name: \''+n+'\' }';}).join(',\n')+'\n]'); return; }
       if(op==='drop'){ delete DB[cur][tn]; delete IDX[key]; out('true'); return; }
-      if(op==='aggregate'){ out('(trenajor) aggregate bu trenajorda yo‘q — uni haqiqiy mongosh’da sinab ko‘ring. Bu yerda guruhlashni Python topshirig‘ida qilasiz.'); return; }
-      out('TypeError: db.'+tn+'.'+op+' is not a function (trenajor: help)');
+      if(op==='aggregate'){ out('(тренажёр) aggregate в этом тренажёре нет — попробуйте в настоящем mongosh. Здесь группировку вы сделаете в задании на Python.'); return; }
+      out('TypeError: db.'+tn+'.'+op+' is not a function (тренажёр: help)');
       }catch(e){ out('MongoServerError: '+e.message); }
     }
     function go(){ var v=inp.value; if(v.trim()){hist.push(v); hi=hist.length;} run(v); inp.value=''; inp.focus(); }
@@ -879,16 +879,16 @@ code{color:var(--accent)}
       var bars=q('.a16-bars'); bars.innerHTML=''; bars.style.gridTemplateColumns='repeat('+np+',1fr)';
       var top=Math.max(mx,cap)*1.1;
       load.forEach(function(l,ix){ var d=document.createElement('div'); d.className='a16-bar'; var b=document.createElement('i'); b.style.height=(l/top*150)+'px'; if(l>cap) b.className='hot'; var s=document.createElement('small'); s.textContent='B'+ix+': '+l; d.appendChild(b); d.appendChild(s); bars.appendChild(d); });
-      var line=document.createElement('div'); line.className='a16-cap'; line.style.bottom=(8+18+cap/top*150)+'px'; line.title='емкость раздела: 300 запросов в секунду'; bars.appendChild(line);
-      q('.a16-max').textContent=mx+' so‘rov/s'; q('.a16-thr').textContent=thr+' ('+(thr/rps*100).toFixed(1)+'%)'; q('.a16-okp').textContent=((rps-thr)/rps*100).toFixed(1)+'%';
+      var line=document.createElement('div'); line.className='a16-cap'; line.style.bottom=(8+18+cap/top*150)+'px'; line.title='пропускная способность секции: 300 запр./с'; bars.appendChild(line);
+      q('.a16-max').textContent=mx+' запр./с'; q('.a16-thr').textContent=thr+' ('+(thr/rps*100).toFixed(1)+'%)'; q('.a16-okp').textContent=((rps-thr)/rps*100).toFixed(1)+'%';
       var msg='';
-      if(key==='sana') msg='Сегодня все сообщения имеют один ключ и попадают в один раздел. увеличение количества разделов не поможет: это горячий раздел.';
-      else if(key==='kat') msg='Ключ имеет только 4 значения, и они неравномерны (много групповых ящиков).';
-      else if(key==='user') msg='Ключ с несколькими значениями загрузка практически равномерна. По мере роста трафика можно увеличивать разделение и расширять его.';
-      else msg='Композитный ключ также распределяет сообщения одного пользователя по старым месяцам в отдельные фрагменты (полезно для более активных пользователей).';
-      q('.a16-res').innerHTML=(thr===0?'<b style="color:var(--ok)">:ik-ok: Cheklov yo‘q.</b> ':'<b style="color:#DC2626">:ik-ogoh: '+thr+' so‘rov/s cheklanmoqda.</b> ')+msg;
+      if(key==='sana') msg='У всех сегодняшних сообщений один ключ — все попадают в одну секцию. Увеличение числа секций тоже не поможет: это «горячая секция».';
+      else if(key==='kat') msg='У ключа всего 4 значения, и они неравномерны (групповых чатов много). Даже если добавить секции, всё сверх 4 останется пустым.';
+      else if(key==='user') msg='Ключ с множеством разных значений — нагрузка почти равномерна. При росте трафика можно расширяться, добавляя секции.';
+      else msg='Составной ключ тоже распределяет равномерно и выносит сообщения одного пользователя за прошлые месяцы в отдельные части (полезно для очень активного пользователя).';
+      q('.a16-res').innerHTML=(thr===0?'<b style="color:var(--ok)">:ik-ok: Ограничений нет.</b> ':'<b style="color:#DC2626">:ik-ogoh: '+thr+' запр./с отклоняется из-за лимита.</b> ')+msg;
       if(thr===0 && rps>=2000) found.big=true; if(key==='sana' && np===12) found.sana=true;
-      if(found.big && found.sana) q('.a16-res').innerHTML+='<br><b>:ik-kubok: Tajriba yakunlandi:</b> 2000+ trafikda cheklovsiz kalitni topdingiz va «sana» kalitini bo‘limlar ko‘paytirib ham qutqarib bo‘lmasligini ko‘rdingiz.';
+      if(found.big && found.sana) q('.a16-res').innerHTML+='<br><b>:ik-kubok: Эксперимент завершён:</b> вы нашли ключ без ограничений при трафике 2000+ и увидели, что ключ «дата» не спасти даже увеличением числа секций.';
     }
     ['.a16-key','.a16-rps','.a16-np'].forEach(function(s){ q(s).addEventListener('change',calc); });
     calc();
@@ -898,10 +898,10 @@ code{color:var(--accent)}
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Цена стала строкой","task":"<p>To‘plamga <code>{nom: \"Daftar\", narx: \"12000\"}</code> qo‘shildi (narx qo‘shtirnoqda). So‘ng <code>find({narx: {$lt: 50000}})</code> bajarildi.</p>","predict":{"q":"Будет ли книга работать?","o":["Ha, 12000 &lt; 50000","Нет строки и числа не сопоставляются","Ошибка и остановка базы данных","Да, но дважды"],"a":1},"result":"Chiqmaydi","why":"MongoDB не смешивает типы: числовой фильтр пропускает значение строки.","more":"Без схемы база не проверяет типы это делает приложение или JSON Schema validator."},
-   {"t":"Indekssiz qidiruv","task":"<p>To‘plamda 5 million hujjat bor, <code>kategoriya</code> maydonida indeks yo‘q. <code>find({kategoriya: \"kitob\"})</code> bajarilmoqda.</p>","predict":{"q":"Что делает база?","o":["Найти только книги","Просматривает все 5 миллионов документов (COLLSCAN)","Отклонить запрос","Автоматическое создание индекса"],"a":1},"result":"Полный просмотр","why":"Без индекса нет другого способа найти соответствующие документы.","more":"<code>createIndex({kategoriya: 1})</code> dan so‘ng reja IXSCAN bo‘ladi — <code>explain()</code> bilan tekshiriladi."},
-   {"t":"Yakuniy izchillik","task":"<p>Пользователь сменил фотографию профиля в Telegram (запись ушла на одну реплика). Прошло 100 мс, а другая реплика прочитала профиль.</p>","predict":{"q":"Что может помешать учебе?","o":["Только новые изображения","Можно также вернуть старую картинку","Ошибка","Bo‘sh profil"],"a":1},"result":"Может быть устаревшим","why":"В конечной последовательности реплики обновляются с небольшим задержкой.","more":"Сильное последовательное чтение (например, R + W &gt; Это устраняет проблему, но увеличивает задержку и стоимость."},
-   {"t":"TTL indeks","task":"<p>SMS-kodlar to‘plamida <code>yaratilgan</code> maydoniga 300 soniyalik TTL indeks bor. Kod 12:00:00 da yozildi.</p>","predict":{"q":"Когда документ будет выключен?","o":["Hech qachon","Taxminan 12:05 dan keyin (fon jarayoni biroz kechikishi mumkin)","Aynan 12:05:00.000 da, millisekundigacha","Darhol"],"a":1},"result":"По прошествии некоторого времени, в процессе создания","why":"TTL Автоматическая очистка: просроченные документы удаляются в процессе периодического запуска фона.","more":"Поэтому при проверке кода приложение должно самостоятельно проверить срок действия."}]
+  [{"t":"Цена осталась строкой","task":"<p>В коллекцию добавили <code>{nom: \"Daftar\", narx: \"12000\"}</code> (цена в кавычках). Затем выполнили <code>find({narx: {$lt: 50000}})</code>.</p>","predict":{"q":"Появится ли тетрадь в результате?","o":["Ha, 12000 &lt; 50000","Нет — строка и число не сравниваются","Возникнет ошибка, и база остановится","Да, но дважды"],"a":1},"result":"Не выводится","why":"MongoDB не сравнивает значения разных типов: числовой фильтр пропускает строковое значение.","more":"База без схемы не проверяет типы — это делает приложение или валидация схемы (JSON Schema validator)."},
+   {"t":"Поиск без индекса","task":"<p>В коллекции 5 миллионов документов, по полю <code>kategoriya</code> индекса нет. Выполняется <code>find({kategoriya: \"kitob\"})</code>.</p>","predict":{"q":"Что сделает база?","o":["Сразу найдёт только книги","Просмотрит все 5 миллионов документов (COLLSCAN)","Отклонит запрос","Сама создаст индекс"],"a":1},"result":"Полный просмотр","why":"Без индекса другого способа найти подходящие документы нет.","more":"После <code>createIndex({kategoriya: 1})</code> план станет IXSCAN — проверяется через <code>explain()</code>."},
+   {"t":"Согласованность в конечном счёте","task":"<p>Пользователь сменил фото профиля в Telegram (запись ушла на одну реплику). Через 100 мс профиль прочитали с другой реплики.</p>","predict":{"q":"Что может вернуть чтение?","o":["Только новое фото","Может вернуться и старое фото","Ошибка","Пустой профиль"],"a":1},"result":"Может быть старое значение","why":"При согласованности в конечном счёте реплики обновляются с небольшой задержкой.","more":"Строго согласованное чтение (например, кворум R + W &gt; N) устраняет эту проблему, но растут задержка и стоимость."},
+   {"t":"TTL-индекс","task":"<p>В коллекции SMS-кодов на поле <code>yaratilgan</code> есть TTL-индекс на 300 секунд. Код записан в 12:00:00.</p>","predict":{"q":"Когда удалится документ?","o":["Никогда","Примерно после 12:05 (фоновый процесс может чуть запаздывать)","Ровно в 12:05:00.000, с точностью до миллисекунды","Сразу"],"a":1},"result":"После истечения срока, фоновым процессом","why":"TTL — автоматическая очистка: просроченные документы удаляет периодически запускаемый фоновый процесс.","more":"Поэтому при проверке кода приложение должно само проверять и срок."}]
   </script></div>
 </section>
 
@@ -911,19 +911,19 @@ code{color:var(--accent)}
 
   <h3>1. Порядок работы с документной базой</h3>
   <div class="w-order" data-title="Последовательность работы в MongoDB Atlas"><script type="application/json">
-  ["Создание бесплатного кластера (выбор провайдера и региона)","Создание пользователя и строгого пароля","Добавить только свой IP- адрес в Network Access","подключение через линию соединения с моншоном","use uzshop перейти на базу данных","Добавить документы с помощью insertOne / insertMany","Читать с помощью фильтра find и создавать индекс с помощью createIndex","Удалить набор и кластер после завершения тренировки"]
+  ["Создать бесплатный кластер (выбрать провайдера и регион)","Создать пользователя базы и надёжный пароль","Добавить в Network Access только свой IP-адрес","Подключиться через mongosh по строке подключения","use uzshop — переход в базу","Добавить документы через insertOne / insertMany","Читать с фильтром через find и создать индекс через createIndex","После упражнения удалить коллекцию и кластер"]
   </script></div>
 
   <h3>2. Данные ↔ подходящий вид NoSQL</h3>
   <div class="w-match" data-title="Для каких данных какой вид удобнее?"><script type="application/json">
-  [["Карточки различных спецификаций винограда","Hujjatli baza"],["Сеанс пользователя и корзина (быстрое чтение, TTL)","Ключевое значение (Redis, DynamoDB)"],["Температурные записи с полевых датчиков в секунду","Семья столбцов (Bigtable, Cassandra)"],["Рекомендации людей , которых вы можете знать","Graf bazasi"],["Банковский перевод: конвертация двух счетов в одной транзакции","Реляционная база данных (SQL)"],["Сохранение одноразового SMS-кода в течение 5 минут","Ключ-ценность с TTL"]]
+  [["Карточки товаров Uzum с разными характеристиками","Документная база"],["Сессия пользователя и корзина (быстрое чтение, TTL)","Ключ-значение (Redis, DynamoDB)"],["Ежесекундные записи температуры с полевых датчиков","Семейство столбцов (Bigtable, Cassandra)"],["Рекомендации «Возможно, вы знакомы»","Графовая база"],["Банковский перевод: изменение двух счетов в одной транзакции","Реляционная (SQL) база"],["Хранить одноразовый SMS-код 5 минут","Ключ-значение с TTL"]]
   </script></div>
 
   <h3>3. Выберите ключ раздела</h3>
   <div class="w-quiz" data-title="3. Partition key — 3 ситуации"><script type="application/json">
-  [{"q":"Таблица транзакций в приложении, аналогичном Payme. Основной запрос: Последние 50 платежей пользователя. Лучший ключ раздела?","o":["user_id (ключ выбора время)","to‘lov sanasi","valyuta (UZS)","состояние оплаты (успешная / отклоненная)"],"a":0,"e":"user_id является многозначным, и запрос по этому ключу будет читаться быстрее одного раздела, отсортированного по времени."},
-   {"q":"Интернет вещей: 10 000 датчиков записывают значения каждую секунду.","o":["текущий час (например, 2026-11-28T10)","datchik_id","datchik_id + день","datchik_id + час"],"a":0,"e":"Все записи в этом часе попадают на одну клавишу перезагружается один раздел."},
-   {"q":"В университетском LMS есть запрос по результатам тестов: \"все результаты студента X\" и \"рейтинги по предмету Y\".","o":["Первичный ключ student_id, дополнительный (вторичный) индекс для запроса по предмету","Ключ учебный год","Ключ балл результата","Полный просмотр (сканирование) для обоих запросов"],"a":0,"e":"В NoSQL основной запрос опирается на ключ, а второй - на вторичный индекс (GSI)."}]
+  [{"q":"Таблица транзакций в приложении вроде Payme. Основной запрос: «последние 50 платежей пользователя». Лучший ключ секционирования?","o":["user_id (ключ сортировки — время)","дата платежа","валюта (UZS)","статус платежа (успешно / отклонён)"],"a":0,"e":"У user_id много разных значений, и запрос идёт именно по нему — быстрое чтение из одной секции с сортировкой по времени."},
+   {"q":"IoT: 10 000 датчиков ежесекундно пишут значения. Какой ключ создаст «горячую секцию»?","o":["текущий час (например, 2026-11-28T10)","datchik_id","датчик_id + день","датчик_id + час"],"a":0,"e":"Все записи этого часа попадают в один ключ — одна секция перегружается."},
+   {"q":"Результаты тестов в университетской LMS: есть запросы «все результаты студента X» и «рейтинг по предмету Y». Правильный подход?","o":["Основной ключ — talaba_id, для запроса по предмету дополнительный (вторичный) индекс","Ключ — учебный год","Ключ — балл результата","Полный просмотр (scan) для обоих запросов"],"a":0,"e":"В NoSQL основной запрос опирается на ключ, второй — на вторичный индекс (GSI, secondary index)."}]
   </script></div>
 
   <h3>4. Фильтрация документов</h3>
@@ -936,7 +936,7 @@ kat = input().strip()
 maks = int(input())
 # isinstance(d.get("narx"), int) — narx haqiqatan sonmi?
   </script>
-  <script type="application/json" class="testlar">[{"in": "4\n{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000}\n{\"nom\":\"iPhone 15\",\"kategoriya\":\"telefon\",\"narx\":11500000}\ntelefon\n3000000", "out": "Samsung A15 — 2100000\nRedmi Note 13 — 2900000\nJami: 2 ta"}, {"in": "3\n{\"nom\":\"Krossovka\",\"kategoriya\":\"kiyim\",\"narx\":420000}\n{\"nom\":\"Ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000,\"olcham\":[\"M\",\"L\"]}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\nkiyim\n500000", "out": "Ko‘ylak — 180000\nKrossovka — 420000\nJami: 2 ta", "nom":"har xil maydonlar"}, {"in": "2\n{\"nom\":\"Daftar\",\"kategoriya\":\"kitob\",\"narx\":\"12000\"}\n{\"nom\":\"Ruchka\",\"kategoriya\":\"kitob\"}\nkitob\n50000", "out": "Topilmadi", "nom":"narx satr / yo‘q"}, {"in": "3\n{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":10}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":5}\n{\"nom\":\"C\",\"kategoriya\":\"x\",\"narx\":10}\nx\n10", "out": "B — 5\nA — 10\nC — 10\nJami: 3 ta", "nom":"chegara va teng narx"}]</script>
+  <script type="application/json" class="testlar">[{"in": "4\n{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000}\n{\"nom\":\"iPhone 15\",\"kategoriya\":\"telefon\",\"narx\":11500000}\ntelefon\n3000000", "out": "Samsung A15 — 2100000\nRedmi Note 13 — 2900000\nJami: 2 ta"}, {"in": "3\n{\"nom\":\"Krossovka\",\"kategoriya\":\"kiyim\",\"narx\":420000}\n{\"nom\":\"Ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000,\"olcham\":[\"M\",\"L\"]}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\nkiyim\n500000", "out": "Ko‘ylak — 180000\nKrossovka — 420000\nJami: 2 ta", "nom":"разные поля"}, {"in": "2\n{\"nom\":\"Daftar\",\"kategoriya\":\"kitob\",\"narx\":\"12000\"}\n{\"nom\":\"Ruchka\",\"kategoriya\":\"kitob\"}\nkitob\n50000", "out": "Topilmadi", "nom":"цена строкой / отсутствует"}, {"in": "3\n{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":10}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":5}\n{\"nom\":\"C\",\"kategoriya\":\"x\",\"narx\":10}\nx\n10", "out": "B — 5\nA — 10\nC — 10\nJami: 3 ta", "nom":"граница и равная цена"}]</script>
   <script type="text/plain" class="yechim">
 import json
 n = int(input())
@@ -959,7 +959,7 @@ while True:
     if s[0] == "tamom":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in": "0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom", "out": "4821\n4821\n(nil)", "nom":"SMS-kod 5 daqiqa"}, {"in": "0 SET savat:u1 3ta 60\n10 SET savat:u2 1ta 30\n50 GET savat:u2\n59 GET savat:u1\n70 GET savat:u1\n5 GET yoq\ntamom", "out": "(nil)\n3ta\n(nil)\n(nil)"}, {"in": "0 SET a 1 10\n5 SET a 2 10\n12 GET a\n15 GET a\ntamom", "out": "2\n(nil)", "nom":"qayta SET"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom", "out": "4821\n4821\n(nil)", "nom":"SMS-код на 5 минут"}, {"in": "0 SET savat:u1 3ta 60\n10 SET savat:u2 1ta 30\n50 GET savat:u2\n59 GET savat:u1\n70 GET savat:u1\n5 GET yoq\ntamom", "out": "(nil)\n3ta\n(nil)\n(nil)"}, {"in": "0 SET a 1 10\n5 SET a 2 10\n12 GET a\n15 GET a\ntamom", "out": "2\n(nil)", "nom":"повторный SET"}]</script>
   <script type="text/plain" class="yechim">
 baza = {}
 while True:
@@ -985,7 +985,7 @@ def h(s):
     return int(hashlib.md5(s.encode()).hexdigest(), 16) % 360
 tugunlar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-a (233)\nuser_2 -> srv-a (288)\nchat_77 -> srv-a (163)\nkanal_adu -> srv-a (217)\nhemis -> srv-a (164)","nom":"3 server"},{"in":"srv-a srv-b srv-c srv-d\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-d (233)\nuser_2 -> srv-d (288)\nchat_77 -> srv-d (163)\nkanal_adu -> srv-d (217)\nhemis -> srv-d (164)","nom":"srv-d qo‘shildi"},{"in":"tashkent frankfurt\n3\nhemis\nuzum\npayme","out":"hemis -> tashkent (164)\nuzum -> tashkent (52)\npayme -> frankfurt (257)"},{"in":"n1 n2 n3 n4 n5\n6\na\nb\nc\nd\ne\nf","out":"a -> n1 (217)\nb -> n5 (103)\nc -> n4 (43)\nd -> n1 (213)\ne -> n1 (346)\nf -> n1 (239)","nom":"aylanib o‘tish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-a (233)\nuser_2 -> srv-a (288)\nchat_77 -> srv-a (163)\nkanal_adu -> srv-a (217)\nhemis -> srv-a (164)","nom":"3 server"},{"in":"srv-a srv-b srv-c srv-d\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-d (233)\nuser_2 -> srv-d (288)\nchat_77 -> srv-d (163)\nkanal_adu -> srv-d (217)\nhemis -> srv-d (164)","nom":"добавлен srv-d"},{"in":"tashkent frankfurt\n3\nhemis\nuzum\npayme","out":"hemis -> tashkent (164)\nuzum -> tashkent (52)\npayme -> frankfurt (257)"},{"in":"n1 n2 n3 n4 n5\n6\na\nb\nc\nd\ne\nf","out":"a -> n1 (217)\nb -> n5 (103)\nc -> n4 (43)\nd -> n1 (213)\ne -> n1 (346)\nf -> n1 (239)","nom":"переход по кругу"}]</script>
   <script type="text/plain" class="yechim">
 import hashlib
 def h(s):
@@ -1065,7 +1065,7 @@ for k in kalitlar:
 for i in range(n - 1):
     print(f"B{i}: {sanoq[i]}")
   </script>
-  <script type="application/json" class="testlar">[{"in": "4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8", "out": "B0: 2\nB1: 2\nB2: 2\nB3: 2"}, {"in": "3\n2026-11-28 2026-11-28 2026-11-28 2026-11-29", "out": "B0: 3\nB1: 1\nB2: 0", "nom":"sana kaliti"}, {"in": "2\na b c d e f", "out": "B0: 3\nB1: 3"}]</script>
+  <script type="application/json" class="testlar">[{"in": "4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8", "out": "B0: 2\nB1: 2\nB2: 2\nB3: 2"}, {"in": "3\n2026-11-28 2026-11-28 2026-11-28 2026-11-29", "out": "B0: 3\nB1: 1\nB2: 0", "nom":"ключ по дате"}, {"in": "2\na b c d e f", "out": "B0: 3\nB1: 3"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 kalitlar = input().split()
@@ -1102,7 +1102,7 @@ while True:
 f = json.loads(input())
 # ol(hujjat, "a.b") va mos(qiymat, shart) funksiyalarini yozing
     </script>
-    <script type="application/json" class="testlar">[{"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000,\"xususiyat\":{\"ram\":8}}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000,\"xususiyat\":{\"ram\":4}}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Noutbuk Acer\",\"kategoriya\":\"noutbuk\",\"narx\":6400000,\"xususiyat\":{\"ram\":16}}\n---\n{\"xususiyat.ram\":{\"$gte\":8}}", "out": "Redmi Note 13\nNoutbuk Acer\nJami: 2", "nom":"ichki maydon"}, {"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\n---\n{\"kategoriya\":{\"$in\":[\"kiyim\",\"kitob\"]},\"narx\":{\"$lt\":150000}}", "out": "Kitob\nJami: 1", "nom":"$in + $lt"}, {"in": "{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":\"500\"}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":500}\n---\n{\"narx\":{\"$gt\":100}}", "out": "B\nJami: 1", "nom":"satr va son"}, {"in": "{\"nom\":\"A\",\"holat\":\"faol\"}\n{\"nom\":\"B\",\"holat\":\"bloklangan\"}\n{\"nom\":\"C\"}\n---\n{\"holat\":{\"$ne\":\"bloklangan\"}}", "out": "A\nC\nJami: 2", "nom":"$ne va yo‘q maydon"}, {"in": "{\"nom\":\"Redmi\",\"kategoriya\":\"telefon\"}\n{\"nom\":\"Samsung\",\"kategoriya\":\"telefon\"}\n---\n{\"kategoriya\":\"kiyim\"}", "out": "Jami: 0", "nom":"hech narsa"}]</script>
+    <script type="application/json" class="testlar">[{"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000,\"xususiyat\":{\"ram\":8}}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000,\"xususiyat\":{\"ram\":4}}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Noutbuk Acer\",\"kategoriya\":\"noutbuk\",\"narx\":6400000,\"xususiyat\":{\"ram\":16}}\n---\n{\"xususiyat.ram\":{\"$gte\":8}}", "out": "Redmi Note 13\nNoutbuk Acer\nJami: 2", "nom":"вложенное поле"}, {"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\n---\n{\"kategoriya\":{\"$in\":[\"kiyim\",\"kitob\"]},\"narx\":{\"$lt\":150000}}", "out": "Kitob\nJami: 1", "nom":"$in + $lt"}, {"in": "{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":\"500\"}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":500}\n---\n{\"narx\":{\"$gt\":100}}", "out": "B\nJami: 1", "nom":"строка и число"}, {"in": "{\"nom\":\"A\",\"holat\":\"faol\"}\n{\"nom\":\"B\",\"holat\":\"bloklangan\"}\n{\"nom\":\"C\"}\n---\n{\"holat\":{\"$ne\":\"bloklangan\"}}", "out": "A\nC\nJami: 2", "nom":"$ne и отсутствующее поле"}, {"in": "{\"nom\":\"Redmi\",\"kategoriya\":\"telefon\"}\n{\"nom\":\"Samsung\",\"kategoriya\":\"telefon\"}\n---\n{\"kategoriya\":\"kiyim\"}", "out": "Jami: 0", "nom":"ничего"}]</script>
     <script type="text/plain" class="yechim">
 import json
 def ol(d, yol):
@@ -1158,11 +1158,11 @@ print(f"Jami: {k}")
     <div><span class="e">:ik-qulf:</span><b>SMS-код</b>Одноразовый код для входа в Payme или my.gov.uz — классический пример записи «ключ-значение», хранимой с TTL.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какая команда найдет дешевые товары в категории \"телефон\" стоимостью 3 миллиона долларов?","o":["db.mahsulotlar.find({kategoriya: \"telefon\", narx: {$lt: 3000000}})","db.mahsulotlar.find({kategoriya: \"telefon\"}, {narx: 3000000})","db.mahsulotlar.select(\"telefon\" < 3000000)","db.mahsulotlar.find(\"telefon\").lt(3000000)"],"a":0,"e":"Filtr obyektida bir nechta shart VA (AND) bilan birlashadi; $lt — kichik."},
-   {"q":"Что должно быть во втором аргументе updateOne?","o":["$set, $inc kabi yangilash operatori","Полная копия нового документа","Faqat _id","SQL so‘rovi"],"a":0,"e":"Объект без оператора дает ошибку в updateOne (у replaceOne есть возможность заменить весь документ)."},
-   {"q":"Каков главный признак того, что вы выбрали неправильный ключ раздела?","o":["Один раздел заполнен, запросы ограничены, остальные пусты","Все разделы загружены одинаково","Не удалось создать индекс","Удалить документы"],"a":0,"e":"Этот горячий раздел не распределяет нагрузку равномерно."},
-   {"q":"N = 3 replikada kuchli izchillik uchun qaysi (W, R) mos?","o":["W = 2, R = 2","W = 1, R = 1","W = 1, R = 2","W = 2, R = 1"],"a":0,"e":"R + W &gt; N: 2 + 2 = 4 &gt; 3. Qolganlarida yig‘indi 3 dan oshmaydi."},
-   {"q":"Для каких задач реляционная база данных (SQL) лучше, чем NoSQL?","o":["Перевод денег между банковскими счетами (твердая транзакция)","Сохранить сеансы на 30 минут","Записи датчиков в секунду","Карточки продукции различных свойств"],"a":0,"e":"Атомное изменение нескольких записей и строгая последовательность сильные стороны SQL."}]
+  [{"q":"Какая команда найдёт товары категории «telefon» дешевле 3 млн?","o":["db.mahsulotlar.find({kategoriya: \"telefon\", narx: {$lt: 3000000}})","db.mahsulotlar.find({kategoriya: \"telefon\"}, {narx: 3000000})","db.mahsulotlar.select(\"telefon\" < 3000000)","db.mahsulotlar.find(\"telefon\").lt(3000000)"],"a":0,"e":"Несколько условий в объекте фильтра объединяются по И (AND); $lt — меньше."},
+   {"q":"Что обязательно должно быть во втором аргументе updateOne?","o":["Оператор обновления вроде $set, $inc","Полная копия нового документа","Только _id","SQL-запрос"],"a":0,"e":"Объект без оператора вызывает ошибку в updateOne (для замены всего документа есть replaceOne)."},
+   {"q":"Какой главный признак неправильно выбранного ключа секционирования?","o":["Одна секция переполняется и запросы ограничиваются, остальные простаивают","Все секции загружены одинаково","Невозможно создать индекс","Документы удаляются"],"a":0,"e":"Это «горячая секция» — нагрузка распределена неравномерно."},
+   {"q":"При N = 3 репликах какая пара (W, R) даёт строгую согласованность?","o":["W = 2, R = 2","W = 1, R = 1","W = 1, R = 2","W = 2, R = 1"],"a":0,"e":"R + W &gt; N: 2 + 2 = 4 &gt; 3. В остальных сумма не превышает 3."},
+   {"q":"Для какой задачи реляционная (SQL) база удобнее NoSQL?","o":["Перевод денег между банковскими счетами (строгая транзакция)","Хранение сессий 30 минут","Ежесекундные записи датчиков","Карточки товаров с разными характеристиками"],"a":0,"e":"Атомарное изменение нескольких записей и строгая согласованность — сильная сторона SQL."}]
   </script></div>
 </section>
 
@@ -1199,7 +1199,7 @@ print(f"Jami: {k}")
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Облачные базы данных: сравнение технологий SQL и NoSQL»</b> (6 часов). В лабораторной 15 вы выполнили SQL-часть этой темы; теперь проанализируйте сторону NoSQL. Для системы из вашего варианта: 1) напишите 3 основных запроса («кто, что и как часто читает»); 2) выберите вид NoSQL и облачный сервис, покажите структуру документа (или записи) примером JSON; 3) обоснуйте ключ раздела и индексы; 4) выберите уровень согласованности; 5) что вы выиграете и потеряете, построив эту же систему на SQL, — сравнительная таблица.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Telegram-бот: история пользователей, чатов и сообщений.","Каталог продуктов , похожий на виноградный маркетплейс (товары с различными характеристиками).","Умный дом: 500 датчиков с записью измерений каждые 10 секунд.","Онлайн игра: профили игроков, инвентарь и таблица рейтингов.","Услуга такси: текущие координаты водителей и история поездок.","Университетский LMS: результаты тестирования и журналы активности студентов.","Рекомендации по свободе в кино-стриминге (граф).","Интернет- корзины покупок и сеансы пользователей (с TTL).","GPS-треки и расписание остановок городских автобусов.","Сайт новостей: количество статей, тегов, комментариев и просмотров.","Приложение банка: история уведомлений и push-сообщений (счета в SQL).","Медицинская клиника: результаты различных анализов в карте пациента (разной структуры)."]
+  ["Telegram-бот: история пользователей, чатов и сообщений.","Каталог товаров маркетплейса вроде Uzum (товары с разными характеристиками).","Умный дом: записи измерений с 500 датчиков каждые 10 секунд.","Онлайн-игра: профили игроков, инвентарь и таблица рейтинга.","Служба такси: текущие координаты водителей и история поездок.","Университетская LMS: результаты тестов и логи активности студентов.","Рекомендации «вам может понравиться» в киностриминге (граф).","Корзина интернет-магазина и пользовательские сессии (с TTL).","GPS-треки городских автобусов и расписание остановок.","Новостной сайт: статьи, теги, комментарии и число просмотров.","Банковское приложение: история уведомлений и push-сообщений (денежные переводы — в SQL).","Медицинская клиника: разные результаты анализов в карте пациента (разной структуры)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

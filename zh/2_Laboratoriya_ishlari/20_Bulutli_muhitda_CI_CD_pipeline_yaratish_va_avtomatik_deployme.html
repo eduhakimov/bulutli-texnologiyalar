@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A20", "kind": "laboratoriya", "num": 20, "prog": "bulut", "title": "在云环境中创建 CI/CD pipeline 与自动部署（deployment）", "lead": "开发者执行“git push”——10分钟后用户就用上了新版本。其间没有人手动登录服务器：代码检查、测试、构建Docker镜像、发布到预发布环境以及谨慎切换到生产环境全部自动完成。今天你将在<b>CI/CD流水线</b>模拟器中自己搭建各阶段，确保破坏测试的提交到不了生产环境，用金丝雀部署降低风险，并修复一个GitHub Actions工作流文件。", "duration": "2 个学时（80 分钟）", "goals": ["解释Continuous Integration、Continuous Delivery和Continuous Deployment的区别", "按正确顺序设计pipeline各阶段（checkout、lint、test、build、push、deploy、approval）", "编写GitHub Actions的workflow文件结构（on、jobs、runs-on、steps、needs、secrets）并找出错误", "比较rolling、blue-green和canary部署策略，并选择合适的一种", "用Python计算语义化版本号、测试报告、DORA指标和pipeline关键路径", "应用在pipeline中安全存储敏感信息的规则"], "plan": ["在云环境中创建 CI/CD pipeline 与自动部署（deployment）"], "file": "20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A20", "kind": "laboratoriya", "num": 20, "prog": "bulut", "title": "在云环境中创建 CI/CD pipeline 与自动部署（deployment）", "lead": "开发者执行“git push”——10分钟后用户就用上了新版本。其间没有人手动登录服务器：代码检查、测试、构建Docker镜像、发布到预发布环境以及谨慎切换到生产环境全部自动完成。今天你将在<b>CI/CD流水线</b>模拟器中自己搭建各阶段，确保破坏测试的提交到不了生产环境，用金丝雀部署降低风险，并修复一个GitHub Actions工作流文件。", "duration": "2课时（80分钟）", "goals": ["解释Continuous Integration、Continuous Delivery和Continuous Deployment的区别", "按正确顺序设计pipeline各阶段（checkout、lint、test、build、push、deploy、approval）", "编写GitHub Actions的workflow文件结构（on、jobs、runs-on、steps、needs、secrets）并找出错误", "比较rolling、blue-green和canary部署策略，并选择合适的一种", "用Python计算语义化版本号、测试报告、DORA指标和pipeline关键路径", "应用在pipeline中安全存储敏感信息的规则"], "plan": ["在云环境中创建 CI/CD pipeline 与自动部署（deployment）"], "file": "20_Bulutli_muhitda_CI_CD_pipeline_yaratish_va_avtomatik_deployme.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -684,14 +684,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片之前，先试着自己说出定义。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"连续集成 （CI）","d":"在每次提交或提取请求时自动收集和测试代码. 目标是立即发现错误，而不是干扰其他人的代码."},
-   {"t":"Continuous Delivery","d":"Har muvaffaqiyatli o‘zgarish production’ga chiqarishga tayyor holga keltiriladi (staging’da sinalgan); production’ga chiqarish — bir tugma yoki tasdiq bilan."},
-   {"t":"Continuous Deployment","d":"经过所有检查后，修改将会自动进入生产系统，无需人为验证. 这需要严格的测试和监控."},
-   {"t":"管道，阶段，工作，步骤","d":"Pipeline — butun avtomatik jarayon; stage/job — mantiqiy bosqich (test, build, deploy); step — bitta buyruq yoki tayyor action. Job’lar parallel yoki ketma-ket (needs) ishlaydi."},
-   {"t":"Runner (agent)","d":"执行管道步骤的机器：提供商提供的 （GitHub托管的运行程序，微软托管的代理） 或您自己的服务器 （自主托管）."},
-   {"t":"文物和注册表","d":"文物是构建的结果 （Docker图像，包，zip）. 注册表是它们存储的地方： Docker Hub，GitHub容器注册表，Amazon ECR，Azure容器注冊表，Google Artifact Registry."},
-   {"t":"蓝绿色和canary","d":"蓝-绿色 新版本将在一个独立的环境中上传，并立即转移流量 （更容易返回后台）. 可纳瑞 首先将小部分用户 （例如5%），如果指标良好，则逐渐转向新版本 全部."},
-   {"t":"秘密 （隐私变量）","d":"Token, parol, kalitlar pipeline sozlamalarida shifrlangan holda saqlanadi va <code>${{ secrets.NOMI }}</code> kabi havola bilan ishlatiladi; loglarda yashiriladi. Kodga hech qachon yozilmaydi."}
+   {"t":"Continuous Integration (CI)","d":"每次提交或 pull request 时自动构建和测试代码。目的是在错误混入他人代码之前立即发现它。"},
+   {"t":"持续交付（Continuous Delivery）","d":"每个成功的变更都达到可发布到生产环境的状态（已在 staging 验证）；发布到生产只需一键或一次审批。"},
+   {"t":"持续部署（Continuous Deployment）","d":"通过所有检查的变更无需人工审批、自动发布到生产。这要求完善的测试和监控。"},
+   {"t":"Pipeline、stage、job、step","d":"Pipeline 是整个自动化流程；stage/job 是逻辑阶段（test、build、deploy）；step 是一条命令或现成的 action。job 可并行或按顺序 (needs) 运行。"},
+   {"t":"运行器（Runner / agent）","d":"执行 pipeline 步骤的机器：由服务商提供（GitHub-hosted runner、Microsoft-hosted agent）或你自己的服务器 (self-hosted)。"},
+   {"t":"制品与仓库","d":"制品是构建结果（Docker 镜像、软件包、zip）。仓库是存放它们的地方：Docker Hub、GitHub Container Registry、Amazon ECR、Azure Container Registry、Google Artifact Registry。"},
+   {"t":"蓝绿部署与金丝雀发布","d":"蓝绿部署：新版本在独立环境中启动，流量一次性切换过去（回退容易）。金丝雀发布：先把一小部分用户（如 5%）引到新版本，指标良好再逐步扩大到全部。"},
+   {"t":"Secrets（机密变量）","d":"令牌、密码、密钥在 pipeline 设置中加密保存，并以 <code>${{ secrets.NOMI }}</code> 之类的引用方式使用；在日志中会被隐藏。绝不写进代码。"}
   ]
   </script></div>
 </section>
@@ -708,10 +708,10 @@ code{color:var(--accent)}
         <rect x="5" y="80" width="80" height="44" rx="10" fill="rgba(148,163,184,.14)" stroke="#94A3B8"/><text x="45" y="106">git push</text>
         <rect x="100" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="137" y="106">lint</text>
         <rect x="190" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="227" y="106">test</text>
-        <rect x="280" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="317" y="100">build</text><text x="317" y="115">obraz</text>
+        <rect x="280" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="317" y="100">build</text><text x="317" y="115">镜像</text>
         <rect x="370" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="407" y="100">push</text><text x="407" y="115">镜像仓库</text>
         <rect x="460" y="80" width="80" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="500" y="106">staging</text>
-        <rect x="555" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="592" y="106">tasdiq</text>
+        <rect x="555" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="592" y="106">确认</text>
         <rect x="645" y="80" width="90" height="44" rx="10" fill="rgba(5,150,105,.16)" stroke="#059669"/><text x="690" y="100">production</text><text x="690" y="115">canary → 100%</text>
       </g>
       <path d="M85 102 L98 102 M175 102 L188 102 M265 102 L278 102 M355 102 L368 102 M445 102 L458 102 M540 102 L553 102 M630 102 L643 102" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a20-ar)"/>
@@ -731,10 +731,10 @@ code{color:var(--accent)}
     <tr><td>Jenkins</td><td><code>Jenkinsfile</code></td><td>在自有服务器上</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"在Continuous Delivery中，每一次更改都会自动进入生产阶段，而不需要人为验证.","a":false,"e":"这是一个持续部署，即在交付时准备发布变更，但是在生产过程中需要确认."},
-   {"s":"在管道开始时，将线程和单元测试放在一起是有意义的.","a":true,"e":"它们是快速且廉价的，可以在缓慢构建和部署之前捕获错误."},
-   {"s":"直接将云密钥写入工作流文件是方便且安全的.","a":false,"e":"任何访问该存储库的人都会获得密钥. 密钥将被保密或通过OIDC获取临时访问权限."},
-   {"s":"在 Canary 部署中，新版本的漏洞只会影响部分用户.","a":true,"e":"Avval kichik foiz yangi versiyaga yo‘naltiriladi; metrikalar yomonlashsa — rollback."}]
+  [{"s":"在 Continuous Delivery 中，每个变更无需人工审批就自动发布到生产。","a":false,"e":"那是 Continuous Deployment。在 Delivery 中变更已可发布，但进入生产需要审批。"},
+   {"s":"把 lint 和单元测试放在 pipeline 开头是合理的。","a":true,"e":"它们又快又省——在缓慢的 build 和 deploy 之前就能发现错误。"},
+   {"s":"把云密钥直接写进 workflow 文件既方便又安全。","a":false,"e":"任何能看到仓库的人都会拿到密钥。密钥应放在 secrets 中，或通过 OIDC 获取短期权限。"},
+   {"s":"在金丝雀发布中，新版本的错误只影响一部分用户。","a":true,"e":"先让小比例流量进入新版本；指标变差就 rollback。"}]
   </script></div>
 </section>
 
@@ -790,57 +790,57 @@ code{color:var(--accent)}
     var ST={checkout:['checkout',1],install:['install deps',2],lint:['lint',1],unit:['unit-test',4],scan:['secret-scan',1],build:['build image',3],push:['push registry',1],stg:['deploy-staging',2],integ:['integration-test',5],approve:['approval',10],prod:['deploy-prod',3]};
     var ORDER=['checkout','install','lint','unit','scan','build','push','stg','integ','approve','prod'];
     var flow=[], busy=false, done={}, M={deploys:0,fails:0,mttr:[],runs:0};
-    var MIS=[['ORDER','正确的顺序是： checkout → ... unit-test ... → build → push → ... deploy-prod 查看更多'],['BLOCK','破坏测试的委员会不能到达 production'],['SECRET','在密码中的键 secret- scan 中停止'],['CANARY','只有实时流量的错误在委员会中 ，损失不超过5%的用户'],['CLEAN','清洁委员会通过阶段化，集成测试和审批进入生产'],['DORA','运行至少5次并查看DORA的指标']];
-    function mis(){var ul=q('.a20-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Pipeline ishonchli — endi juma kechqurun ham deploy qo‘rqinchli emas!'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    var MIS=[['ORDER','正确顺序：checkout → … unit-test … → build → push → … deploy-prod'],['BLOCK','破坏测试的提交不能进入生产'],['SECRET','代码中的密钥要在 secret-scan 处被拦下'],['CANARY','对“仅在真实流量下出错”的提交，受影响用户不超过 5%'],['CLEAN','正常的提交要经 staging、integration-test 和 approval 进入生产'],['DORA','至少运行 5 次，并查看 DORA 指标']];
+    function mis(){var ul=q('.a20-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: pipeline 很可靠——现在周五晚上部署也不怕了！'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('任务完成： '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function log(t){var l=q('.a20-log'); l.textContent+='\n'+t; l.scrollTop=l.scrollHeight;}
     function pool(){ var p=q('.a20-pool'); p.innerHTML=''; ORDER.forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='+ '+ST[k][0]; b.disabled=flow.indexOf(k)>=0||busy; b.addEventListener('click',function(){ flow.push(k); draw(); }); p.appendChild(b); }); }
-    function draw(cls){ var f=q('.a20-flow'); f.innerHTML=''; if(!flow.length){ f.innerHTML='<span style="color:var(--muted);font-size:.85rem">(bo‘sh pipeline)</span>'; }
-      flow.forEach(function(k,i){ if(i){ var a=document.createElement('span'); a.className='a20-arr'; a.textContent='→'; f.appendChild(a);} var s=document.createElement('span'); s.className='a20-st'+(cls&&cls[i]?' '+cls[i]:''); s.textContent=ST[k][0]+' '; var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.title='o‘chirish'; x.addEventListener('click',function(){ if(busy) return; flow.splice(i,1); draw(); }); s.appendChild(x); f.appendChild(s); }); pool(); }
+    function draw(cls){ var f=q('.a20-flow'); f.innerHTML=''; if(!flow.length){ f.innerHTML='<span style="color:var(--muted);font-size:.85rem">（空 pipeline）</span>'; }
+      flow.forEach(function(k,i){ if(i){ var a=document.createElement('span'); a.className='a20-arr'; a.textContent='→'; f.appendChild(a);} var s=document.createElement('span'); s.className='a20-st'+(cls&&cls[i]?' '+cls[i]:''); s.textContent=ST[k][0]+' '; var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.title='删除'; x.addEventListener('click',function(){ if(busy) return; flow.splice(i,1); draw(); }); s.appendChild(x); f.appendChild(s); }); pool(); }
     function users(nw,bad){ var u=q('.a20-users'); u.innerHTML=''; for(var i=0;i<40;i++){ var e=document.createElement('i'); if(i<Math.round(bad*40)) e.className='bad'; else if(i<Math.round(nw*40)) e.className='new'; u.appendChild(e);} }
     function kpi(){ q('.a20-k1').textContent=M.deploys; q('.a20-k2').textContent=M.deploys?Math.round(M.fails/M.deploys*100)+'%':'—'; q('.a20-k4').textContent=M.mttr.length?Math.round(M.mttr.reduce(function(a,b){return a+b;},0)/M.mttr.length)+' daq':'—'; }
     function validate(){ var e=[], ix=function(k){return flow.indexOf(k);};
-      if(!flow.length) e.push('pipeline bo‘sh');
-      if(flow.length && flow[0]!=='checkout') e.push('必须是第一个 Checkout （没有代码就无法执行任何操作）');
-      if(ix('push')>=0 && (ix('build')<0||ix('build')>ix('push'))) e.push('需要在push之前建立');
-      ['stg','prod'].forEach(function(d){ if(ix(d)>=0 && (ix('push')<0||ix('push')>ix(d))) e.push(ST[d][0]+' 需要先将图像推向注册表'); });
-      if(ix('integ')>=0 && (ix('stg')<0||ix('stg')>ix('integ'))) e.push('在integration-test 阶段化之后');
-      if(ix('prod')>=0 && ix('prod')!==flow.length-1) e.push('deploy-prod  最后一个阶段');
-      ['lint','unit','scan'].forEach(function(t){ if(ix(t)>=0 && ix('build')>=0 && ix(t)>ix('build')) e.push(ST[t][0]+' 在构建之前 （在快速检查前）'); });
-      if(ix('approve')>=0 && ix('prod')>=0 && ix('approve')>ix('prod')) e.push('在 approval deploy-prod之前');
+      if(!flow.length) e.push('pipeline 为空');
+      if(flow.length && flow[0]!=='checkout') e.push('第一个阶段必须是 checkout（没有代码什么都做不了）');
+      if(ix('push')>=0 && (ix('build')<0||ix('build')>ix('push'))) e.push('push 之前必须有 build');
+      ['stg','prod'].forEach(function(d){ if(ix(d)>=0 && (ix('push')<0||ix('push')>ix(d))) e.push(ST[d][0]+' 需要先把镜像 push 到仓库'); });
+      if(ix('integ')>=0 && (ix('stg')<0||ix('stg')>ix('integ'))) e.push('integration-test 应在 staging 之后');
+      if(ix('prod')>=0 && ix('prod')!==flow.length-1) e.push('deploy-prod 是最后一个阶段');
+      ['lint','unit','scan'].forEach(function(t){ if(ix(t)>=0 && ix('build')>=0 && ix(t)>ix('build')) e.push(ST[t][0]+' 应放在 build 之前（快速检查在前）'); });
+      if(ix('approve')>=0 && ix('prod')>=0 && ix('approve')>ix('prod')) e.push('approval 应在 deploy-prod 之前');
       return e; }
     q('.a20-clear').addEventListener('click',function(){ if(busy) return; flow=[]; draw(); });
     q('.a20-sample').addEventListener('click',function(){ if(busy) return; flow=ORDER.slice(); draw(); });
-    q('.a20-run').addEventListener('click',function(){ if(busy) return; var e=validate(); if(e.length){ log('\nPipeline xato tuzilgan:\n  - '+e.join('\n  - ')); return; }
+    q('.a20-run').addEventListener('click',function(){ if(busy) return; var e=validate(); if(e.length){ log('\npipeline 结构错误：\n  - '+e.join('\n  - ')); return; }
       var sc=q('.a20-sc').value, str=q('.a20-str').value, has=function(k){return flow.indexOf(k)>=0;};
       if(has('unit')&&has('build')&&has('push')&&has('prod')) ok('ORDER');
       busy=true; M.runs++; pool(); var cls=[], i=0, t=0; log('\n=== Run #'+M.runs+': '+q('.a20-sc').selectedOptions[0].text+' ===');
       function step(){ if(i>=flow.length){ finish(true); return; } var k=flow[i]; cls[i]='run'; draw(cls);
         setTimeout(function(){ t+=ST[k][1]; var fail=null;
-          if(k==='lint'&&sc==='lint') fail='lint： 14 个样式错误 （flake8/eslint）';
-          if(k==='unit'&&sc==='test') fail='unit-test: test_narx_yaxlitlash FAILED — kutilgan 12500, olindi 12499.99';
-          if(k==='scan'&&sc==='secret') fail='secret-scan: config.py:12 da AWS access key topildi (AKIA…). Kalitni darhol bekor qiling va secrets’ga o‘tkazing';
-          if(k==='integ'&&sc==='test') fail='integration-test： /api/savat 返回 500 （价格计算错误）';
-          if(fail){ cls[i]='bad'; for(var j=i+1;j<flow.length;j++) cls[j]='skip'; draw(cls); log('✗ '+fail+'\n  Keyingi bosqichlar o‘tkazib yuborildi. Production o‘zgarmadi.'); finish(false,k); return; }
-          if(k==='approve') log('✓ approval：团队领导通过 （模拟） 等待 '+ST[k][1]+' daq');
+          if(k==='lint'&&sc==='lint') fail='lint: 14 个风格错误 (flake8/eslint)';
+          if(k==='unit'&&sc==='test') fail='unit-test: test_narx_yaxlitlash FAILED——期望 12500，实际 12499.99';
+          if(k==='scan'&&sc==='secret') fail='secret-scan: 在 config.py:12 发现 AWS access key (AKIA…)。请立即吊销该密钥并改存到 secrets';
+          if(k==='integ'&&sc==='test') fail='integration-test: /api/savat 返回 500（价格计算错误）';
+          if(fail){ cls[i]='bad'; for(var j=i+1;j<flow.length;j++) cls[j]='skip'; draw(cls); log('✗ '+fail+'\n  后续阶段已跳过。生产环境未改变。'); finish(false,k); return; }
+          if(k==='approve') log('✓ approval: 团队负责人已批准（模拟）——等待 '+ST[k][1]+' daq');
           else if(k==='prod') log('✓ deploy-prod ('+str+')');
           else log('✓ '+ST[k][0]+' ('+ST[k][1]+' daq)');
           cls[i]='ok'; draw(cls); i++; step(); },380); }
       function finish(passed,at){ busy=false; draw(cls); q('.a20-k3').textContent=t+' daq';
         if(!passed){ if(sc==='test') ok('BLOCK'); if(sc==='secret'&&at==='scan') ok('SECRET'); kpi(); if(M.runs>=5) ok('DORA'); return; }
-        if(!has('prod')){ log('管道已经完成，但没有部署产品 变更未能到达用户.'); if(M.runs>=5) ok('DORA'); return; }
+        if(!has('prod')){ log('pipeline 结束了，但没有 deploy-prod——变更没有到达用户。'); if(M.runs>=5) ok('DORA'); return; }
         M.deploys++; var bad=0, nw=1, mt=0;
-        if(sc==='lint') log('注意：没有 lint 阶段  未格式化的代码已经进入生产 （工作，但技术欠款）.');
-        if(sc==='secret') log('危险：没有 secret-scan 代码中的AWS密钥存在存储库和图像中！ 必须取消密钥.');
+        if(sc==='lint') log('注意：没有 lint 阶段——未格式化的代码进入了生产（能运行，但属于技术债）。');
+        if(sc==='secret') log('危险：没有 secret-scan——代码中遗留的 AWS 密钥已进入仓库和镜像！必须吊销密钥。');
         if(sc==='test'||sc==='prod'){ M.fails++;
-          if(str==='canary'){ bad=0.05; nw=0.05; mt=3; log('Canary 5%: xato foizi 0.2% → 6.1% ga oshdi. Avtomatik rollback! Zarar ko‘rganlar: ~5% foydalanuvchi, tiklash ~3 daq.'); if(sc==='prod') ok('CANARY'); }
-          else if(str==='bluegreen'){ bad=1; nw=1; mt=2; log('蓝绿色：流量完全转移到绿色 100%的用户遇到了错误. 返回蓝色：恢复 ~2分钟'); }
-          else if(str==='rolling'){ bad=1; nw=1; mt=15; log('滚动：所有Pod都被逐渐更新，最终100%的用户看到错误. 回转 ~15分钟'); }
-          else { bad=1; nw=1; mt=25; log('重新部署：首先是短暂的停机，然后是100%的用户错误. ~25分钟重新部署'); }
-          M.mttr.push(mt); if(sc==='test') log('原因：测试破坏者已经进入了生产管道中没有单元测试或集成测试.');
+          if(str==='canary'){ bad=0.05; nw=0.05; mt=3; log('Canary 5%：错误率从 0.2% 升至 6.1%。自动 rollback！受影响：约 5% 用户，恢复约 3 分钟。'); if(sc==='prod') ok('CANARY'); }
+          else if(str==='bluegreen'){ bad=1; nw=1; mt=2; log('Blue-green：流量全部切到“green”——100% 用户遇到错误。已切回“blue”：恢复约 2 分钟。'); }
+          else if(str==='rolling'){ bad=1; nw=1; mt=15; log('Rolling：所有 Pod 逐步更新——最终 100% 用户看到错误。Rollback 约 15 分钟。'); }
+          else { bad=1; nw=1; mt=25; log('Recreate：先短暂中断，然后 100% 用户出错。重新部署约 25 分钟。'); }
+          M.mttr.push(mt); if(sc==='test') log('教训：破坏测试的提交进入了生产——pipeline 中缺少 unit-test 或 integration-test。');
           users(nw,bad); }
-        else { if(str==='canary'){ t+=10; q('.a20-k3').textContent=t+' daq'; log('Canary: 5% → 25% → 100%, xato foizi me’yorda (0.2%). +10 daq kuzatuv.'); }
-          log('新版本正在生产中.用户已经100%使用新版本了.'); users(1,0);
+        else { if(str==='canary'){ t+=10; q('.a20-k3').textContent=t+' daq'; log('Canary：5% → 25% → 100%，错误率正常 (0.2%)。另加 10 分钟观察。'); }
+          log('新版本已上线生产。100% 用户使用新版本。'); users(1,0);
           if(sc==='clean'&&has('stg')&&has('integ')&&has('approve')) ok('CLEAN'); }
         kpi(); if(M.runs>=5) ok('DORA'); }
       step(); });
@@ -883,18 +883,18 @@ jobs:
     function blk(t,name){ var m=t.match(new RegExp('^  '+name+':\\s*\\n((?:    .*\\n?|\\s*\\n)*)','m')); return m?m[1]:''; }
     function chk(){ var t=ta.value.replace(/\r/g,'')+'\n', r=[];
       var tabs=/\t/.test(t), odd=t.split('\n').some(function(l){var m=l.match(/^( *)\S/); return m&&m[1].length%2===1;});
-      r.push([!tabs&&!odd,'延迟：只有空格，每2个']);
-      r.push([/^on:\s*\n(\s+.*\n)*?\s+push:\s*\n\s+branches:\s*\[?\s*["']?main["']?/m.test(t)&&/pull_request/.test(t),'on： push （只有main分支） 和 pull_request 触发器']);
+      r.push([!tabs&&!odd,'缩进：只用空格，每级 2 个']);
+      r.push([/^on:\s*\n(\s+.*\n)*?\s+push:\s*\n\s+branches:\s*\[?\s*["']?main["']?/m.test(t)&&/pull_request/.test(t),'on: push（仅 main 分支）和 pull_request 触发器']);
       var T=blk(t,'test'), D=blk(t,'deploy');
-      r.push([/runs-on:\s*\S+/.test(T),'在 test 工作中运行 （例如， ubuntu-latest）  不能在没有 runner 的情况下工作']);
-      r.push([/actions\/checkout@v\d/.test(T)&&/run:\s*pytest/.test(T),'test： 有 checkout 和 pytest 的步骤']);
-      r.push([/run:\s*(flake8|ruff|pylint)/.test(T),'测试： 在pytest之前的 lint 步骤 （flake8 ， ruff 或 pylint）']);
-      r.push([/needs:\s*\[?\s*test/.test(D),'deploy： needs： test  如果没有测试 ，就不会启动deploy']);
-      r.push([/if:\s*github\.ref\s*==\s*'refs\/heads\/main'/.test(D),'deploy: if: github.ref == \'refs/heads/main\' — faqat main’dan']);
-      r.push([!/sk-live-|AKIA[0-9A-Z]{12,}|["'][A-Za-z0-9_\-]{20,}["']\s*$/m.test(t)&&/\$\{\{\s*secrets\.CLOUD_TOKEN\s*\}\}/.test(D),'代码中没有令牌： CLOUD_ TOKEN： ${{ secrets.CLOUD_TOKEN }}']);
-      r.push([/environment:\s*\S+/.test(D),'deploy： environment： production （可以在此处设置验证器）']);
+      r.push([/runs-on:\s*\S+/.test(T),'test job 中有 runs-on（如 ubuntu-latest）——没有 runner，job 无法运行']);
+      r.push([/actions\/checkout@v\d/.test(T)&&/run:\s*pytest/.test(T),'test: 有 checkout 和 pytest 步骤']);
+      r.push([/run:\s*(flake8|ruff|pylint)/.test(T),'test: pytest 之前有 lint 步骤（flake8、ruff 或 pylint）']);
+      r.push([/needs:\s*\[?\s*test/.test(D),'deploy: needs: test——测试不通过则 deploy 不启动']);
+      r.push([/if:\s*github\.ref\s*==\s*'refs\/heads\/main'/.test(D),'deploy: if: github.ref == \'refs/heads/main\'——仅限 main']);
+      r.push([!/sk-live-|AKIA[0-9A-Z]{12,}|["'][A-Za-z0-9_\-]{20,}["']\s*$/m.test(t)&&/\$\{\{\s*secrets\.CLOUD_TOKEN\s*\}\}/.test(D),'令牌不写在代码里：CLOUD_TOKEN: ${{ secrets.CLOUD_TOKEN }}']);
+      r.push([/environment:\s*\S+/.test(D),'deploy: environment: production（审批人在此配置）']);
       ul.innerHTML=''; var all=true; r.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]?'ok':'bad'; li.textContent=(x[0]?'✓ ':'✗ ')+x[1]; ul.appendChild(li); if(!x[0]) all=false; });
-      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Workflow tayyor! Uni hisobotga ko‘chiring — uyda o‘z repozitoriyingizda sinab ko‘ring.'; ul.appendChild(li);} }
+      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: workflow 完成了！把它抄到报告里——回家在自己的仓库中试一试。'; ul.appendChild(li);} }
     ta.addEventListener('input',chk); ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; chk(); } });
     chk();
   })();
@@ -929,10 +929,10 @@ jobs:
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"needs yo‘q","task":"<p>在工作流中 <code>test</code> 和第 <code>deploy</code> 他们有工作，但在部署. <code>needs: test</code> 委员会没有通过测试.</p>","predict":{"q":"部署可以做什么？","o":["预期并未执行","与测试并行工作，删除破坏的代码","自动测试","工作流没有运行"],"a":1},"result":"在并行运行和部署","why":"GitHub Actions’da job’lar standart holatda parallel; bog‘liqlik faqat needs bilan beriladi.","more":"因此，deploy总是用needs： [test， build]这样的关系来写."},
-   {"t":"Secret logda","task":"<p>在步骤中 <code>run: echo ${{ secrets.CLOUD_TOKEN }}</code> 没有.</p>","predict":{"q":"在日志中会显示什么？","o":["Token to‘liq","*** (yashirilgan qiymat)","Bo‘sh satr","错误"],"a":1},"result":"***","why":"在日志中隐藏 GitHub Actions secrets 的值.","more":"但这并不是保证：如果值被修改 （比如 base64），那么掩护可能不会工作."},
-   {"t":"latest tegi","task":"<p>Pipeline har safar obrazni <code>uzshop-api:latest</code> tegi bilan push qiladi. Yangi versiyada xato chiqdi.</p>","predict":{"q":"很快就会回来吗？","o":["是的，最新版本总是最好的.","问题：无法确定哪个符号是以前的版本","自动返回注册表","图片将会消失"],"a":1},"result":"Qiyin","why":"最新版本会在每一个按上被重写， 历史记录将会消失.","more":"Obrazga kommit SHA yoki semantik versiya tegini bering: uzshop-api:1.4.3, uzshop-api:3f2c1ab."},
-   {"t":"Canary signal","task":"<p>Canary 5% trafikda: asosiy versiya xato foizi 0.2%, canary’da 1.5%. Avtomatik qaror qoidasi: canary &gt; 2 × asosiy VA farq &gt; 0.5 punkt bo‘lsa — rollback.</p>","predict":{"q":"Qaror?","o":["Davom ettirish","Rollback","将流量提高到100%","Qoida ishlamaydi"],"a":1},"result":"Rollback","why":"1.5 &gt; 0.4 va 1.5 − 0.2 = 1.3 &gt; 0.5 — ikkala shart bajarildi.","more":"在第五个独立任务中，你会用Python写出这个规则."}]
+  [{"t":"缺少 needs","task":"<p>workflow 中有 <code>test</code> 和 <code>deploy</code> 两个 job，但 deploy 中没有写 <code>needs: test</code>。某次提交测试失败了。</p>","predict":{"q":"deploy 会怎么做？","o":["等待且不执行","与测试并行运行，把有问题的代码发布出去","自动进行测试","workflow 完全不运行"],"a":1},"result":"并行运行并部署","why":"GitHub Actions 中 job 默认并行；依赖关系只能用 needs 指定。","more":"因此 deploy 总要写上 needs: [test, build] 之类的依赖。"},
+   {"t":"密钥出现在日志中","task":"<p>某步骤中写了 <code>run: echo ${{ secrets.CLOUD_TOKEN }}</code>。</p>","predict":{"q":"日志中会看到什么？","o":["完整的令牌","***（已隐藏的值）","空字符串","错误"],"a":1},"result":"***","why":"GitHub Actions 会在日志中屏蔽 secrets 的值。","more":"但这并不保险：如果值经过变换（如 base64）再输出，屏蔽可能失效。根本不要打印 secrets。"},
+   {"t":"latest 标签","task":"<p>pipeline 每次都用 <code>uzshop-api:latest</code> 标签推送镜像。新版本出了错。</p>","predict":{"q":"能轻松快速回退吗？","o":["能，latest 永远是最好的","很难：无法确定上一版本是哪个镜像","仓库会自动恢复","镜像会被删除"],"a":1},"result":"困难","why":"latest 每次 push 都被覆盖——历史随之丢失。","more":"给镜像打提交 SHA 或语义化版本标签：uzshop-api:1.4.3、uzshop-api:3f2c1ab。"},
+   {"t":"Canary signal","task":"<p>Canary 承接 5% 流量：稳定版错误率 0.2%，canary 为 1.5%。自动决策规则：若 canary &gt; 2 × 稳定版 且 差值 &gt; 0.5 个百分点，则 rollback。</p>","predict":{"q":"决定是什么？","o":["继续发布","回滚（Rollback）","把流量提高到 100%","规则不起作用"],"a":1},"result":"回滚（Rollback）","why":"1.5 &gt; 0.4 且 1.5 − 0.2 = 1.3 &gt; 0.5——两个条件都满足。","more":"在自主学习任务 5 中，你将用 Python 写出这条规则。"}]
   </script></div>
 </section>
 
@@ -942,12 +942,12 @@ jobs:
 
   <h3>1. 流水线阶段的顺序</h3>
   <div class="w-order" data-title="从提交到生产"><script type="application/json">
-  ["程序员会执行并打开一个拉请求","运行器检查代码并建立关联","执行林特和单元测试","秘密扫描和漏洞检查","通过 SHA 标签组建一个 Docker 图像委员会","将图片推入注册表","阶段性部署和集成/烟雾测试","确认制作并使用canary发布"]
+  ["开发者提交代码并发起 pull request","Runner 检出代码并安装依赖","执行 lint 和单元测试","密钥扫描和漏洞检查","用提交 SHA 作标签构建 Docker 镜像","把镜像推送到仓库","部署到 staging 并做集成/冒烟测试","经审批后以 canary 方式发布到生产"]
   </script></div>
 
   <h3>2. 概念 ↔ 定义</h3>
   <div class="w-match" data-title="配对"><script type="application/json">
-  [["Continuous Integration","每个委员会自动组装和测试"],["Continuous Delivery","已准备投入生产，并经过批准"],["Continuous Deployment","自动转换经过测试的产品"],["Blue-green","两个环境：交换流量，方便返回"],["Canary","首先是小部分用户，然后是所有人."],["需要 （GitHub 的动作）","工作之间的关系和顺序"],["Artifact registry","存储已压缩图像和数据包的位置"]]
+  [["Continuous Integration","每次提交自动构建和测试"],["持续交付（Continuous Delivery）","可随时发布到生产，发布需审批"],["持续部署（Continuous Deployment）","通过测试的变更自动进入生产"],["Blue-green","两套环境：流量一次切换，回退容易"],["Canary","先给小部分用户，再给全部"],["needs (GitHub Actions)","job 之间的依赖与顺序"],["Artifact registry","存放构建好的镜像和软件包的地方"]]
   </script></div>
 
   <h3>3. 语义化版本</h3>
@@ -956,7 +956,7 @@ jobs:
 v = input().strip().lstrip("v")
 tur = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"v1.4.2\npatch","out":"v1.4.3"},{"in":"v1.4.2\nminor","out":"v1.5.0"},{"in":"v1.4.2\nmajor","out":"v2.0.0"},{"in":"0.9.9\npatch","out":"v0.9.10","nom":"v’siz, 10 ga o‘tish"},{"in":"v2.10.3\nminor","out":"v2.11.0","nom":"ikki xonali"}]</script>
+  <script type="application/json" class="testlar">[{"in":"v1.4.2\npatch","out":"v1.4.3"},{"in":"v1.4.2\nminor","out":"v1.5.0"},{"in":"v1.4.2\nmajor","out":"v2.0.0"},{"in":"0.9.9\npatch","out":"v0.9.10","nom":"不带 v，进位到 10"},{"in":"v2.10.3\nminor","out":"v2.11.0","nom":"两位数"}]</script>
   <script type="text/plain" class="yechim">
 v = input().strip().lstrip("v")
 tur = input().strip()
@@ -998,7 +998,7 @@ print(["Reliz yo‘q", "patch", "minor", "major"][daraja])
 baza_sorov, baza_xato = map(int, input().split())
 kan_sorov, kan_xato = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10000 20\n1000 15","out":"Asosiy: 0.20%, Canary: 1.50%\nQaror: rollback"},{"in":"10000 50\n500 4","out":"Asosiy: 0.50%, Canary: 0.80%\nQaror: davom ettirish (trafikni oshirish)","nom":"biroz yuqori, me’yorda"},{"in":"20000 100\n2000 40","out":"Asosiy: 0.50%, Canary: 2.00%\nQaror: rollback"},{"in":"5000 0\n500 2","out":"Asosiy: 0.00%, Canary: 0.40%\nQaror: davom ettirish (trafikni oshirish)","nom":"kichik farq"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10000 20\n1000 15","out":"Asosiy: 0.20%, Canary: 1.50%\nQaror: rollback"},{"in":"10000 50\n500 4","out":"Asosiy: 0.50%, Canary: 0.80%\nQaror: davom ettirish (trafikni oshirish)","nom":"略高，在正常范围内"},{"in":"20000 100\n2000 40","out":"Asosiy: 0.50%, Canary: 2.00%\nQaror: rollback"},{"in":"5000 0\n500 2","out":"Asosiy: 0.00%, Canary: 0.40%\nQaror: davom ettirish (trafikni oshirish)","nom":"差异很小"}]</script>
   <script type="text/plain" class="yechim">
 baza_sorov, baza_xato = map(int, input().split())
 kan_sorov, kan_xato = map(int, input().split())
@@ -1051,7 +1051,7 @@ print("Pipeline: to‘xtatildi (exit 1)" if f else "Pipeline: davom etadi (exit 
 hafta = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0","out":"Deploy chastotasi: 5.0 / hafta\nChange failure rate: 20%\nMTTR: 30 daqiqa"},{"in":"4\n2\nok 0\nok 0","out":"Deploy chastotasi: 0.5 / hafta\nChange failure rate: 0%\nMTTR: —","nom":"xatosiz"},{"in":"1\n3\nfail 120\nok 0\nfail 60","out":"Deploy chastotasi: 3.0 / hafta\nChange failure rate: 67%\nMTTR: 90 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0","out":"Deploy chastotasi: 5.0 / hafta\nChange failure rate: 20%\nMTTR: 30 daqiqa"},{"in":"4\n2\nok 0\nok 0","out":"Deploy chastotasi: 0.5 / hafta\nChange failure rate: 0%\nMTTR: —","nom":"无错误"},{"in":"1\n3\nfail 120\nok 0\nfail 60","out":"Deploy chastotasi: 3.0 / hafta\nChange failure rate: 67%\nMTTR: 90 daqiqa"}]</script>
   <script type="text/plain" class="yechim">
 hafta = int(input())
 n = int(input())
@@ -1073,7 +1073,7 @@ print(f"MTTR: {sum(tiklash) / len(tiklash):.0f} daqiqa" if tiklash else "MTTR: �
 n = int(input())
 tugash = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push","out":"checkout: 0-1 daqiqa\nlint: 1-3 daqiqa\ntest: 1-6 daqiqa\nbuild: 6-10 daqiqa\npush: 10-11 daqiqa\ndeploy: 11-14 daqiqa\nJami: 14 daqiqa"},{"in":"3\na 2 -\nb 3 -\nc 1 a,b","out":"a: 0-2 daqiqa\nb: 0-3 daqiqa\nc: 3-4 daqiqa\nJami: 4 daqiqa","nom":"ikki parallel"},{"in":"2\nx 4 -\ny 6 x","out":"x: 0-4 daqiqa\ny: 4-10 daqiqa\nJami: 10 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push","out":"checkout: 0-1 daqiqa\nlint: 1-3 daqiqa\ntest: 1-6 daqiqa\nbuild: 6-10 daqiqa\npush: 10-11 daqiqa\ndeploy: 11-14 daqiqa\nJami: 14 daqiqa"},{"in":"3\na 2 -\nb 3 -\nc 1 a,b","out":"a: 0-2 daqiqa\nb: 0-3 daqiqa\nc: 3-4 daqiqa\nJami: 4 daqiqa","nom":"两个并行"},{"in":"2\nx 4 -\ny 6 x","out":"x: 0-4 daqiqa\ny: 4-10 daqiqa\nJami: 10 daqiqa"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 tugash = {}
@@ -1145,7 +1145,7 @@ n = int(input())
 holat = {}
 tugash = {}
     </script>
-    <script type="application/json" class="testlar">[{"in":"5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\nlint: success (1-3 daqiqa)\ntest: failure (1-6 daqiqa)\nbuild: skipped\ndeploy: skipped\nVaqt: 6 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"test yiqildi"},{"in":"4\ncheckout 1 - ok\ntest 5 checkout ok\nbuild 4 test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\ntest: success (1-6 daqiqa)\nbuild: success (6-10 daqiqa)\ndeploy: success (10-13 daqiqa)\nVaqt: 13 daqiqa\nPipeline: muvaffaqiyatli"},{"in":"3\na 2 - ok\nb 3 - fail\nc 1 a ok","out":"a: success (0-2 daqiqa)\nb: failure (0-3 daqiqa)\nc: success (2-3 daqiqa)\nVaqt: 3 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"mustaqil tarmoq"}]</script>
+    <script type="application/json" class="testlar">[{"in":"5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\nlint: success (1-3 daqiqa)\ntest: failure (1-6 daqiqa)\nbuild: skipped\ndeploy: skipped\nVaqt: 6 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"测试失败"},{"in":"4\ncheckout 1 - ok\ntest 5 checkout ok\nbuild 4 test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\ntest: success (1-6 daqiqa)\nbuild: success (6-10 daqiqa)\ndeploy: success (10-13 daqiqa)\nVaqt: 13 daqiqa\nPipeline: muvaffaqiyatli"},{"in":"3\na 2 - ok\nb 3 - fail\nc 1 a ok","out":"a: success (0-2 daqiqa)\nb: failure (0-3 daqiqa)\nc: success (2-3 daqiqa)\nVaqt: 3 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"独立分支"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 holat = {}
@@ -1183,11 +1183,11 @@ print("Pipeline: muvaffaqiyatli" if all(h == "success" for h in holat.values()) 
     <div><span class="e">:ik-talaba:</span><b>毕业设计</b>GitHub Actions上的绿色标记，是向雇主证明你的代码经过测试的最好“证书”。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"如果测试失败了，GitHub Actions 中会写些什么来防止部署工作的开始？","o":["needs: test","runs-on: test","if: always()","on: deploy"],"a":0,"e":"需要是工作之间的关联：如果需求不成功，就会错过工作."},
-   {"q":"连续交付与持续部署的区别是什么？","o":["在交付时，将其推向生产，在部署时自动","交付中没有测试","部署仅用于阶段化","Farqi yo‘q"],"a":0,"e":"Ikkalasida ham pipeline bir xil; farq — production oldidagi inson tasdig‘i."},
-   {"q":"首先让5%的用户使用新版本？","o":["Canary","Recreate","Blue-green","Big bang"],"a":0,"e":"鱼煤矿中的鸟：在小组中，问题很早就会出现."},
-   {"q":"云代币如何在管道中使用？","o":["在 Secrets 中存储 ${{ secrets.TOKEN }} 根据","在工作流文件中打开","README’da","Kommit xabarida"],"a":0,"e":"秘密被加密保存，并隐藏在日志中."},
-   {"q":"10次部署，其中2次失败. 变更失败率？","o":["20%","2%","80%","10%"],"a":0,"e":"2 / 10 = 20%."}]
+  [{"q":"在 GitHub Actions 中写什么，能让测试失败时 deploy job 不启动？","o":["needs: test","runs-on: test","if: always()","on: deploy"],"a":0,"e":"needs 指定 job 间依赖：所需 job 未成功时，该 job 被跳过。"},
+   {"q":"持续交付和持续部署有什么区别？","o":["Delivery 发布到生产需审批，Deployment 则自动","Delivery 没有测试","Deployment 只用于 staging","没有区别"],"a":0,"e":"两者 pipeline 相同；区别在于进入生产前是否有人工审批。"},
+   {"q":"先把新版本发布给 5% 用户的策略是什么？","o":["Canary","Recreate","Blue-green","Big bang"],"a":0,"e":"Canary——“煤矿里的金丝雀”：问题能在小范围内及早发现。"},
+   {"q":"云令牌在 pipeline 中如何使用？","o":["保存在 secrets 中，用 ${{ secrets.TOKEN }} 引用","明文写在 workflow 文件中","写在 README 里","在提交信息中"],"a":0,"e":"Secrets 加密保存，并在日志中隐藏。"},
+   {"q":"10 次部署，其中 2 次失败。Change failure rate 是多少？","o":["20%","2%","80%","10%"],"a":0,"e":"2 / 10 = 20%."}]
   </script></div>
 </section>
 
@@ -1224,7 +1224,7 @@ print("Pipeline: muvaffaqiyatli" if all(h == "success" for h in holat.values()) 
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“云环境中的 DevOps、CI/CD 与自动化部署技术研究”</b>（6 学时）。针对你所选变体中的项目：1）选择 CI/CD 工具并说明理由；2）流水线示意图（阶段、并行作业、依赖关系）；3）完整的 workflow 文件（GitHub Actions、GitLab CI 或 Azure Pipelines 格式）；4）各环境（dev、staging、production）、secrets 清单及其保存方式；5）部署策略和自动回滚条件；6）DORA 指标的目标值。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Python Flask API → Docker → 云运行 （或 Azure 的容器应用程序）.","Node.js Telegram-bot → serverless funksiya.","静态网站 （HTML/CSS） → 云对象存储 + CDN","React 前端 + Django后端 → Kubernetes （实验室18个集群）.","Java 春季启动服务 → AWS ECS 或应用程序运行器","Python ML模型 （FastAPI） → 容器，模型文件作为一个文物.","移动应用程序后台 → 与canary一起进行舞台制作.","在大学LMS插件 → 测试环境中进行自动集成测试.","微服务 （3个） → monorepo，仅为服务的改动管道.","电报机器人 + PostgreSQL迁移 → 转换阶段","文件站点 （Markdown） → 每个公关机构的预览环境.","基础设施代码 （Terraform） → 计划 → 验证 → 应用管道"]
+  ["Python Flask API → Docker → Cloud Run（或 Azure Container Apps）。","Node.js Telegram 机器人 → serverless 函数。","静态网站 (HTML/CSS) → 云对象存储 + CDN。","React 前端 + Django 后端 → Kubernetes（实验课 18 的集群）。","Java Spring Boot 服务 → AWS ECS 或 App Runner。","Python ML 模型 (FastAPI) → 容器，模型文件作为制品。","移动应用后端 → staging 和生产环境，使用 canary。","大学 LMS 插件 → 在测试环境中自动做集成测试。","微服务（3 个）→ monorepo，只对有改动的服务运行 pipeline。","Telegram 机器人 + PostgreSQL 迁移 → 带迁移阶段。","文档网站 (Markdown) → 每个 PR 一个预览环境。","基础设施代码 (Terraform) → plan → 审批 → apply 的 pipeline。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1422,7 +1422,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1436,7 +1436,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1445,7 +1445,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1568,7 +1568,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

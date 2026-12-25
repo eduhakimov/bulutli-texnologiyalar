@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/1_Maruza_darslari/07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "bulut", "title": "云网络与虚拟网络基础设施", "lead": "当你访问my.gov.uz时，请求并不是发给某一台服务器，而是先到负载均衡器，再到私有网络内几十台服务器中的一台，然后从那里到达对互联网完全隐藏的数据库。这一切无需布线，在云控制台点几下就能搭好。本课你将学习云网络架构、<b>VPC</b>和<b>子网</b>、路由、<b>负载均衡</b>和<b>CDN</b>——并在模拟器中设计自己的虚拟网络。", "duration": "2 个学时（80 分钟）", "goals": ["解释云网络架构（区域、可用区、虚拟网络、边缘节点）及其与传统网络的区别", "为VPC/VNet选择CIDR地址块，并将其正确划分为公有子网和私有子网", "区分路由表、Internet Gateway和NAT Gateway的作用", "应用Security Group和Network ACL进行流量过滤的原则", "在模拟器中试验并比较负载均衡算法（Round Robin、Least Connections、Weighted、IP Hash）和健康检查（health check）", "评估CDN的工作原理（边缘节点、缓存、TTL、命中率）以及向云端传输数据的方式"], "plan": ["云网络的概念与架构", "Virtual Network、VPC与Subnet的概念", "路由、负载均衡与流量管理", "CDN与云网络中的数据传输"], "file": "07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "bulut", "title": "云网络与虚拟网络基础设施", "lead": "当你访问my.gov.uz时，请求并不是发给某一台服务器，而是先到负载均衡器，再到私有网络内几十台服务器中的一台，然后从那里到达对互联网完全隐藏的数据库。这一切无需布线，在云控制台点几下就能搭好。本课你将学习云网络架构、<b>VPC</b>和<b>子网</b>、路由、<b>负载均衡</b>和<b>CDN</b>——并在模拟器中设计自己的虚拟网络。", "duration": "2课时（80分钟）", "goals": ["解释云网络架构（区域、可用区、虚拟网络、边缘节点）及其与传统网络的区别", "为VPC/VNet选择CIDR地址块，并将其正确划分为公有子网和私有子网", "区分路由表、Internet Gateway和NAT Gateway的作用", "应用Security Group和Network ACL进行流量过滤的原则", "在模拟器中试验并比较负载均衡算法（Round Robin、Least Connections、Weighted、IP Hash）和健康检查（health check）", "评估CDN的工作原理（边缘节点、缓存、TTL、命中率）以及向云端传输数据的方式"], "plan": ["云网络的概念与架构", "Virtual Network、VPC与Subnet的概念", "路由、负载均衡与流量管理", "CDN与云网络中的数据传输"], "file": "07_Bulutli_tarmoqlar_va_virtual_tarmoq_infratuzilmasi.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回想这个术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"VPC / VNet （虚拟私有网络）","d":"在云中，你拥有一个逻辑上孤立的网络.在AWS和谷歌云 <b>VPC</b> 虚拟私有云 ， 在Azure <b>在 VNet</b> 这就是虚拟网络."},
-   {"t":"CIDR blok","d":"IP manzillar diapazonining qisqa yozuvi: <code>10.0.0.0/16</code> — birinchi 16 bit tarmoqni bildiradi, 2<sup>16</sup> = 65 536 ta manzil."},
-   {"t":"子网 （子网络）","d":"VPC是地址范围的一部分.通常在一个存在区内，并且 <b>公开的</b> 或根据 <b>没有私人</b> 现在，你知道的."},
-   {"t":"路线表","d":"每个子网都被绑定到一个表中，每个子网的数据也会被连接到一个表中."},
-   {"t":"Internet Gateway (IGW)","d":"VPC’ni Internetga ulovchi shlyuz. Marshrut jadvalida <code>0.0.0.0/0 › igw</code> yozuvi bor subnet — public subnet."},
-   {"t":"NAT Gateway","d":"连接私有子网上的服务器 <b>输出时间</b> 但从互联网上，他们可以使用 <b>输入</b>让我们看一下它是什么."},
-   {"t":"Security Group","d":"VM (tarmoq interfeysi) darajasidagi virtual firewall. Faqat ruxsat qoidalari yoziladi; <b>holatli</b> (stateful) — javob trafigi avtomatik o‘tkaziladi."},
-   {"t":"负载平衡器","d":"它会在多个服务器之间分发来源请求，并通过健康检查排除故障的服务器."},
-   {"t":"CDN (Content Delivery Network)","d":"分布式网络可以在靠近用户的边缘服务器上快速切割并传送副本内容."},
-   {"t":"Latency (kechikish)","d":"从请求发送到响应的时间，毫秒 （ms）. 取决于距离，路由器数量和服务器负载."}
+   {"t":"VPC / VNet（虚拟私有网络）","d":"云中仅分配给你、逻辑上隔离的网络。在 AWS 和 Google Cloud 中叫 <b>VPC</b>（Virtual Private Cloud），在 Azure 中叫 <b>VNet</b>（Virtual Network）。"},
+   {"t":"CIDR 地址块","d":"IP 地址段的简写：<code>10.0.0.0/16</code>——前 16 位表示网络，共 2<sup>16</sup> = 65536 个地址。"},
+   {"t":"子网（subnet）","d":"VPC 地址段的一部分。通常位于一个可用区内，分为 <b>public</b>（公有）或 <b>private</b>（私有）。"},
+   {"t":"路由表（route table）","d":"决定数据包发往何处的规则：“地址段 › 下一跳（target）”。每个子网关联一张路由表。"},
+   {"t":"互联网网关（Internet Gateway，IGW）","d":"把 VPC 连接到互联网的网关。路由表中含 <code>0.0.0.0/0 › igw</code> 的子网就是公有子网。"},
+   {"t":"NAT Gateway","d":"让私有子网中的服务器能<b>访问外部</b>互联网（如下载更新），同时保持从互联网<b>进入</b>它们的通道关闭。"},
+   {"t":"安全组（Security Group）","d":"虚拟机（网络接口）级的虚拟防火墙。只编写允许规则；它是<b>有状态的</b>（stateful）——回应流量自动放行。"},
+   {"t":"负载均衡器（Load Balancer）","d":"把传入请求分配给多台服务器，并通过健康检查（health check）剔除故障服务器。"},
+   {"t":"内容分发网络（CDN，Content Delivery Network）","d":"一种分布式网络：在靠近用户的“边缘”（edge）服务器上缓存内容副本，从而更快地分发。"},
+   {"t":"延迟（latency）","d":"从发出请求到收到回应所用的时间，单位为毫秒（ms）。取决于距离、路由器数量和服务器负载。"}
   ]
   </script></div>
 </section>
@@ -723,10 +723,10 @@ code{color:var(--accent)}
   <div class="callout info"><span class="ct">你知道吗？</span><p>在 Google Cloud 中，VPC 是<b>全球级</b>资源：同一 VPC 内的子网可以位于不同区域。而在 AWS 中，VPC 属于一个区域，子网属于一个可用区。在 Azure 中，VNet 位于一个区域内。所以不要在没读服务商文档的情况下就以为“到处都一样”。</p></div>
 
   <div class="w-tf" data-title="快速检测：主题 7.1"><script type="application/json">
-  [{"s":"在云中，当两个客户机在同一物理服务器上时，他们可以看到对方的网络.","a":false,"e":"覆盖虚拟网络是逻辑隔离的：SDN将每个客户端的流量分开存储."},
-   {"s":"存在区是区域内独立的数据中心.","a":true,"e":"这些区域有独立的电力，冷却和网络，但通过快速通道连接在一起."},
-   {"s":"在三层架构中，数据库通常位于公共子网上.","a":false,"e":"它应该是隐藏在网络上的，它是一个私有子网."},
-   {"s":"在SDN中，网络规则存储在一个集中的软件管理器中.","a":true,"e":"因此，在云端，您可以通过 API 在几秒钟内改变网络."}]
+  [{"s":"在云中，如果两个客户的虚拟机在同一台物理服务器上，它们能看到彼此的网络。","a":false,"e":"叠加（overlay）虚拟网络在逻辑上相互隔离：SDN 把每个客户的流量分开。"},
+   {"s":"可用区是区域内独立的数据中心。","a":true,"e":"各可用区拥有独立的供电、制冷和网络，但由高速链路互连。"},
+   {"s":"在三层架构中，数据库通常放在公有子网。","a":false,"e":"数据库不能从互联网看到——应放在私有子网。"},
+   {"s":"在 SDN 中，网络规则保存在集中式软件控制器里。","a":true,"e":"因此在云中可以通过 API 在几秒内改变网络。"}]
   </script></div>
 </section>
 
@@ -842,34 +842,34 @@ print("Foydalanish mumkin:", n - 5)
     function ip2i(s){ var p=s.split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var x=+p[i]; if(x>255) return null; n=n*256+x; } return n; }
     function i2ip(n){ return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.'); }
     function parse(c){
-      var m=/^\s*([\d.]+)\/(\d{1,2})\s*$/.exec(c); if(!m) return {e:'CIDR ko‘rinishi noto‘g‘ri. Namuna: <code>10.0.1.0/24</code>.'};
-      var ip=ip2i(m[1]), p=+m[2]; if(ip===null) return {e:'错误的IP地址：每个字节必须在0255之间.'};
-      if(p>32) return {e:'序列前在032之间.'};
+      var m=/^\s*([\d.]+)\/(\d{1,2})\s*$/.exec(c); if(!m) return {e:'CIDR 写法不正确。示例：<code>10.0.1.0/24</code>。'};
+      var ip=ip2i(m[1]), p=+m[2]; if(ip===null) return {e:'IP 地址不正确：每个八位组必须在 0–255 之间。'};
+      if(p>32) return {e:'前缀必须在 0–32 之间。'};
       var size=Math.pow(2,32-p), net=Math.floor(ip/size)*size;
-      if(net!==ip) return {e:'<code>'+esc(c.trim())+'</code> 不是网络地址 （主机位为非零）. 正确： <code>'+i2ip(net)+'/'+p+'</code>.'};
+      if(net!==ip) return {e:'<code>'+esc(c.trim())+'</code> 不是网络地址（主机位不为零）。正确的是：<code>'+i2ip(net)+'/'+p+'</code>.'};
       return {net:net,p:p,size:size};
     }
     function isPriv(n,p){ function inr(a,b){ var A=parse(a); return n>=A.net&&n+Math.pow(2,32-p)<=A.net+A.size; } return inr('10.0.0.0/8')||inr('172.16.0.0/12')||inr('192.168.0.0/16'); }
     $('.m07-mk').addEventListener('click',function(){
       var r=parse($('.m07-vcidr').value); if(r.e){ msg(r.e,'no'); return; }
-      if(r.p<16||r.p>28){ msg('VPC 前必须在 /16 到 /28 （AWS 限制）.'+r.p+' kiritdingiz.','no'); return; }
+      if(r.p<16||r.p>28){ msg('VPC 前缀必须在 /16 到 /28 之间（AWS 限制）。你输入的是 /'+r.p+' kiritdingiz.','no'); return; }
       V=r; S=[];
-      if(isPriv(r.net,r.p)){ mission(1); msg('VPC <code>'+i2ip(r.net)+'/'+r.p+'</code> yaratildi: '+r.size.toLocaleString('ru-RU')+' 现在我们要添加子网.','ok'); }
-      else msg('VPC yaratildi, lekin bu diapazon <b>xususiy emas</b> (RFC 1918 tashqarisida). Bu Internetdagi haqiqiy manzillar bilan to‘qnashishi mumkin — 10.x, 172.16–31.x yoki 192.168.x tanlang.','wr');
+      if(isPriv(r.net,r.p)){ mission(1); msg('VPC <code>'+i2ip(r.net)+'/'+r.p+'</code> 已创建： '+r.size.toLocaleString('ru-RU')+' 个地址。现在请添加子网。','ok'); }
+      else msg('VPC 已创建，但该地址段<b>不是私有地址</b>（不在 RFC 1918 范围内）。它可能与互联网上的真实地址冲突——请选择 10.x、172.16–31.x 或 192.168.x。','wr');
       render();
     });
     $('.m07-add').addEventListener('click',function(){
-      if(!V){ msg('首先创建一个VPC.','no'); return; }
+      if(!V){ msg('请先创建 VPC。','no'); return; }
       var nm=$('.m07-sname').value.trim()||('subnet-'+(S.length+1)), r=parse($('.m07-scidr').value);
       if(r.e){ msg(r.e,'no'); return; }
-      if(r.p<16||r.p>28){ msg('子网前必须是 /16 到 /28 .'+r.p+' ruxsat etilmaydi.','no'); return; }
-      if(r.net<V.net||r.net+r.size>V.net+V.size){ msg('在子网 VPC 范围内 （<code>'+i2ip(V.net)+'/'+V.p+'</code>） 里面.子网必须是 VPC 的一部分.','no'); return; }
-      for(var i=0;i<S.length;i++){ var s=S[i]; if(r.net<s.net+s.size&&s.net<r.net+r.size){ mission(4); msg('<b>Overlap!</b> <code>'+i2ip(r.net)+'/'+r.p+'</code> mavjud <b>'+esc(s.name)+'</b> (<code>'+i2ip(s.net)+'/'+s.p+'</code>） 相互覆盖.如果同一IP在两个子网上，路由器就不知道该向哪里发送数据包.','no'); return; } }
-      if(S.some(function(s){return s.name===nm;})){ msg('有一个名为这个子网，请给它别的名字.','wr'); return; }
+      if(r.p<16||r.p>28){ msg('子网前缀必须在 /16 到 /28 之间。/'+r.p+' 不允许。','no'); return; }
+      if(r.net<V.net||r.net+r.size>V.net+V.size){ msg('子网不在 VPC 地址段内 (<code>'+i2ip(V.net)+'/'+V.p+'</code>)。子网必须是 VPC 的一部分。','no'); return; }
+      for(var i=0;i<S.length;i++){ var s=S[i]; if(r.net<s.net+s.size&&s.net<r.net+r.size){ mission(4); msg('<b>Overlap!</b> <code>'+i2ip(r.net)+'/'+r.p+'</code> 已存在 <b>'+esc(s.name)+'</b> (<code>'+i2ip(s.net)+'/'+s.p+'</code>)：地址段重叠。如果同一个 IP 出现在两个子网中，路由器就不知道该把数据包发到哪里。','no'); return; } }
+      if(S.some(function(s){return s.name===nm;})){ msg('同名子网已存在——请换一个名称。','wr'); return; }
       var t=$('.m07-styp').value, az=$('.m07-saz').value;
       S.push({name:nm,net:r.net,p:r.p,size:r.size,az:az,t:t}); S.sort(function(a,b){return a.net-b.net;});
       if(r.p===28) mission(5);
-      msg('Subnet <b>'+esc(nm)+'</b> qo‘shildi: '+(r.size-5)+' 住所使用费用 （'+r.size+' − 5 band).','ok');
+      msg('Subnet <b>'+esc(nm)+'</b> 已添加： '+(r.size-5)+' 个地址可用 ('+r.size+' − 5 个保留）。','ok');
       var o=$('.m07-scidr').value.split('.'); if(o.length===4){ var nx=(+o[2]+1)%256; $('.m07-scidr').value=o[0]+'.'+o[1]+'.'+nx+'.0/24'; }
       render();
     });
@@ -877,21 +877,21 @@ print("Foydalanish mumkin:", n - 5)
       var tb=$('.m07-tb'); tb.innerHTML='';
       S.forEach(function(s,i){ var tr=document.createElement('tr');
         tr.innerHTML='<td>'+esc(s.name)+'</td><td><code>'+i2ip(s.net)+'/'+s.p+'</code></td><td>'+s.az+'</td><td>'+(s.t==='pub'?'<b style="color:var(--ok)">public</b>':'<b style="color:var(--info)">private</b>')+'</td><td><code>'+i2ip(s.net)+'</code> – <code>'+i2ip(s.net+s.size-1)+'</code></td><td>'+(s.size-5)+'</td><td></td>';
-        var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='O‘chirish'; b.addEventListener('click',function(){ S.splice(i,1); render(); }); tr.lastChild.appendChild(b); tb.appendChild(tr); });
-      if(!S.length) tb.innerHTML='<tr><td colspan="7" style="color:var(--muted)">'+(V?'目前没有子网.':'VPC yaratilmagan.')+'</td></tr>';
+        var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='删除'; b.addEventListener('click',function(){ S.splice(i,1); render(); }); tr.lastChild.appendChild(b); tb.appendChild(tr); });
+      if(!S.length) tb.innerHTML='<tr><td colspan="7" style="color:var(--muted)">'+(V?'还没有子网。':'VPC yaratilmagan.')+'</td></tr>';
       var svg=$('.m07-svg'), h='';
       if(V){
         h+='<rect x="4" y="4" width="682" height="212" rx="14" fill="none" stroke="#0369A1" stroke-width="2" stroke-dasharray="7 5"/><text x="16" y="24" style="fill:#0369A1;font:700 13px var(--f-mono)">VPC '+i2ip(V.net)+'/'+V.p+'</text>';
         var hasPub=S.some(function(s){return s.t==='pub';});
-        h+='<rect x="560" y="10" width="110" height="26" rx="8" fill="'+(hasPub?'#0369A1':'#94A3B8')+'"/><text x="615" y="28" text-anchor="middle" style="fill:#fff;font:700 12px var(--f-body)">IGW'+(hasPub?'':' (ishlatilmaydi)')+'</text>';
+        h+='<rect x="560" y="10" width="110" height="26" rx="8" fill="'+(hasPub?'#0369A1':'#94A3B8')+'"/><text x="615" y="28" text-anchor="middle" style="fill:#fff;font:700 12px var(--f-body)">IGW'+(hasPub?'':' （未使用）')+'</text>';
         ['a','b','c'].forEach(function(z,k){ var x=14+k*226; h+='<rect x="'+x+'" y="44" width="216" height="166" rx="10" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="'+(x+10)+'" y="62" style="fill:var(--text-2);font:700 12px var(--f-body)">zona '+z+'</text>';
           var y=70; S.filter(function(s){return s.az===z;}).slice(0,4).forEach(function(s){ var pub=s.t==='pub';
             h+='<rect x="'+(x+8)+'" y="'+y+'" width="200" height="30" rx="7" fill="'+(pub?'#DCFCE7':'#E0F2FE')+'" stroke="'+(pub?'#059669':'#0284C7')+'"/><text x="'+(x+16)+'" y="'+(y+19)+'" style="fill:'+(pub?'#064E3B':'#0C4A6E')+';font:600 11px var(--f-mono)">'+esc(s.name).slice(0,12)+' '+i2ip(s.net)+'/'+s.p+'</text>'; y+=35; });
           if(S.filter(function(s){return s.az===z;}).length>4) h+='<text x="'+(x+10)+'" y="'+(y+12)+'" style="fill:var(--muted);font:11px var(--f-body)">… yana bor</text>'; });
-      } else h='<text x="345" y="110" text-anchor="middle" style="fill:var(--muted);font:14px var(--f-body)">在创建VPC后，图表将在这里绘制</text>';
+      } else h='<text x="345" y="110" text-anchor="middle" style="fill:var(--muted);font:14px var(--f-body)">创建 VPC 后，示意图将画在这里</text>';
       svg.innerHTML=h;
       var rt=$('.m07-rt'), vc=V?i2ip(V.net)+'/'+V.p:'—', hp=S.some(function(s){return s.t==='pub';});
-      rt.innerHTML=V?('<pre>Public marshrut jadvali (rtb-public)\nManzil            Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         igw-1</pre><pre>Private marshrut jadvali (rtb-private)\nManzil            Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         '+(hp?'nat-1 (public subnetda)':'— (NAT uchun public subnet yo‘q)')+'</pre>'):'';
+      rt.innerHTML=V?('<pre>Public 路由表 (rtb-public)\n目标地址          Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         igw-1</pre><pre>Private 路由表 (rtb-private)\n目标地址          Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         '+(hp?'nat-1（位于公有子网）':'——（没有可放 NAT 的公有子网）')+'</pre>'):'';
       var pub=S.filter(function(s){return s.t==='pub';}), prv=S.filter(function(s){return s.t==='prv';});
       if(pub.length&&prv.length) mission(2);
       var azs={}; S.forEach(function(s){azs[s.az]=1;}); if(Object.keys(azs).length>=2) mission(3);
@@ -904,10 +904,10 @@ print("Foydalanish mumkin:", n - 5)
   <p class="cap" style="color:var(--muted);font-size:.88rem">本模拟器接近 AWS 规则（5 个保留地址，/16–/28 前缀）。其他服务商的限制可能略有不同。真实的 VPC 将在实验课 11 中配置。</p>
 
   <div class="w-quiz" data-title="关于 CIDR 的问题"><script type="application/json">
-  [{"q":"<code>10.0.0.0/16</code> VPC ichiga nechta <code>/24</code> subnet sig‘adi?","o":["256","16","65 536","24"],"a":0,"e":"2<sup>24−16</sup> = 2<sup>8</sup> = 256 ta."},
-   {"q":"Qaysi subnet <code>10.0.0.0/16</code> VPC ichida <b>emas</b>?","o":["<code>10.1.0.0/24</code>","<code>10.0.200.0/24</code>","<code>10.0.0.0/28</code>","<code>10.0.255.0/24</code>"],"a":0,"e":"10.1.x.x ikkinchi okteti boshqa — VPC 10.0.0.0–10.0.255.255 oralig‘ida."},
-   {"q":"<code>10.0.1.0/24</code> va <code>10.0.1.64/26</code> qanday munosabatda?","o":["叠加式下降 第二个在第一个内","独立，没有问题","第二个字样错误","两个相同的网络"],"a":0,"e":"10.0.1.64–10.0.1.127 to‘liq 10.0.1.0–10.0.1.255 ichida yotadi."},
-   {"q":"什么使一个子网变得\"公共\"？","o":["Marshrut jadvalida 0.0.0.0/0 › Internet Gateway yozuvi","名称中是否包含\"public\"","Katta CIDR (/16)","两个区域的位置"],"a":0,"e":"公共/私有路由功能"}]
+  [{"q":"<code>10.0.0.0/16</code> 的 VPC 中能容纳多少个 <code>/24</code> 子网？","o":["256","16","65 536","24"],"a":0,"e":"2<sup>24−16</sup> = 2<sup>8</sup> = 256 ta."},
+   {"q":"下列哪个子网<b>不在</b> <code>10.0.0.0/16</code> 的 VPC 内？","o":["<code>10.1.0.0/24</code>","<code>10.0.200.0/24</code>","<code>10.0.0.0/28</code>","<code>10.0.255.0/24</code>"],"a":0,"e":"10.1.x.x 的第二个八位组不同——VPC 范围是 10.0.0.0–10.0.255.255。"},
+   {"q":"<code>10.0.1.0/24</code> 与 <code>10.0.1.64/26</code> 是什么关系？","o":["重叠——第二个位于第一个之内","相互独立，没有问题","第二个写法不正确","两者是同一个网络"],"a":0,"e":"10.0.1.64–10.0.1.127 完全位于 10.0.1.0–10.0.1.255 之内。"},
+   {"q":"什么使子网成为“公有”子网？","o":["路由表中的 0.0.0.0/0 › Internet Gateway 条目","名称里带有“public”一词","较大的 CIDR（/16）","位于两个可用区"],"a":0,"e":"公有/私有是路由层面的属性。"}]
   </script></div>
 </section>
 
@@ -923,9 +923,9 @@ print("Foydalanish mumkin:", n - 5)
 192.168.0.0/16         vgw-77 (VPN)           universitet ofisi tarmog‘i
 0.0.0.0/0              nat-0c9d               qolgan hammasi Internetga (NAT orqali)</pre></div>
   <div class="w-quiz" data-title="数据包会去哪里？"><script type="application/json">
-  [{"q":"Yuqoridagi jadval bo‘yicha <code>192.168.5.10</code> manzilga paket qayerga yuboriladi?","o":["vgw-77 （VPN，用于办公室）","nat-0c9d (Internetga)","local","pcx-0a1b"],"a":0,"e":"192.168.0.0/16 (16 bit) 0.0.0.0/0 (0 bit) dan aniqroq — VPN yutadi."},
-   {"q":"<code>10.0.3.4</code> manziliga paket-chi?","o":["当地 （在 VPC 中）","nat-0c9d","vgw-77","Paket tashlanadi"],"a":0,"e":"10.0.0.0/16 mos keladi — VPC ichidagi trafik."},
-   {"q":"<code>8.8.8.8</code> (Internetdagi DNS server) manziliga?","o":["nat-0c9d","local","vgw-77","pcx-0a1b"],"a":0,"e":"Faqat 0.0.0.0/0 mos keladi — standart marshrut, NAT orqali Internetga."}]
+  [{"q":"按上表，发往 <code>192.168.5.10</code> 的数据包会送到哪里？","o":["vgw-77（VPN，通往办公室）","nat-0c9d（通往互联网）","local","pcx-0a1b"],"a":0,"e":"192.168.0.0/16（16 位）比 0.0.0.0/0（0 位）更具体——VPN 胜出。"},
+   {"q":"那么发往 <code>10.0.3.4</code> 的数据包呢？","o":["local（VPC 内部）","nat-0c9d","vgw-77","数据包被丢弃"],"a":0,"e":"匹配 10.0.0.0/16——VPC 内部流量。"},
+   {"q":"发往 <code>8.8.8.8</code>（互联网上的 DNS 服务器）呢？","o":["nat-0c9d","local","vgw-77","pcx-0a1b"],"a":0,"e":"只匹配 0.0.0.0/0——默认路由，经 NAT 访问互联网。"}]
   </script></div>
 
   <h3>防火墙：Security Group 与 Network ACL</h3>
@@ -1009,26 +1009,26 @@ sg-db (PostgreSQL)
     }
     function send(){
       var ip=IPS[Math.floor(Math.random()*IPS.length)], s=pick(ip); tot++;
-      if(!s){ err++; log.unshift(ip+'  › 503： 没有正确的服务器'); return; }
-      if(!s.a){ err++; log.unshift(ip+'  ›  '+s.n+'  错误：服务器没有响应 （超时）'); return; }
+      if(!s){ err++; log.unshift(ip+'  ›  503：没有健康的服务器'); return; }
+      if(!s.a){ err++; log.unshift(ip+'  ›  '+s.n+'  错误：服务器无响应（timeout）'); return; }
       var d=Math.random()<0.25?12+Math.floor(Math.random()*10):2+Math.floor(Math.random()*3);
       s.c++; s.t++; s.q=(s.q||[]); s.q.push(d);
-      log.unshift(ip+'  ›  '+s.n+(d>10?'  (uzoq so‘rov: fayl yuklash)':''));
+      log.unshift(ip+'  ›  '+s.n+(d>10?'  （耗时请求：上传文件）':''));
     }
     function tick(){ SV.forEach(function(s){ if(!s.q) return; s.q=s.q.map(function(x){return x-1;}).filter(function(x){return x>0;}); s.c=s.q.length; }); draw(); }
     function draw(){
       var box=$('.m07-sv'); box.innerHTML='';
       SV.forEach(function(s,i){ var d=document.createElement('div'); d.className='m07-s'+(s.a?'':' dead');
-        d.innerHTML='<b>'+s.n+'</b> <small>vazn: '+s.w+' · faol ulanish: '+s.c+'</small><div class="m07-bar"><i style="width:'+Math.min(100,s.c*8)+'%"></i></div><small>jami qabul qildi: '+s.t+'</small><label><input type="checkbox" '+(s.a?'checked':'')+'> ishlayapti</label>';
-        d.querySelector('input').addEventListener('change',function(){ s.a=this.checked; if(!s.a){ s.q=[]; s.c=0; } log.unshift('*** '+s.n+(s.a?' 重启了':' 已经失效 （模拟）')); draw(); });
+        d.innerHTML='<b>'+s.n+'</b> <small>权重： '+s.w+' · 活动连接数： '+s.c+'</small><div class="m07-bar"><i style="width:'+Math.min(100,s.c*8)+'%"></i></div><small>共接收： '+s.t+'</small><label><input type="checkbox" '+(s.a?'checked':'')+'> 运行中</label>';
+        d.querySelector('input').addEventListener('change',function(){ s.a=this.checked; if(!s.a){ s.q=[]; s.c=0; } log.unshift('*** '+s.n+(s.a?' 已重新启动':' 发生故障（模拟）')); draw(); });
         box.appendChild(d); });
-      $('.m07-sum').innerHTML='Jami so‘rov: <b>'+tot+'</b> · xatolar: <b style="color:'+(err?'var(--bad)':'var(--ok)')+'">'+err+'</b>'+(tot?' ('+Math.round(err/tot*100)+'%)':'')+(!$('.m07-hc').checked&&SV.some(function(s){return !s.a;})?' 健康检查打开：平衡器也发送到死服务器！':'');
-      $('.m07-log').textContent=log.slice(0,8).join('\n')||'发送请求. 将服务器从"正在检查"中删除，并模拟故障.';
+      $('.m07-sum').innerHTML='请求总数：<b>'+tot+'</b> · 错误：<b style="color:'+(err?'var(--bad)':'var(--ok)')+'">'+err+'</b>'+(tot?' ('+Math.round(err/tot*100)+'%)':'')+(!$('.m07-hc').checked&&SV.some(function(s){return !s.a;})?' ——健康检查已关闭：均衡器把请求也发给了宕机的服务器！':'');
+      $('.m07-log').textContent=log.slice(0,8).join('\n')||'发送请求。取消勾选某台服务器的“运行中”来模拟故障。';
     }
     $('.m07-one').addEventListener('click',function(){ send(); draw(); });
     $('.m07-many').addEventListener('click',function(){ var k=0; var iv=setInterval(function(){ send(); draw(); if(++k>=30) clearInterval(iv); },70); });
     $('.m07-rs').addEventListener('click',reset);
-    $('.m07-alg').addEventListener('change',function(){ log.unshift('--- algoritm: '+this.options[this.selectedIndex].text); draw(); });
+    $('.m07-alg').addEventListener('change',function(){ log.unshift('--- 算法： '+this.options[this.selectedIndex].text); draw(); });
     $('.m07-hc').addEventListener('change',draw);
     reset(); timer=setInterval(tick,450);
   })();
@@ -1123,10 +1123,10 @@ sg-db (PostgreSQL)
       $('.m07-h').textContent=st.n?Math.round(st.h/st.n*100)+'%':'—'; $('.m07-l').textContent=st.n?Math.round(st.lat/st.n)+' ms':'—';
       $('.m07-or').textContent=st.n?st.o:'—'; $('.m07-t').textContent=st.n||'—';
       var on=$('.m07-on').checked;
-      $('.m07-note').innerHTML=!st.n?'绿色是缓存 （hit），黄色是空或过期的缓存 （miss），灰色是没有CDN直接 origin. 有条件延迟.':(on?'尝试将TTL降低至5秒，击率会大幅下降. 清除缓存后，您可能会错过更多的请求.':'开放的CDN：每个请求都会传输到远程源，从而最大限度地延迟和加载源.');
+      $('.m07-note').innerHTML=!st.n?'绿色表示来自缓存（hit），橙色表示缓存为空或已过期（miss），灰色表示不经 CDN 直达源站（origin）。延迟数值仅为示意。':(on?'试着把 TTL 降到 5 秒——命中率会急剧下降。点击“清除缓存”后，前几个请求又会是 miss。':'CDN 已关闭：每个请求都发往遥远的源站——延迟和源站负载都达到最大。');
     }
     $('.m07-go').addEventListener('click',function(){ for(var k=0;k<50;k++) one(); draw(); });
-    $('.m07-inv').addEventListener('click',function(){ cache={}; st.marks.push(3); draw(); $('.m07-note').textContent='清除缓存：下一个查询将从原始文件中获取新的副本.'; });
+    $('.m07-inv').addEventListener('click',function(){ cache={}; st.marks.push(3); draw(); $('.m07-note').textContent='缓存已清除：后续请求将从源站获取新副本。'; });
     $('.m07-clr').addEventListener('click',function(){ z(); draw(); });
     $('.m07-on').addEventListener('change',function(){ z(); draw(); });
     z(); draw();
@@ -1140,7 +1140,7 @@ edge = float(input())
 miss = float(input())
 # hisoblang
   </script>
-  <script type="application/json" class="testlar">[{"in":"90\n10\n100","out":"O‘rtacha kechikish: 19.0 ms","nom":"90% hit"},{"in":"0\n10\n100","out":"O‘rtacha kechikish: 100.0 ms","nom":"kesh ishlamaydi"},{"in":"75\n12\n120","out":"O‘rtacha kechikish: 39.0 ms","nom":"75% hit"}]</script>
+  <script type="application/json" class="testlar">[{"in":"90\n10\n100","out":"O‘rtacha kechikish: 19.0 ms","nom":"90% hit"},{"in":"0\n10\n100","out":"O‘rtacha kechikish: 100.0 ms","nom":"缓存不起作用"},{"in":"75\n12\n120","out":"O‘rtacha kechikish: 39.0 ms","nom":"75% hit"}]</script>
   <script type="text/plain" class="yechim">
 hit = float(input())
 edge = float(input())
@@ -1205,30 +1205,30 @@ for t in (1000, 10000):
     <div><span class="e">:ik-video:</span><b>视频课程</b>如果大学视频平台通过CDN分发视频，即使考试前上千名学生同时观看，服务器也扛得住。</div>
   </div>
   <div class="w-match" data-title="元素及其作用"><script type="application/json">
-  [["Internet Gateway","将 VPC 连接到 Internet"],["NAT Gateway","仅允许从私有子网退出"],["Security Group","在VM级的状态防火墙"],["Network ACL","无状态子网镜"],["Load Balancer","将请求分配给服务器"],["CDN edge","将内容切割到用户附近"]]
+  [["Internet Gateway","把 VPC 连接到互联网"],["NAT Gateway","仅允许私有子网向外访问"],["安全组（Security Group）","虚拟机级的有状态防火墙"],["Network ACL","子网级的无状态过滤器"],["Load Balancer","把请求分配到各服务器"],["CDN edge","在靠近用户处缓存内容"]]
   </script></div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"<code>/28</code> subnetda AWS’da 11 ta manzildan foydalanish mumkin.","a":true,"e":"16 − 5 = 11."},
-   {"s":"如果 Security Group 允许 443 个入口，则必须为回复流量编写一个单独的出口规则.","a":false,"e":"安全组 stateful 将自动传输回复流量. 这是NACL的条件."},
-   {"s":"最少连接算法将请求发送到最不活跃的服务器.","a":true,"e":"这就是为什么它的持续时间比Round Robin更好."},
-   {"s":"越小TTL，CDN的访问率就会更高.","a":false,"e":"相反：副本会很快变旧，更多的查询都会去原始文件."},
-   {"s":"根据最长前匹配规则， /24记录比 /16记录更重要.","a":true,"e":"选择最准确的 （长序元） 相应的记录."}]
+  [{"s":"在 AWS 中，<code>/28</code> 子网可使用 11 个地址。","a":true,"e":"16 − 5 = 11."},
+   {"s":"如果安全组允许入站 443 端口，就必须为回应流量另写一条出站规则。","a":false,"e":"安全组是有状态的——回应流量自动放行。那一要求适用于 NACL。"},
+   {"s":"最少连接（Least Connections）算法把请求发给活动连接最少的服务器。","a":true,"e":"因此当请求耗时不一时，它优于轮询（Round Robin）。"},
+   {"s":"TTL 越小，CDN 命中率越高。","a":false,"e":"恰恰相反：副本很快过期，更多请求会到达源站。"},
+   {"s":"按最长前缀匹配规则，/24 条目优先于 /16 条目。","a":true,"e":"选择最具体（前缀最长）的匹配条目。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 7 结业测试"><script type="application/json">
-  [{"q":"VPC nima?","o":["在云中为客户提供专用，逻辑隔离的虚拟网络","提供者的物理数据中心","CDN 节点集","虚拟机类型"],"a":0,"e":"在Azure中，它被称为VNet."},
-   {"q":"<code>10.0.0.0/20</code> blokida nechta IP manzil bor?","o":["4 096","1 024","65 536","256"],"a":0,"e":"2<sup>32−20</sup> = 2<sup>12</sup> = 4 096."},
-   {"q":"如何让私有子网上的服务器下载操作系统更新？","o":["NAT Gateway","直接路由到 Internet Gateway 和公共 IP","CDN","关闭网络 ACL"],"a":0,"e":"NAT只能提供出口，而不会提供入口."},
-   {"q":"哪些范围属于 RFC 1918 的私有范围？","o":["172.16.0.0/12","8.8.8.0/24","100.0.0.0/8","203.0.113.0/24"],"a":0,"e":"Xususiylar: 10/8, 172.16/12, 192.168/16."},
-   {"q":"安全集团的主要特点是什么？","o":["只有状态和权限的策略","无国籍和只有禁令","适用于整个区域","仅过 UDP"],"a":0,"e":"而NACL则是无状态和允许/拒绝."},
-   {"q":"根据URL路径 （<code>/api</code>, <code>/rasmlar</code>） 调整流量到不同的服务器群？","o":["L7 (Application) balanslagich","L4 (Network) balanslagich","NAT Gateway","Internet Gateway"],"a":0,"e":"URL  HTTP （第7层） 数据"},
-   {"q":"用户必须始终登录一个服务器 （会话服务器）. 算法是什么？","o":["IP Hash","Round Robin","Least Connections","Tasodifiy"],"a":0,"e":"客户端IP的哈希值为永久服务器."},
-   {"q":"为什么需要健康检查？","o":["查找故障的服务器并避免向其发送流量","Trafikni shifrlash","分配 IP 地址","Keshni tozalash"],"a":0,"e":"错误的服务器将被自动排除."},
-   {"q":"在CDN中，什么是\"cache miss\"？","o":["内容不在边缘或来自过时的原始文件","内容已从缓存中传输","Foydalanuvchi bloklandi","TTL cheksiz"],"a":0,"e":"在Miss之后，副本会在TTL期间存储."},
-   {"q":"通过VPC加密连接办公网络到互联网的典型方法？","o":["站点对站点VPN （IPsec）","CDN","提供公共IP","DNS failover"],"a":0,"e":"在需要更大的情况下，使用专用通道 （Direct Connect，ExpressRoute）."}]
+  [{"q":"什么是 VPC？","o":["云中分配给客户的逻辑隔离虚拟网络","服务商的物理数据中心","一组 CDN 节点","一种虚拟机类型"],"a":0,"e":"在 Azure 中它叫 VNet。"},
+   {"q":"<code>10.0.0.0/20</code> 地址块中有多少个 IP 地址？","o":["4 096","1 024","65 536","256"],"a":0,"e":"2<sup>32−20</sup> = 2<sup>12</sup> = 4 096."},
+   {"q":"私有子网中的服务器要下载操作系统更新，需要什么？","o":["NAT Gateway","通往 Internet Gateway 的直接路由和公网 IP","CDN","关闭 Network ACL"],"a":0,"e":"NAT 只允许向外访问，入站保持关闭。"},
+   {"q":"下列哪个地址段属于 RFC 1918 私有地址段？","o":["172.16.0.0/12","8.8.8.0/24","100.0.0.0/8","203.0.113.0/24"],"a":0,"e":"私有地址段：10/8、172.16/12、192.168/16。"},
+   {"q":"安全组（Security Group）的主要特点是什么？","o":["有状态，且只有允许规则","无状态，且只有拒绝规则","作用于整个区域","只过滤 UDP"],"a":0,"e":"NACL 则是无状态的，支持 allow/deny。"},
+   {"q":"哪种均衡器按 URL 路径（<code>/api</code>、<code>/rasmlar</code>）把流量发给不同的服务器组？","o":["L7（Application）负载均衡器","L4（Network）负载均衡器","NAT Gateway","Internet Gateway"],"a":0,"e":"URL 属于 HTTP（第 7 层）信息。"},
+   {"q":"用户必须总是访问同一台服务器（会话保存在该服务器上）。用哪种算法？","o":["IP Hash","Round Robin","Least Connections","随机"],"a":0,"e":"对客户端 IP 做哈希——固定到同一服务器。"},
+   {"q":"健康检查（health check）有什么用？","o":["发现故障服务器并停止向其发送流量","加密流量","分配 IP 地址","清除缓存"],"a":0,"e":"不健康的服务器会被自动剔除。"},
+   {"q":"CDN 中的“cache miss”是什么意思？","o":["边缘节点没有该内容或已过期——从源站获取","内容由缓存提供","用户已被封锁","TTL 无限长"],"a":0,"e":"miss 之后，副本在 TTL 时间内保存在缓存中。"},
+   {"q":"通过互联网把办公网络与 VPC 加密连接的典型方法是什么？","o":["站点到站点 VPN（IPsec）","CDN","分配公网 IP","DNS failover"],"a":0,"e":"需求更大时使用专线（Direct Connect、ExpressRoute）。"}]
   </script></div>
 </section>
 
@@ -1257,7 +1257,7 @@ for t in (1000, 10000):
     <li>绘制架构图（用 draw.io 或在纸上）：互联网、CDN、负载均衡器、子网、NAT、数据库。说明选择该均衡算法和健康检查路径的理由。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Onlayn do‘kon: 2 zona, 6 ta veb-server, PostgreSQL bazasi va replikasi; mahsulot rasmlari CDN orqali.","Universitet LMS: 3 zona, imtihon kunlari yuklama 5 barobar; video darslar CDN orqali.","Telegram bot backend’i: webhook qabul qiluvchi 2 ta server, Redis va baza; faqat chiqish uchun Internet.","Mobil bank API: L7 balanslagich, WAF, ilova serverlari, baza faqat private; ofis bilan VPN.","出租车订单服务：驾驶员应用程序的L4，客户 L7平衡器.","在线游戏服务器： UDP 流量，玩家会话必须连接到一个服务器.","新闻门户网站： 95% 的静态页面被删除，管理板仅来自编辑部的 IP.","医疗中心：患者门户和内部系统，个人数据存储在本地.","一个IT公园的创业：微服务 （授权，目录，付款），每个都在一个独立的子网组中.","公共服务门户：地理DNS，两个区域 （主和备份），故障.","视频流媒体平台：源桶，CDN，转码服务器在一个私有子网上.","实验室集群： 40台虚拟机，学生通过VPN连接，只有NAT网络."]
+  ["网店：2 个可用区、6 台 Web 服务器、PostgreSQL 数据库及副本；商品图片走 CDN。","大学 LMS：3 个可用区，考试日负载为平时 5 倍；视频课程走 CDN。","Telegram 机器人后端：2 台接收 webhook 的服务器、Redis 和数据库；互联网仅用于出站。","手机银行 API：L7 均衡器、WAF、应用服务器、数据库仅在私有子网；与办公室建 VPN。","打车服务：司机端应用用 L4 均衡器，乘客端用 L7。","在线游戏服务器：UDP 流量，玩家会话必须绑定到同一台服务器。","新闻门户：静态页面 95% 走缓存，管理后台仅限编辑部 IP。","医疗中心：患者门户和内部系统，个人数据本地存储。","IT Park 初创公司：微服务（认证、目录、支付），各自位于独立的子网组。","政务服务门户：地理 DNS、两个区域（主与备）、故障切换。","视频流媒体平台：源站存储桶、CDN、位于私有子网的转码服务器。","教研室实验集群：40 台虚拟机，学生经 VPN 接入，仅通过 NAT 访问互联网。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1456,7 +1456,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1470,7 +1470,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1479,7 +1479,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1602,7 +1602,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -673,14 +673,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before you open the card, try to state the definition yourself.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"AI as a Service (AIaaS)","d":"Providing pre-trained models as a service through APIs: text analysis, translation, speech, image, generative AI."},
-   {"t":"ML as a Service (MLaaS)","d":"The platform to train, deploy and manage your model in the cloud: Amazon SageMaker, Azure Machine Learning, Google Vertex AI."},
-   {"t":"Confidence score","d":"Model javobining ehtimolligi (0–1). Masalan, «avtobus: 0.88». Ilova ishonch chegarasini (threshold) tanlaydi: undan past natijalar tashlab yuboriladi yoki insonga yuboriladi."},
-   {"t":"OCR (Optical Character Recognition)","d":"Converts text from an image or scanner to machine-readable text. Cloud services return a text, bounding box and trust for each line/word."},
-   {"t":"Object detection","d":"Find the class and location of objects in an image using a bounding box. The quality measure is IoU (the ratio of the intersection of the actual and found rectangles to the union)."},
-   {"t":"STT and TTS","d":"Speech-to-Text — nutqni matnga (sifat o‘lchovi WER — so‘z xatolari foizi). Text-to-Speech — matnni sun’iy ovozga; ko‘p xizmatlar SSML belgilash tili bilan tezlik, pauza, urg‘uni boshqarishga imkon beradi."},
-   {"t":"Generative AI and Token","d":"Katta til modellari (LLM) matn, kod, rasm yaratadi. Narx odatda kirish va chiqish tokenlari soni bo‘yicha. Token — so‘z bo‘lagi; matn hajmi ortgani sari tokenlar va narx ortadi."},
-   {"t":"PII and masking","d":"PII (Personally Identifiable Information) Personally identifiable information: name, phone number, credit card number, passport. Unnecessary PII is masked before being sent to the AI service (8600 **** **** 9012)."}
+   {"t":"AI as a Service (AIaaS)","d":"Offering pretrained models as a service through an API: text analysis, translation, speech, images, generative AI. You do not train the model: you send a request and get an answer."},
+   {"t":"ML as a Service (MLaaS)","d":"A platform for training, deploying and managing your own model in the cloud: Amazon SageMaker, Azure Machine Learning, Google Vertex AI. The data and model are yours, the infrastructure is the provider’s."},
+   {"t":"Confidence score","d":"The probability of a model’s answer (0–1). For example, “bus: 0.88”. The application chooses a confidence threshold: results below it are discarded or sent to a human."},
+   {"t":"OCR (Optical Character Recognition)","d":"Turning text in a picture or scan into machine-readable text. Cloud services return the text, position (bounding box) and confidence for every line/word."},
+   {"t":"Object detection","d":"Finding the class and location of objects in a picture with a rectangle (bounding box). The quality measure is IoU (the ratio of the intersection of the true and found rectangles to their union)."},
+   {"t":"STT and TTS","d":"Speech-to-Text turns speech into text (quality measure WER, the word error rate). Text-to-Speech turns text into a synthetic voice; many services let you control speed, pauses and stress with the SSML markup language."},
+   {"t":"Generative AI and tokens","d":"Large language models (LLMs) create text, code and images. The price usually depends on the number of input and output tokens. A token is a piece of a word; the longer the text, the more tokens and the higher the price."},
+   {"t":"PII and masking","d":"PII (Personally Identifiable Information) is data that identifies a person: full name, phone, card number, passport. Unneeded PII is masked before being sent to an AI service (8600 **** **** 9012)."}
   ]
   </script></div>
 </section>
@@ -714,10 +714,10 @@ code{color:var(--accent)}
     <figcaption>Figure 21.1. The AI service is “smart”, but the decision rule lives in the application. Confidence thresholds are chosen by business risk: stricter for payments, softer for recommendations.</figcaption>
   </figure>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"To use AIaaS, you must first train your model.","a":false,"e":"AIaaS — tayyor modellar; API’ni chaqirish kifoya. O‘z modelini o‘qitish — MLaaS (SageMaker, Azure ML, Vertex AI)."},
-   {"s":"The Object Location Service returns the class, location and confidence level for each object found.","a":true,"e":"Typically: label, confidence (score) and bounding box coordinates."},
-   {"s":"Ishonch darajasi 0.95 bo‘lgan javob albatta to‘g‘ri.","a":false,"e":"It's a model of trust, not a guarantee; important decisions need to be verified by human supervision and testing data."},
-   {"s":"It's a good practice to mask the card number and phone before sending it to an AI service.","a":true,"e":"Unnecessary personal information should not be released to a third-party service - this is both a security and legal requirement."}]
+  [{"s":"To use AIaaS you must first train your own model.","a":false,"e":"AIaaS means ready-made models: calling the API is enough. Training your own model is MLaaS (SageMaker, Azure ML, Vertex AI)."},
+   {"s":"An object detection service returns a class, position and confidence for every object found.","a":true,"e":"Usually: label, confidence (score) and bounding box coordinates."},
+   {"s":"An answer with 0.95 confidence is certainly correct.","a":false,"e":"This is the model’s own confidence, not a guarantee. Important decisions need human oversight and checking on test data."},
+   {"s":"Masking card and phone numbers before sending them to an AI service is good practice.","a":true,"e":"Unneeded personal data should not leave for a third-party service: this is both a security and a legal requirement."}]
   </script></div>
 </section>
 
@@ -818,42 +818,42 @@ code{color:var(--accent)}
     var w=document.getElementById('a21-ai'); if(!w) return;
     function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
     var done={}, sentSeen={};
-    var MIS=[['SENT','Mood analysis: get at least one positive and one negative'],['TTS','Turn the ad into a speech (see SSML and pricing)'],['STT','Select noisy audio and see low-trust words'],['THR','Select the boundary so that there are 5 real objects left, 0 false'],['OCR','Correctly subtract the TOTAL sum from a border image']];
-    function mis(){var ul=q('.a21-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: To‘rtala AI xizmatini sinab ko‘rdingiz!'; ul.appendChild(li);} }
+    var MIS=[['SENT','Sentiment analysis: get at least one positive and one negative result'],['TTS','Turn an announcement into speech (look at SSML and price)'],['STT','Recognize noisy audio and see the low-confidence words'],['THR','Choose a threshold that keeps 5 true objects and 0 false ones'],['OCR','Correctly extract the JAMI total from a receipt picture']];
+    function mis(){var ul=q('.a21-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: You have tried all four AI services!'; ul.appendChild(li);} }
     function ok(k){ done[k]=true; mis(); }
     qa('.a21-tabs button').forEach(function(b){ b.addEventListener('click',function(){ qa('.a21-tabs button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); qa('.a21-pane').forEach(function(p){p.classList.toggle('on',p.getAttribute('data-p')===b.getAttribute('data-t'));}); }); });
     /* ---- matn ---- */
-    var POS=['zo‘r','zor','yaxshi','rahmat','tez','a’lo','alo','yoqdi','ajoyib','mamnun','qulay','отлично','хорошо','спасибо','быстро','great','good','thanks','fast'];
+    var POS=['great','zor','yaxshi','rahmat','tez','excellent','alo','yoqdi','ajoyib','mamnun','qulay','отлично','хорошо','спасибо','быстро','great','good','thanks','fast'];
     var NEG=['yomon','sekin','kech','buzilgan','qaytaring','yoqmadi','xato','ishlamayapti','jahl','плохо','медленно','ужасно','bad','slow','broken','terrible'];
     var STOP=['va','ham','bilan','uchun','juda','bu','u','lekin','ikki','bir','soat','и','в','не','на','the','and','is','very'];
     function words(t){ return (t.toLowerCase().match(/[a-zа-яёўқғҳ‘’']+/g)||[]); }
     function lang(t){ if(/[а-яё]/i.test(t)) return /[ўқғҳ]/i.test(t)?'uz-Cyrl':'ru'; var ws=words(t); var uz=ws.filter(function(x){return /[‘’']/.test(x)||/(lar|ning|dagi|ga|da|mi)$/.test(x)||['va','juda','bilan','uchun','ham'].indexOf(x)>=0;}).length, en=ws.filter(function(x){return ['the','and','is','very','was','it'].indexOf(x)>=0;}).length; return en>uz?'en':'uz'; }
     function sent(t){ var ws=words(t), p=0, n=0; ws.forEach(function(x){ x=x.replace(/[’']/g,'’'); if(POS.indexOf(x)>=0||POS.indexOf(x.replace(/’/g,''))>=0) p++; if(NEG.indexOf(x)>=0) n++; }); var s=p-n; var lab=s>0?'POSITIVE':s<0?'NEGATIVE':(p&&n?'MIXED':'NEUTRAL'); var tot=p+n; var sc=tot?Math.min(0.99,0.6+0.13*Math.abs(s)+0.04*tot):0.55; return {label:lab,score:+sc.toFixed(2),pos:p,neg:n}; }
     function keys(t){ var c={}; words(t).forEach(function(x){ if(x.length>=4&&STOP.indexOf(x)<0) c[x]=(c[x]||0)+1; }); return Object.keys(c).sort(function(a,b){return c[b]-c[a];}).slice(0,3); }
-    q('.a21-sent').addEventListener('click',function(){ var t=q('.a21-tx').value.trim(); if(!t){q('.a21-tout').textContent='Matn bo‘sh.';return;} var s=sent(t), lg=lang(t);
-      var r={documentSentiment:{label:s.label,score:s.score},language:lg,keyPhrases:keys(t),usage:{characters:t.length,billedUnits:Math.ceil(t.length/1000)},note:'simulation: a simplified model based on the dictionary'};
-      q('.a21-tout').textContent='POST /v1/text:analyzeSentiment\n{"document": {"content": "'+t.slice(0,60).replace(/"/g,'\\"')+(t.length>60?'…':'')+'"}}\n\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nQaror: '+(s.label==='NEGATIVE'?'operatorga yo‘naltirish':s.label==='POSITIVE'?'automatic thank you reply':'to the queue (person sees)');
+    q('.a21-sent').addEventListener('click',function(){ var t=q('.a21-tx').value.trim(); if(!t){q('.a21-tout').textContent='The text is empty.';return;} var s=sent(t), lg=lang(t);
+      var r={documentSentiment:{label:s.label,score:s.score},language:lg,keyPhrases:keys(t),usage:{characters:t.length,billedUnits:Math.ceil(t.length/1000)},note:'simulation: a simplified dictionary-based model'};
+      q('.a21-tout').textContent='POST /v1/text:analyzeSentiment\n{"document": {"content": "'+t.slice(0,60).replace(/"/g,'\\"')+(t.length>60?'…':'')+'"}}\n\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nQaror: '+(s.label==='NEGATIVE'?'forward to an operator':s.label==='POSITIVE'?'automatic thank-you reply':'to the queue (a human reviews it)');
       sentSeen[s.label]=true; if(sentSeen.POSITIVE&&sentSeen.NEGATIVE) ok('SENT'); });
-    q('.a21-ex1').addEventListener('click',function(){ q('.a21-tx').value='Delivery was very fast, the product is great.'; });
-    q('.a21-ex2').addEventListener('click',function(){ q('.a21-tx').value='The delivery is slow, the courier is late.'; });
+    q('.a21-ex1').addEventListener('click',function(){ q('.a21-tx').value='Yetkazib berish juda tez bo‘ldi, mahsulot a’lo. Rahmat, yoqdi!'; });
+    q('.a21-ex2').addEventListener('click',function(){ q('.a21-tx').value='Доставка медленно, курьер опоздал. Плохо.'; });
     /* ---- TTS ---- */
     function ssml(){ var t=q('.a21-tts').value.trim(), r=q('.a21-rate').value; q('.a21-rv').textContent=(+r).toFixed(1);
       var x='<speak>\n  <prosody rate="'+Math.round(r*100)+'%">\n    '+t.replace(/&/g,'&amp;').replace(/!\s*/,'!<break time="400ms"/> ')+'\n  </prosody>\n</speak>';
-      q('.a21-ssml').textContent='SSML so‘rov:\n'+x+'\n\nBelgilar: '+t.length+' · Narx (shartli, 16 $ / 1 mln belgi): '+(t.length/1e6*16).toFixed(6)+' $'; }
+      q('.a21-ssml').textContent='SSML request:\n'+x+'\n\nCharacters: '+t.length+' · Price (notional, $16 / 1 million characters): '+(t.length/1e6*16).toFixed(6)+' $'; }
     q('.a21-tts').addEventListener('input',ssml); q('.a21-rate').addEventListener('input',ssml);
     q('.a21-say').addEventListener('click',function(){ ssml(); var t=q('.a21-tts').value.trim(); if(!t) return; var info='';
-      try{ if(window.speechSynthesis && window.SpeechSynthesisUtterance){ var u=new SpeechSynthesisUtterance(t); u.rate=+q('.a21-rate').value; var vs=speechSynthesis.getVoices(); var v=vs.filter(function(x){return /^uz/i.test(x.lang);})[0]||vs.filter(function(x){return /^(tr|ru)/i.test(x.lang);})[0]; if(v){u.voice=v; u.lang=v.lang;} speechSynthesis.cancel(); speechSynthesis.speak(u); info='\n\nBrauzer ovozi: '+(v?v.name+' ('+v.lang+')':'standart')+(v&&!/^uz/i.test(v.lang)?' No Uzbek voice found, a nearby language is used. Check the list of supported voices in Cloud TTS services.':''); }
-        else info='\n\nBu brauzerda nutq sintezi yo‘q — real xizmat audio fayl (MP3/OGG) qaytaradi.'; }catch(e){ info='\n\nNutq sintezi ishga tushmadi: '+e.message; }
+      try{ if(window.speechSynthesis && window.SpeechSynthesisUtterance){ var u=new SpeechSynthesisUtterance(t); u.rate=+q('.a21-rate').value; var vs=speechSynthesis.getVoices(); var v=vs.filter(function(x){return /^uz/i.test(x.lang);})[0]||vs.filter(function(x){return /^(tr|ru)/i.test(x.lang);})[0]; if(v){u.voice=v; u.lang=v.lang;} speechSynthesis.cancel(); speechSynthesis.speak(u); info='\n\nBrauzer ovozi: '+(v?v.name+' ('+v.lang+')':'standart')+(v&&!/^uz/i.test(v.lang)?' — no Uzbek voice was found, a similar language was used. Check the list of voices supported by cloud TTS services.':''); }
+        else info='\n\nThis browser has no speech synthesis: a real service returns an audio file (MP3/OGG).'; }catch(e){ info='\n\nSpeech synthesis failed to start: '+e.message; }
       q('.a21-ssml').textContent+=info+'\n200 OK → audioContent: (base64 MP3, simulyatsiya)'; ok('TTS'); });
     q('.a21-stop').addEventListener('click',function(){ try{ speechSynthesis.cancel(); }catch(e){} });
     /* ---- STT ---- */
-    var AUD=[[['Hurmatli',.97],['talabalar',.96],['laboratoriya',.93],['mashg‘uloti',.88],['ertaga',.95],['soat',.97],['to‘qqizda',.84],['boshlanadi',.94]],[['Narxlar',.91],['bu',.72],['yil',.81],['ancha',.58],['oshdi',.86],['lekin',.66],['bozor',.79],['gavjum',.49],['bo‘lib',.62],['qoldi',.83]]];
+    var AUD=[[['Dear',.97],['talabalar',.96],['laboratoriya',.93],['mashg‘uloti',.88],['ertaga',.95],['soat',.97],['to‘qqizda',.84],['boshlanadi',.94]],[['Narxlar',.91],['bu',.72],['yil',.81],['ancha',.58],['oshdi',.86],['lekin',.66],['bozor',.79],['gavjum',.49],['bo‘lib',.62],['qoldi',.83]]];
     function stt(){ var a=AUD[+q('.a21-aud').value], th=+q('.a21-sthr').value; q('.a21-sv').textContent=th.toFixed(2); var box=q('.a21-words'); box.innerHTML='';
       a.forEach(function(x){ var s=document.createElement('span'); s.className='a21-w'+(x[1]<th?' low':''); s.textContent=x[0]+' '+x[1].toFixed(2); box.appendChild(s); });
       var low=a.filter(function(x){return x[1]<th;}).length, avg=a.reduce(function(s,x){return s+x[1];},0)/a.length; return {low:low,avg:avg,a:a}; }
     q('.a21-sthr').addEventListener('input',function(){ if(q('.a21-words').innerHTML) stt(); else q('.a21-sv').textContent=(+this.value).toFixed(2); });
     q('.a21-stt').addEventListener('click',function(){ var r=stt(); var res={results:[{alternatives:[{transcript:r.a.map(function(x){return x[0];}).join(' '),confidence:+r.avg.toFixed(2),words:r.a.map(function(x,i){return {word:x[0],startTime:(i*0.6).toFixed(1)+'s',confidence:x[1]};})}],languageCode:'uz-UZ'}],billedDuration:(+q('.a21-aud').value?8:6)+'s'};
-      q('.a21-sout').textContent='POST /v1/speech:recognize\n200 OK\n'+JSON.stringify(res,null,2)+'\n\nPast ishonchli so‘zlar: '+r.low+' ta — ular inson tekshiruviga yuboriladi.\nNarx (shartli, 0.024 $ / daqiqa): '+((+q('.a21-aud').value?8:6)/60*0.024).toFixed(4)+' $';
+      q('.a21-sout').textContent='POST /v1/speech:recognize\n200 OK\n'+JSON.stringify(res,null,2)+'\n\nLow-confidence words: '+r.low+' in total; they are sent for human review.\nPrice (illustrative, 0.024 $ per minute): '+((+q('.a21-aud').value?8:6)/60*0.024).toFixed(4)+' $';
       if(+q('.a21-aud').value===1 && r.low>0) ok('STT'); });
     /* ---- detection ---- */
     var DET=[['avtomobil',.97,[255,160,375,224],1],['odam',.91,[404,104,440,224],1],['avtobus',.88,[24,114,226,232],1],['it',.64,[448,188,504,224],1],['svetofor',.56,[465,36,493,100],1],['odam',.42,[148,133,192,177],0],['mushuk',.31,[231,193,258,222],0],['sumka',.18,[231,193,258,222],0]];
@@ -864,16 +864,16 @@ code{color:var(--accent)}
           var tb=document.createElementNS(ns,'rect'); tb.setAttribute('x',d[2][0]); tb.setAttribute('y',d[2][1]-15); tb.setAttribute('width',(d[0].length*7+38)); tb.setAttribute('height',15); tb.setAttribute('fill','#DB2777'); g.appendChild(tb);
           var tx=document.createElementNS(ns,'text'); tx.setAttribute('x',d[2][0]+3); tx.setAttribute('y',d[2][1]-4); tx.setAttribute('font-size','11'); tx.setAttribute('fill','#fff'); tx.textContent=d[0]+' '+d[1].toFixed(2); g.appendChild(tx); }
         else if(d[3]) fn++; });
-      q('.a21-iout').textContent='POST /v1/images:annotate (OBJECT_LOCALIZATION)\n200 OK — chegara '+th.toFixed(2)+' dan yuqorilar:\n'+JSON.stringify({localizedObjects:out},null,1);
+      q('.a21-iout').textContent='POST /v1/images:annotate (OBJECT_LOCALIZATION)\n200 OK — chegara '+th.toFixed(2)+' and above:\n'+JSON.stringify({localizedObjects:out},null,1);
       var prec=tp+fp?tp/(tp+fp):1, rec=tp/(tp+fn);
-      q('.a21-stat').innerHTML='True found (TP): <b>'+tp+'</b> · Noto‘g‘ri (FP): <b>'+fp+'</b> · Missed (FN): <b>'+fn+'</b><br>Aniqlik (precision): <b>'+(prec*100).toFixed(0)+'%</b> · To‘liqlik (recall): <b>'+(rec*100).toFixed(0)+'%</b>';
+      q('.a21-stat').innerHTML='Correctly found (TP): <b>'+tp+'</b> · Wrong (FP): <b>'+fp+'</b> · Missed (FN): <b>'+fn+'</b><br>Precision: <b>'+(prec*100).toFixed(0)+'%</b> · Recall: <b>'+(rec*100).toFixed(0)+'%</b>';
       if(tp===5&&fp===0) ok('THR'); }
     q('.a21-thr').addEventListener('input',det);
     /* ---- OCR ---- */
-    var OCR=[['UZUM MARKET is located in Andijan',.98],['Chek № 004512 · 28.11.2026',.95],['2 pieces of bread ........ 8 000 soums',.93],['1 l of milk .......... 12 5OO soums for the first year',.62],['10 pieces of eggs ... 18 000 soums',.92],['JAMI: 38 500 so‘m',.96],['To‘lov: karta 8600 **** **** 4417',.9],['Rahmat!',.99]];
+    var OCR=[['UZUM MARKET · Andijon',.98],['Chek № 004512 · 28.11.2026',.95],['Non 2 dona ........ 8 000 so‘m',.93],['Sut 1 l .......... 12 5OO so‘m',.62],['Tuxum 10 dona .... 18 000 so‘m',.92],['JAMI: 38 500 so‘m',.96],['To‘lov: karta 8600 **** **** 4417',.9],['Thank you!',.99]];
     q('.a21-ocrb').addEventListener('click',function(){ var r={textAnnotations:OCR.map(function(x,i){return {text:x[0],confidence:x[1],boundingPoly:{y:14+i*16}};})};
-      q('.a21-oout').textContent='POST /v1/images:annotate (TEXT_DETECTION)\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nDiqqat: 4-satrda «12 5OO» — nol o‘rniga «O» harfi (ishonch 0.62). Raqamli maydonlarni doim tekshiring!'; });
-    q('.a21-chk').addEventListener('click',function(){ var v=+q('.a21-sum').value; if(v===38500){ q('.a21-ores').innerHTML='<b style="color:var(--ok)">:ik-ok: To‘g‘ri: 38 500 so‘m.</b> Tekshiruv: 8 000 + 12 500 + 18 000 = 38 500.'; ok('OCR'); } else q('.a21-ores').innerHTML='<b style="color:#DC2626">:ik-xato: Noto‘g‘ri.</b> «JAMI» satrini toping va bo‘sh joylarni olib tashlang.'; });
+      q('.a21-oout').textContent='POST /v1/images:annotate (TEXT_DETECTION)\n200 OK\n'+JSON.stringify(r,null,2)+'\n\nNote: line 4 has “12 5OO”: the letter “O” instead of zero (confidence 0.62). Always check numeric fields!'; });
+    q('.a21-chk').addEventListener('click',function(){ var v=+q('.a21-sum').value; if(v===38500){ q('.a21-ores').innerHTML='<b style="color:var(--ok)">:ik-ok: Correct: 38 500 soum.</b> Check: 8 000 + 12 500 + 18 000 = 38 500.'; ok('OCR'); } else q('.a21-ores').innerHTML='<b style="color:#DC2626">:ik-xato: Incorrect.</b> Find the “JAMI” line and remove the spaces.'; });
     ssml(); det(); mis();
   })();
   </script>
@@ -881,10 +881,10 @@ code{color:var(--accent)}
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Kinoya","task":"<p>A comment was sent to the Mood Analytics API: Wow, I waited three hours, thank you!</p>","predict":{"q":"What is the simplest model most likely to say?","o":["Understands negative mean","Because of the positive thank you, thanks.","Xato qaytaradi","Cannot detect language"],"a":1},"result":"Ehtimol, ijobiy","why":"Kinoya va kontekst — avtomatik tahlilning eng qiyin joyi; so‘zlar ijobiy, ma’no esa salbiy.","more":"Therefore, low-confidence or intermediate results are sent to human review."},
-   {"t":"Shovqinli audio","task":"<p>The interview recorded in the marketplace was sent to Speech-to-Text.</p>","predict":{"q":"What is the result?","o":["Hamma so‘z ishonchi 0.99","Some words have low confidence and WER increases","Service does not accept audio","Text is automatically translated"],"a":1},"result":"Trust decreases, errors increase","why":"It reduces the familiarity of background noise and speech at the same time.","more":"A good microphone, noise reduction and phrase hints help."},
-   {"t":"OCR and number","task":"<p>Chekdagi «12 500» OCR natijasida «12 5OO» bo‘lib chiqdi (ishonch 0.62).</p>","predict":{"q":"int() ga to‘g‘ridan-to‘g‘ri bersangiz?","o":["12500 bo‘ladi","Error (ValueError) or incorrect value Requires verification","0 bo‘ladi","OCR corrects itself"],"a":1},"result":"Error or incorrect result","why":"The letter O is not a number may cause the program to crash or get an incorrect amount.","more":"Raqamli maydonlarda ishonch chegarasi, belgilarni tozalash va nazorat yig‘indisi (pozitsiyalar yig‘indisi = JAMI) ishlatiladi."},
-   {"t":"Yuzni tanish","task":"<p>A student wants to use the facial recognition API to identify all passers-by from a camera recording in a university hallway.</p>","predict":{"q":"To‘g‘ri yondashuv?","o":["Technically possible to send directly to the API","This biometric identification: not without a legal basis, consent and safeguards","Send only nightly recordings","Open site without blurring the faces"],"a":1},"result":"Ruxsatsiz qilinmaydi","why":"Yuz tasviri — biometrik ma’lumot; uni qayta ishlash qonunchilik bilan qat’iy tartibga solinadi, provayderlar ham bunday xizmatlarga kirishni cheklaydi.","more":"Use only your own or a custom open dataset in the exercises."}]
+  [{"t":"Irony","task":"<p>This comment was sent to a sentiment analysis API: “Oh, great, I waited three hours, thank you so much!”.</p>","predict":{"q":"What will a simple model most likely say?","o":["Negative: it understands the sarcasm","Positive, because of the words “great” and “thank you”","It returns an error","It cannot detect the language"],"a":1},"result":"Probably positive","why":"Sarcasm and context are the hardest part of automatic analysis: the words are positive, but the meaning is negative.","more":"That is why low-confidence or “mixed” results are sent for human review."},
+   {"t":"Noisy audio","task":"<p>An interview recorded at a market was sent to Speech-to-Text.</p>","predict":{"q":"What will you observe in the result?","o":["Every word has 0.99 confidence","Some words have low confidence and WER rises","The service rejects the audio","The text is translated automatically"],"a":1},"result":"Confidence drops, errors increase","why":"Background noise and overlapping speech lower recognition quality.","more":"A good microphone, noise reduction and a list of domain words (phrase hints) help."},
+   {"t":"OCR and numbers","task":"<p>On a receipt, “12 500” came out of OCR as “12 5OO” (confidence 0.62).</p>","predict":{"q":"What if you pass it straight to int()?","o":["It becomes 12500","An error (ValueError) or a wrong value: checking is needed","are 0","OCR corrects it itself"],"a":1},"result":"An error or a wrong result","why":"The letter “O” is not a digit: the program may break or get the amount wrong.","more":"For numeric fields use a confidence threshold, character cleaning and a checksum (sum of items = JAMI)."},
+   {"t":"Face recognition","task":"<p>A student wants to identify all passers-by in a university corridor camera recording with a face recognition API.</p>","predict":{"q":"The right approach?","o":["Send it to the API at once: technically possible","This is biometric personal data: not to be done without a legal basis, consent and protection measures","Send only the night recordings","Post them on an open site without blurring faces"],"a":1},"result":"Not to be done without permission","why":"A face image is biometric data; processing it is strictly regulated by law, and providers also restrict access to such services.","more":"In study exercises use only your own data or special open datasets."}]
   </script></div>
 </section>
 
@@ -894,12 +894,12 @@ code{color:var(--accent)}
 
   <h3>1. The workflow with an AI API</h3>
   <div class="w-order" data-title="From request to decision"><script type="application/json">
-  ["Enable the required AI service (API) on console","Create a service account or key that is only authorized for this service","Write the key to an environment variable (not code)","Masking unnecessary PII in the data being sent","Send an HTTPS request (SDK or REST)","Read label, score and coordinates from JSON response","Decide on or send to a person at the confidence threshold","Regular monitoring of quality (IoU, WER) and price"]
+  ["Enable the required AI service (API) in the console","Create a key or service account with permission for this service only","Put the key into an environment variable (not into code)","Mask unneeded PII in the data to be sent","Send an HTTPS request (SDK or REST)","Read label, score and coordinates from the JSON response","Decide by the confidence threshold or send to a human","Regularly monitor quality (IoU, WER) and price"]
   </script></div>
 
   <h3>2. Task ↔ service</h3>
   <div class="w-match" data-title="Which AI service for which task?"><script type="application/json">
-  [["Read cheque amount and date","OCR / analyzing documents"],["Convert the announcement of the deanery into a voice message","Text-to-Speech"],["Convert call center calls to text","Speech-to-Text"],["Identifying disagreements in store notes","Text is analyzed (quality)"],["Counting boxes in the storage chamber","Object detection"],["Translate site text into Russian and English","Mashina tarjimasi"],["Chat assistant to answer customer questions","Generative AI (LLM)"],["Training a custom model in your own data","MLaaS (SageMaker, Azure ML, Vertex AI)"]]
+  [["Reading the amount and date from a receipt","OCR / document analysis"],["Turning a dean’s office announcement into a voice message","Text-to-Speech"],["Transcribing call center calls into text","Speech-to-Text"],["Detecting dissatisfaction in store reviews","Text analysis (sentiment)"],["Counting boxes on a warehouse camera","Object detection"],["Translating site text into Russian and English","Machine translation"],["A chat assistant that answers customer questions","Generative AI (LLM)"],["Training a custom model on your own data","MLaaS (SageMaker, Azure ML, Vertex AI)"]]
   </script></div>
 
   <h3>3. Filtering by confidence threshold</h3>
@@ -908,7 +908,7 @@ code{color:var(--accent)}
 chegara = float(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.5\n6\navtomobil 0.97\nodam 0.91\navtobus 0.88\nmushuk 0.31\nit 0.64\nsvetofor 0.48","out":"avtomobil: 0.97\nodam: 0.91\navtobus: 0.88\nit: 0.64\nTopildi: 4 ta obyekt"},{"in":"0.9\n3\na 0.95\nb 0.90\nc 0.89","out":"a: 0.95\nb: 0.90\nTopildi: 2 ta obyekt","nom":"aynan chegara"},{"in":"0.99\n2\nx 0.5\ny 0.7","out":"Topildi: 0 ta obyekt"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.5\n6\navtomobil 0.97\nodam 0.91\navtobus 0.88\nmushuk 0.31\nit 0.64\nsvetofor 0.48","out":"avtomobil: 0.97\nodam: 0.91\navtobus: 0.88\nit: 0.64\nTopildi: 4 ta obyekt"},{"in":"0.9\n3\na 0.95\nb 0.90\nc 0.89","out":"a: 0.95\nb: 0.90\nTopildi: 2 ta obyekt","nom":"exactly the boundary"},{"in":"0.99\n2\nx 0.5\ny 0.7","out":"Topildi: 0 ta obyekt"}]</script>
   <script type="text/plain" class="yechim">
 chegara = float(input())
 n = int(input())
@@ -929,7 +929,7 @@ print(f"Topildi: {len(qoldi)} ta obyekt")
 x1, y1, x2, y2 = map(float, input().split())
 a1, b1, a2, b2 = map(float, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14\nNoto‘g‘ri aniqlangan"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00\nTo‘g‘ri aniqlangan","nom":"bir xil"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81\nTo‘g‘ri aniqlangan"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00\nNoto‘g‘ri aniqlangan","nom":"kesishmaydi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14\nNoto‘g‘ri aniqlangan"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00\nTo‘g‘ri aniqlangan","nom":"the same"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81\nTo‘g‘ri aniqlangan"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00\nNoto‘g‘ri aniqlangan","nom":"no overlap"}]</script>
   <script type="text/plain" class="yechim">
 x1, y1, x2, y2 = map(float, input().split())
 a1, b1, a2, b2 = map(float, input().split())
@@ -949,7 +949,7 @@ ref = input().lower().split()
 hyp = input().lower().split()
 # d[i][j] — ref’ning dastlabki i so‘zi va hyp’ning dastlabki j so‘zi orasidagi masofa
   </script>
-  <script type="application/json" class="testlar">[{"in":"dekanatga ertaga soat to‘qqizda keling\ndekanatga ertaga soat o‘nda keling","out":"Xatolar: 1\nWER: 20.0%"},{"in":"salom dunyo\nsalom dunyo","out":"Xatolar: 0\nWER: 0.0%"},{"in":"bulutli texnologiyalar fani juda qiziq\nbulut texnologiya fan juda qiziq ekan","out":"Xatolar: 4\nWER: 80.0%","nom":"almashtirish + qo‘shish"},{"in":"bir ikki uch\nbir uch","out":"Xatolar: 1\nWER: 33.3%","nom":"o‘chirish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"dekanatga ertaga soat to‘qqizda keling\ndekanatga ertaga soat o‘nda keling","out":"Xatolar: 1\nWER: 20.0%"},{"in":"salom dunyo\nsalom dunyo","out":"Xatolar: 0\nWER: 0.0%"},{"in":"bulutli texnologiyalar fani juda qiziq\nbulut texnologiya fan juda qiziq ekan","out":"Xatolar: 4\nWER: 80.0%","nom":"replacement + addition"},{"in":"bir ikki uch\nbir uch","out":"Xatolar: 1\nWER: 33.3%","nom":"delete"}]</script>
   <script type="text/plain" class="yechim">
 ref = input().lower().split()
 hyp = input().lower().split()
@@ -973,7 +973,7 @@ import re
 jami = None
 pozitsiya = 0
   </script>
-  <script type="application/json" class="testlar">[{"in":"UZUM MARKET\nNon 2 dona  8 000 so‘m\nSut 1 l  12 500 so‘m\nTuxum 10 dona  18 000 so‘m\nJAMI: 38 500 so‘m\nRahmat!\ntamom","out":"Pozitsiyalar: 3\nJami: 38500 so‘m"},{"in":"KASSA 3\nJami 125 000\ntamom","out":"Pozitsiyalar: 0\nJami: 125000 so‘m","nom":"kichik harf"},{"in":"Choy 5 000 so‘m\ntamom","out":"Pozitsiyalar: 1\nJami topilmadi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"UZUM MARKET\nNon 2 dona  8 000 so‘m\nSut 1 l  12 500 so‘m\nTuxum 10 dona  18 000 so‘m\nJAMI: 38 500 so‘m\nRahmat!\ntamom","out":"Pozitsiyalar: 3\nJami: 38500 so‘m"},{"in":"KASSA 3\nJami 125 000\ntamom","out":"Pozitsiyalar: 0\nJami: 125000 so‘m","nom":"lowercase"},{"in":"Choy 5 000 so‘m\ntamom","out":"Pozitsiyalar: 1\nJami topilmadi"}]</script>
   <script type="text/plain" class="yechim">
 import re
 jami = None
@@ -999,7 +999,7 @@ bepul = int(input())
 takror = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"16\n1000000\n20000\n2\nAssalomu alaykum!\nDarsingiz soat 9:00 da boshlanadi.","out":"Belgilar: 1020000\nPullik: 20000\nNarx: 0.32 $"},{"in":"4\n0\n1\n1\nSalom","out":"Belgilar: 5\nPullik: 5\nNarx: 0.00 $"},{"in":"16\n1000000\n100\n1\nqisqa matn","out":"Belgilar: 1000\nPullik: 0\nNarx: 0.00 $","nom":"bepul limit ichida"},{"in":"30\n500000\n50000\n1\nHurmatli talaba, imtihon jadvali e’lon qilindi.","out":"Belgilar: 2350000\nPullik: 1850000\nNarx: 55.50 $"}]</script>
+  <script type="application/json" class="testlar">[{"in":"16\n1000000\n20000\n2\nAssalomu alaykum!\nDarsingiz soat 9:00 da boshlanadi.","out":"Belgilar: 1020000\nPullik: 20000\nNarx: 0.32 $"},{"in":"4\n0\n1\n1\nSalom","out":"Belgilar: 5\nPullik: 5\nNarx: 0.00 $"},{"in":"16\n1000000\n100\n1\nqisqa matn","out":"Belgilar: 1000\nPullik: 0\nNarx: 0.00 $","nom":"within the free limit"},{"in":"30\n500000\n50000\n1\nHurmatli talaba, imtihon jadvali e’lon qilindi.","out":"Belgilar: 2350000\nPullik: 1850000\nNarx: 55.50 $"}]</script>
   <script type="text/plain" class="yechim">
 narx = float(input())
 bepul = int(input())
@@ -1061,7 +1061,7 @@ kesish = w * h
 birl = (x2 - x1) * (y2 - y1) + (a2 - a1) * (b2 - b1)
 print(f"IoU: {kesish / birl:.2f}")
   </script>
-  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00","nom":"kesishmaydi"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0 0 10 10\n5 5 15 15","out":"IoU: 0.14"},{"in":"0 0 10 10\n0 0 10 10","out":"IoU: 1.00"},{"in":"0 0 4 4\n5 5 9 9","out":"IoU: 0.00","nom":"no overlap"},{"in":"0 0 10 10\n1 1 10 10","out":"IoU: 0.81"}]</script>
   <script type="text/plain" class="yechim">
 x1, y1, x2, y2 = map(float, input().split())
 a1, b1, a2, b2 = map(float, input().split())
@@ -1090,7 +1090,7 @@ ijobiy = {"zo‘r", "yaxshi", "rahmat", "tez", "a’lo", "yoqdi", "ajoyib"}
 salbiy = {"yomon", "sekin", "kech", "buzilgan", "qaytaring", "yoqmadi", "xato"}
 n = int(input())
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\nYetkazib berish tez, rahmat!\nKuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta 8600 1234 5678 9012\nMahsulot keldi.\nAjoyib, lekin qadoq yomon. Tel: +998 90 123 45 67","out":"1. [ijobiy, avtojavob] Yetkazib berish tez, rahmat!\n2. [salbiy, operatorga] Kuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta **** **** **** 9012\n3. [neytral, navbatga] Mahsulot keldi.\n4. [neytral, navbatga] Ajoyib, lekin qadoq yomon. Tel: +998 ** *** ** **"},{"in":"2\nZo‘r ilova, yoqdi\nXato, sekin","out":"1. [ijobiy, avtojavob] Zo‘r ilova, yoqdi\n2. [salbiy, operatorga] Xato, sekin","nom":"katta harf"},{"in":"1\nKarta 8600123456789012 nima uchun bloklandi?","out":"1. [neytral, navbatga] Karta **** **** **** 9012 nima uchun bloklandi?","nom":"bo‘sh joysiz karta"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\nYetkazib berish tez, rahmat!\nKuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta 8600 1234 5678 9012\nMahsulot keldi.\nAjoyib, lekin qadoq yomon. Tel: +998 90 123 45 67","out":"1. [ijobiy, avtojavob] Yetkazib berish tez, rahmat!\n2. [salbiy, operatorga] Kuryer kech keldi, buyurtma buzilgan. Pulni qaytaring: karta **** **** **** 9012\n3. [neytral, navbatga] Mahsulot keldi.\n4. [neytral, navbatga] Ajoyib, lekin qadoq yomon. Tel: +998 ** *** ** **"},{"in":"2\nZo‘r ilova, yoqdi\nXato, sekin","out":"1. [ijobiy, avtojavob] Zo‘r ilova, yoqdi\n2. [salbiy, operatorga] Xato, sekin","nom":"capital letter"},{"in":"1\nKarta 8600123456789012 nima uchun bloklandi?","out":"1. [neytral, navbatga] Karta **** **** **** 9012 nima uchun bloklandi?","nom":"card without spaces"}]</script>
     <script type="text/plain" class="yechim">
 import re
 ijobiy = {"zo‘r", "yaxshi", "rahmat", "tez", "a’lo", "yoqdi", "ajoyib"}
@@ -1129,11 +1129,11 @@ for i in range(1, n + 1):
     <div><span class="e">:ik-chat:</span><b>Call centre</b>Banks and operators transcribe calls to text and pick out dissatisfied customers with sentiment analysis.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What type of service do you need to train a custom model in your data?","o":["MLaaS (SageMaker, Azure ML, Vertex AI)","Faqat Text-to-Speech","CDN","DNS"],"a":0,"e":"AIaaS tayyor modellarni beradi; o‘z modeli — MLaaS platformalarida."},
-   {"q":"What happens if the threshold is too low for object detection?","o":["Increases false positives (FP)","Nothing is found","IoU is 1","The price drops to zero"],"a":0,"e":"Past chegara ko‘p «yolg‘on signal» beradi; yuqori chegara esa haqiqiy obyektlarni o‘tkazib yuboradi."},
-   {"q":"The original text is 5 words, but the STT changed 1 word.","o":["20%","5%","1%","80%"],"a":0,"e":"1 / 5 = 20%."},
-   {"q":"Where should I store the AI API key?","o":["Backend or serverless functionality, environment variable","In the mobile app code","Brauzerdagi JavaScript’da","GitHub README’da"],"a":0,"e":"The client-side code is visible to anyone, but the key is only on the server side."},
-   {"q":"What do you need to do before sending a customer review to an AI service?","o":["Masking PII such as a card, phone","Reverse the text","Send the comment 10 times","Hech narsa"],"a":0,"e":"Data minimization confidentiality and legal requirements."}]
+  [{"q":"Which type of service is needed to train a custom model on your own data?","o":["MLaaS (SageMaker, Azure ML, Vertex AI)","Only Text-to-Speech","CDN","DNS"],"a":0,"e":"AIaaS gives ready-made models; your own model belongs on MLaaS platforms."},
+   {"q":"What happens if the threshold in object detection is set very low?","o":["There are more wrong results (FP)","Nothing is found","IoU becomes equal to 1","The price drops to zero"],"a":0,"e":"A low threshold gives many “false alarms”, while a high threshold misses real objects."},
+   {"q":"The original text has 5 words; in the STT result 1 word is substituted. WER?","o":["20%","5%","1%","80%"],"a":0,"e":"1 / 5 = 20%."},
+   {"q":"Where is the right place to keep an AI API key?","o":["In the backend or a serverless function, in an environment variable","In the mobile app code","In JavaScript in the browser","In a GitHub README"],"a":0,"e":"Anyone can see client-side code: the key stays on the server side only."},
+   {"q":"What should be done before sending a customer comment to an AI service?","o":["Mask PII such as card and phone numbers","Write the text backwards","Send the comment 10 times","Nothing"],"a":0,"e":"Data minimization is a privacy and legal requirement."}]
   </script></div>
 </section>
 
@@ -1170,7 +1170,7 @@ for i in range(1, n + 1):
   <h2>Independent work</h2>
   <p>Independent study topic from the syllabus: <b>“Studying and analysing cloud artificial intelligence services: Machine Learning, OCR, Speech and Computer Vision”</b> (6 hours). For the task in your variant: 1) choose a suitable type of AI service and alternatives from at least two providers; 2) give the request and response JSON structure (from the documentation); 3) the decision rule: confidence thresholds and human review; 4) how you will measure quality (IoU, WER, accuracy) and the test data; 5) personal data and ethical risks; 6) the monthly volume and an illustrative price calculation.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["University: Digitizing the handwritten and printed text of student applications with OCR.","Online shop: automatically identify category from product images (Computer Vision).","Call center: translate calls to text and detect disagreement (Speech + NLP).","Library: converting old books into searchable text by scanning them.","Parking: read car license plates (OCR) and count spaces.","Telegram-bot: converts voice questions into text and returns the answer by voice (STT + TTS).","Farmer farm: detecting plant diseases in drone images (own model, MLaaS).","Banking: separating application fields from customer documents (not passports!) and protecting PII.","Tourism site: translating comments between Uzbek, Russian and English.","School: a generative AI for grammatically checking student essays and ethical constraints.","Storage: counting the number of boxes by camera (object detection, evaluation with IoU).","City service: automatic sorting of appeals by subject (text classification)."]
+  ["University: digitizing handwritten and printed text in student applications with OCR.","Online store: automatically determining the category from product pictures (Computer Vision).","Call center: transcribing calls and detecting dissatisfaction (Speech + NLP).","Library: scanning old books and turning them into searchable text.","Car park: reading car number plates (OCR) and counting free spaces.","Telegram bot: turning voice questions into text and replying by voice (STT + TTS).","Farm: detecting plant diseases in drone images (own model, MLaaS).","Bank: extracting application fields from customer documents (not passports!) and protecting PII.","Tourism site: translating reviews between Uzbek, Russian and English.","School: a grammar-checking assistant for pupils’ essays (generative AI) and ethical limits.","Warehouse: counting boxes with a camera (object detection, evaluated with IoU).","City service: automatically sorting requests by topic (text classification)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1391,7 +1391,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1514,7 +1514,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

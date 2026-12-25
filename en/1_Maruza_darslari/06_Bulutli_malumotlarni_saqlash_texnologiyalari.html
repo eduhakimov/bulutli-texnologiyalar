@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"The cloud storage","d":"A service that stores data on disks in a provider's data center and accesses it over the Internet (API, web console, application)."},
-   {"t":"Object storage","d":"The data <b>the object</b> It's the data itself + metadata + unique key, and it works over HTTP. Examples include Amazon S3, Azure Blob Storage, Google Cloud Storage."},
-   {"t":"Bucket (tray, container)","d":"Objects in object storage are numbered. The name is provider-globally unique. In Azure, it's matched by container."},
-   {"t":"Object key","d":"Obyektning bucket ichidagi to‘liq nomi: <code>rasmlar/2026/avatar.jpg</code>. Slash belgisi papkaga o‘xshatadi, lekin aslida bu nomning bir qismi (prefiks)."},
-   {"t":"Block storage","d":"A virtual hard disk that connects to a virtual machine, divides the data into equal blocks and builds an OS file system on top of it."},
-   {"t":"File storage","d":"A shared network folder (NFS or SMB protocol) that allows multiple servers to connect at the same time."},
-   {"t":"Durability (chidamlilik)","d":"Save the data <b>not to disappear</b> For example, it's almost impossible to lose 11 nine (99.9999999%) objects in a year."},
-   {"t":"Availability","d":"To the data <b>now</b> It's not that the data is lost, but it might be temporarily inaccessible -- and this isn't a problem of durability; it's an issue of availability."},
-   {"t":"Backup","d":"A copy of the data that is stored in a separate location, reflecting its state at a specific time. to recover from an error, virus or deletion."},
-   {"t":"RPO and RTO","d":"<b>RPO</b> Recovery Point Objective (RPO) How much time we are willing to lose. <b>RTO</b> (Recovery Time Objective) How long the system needs to recover."}
+   {"t":"Cloud storage","d":"A service that keeps data on disks in the provider’s data center and gives access over the internet (API, web console, app). You pay for the capacity used and the operations."},
+   {"t":"Object storage","d":"Stores data as an <b>object</b>: the data itself + metadata + a unique key. Works over HTTP. Examples: Amazon S3, Azure Blob Storage, Google Cloud Storage."},
+   {"t":"Bucket","d":"A “warehouse” of objects in object storage. Its name is globally unique within the provider. In Azure the equivalent is a “container”."},
+   {"t":"Object key","d":"The full name of an object within a bucket: <code>rasmlar/2026/avatar.jpg</code>. The slash makes it look like a folder, but it is really part of the name (a prefix)."},
+   {"t":"Block storage","d":"A “virtual hard disk” attached to a virtual machine. Data is split into equal blocks and the OS builds its own file system on top. Examples: Amazon EBS, Azure Managed Disks, Google Persistent Disk."},
+   {"t":"File storage","d":"A shared network folder that several servers mount at once (NFS or SMB protocol). Examples: Amazon EFS, Azure Files, Google Filestore."},
+   {"t":"Durability","d":"The probability that stored data is <b>not lost</b>. For example, “eleven nines” (99.999999999%) means losing an object in a year is practically impossible."},
+   {"t":"Availability","d":"The share of time the data can be accessed <b>right now</b>. Data may be intact but temporarily unreachable: that is an availability problem, not a durability one."},
+   {"t":"Backup","d":"A copy of data kept in a separate place that reflects its state at a certain time. It is used to restore after mistakes, viruses or deletion."},
+   {"t":"RPO and RTO","d":"<b>RPO</b> (Recovery Point Objective): how much data, measured in time, we accept losing. <b>RTO</b> (Recovery Time Objective): how soon the system must be working again."}
   ]
   </script></div>
 </section>
@@ -742,10 +742,10 @@ if kutilgan > 0:
   <div class="callout tip"><span class="ct">Lifecycle rule</span><p>Many providers have <b>lifecycle</b> rules: “after 30 days move to cool, after 365 days to archive, after 7 years delete”. The data then moves automatically to a cheaper “shelf”.</p></div>
 
   <div class="w-tf" data-title="Quick check: Topic 6.1"><script type="application/json">
-  [{"s":"With cloud storage, the user pre-purchases a disk.","a":false,"e":"No, you're typically charged for the volume (GB × month) and transactions performed this is an OpEx model."},
-   {"s":"When Durability is high, the file always opens instantly even in network failure.","a":false,"e":"Durability not lost. availability answers the question \"Is it open now?\""},
-   {"s":"Archiving is the cheapest, but retrieving data can be slower and more expensive.","a":true,"e":"For data that's rarely accessed, archiving is cheap to maintain and can take minutes or hours to restore."},
-   {"s":"The presence zone is another room in the same building.","a":false,"e":"Zone An independent data center (or group of centers) with separate electrical, cooling and network."}]
+  [{"s":"With cloud storage the user buys a disk in advance.","a":false,"e":"No. Usually you pay for the capacity used (GB × month) and the operations performed: this is the OpEx model."},
+   {"s":"If durability is high, a file always opens at once, even during a network failure.","a":false,"e":"Durability means not being lost. The question “will it open right now?” is answered by availability."},
+   {"s":"Storing in an archive class is the cheapest, but retrieving data may be slow and more expensive.","a":true,"e":"An archive is for rarely opened data: storage is cheap, but retrieval may take minutes or hours."},
+   {"s":"An availability zone is another room in the same building.","a":false,"e":"A zone is an independent data center (or group of centers) with its own power, cooling and network."}]
   </script></div>
 </section>
 
@@ -827,7 +827,7 @@ salom</pre></div>
 
   <div class="table-wrap"><div class="cap">Table 6.3. Comparing the three types</div>
   <table><thead><tr><th>Feature</th><th>Object</th><th>Block</th><th>File</th></tr></thead><tbody>
-    <tr><td>Unit of storage</td><td>Object (key + data + metadata)</td><td>PSU</td><td>File and folder</td></tr>
+    <tr><td>Unit of storage</td><td>Object (key + data + metadata)</td><td>Block</td><td>File and folder</td></tr>
     <tr><td>Request</td><td>HTTP API (REST)</td><td>As a disk through the OS</td><td>NFS / SMB network protocol</td></tr>
     <tr><td>Who connects</td><td>Any application, including from the Internet</td><td>Usually one VM</td><td>Many servers at once</td></tr>
     <tr><td>Size</td><td>Almost unlimited</td><td>Disk size (GB–TB), set in advance</td><td>Large and growing</td></tr>
@@ -865,31 +865,31 @@ salom</pre></div>
   (function(){
     var w=document.getElementById('m06-sort'); if(!w) return;
     var Q=[
-      ['The site displays millions of product images uploaded by vendors at Grape Market.','obj','A large, high-volume media object storage (often with a CDN) delivered over HTTP.'],
-      ['The data disk of the server that runs Payment Transaction Database (PostgreSQL) is located.','blk','The base reads and writes tiny blocks every second, requiring a low delay block storage.'],
-      ['The three web servers must use the same uploads folder together (old CMS only works with folders).','fil','Multiple servers are connected to a single folder at the same time file storage (NFS/SMB).'],
-      ['Daily backups of the university\'s servers are stored for 5 years.','obj','Backups the classic object storage function, older ones are moved to archive class.'],
-      ['Yangi Windows Server VM’ining C:\\ tizim diski.','blk','The system disk of the VM is block storage (virtual hard drive).'],
-      ['Kafedra xodimlarining Windows’dagi umumiy «Hujjatlar» tarmoq diski (\\\\server\\kafedra).','fil','Windows shared folder is file storage through the SMB protocol.'],
-      ['The Telegram bot saves voicemails sent by users and returns them via a link.','obj','Files are uploaded through the API and retrieved by linking to object storage.'],
-      ['A static website (HTML, CSS, JS) is hosted without a server.','obj','Most providers can provide a static site directly from the bucket.'],
-      ['High-speed SSD for high load MySQL replication.','blk','IOPS is important for databases SSD-based block storage.'],
-      ['The 20 nodes of a scientific computing cluster read one common data catalog.','fil','Multiple nodes use the same file system shared file storage (NFS or special parallel file systems).']
+      ['Millions of product images uploaded by Uzum Market sellers are shown on the site.','obj','Lots of large media served over HTTP: object storage (often with a CDN).'],
+      ['The data disk of the server running Payme’s transaction database (PostgreSQL).','blk','A database reads and writes small blocks every second and needs low latency: block storage.'],
+      ['Three web servers must share one “uploads” folder (an old CMS that works only with a folder).','fil','Many servers mount one folder at once: file storage (NFS/SMB).'],
+      ['Daily backups of university servers are kept for 5 years.','obj','Backups are a classic object storage task; old ones are moved to an archive class.'],
+      ['The C:\\ system disk of a new Windows Server VM.','blk','A VM’s system disk is block storage (a virtual hard disk).'],
+      ['The shared Windows network drive “Documents” for department staff (\\\\server\\kafedra).','fil','A Windows shared folder over the SMB protocol is file storage.'],
+      ['A Telegram bot saves voice messages sent by users and returns them by link.','obj','Files are uploaded via an API and fetched by link: object storage.'],
+      ['A static website (HTML, CSS, JS) is hosted without a server.','obj','With many providers a static site can be served directly from a bucket.'],
+      ['A fast SSD disk for a heavily loaded MySQL replica.','blk','IOPS matter for databases: SSD-based block storage.'],
+      ['20 nodes of a research computing cluster read one shared data directory.','fil','Many nodes use one file system: shared file storage (NFS or special parallel file systems).']
     ];
     var o=Q.map(function(_,i){return i;}).sort(function(){return Math.random()-0.5;});
     var i=0, ok=0, done=false;
     var q=w.querySelector('.m06-q'), e=w.querySelector('.m06-e'), s=w.querySelector('.m06-s'), pr=w.querySelector('.m06-pr i'), nx=w.querySelector('.m06-next');
     var B=w.querySelectorAll('.m06-b button');
     function show(){
-      if(i>=Q.length){ q.innerHTML='<b>Natija: '+ok+' / '+Q.length+'</b>. '+(ok>=8?'Great! You\'re right about the distinction between types of storage.':'Review the table again and try again.'); e.textContent=''; e.className='m06-e'; nx.textContent='Qaytadan'; [].forEach.call(B,function(b){b.disabled=true;}); return; }
+      if(i>=Q.length){ q.innerHTML='<b>Result: '+ok+' / '+Q.length+'</b>. '+(ok>=8?'Excellent! You tell the storage types apart correctly.':'Look over the table again and try once more.'); e.textContent=''; e.className='m06-e'; nx.textContent='Start over'; [].forEach.call(B,function(b){b.disabled=true;}); return; }
       done=false; q.textContent=(i+1)+'. '+Q[o[i]][0]; e.textContent=''; e.className='m06-e';
-      [].forEach.call(B,function(b){b.disabled=false;}); s.textContent='To‘g‘ri: '+ok; pr.style.width=(i/Q.length*100)+'%'; nx.textContent='Next';
+      [].forEach.call(B,function(b){b.disabled=false;}); s.textContent='Correct: '+ok; pr.style.width=(i/Q.length*100)+'%'; nx.textContent='Next';
     }
     [].forEach.call(B,function(b){ b.addEventListener('click',function(){
       if(done) return; done=true; var t=Q[o[i]];
-      if(b.getAttribute('data-v')===t[1]){ ok++; e.className='m06-e ok'; e.textContent='To‘g‘ri. '+t[2]; }
-      else { e.className='m06-e no'; e.textContent='Noto‘g‘ri. '+t[2]; }
-      [].forEach.call(B,function(x){x.disabled=true;}); s.textContent='To‘g‘ri: '+ok;
+      if(b.getAttribute('data-v')===t[1]){ ok++; e.className='m06-e ok'; e.textContent='Correct. '+t[2]; }
+      else { e.className='m06-e no'; e.textContent='Incorrect. '+t[2]; }
+      [].forEach.call(B,function(x){x.disabled=true;}); s.textContent='Correct: '+ok;
     }); });
     nx.addEventListener('click',function(){ if(i>=Q.length){ i=0; ok=0; o.sort(function(){return Math.random()-0.5;}); show(); return; } if(!done){ e.className='m06-e no'; e.textContent='Choose an answer first.'; return; } i++; show(); });
     show();
@@ -975,13 +975,13 @@ salom</pre></div>
     function msg(t,k){ var m=$('.m06-msg'); m.innerHTML=t; m.className='m06-msg '+(k||''); }
     function mission(n){ if(M[n]) return; M[n]=1; var d=w.querySelector('.m06-ms div[data-m="'+n+'"]'); if(d) d.classList.add('ok'); }
     function vname(n){
-      if(n.length<3||n.length>63) return 'Name must be 363 characters long (currently '+n.length+').';
-      if(/[A-Z]/.test(n)) return 'You can\'t capitalize , only lowercase.';
-      if(/_/.test(n)) return 'Bottom line (_) is not allowed Use a minus sign (-)';
-      if(!/^[a-z0-9.-]+$/.test(n)) return 'Only lowercase Latin letters, numbers, dots and hyphens are allowed.';
-      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return 'A name must begin with a letter or number and end with a letter or number.';
-      if(/\.\./.test(n)) return 'There can\'t be two points in a row.';
-      if(/^\d+\.\d+\.\d+\.\d+$/.test(n)) return 'The name should not resemble an IP address.';
+      if(n.length<3||n.length>63) return 'The name must be 3–63 characters long (currently '+n.length+').';
+      if(/[A-Z]/.test(n)) return 'Capital letters are not allowed, only lowercase.';
+      if(/_/.test(n)) return 'Underscores (_) are not allowed; use a hyphen (-).';
+      if(!/^[a-z0-9.-]+$/.test(n)) return 'Only lowercase Latin letters, digits, dots and hyphens. Spaces, Uzbek apostrophes and other characters are not allowed.';
+      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return 'The name must begin and end with a letter or digit.';
+      if(/\.\./.test(n)) return 'Two consecutive dots are not allowed.';
+      if(/^\d+\.\d+\.\d+\.\d+$/.test(n)) return 'The name must not look like an IP address.';
       return '';
     }
     function cur_b(){ return B[cur]; }
@@ -997,47 +997,47 @@ salom</pre></div>
         if(!L.del){ nobj++; if(k.indexOf('/')>0) pref[k.slice(0,k.lastIndexOf('/')+1)]=1; }
         var tr=document.createElement('tr');
         var vs=o.filter(function(v){return !v.del;}).length;
-        var st=L.del?'<span style="color:var(--bad)">deleted marker</span>':(L.size+' MB');
-        tr.innerHTML='<td><code>'+esc(k)+'</code></td><td>'+st+'</td><td>'+vs+(b.ver!=='off'?' (versiyali)':'')+'</td><td></td>';
+        var st=L.del?'<span style="color:var(--bad)">deleted (delete marker)</span>':(L.size+' MB');
+        tr.innerHTML='<td><code>'+esc(k)+'</code></td><td>'+st+'</td><td>'+vs+(b.ver!=='off'?' (versioned)':'')+'</td><td></td>';
         var td=tr.lastChild;
         function bt(t,f){ var x=document.createElement('button'); x.type='button'; x.className='btn sm'; x.textContent=t; x.style.margin='2px'; x.addEventListener('click',f); td.appendChild(x); }
-        if(!L.del){ bt('Anonim GET',function(){ get(k); }); bt('O‘chirish',function(){ del(k); }); }
+        if(!L.del){ bt('Anonim GET',function(){ get(k); }); bt('Delete',function(){ del(k); }); }
         else { bt('Tiklash',function(){ restore(k); }); }
         tb.appendChild(tr);
       });
-      if(!keys.length) tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">The bucket is empty. type the key and click Upload.</td></tr>';
+      if(!keys.length) tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">The bucket is empty. Type a key and press “Upload”.</td></tr>';
       var eff=b.pub&&!b.block;
       var cost=(tot/1024)*0.023;
-      $('.m06-st').innerHTML='Region: <code>'+b.region+'</code> · Obyektlar: <b>'+nobj+'</b> · «Papkalar» (prefikslar): <b>'+Object.keys(pref).length+'</b> · Stored volume (with all versions): <b>'+tot.toFixed(2)+' MB</b> · Estimated price: <b>'+cost.toFixed(4)+' $/oy</b> (shartli, 0,023 $/GB) · Holat: '+(eff?'<span class="m06-pub">OMMAVIY</span>':'<span class="m06-prv">YOPIQ</span>');
+      $('.m06-st').innerHTML='Region: <code>'+b.region+'</code> · Objects: <b>'+nobj+'</b> · “Folders” (prefixes): <b>'+Object.keys(pref).length+'</b> · Stored volume (with all versions): <b>'+tot.toFixed(2)+' MB</b> · Estimated price: <b>'+cost.toFixed(4)+' $/month</b> (notional, 0.023 $/GB) · Status: '+(eff?'<span class="m06-pub">PUBLIC</span>':'<span class="m06-prv">YOPIQ</span>');
       if(nobj>=3&&Object.keys(pref).length>=1){ var c=0; keys.forEach(function(k){ if(k.indexOf('/')>0&&!latest(b.obj[k]).del) c++; }); if(c>=3) mission(2); }
     }
     $('.m06-create').addEventListener('click',function(){
       var n=$('.m06-name').value.trim(), e=vname(n);
       if(e){ msg('<b>InvalidBucketName.</b> '+e,'no'); return; }
-      if(B[n]){ msg('Sizda <code>'+esc(n)+'</code> BucketAlreadyOwnedByYou already exists .','wr'); return; }
-      if(TAKEN.indexOf(n)>=0){ msg('<b>BucketAlreadyExists.</b> <code>'+esc(n)+'</code> the bucket name belongs to another client. The bucket name must be unique among all clients Enter an organization or project name.','no'); return; }
+      if(B[n]){ msg('You have <code>'+esc(n)+'</code>: a bucket with this name already exists (BucketAlreadyOwnedByYou).','wr'); return; }
+      if(TAKEN.indexOf(n)>=0){ msg('<b>BucketAlreadyExists.</b> <code>'+esc(n)+'</code>: this name belongs to another customer. A bucket name must be unique among all customers, so add your organization or project name.','no'); return; }
       B[n]={region:$('.m06-reg').value,block:true,pub:false,ver:'off',obj:{}}; cur=n; mission(1);
-      msg('Bucket <code>'+esc(n)+'</code> It\'s been quiet for a while now. <b>closed</b>: Block Public Access is enabled, and versioning is open.','ok'); render();
+      msg('Bucket <code>'+esc(n)+'</code> has been created. By default it is <b>private</b>: Block Public Access on, versioning off.','ok'); render();
     });
-    $('.m06-block').addEventListener('change',function(){ var b=cur_b(); b.block=this.checked; msg(b.block?'Block Public Access is enabled: public access will be blocked regardless of what the bucket policy says.':'Note: Block Public Access has been disabled. bucket policy can now allow public access.', b.block?'ok':'wr'); render(); });
-    $('.m06-public').addEventListener('change',function(){ var b=cur_b(); b.pub=this.checked; if(b.pub&&b.block) msg('The policy is written as public-read, but since Block Public Access is enabled <b>currently not working</b>This is the layer of protection.','wr'); else if(b.pub) msg('Bucket is now <b>OMMAVIY</b>: anyone who knows the link can read the objects.','no'); else msg('The mass reading policy was removed.','ok'); render(); });
-    $('.m06-ver').addEventListener('change',function(){ var b=cur_b(); if(this.checked){ b.ver='on'; msg('Versioning enabled: now each reload creates a new version, and deleting puts a delete marker.','ok'); } else { b.ver='suspended'; msg('Versioning <b>suspended</b> (suspended). You can\'t completely delete it on real systems Existing versions are preserved.','wr'); } render(); });
+    $('.m06-block').addEventListener('change',function(){ var b=cur_b(); b.block=this.checked; msg(b.block?'Block Public Access is on: public access is blocked whatever the bucket policy says.':'Warning: Block Public Access is off. The bucket policy can now allow public access.', b.block?'ok':'wr'); render(); });
+    $('.m06-public').addEventListener('change',function(){ var b=cur_b(); b.pub=this.checked; if(b.pub&&b.block) msg('The policy was set to “public-read”, but because Block Public Access is on it <b>has no effect</b>. That is the protective layer.','wr'); else if(b.pub) msg('The bucket is now <b>PUBLIC</b>: anyone who knows the link can read the objects. For personal data this is a serious mistake!','no'); else msg('The public read policy has been removed.','ok'); render(); });
+    $('.m06-ver').addEventListener('change',function(){ var b=cur_b(); if(this.checked){ b.ver='on'; msg('Versioning is on: every re-upload now creates a new version, and deleting adds a “delete marker”.','ok'); } else { b.ver='suspended'; msg('Versioning is <b>suspended</b>. In real systems it cannot be turned off completely: existing versions are kept.','wr'); } render(); });
     $('.m06-up').addEventListener('click',function(){
       var b=cur_b(), k=$('.m06-key').value.trim(), s=parseFloat($('.m06-size').value);
-      if(!k){ msg('Obyekt kalitini yozing, masalan <code>hisobotlar/lab06.pdf</code>.','no'); return; }
-      if(k.charAt(0)==='/'){ msg('The key does not start with /: <code>'+esc(k.replace(/^\/+/,''))+'</code> deb yozing.','no'); return; }
-      if(!(s>0)){ msg('Let the volume be a positive number.','no'); return; }
+      if(!k){ msg('Type an object key, for example <code>hisobotlar/lab06.pdf</code>.','no'); return; }
+      if(k.charAt(0)==='/'){ msg('A key does not start with “/”: <code>'+esc(k.replace(/^\/+/,''))+'</code> — type this.','no'); return; }
+      if(!(s>0)){ msg('The size must be a positive number.','no'); return; }
       var o=b.obj[k], v={size:Math.round(s*100)/100,del:false};
-      if(!o){ b.obj[k]=[v]; msg('PUT <code>'+esc(k)+'</code> 200 OK. '+(k.indexOf('/')>0?'Slash didn\'t create a folder -- it\'s just part of the key, and the console displays it as a folder.':''),'ok'); }
-      else if(b.ver==='on'){ o.push(v); msg('A new version has been created. The old version is also preserved (versions: '+o.filter(function(x){return !x.del;}).length+').','ok'); if(o.filter(function(x){return !x.del;}).length>=2) mission(3); }
-      else { b.obj[k]=[v]; msg('Warning: old because versioning is open <code>'+esc(k)+'</code> <b>replaced with irreversible</b>.','wr'); }
+      if(!o){ b.obj[k]=[v]; msg('PUT <code>'+esc(k)+'</code> 200 OK. '+(k.indexOf('/')>0?'The slash did not create a folder; it is just part of the key (a prefix). The console merely shows it as a folder.':''),'ok'); }
+      else if(b.ver==='on'){ o.push(v); msg('A new version was created. The old version is also kept (versions: '+o.filter(function(x){return !x.del;}).length+').','ok'); if(o.filter(function(x){return !x.del;}).length>=2) mission(3); }
+      else { b.obj[k]=[v]; msg('Warning: because versioning is off, the old <code>'+esc(k)+'</code> has been <b>irreversibly replaced</b>.','wr'); }
       render();
     });
     function del(k){ var b=cur_b(), o=b.obj[k];
-      if(b.ver!=='off'){ o.push({size:0,del:true}); msg('Over the object <b>the delete marker</b> added: it doesn\'t appear in the list, but previous versions are preserved Recoverable.','wr'); }
-      else { delete b.obj[k]; msg('The object <b>completely</b> deleted. versioning was not done it cannot be undone.','no'); }
+      if(b.ver!=='off'){ o.push({size:0,del:true}); msg('A <b>delete marker</b> was placed on the object: it no longer appears in the list, but earlier versions are kept, so “Restore” is possible.','wr'); }
+      else { delete b.obj[k]; msg('The object was deleted <b>permanently</b>. There was no versioning, so it cannot be recovered.','no'); }
       render(); }
-    function restore(k){ var b=cur_b(), o=b.obj[k]; if(latest(o).del){ o.pop(); mission(4); msg('Delete marker has been removed <code>'+esc(k)+'</code> Versioning protects against accidental deletion and ransomware.','ok'); } render(); }
+    function restore(k){ var b=cur_b(), o=b.obj[k]; if(latest(o).del){ o.pop(); mission(4); msg('Delete marker removed: <code>'+esc(k)+'</code> has been restored. Versioning protects against accidental deletion and ransomware.','ok'); } render(); }
     function get(k){ var b=cur_b(), u='https://'+cur+'.s3.'+b.region+'.example-cloud.uz/'+k, r;
       if(b.pub&&!b.block){ r='GET '+u+'\nHTTP/1.1 200 OK\nContent-Length: '+Math.round(latest(b.obj[k]).size*1048576); mission(6); }
       else { r='GET '+u+'\nHTTP/1.1 403 Forbidden\n<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>'; mission(5); }
@@ -1048,7 +1048,7 @@ salom</pre></div>
   <p class="cap" style="color:var(--muted);font-size:.88rem">The simulator is simplified for learning: the domain name and prices are fictional. With real providers, too, a new bucket is private by default.</p>
 
   <div class="w-match" data-title="Service and storage type"><script type="application/json">
-  [["Amazon S3","Object storage"],["Amazon EBS","Block storage (VM)"],["Azure Files","File storage (SMB or NFS)"],["This is Google Cloud Storage .","Object storage"],["This is a Google Persistent Disk","Block storage (VM)"],["Amazon EFS","File storage (NFS)"]]
+  [["Amazon S3","Object storage"],["Amazon EBS","Block storage (VM disk)"],["Azure Files","File storage (SMB/NFS)"],["Google Cloud Storage","Object storage"],["Google Persistent Disk","Block storage (VM disk)"],["Amazon EFS","File storage (NFS)"]]
   </script></div>
 </section>
 
@@ -1070,16 +1070,16 @@ salom</pre></div>
     <svg viewBox="0 0 680 240" role="img" aria-label="Full, incremental and differential backup">
       <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
         <text x="10" y="22" fill="#0C4A6E" font-weight="700">Days:</text>
-        <text x="160" y="22" fill="#334155">One to one</text><text x="240" y="22" fill="#334155">Mon</text><text x="320" y="22" fill="#334155">Tue</text><text x="400" y="22" fill="#334155">Wed</text><text x="480" y="22" fill="#334155">Share</text><text x="560" y="22" fill="#334155">June</text>
+        <text x="160" y="22" fill="#334155">Sun</text><text x="240" y="22" fill="#334155">Mon</text><text x="320" y="22" fill="#334155">Tue</text><text x="400" y="22" fill="#334155">Wed</text><text x="480" y="22" fill="#334155">Thu</text><text x="560" y="22" fill="#334155">Fri</text>
         <text x="10" y="70" fill="#0C4A6E" font-weight="700">Full</text>
         <rect x="150" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="310" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="390" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="470" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="550" y="45" width="60" height="40" rx="6" fill="#0284C7"/>
         <text x="10" y="135" fill="#0C4A6E" font-weight="700">Incremental</text>
         <rect x="150" y="110" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="310" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="390" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="470" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="550" y="122" width="60" height="16" rx="4" fill="#EA580C"/>
         <text x="10" y="200" fill="#0C4A6E" font-weight="700">Differential</text>
         <rect x="150" y="175" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="190" width="60" height="10" rx="3" fill="#F59E0B"/><rect x="310" y="186" width="60" height="18" rx="3" fill="#F59E0B"/><rect x="390" y="182" width="60" height="26" rx="3" fill="#F59E0B"/><rect x="470" y="178" width="60" height="34" rx="3" fill="#F59E0B"/><rect x="550" y="175" width="60" height="40" rx="3" fill="#F59E0B"/>
-        <text x="620" y="70" fill="#64748B">everything every day</text>
-        <text x="620" y="128" fill="#64748B">only</text><text x="620" y="142" fill="#64748B">kechagidan</text>
-        <text x="620" y="192" fill="#64748B">yakshanbadan</text><text x="620" y="206" fill="#64748B">all since</text>
+        <text x="620" y="70" fill="#64748B">all, daily</text>
+        <text x="620" y="128" fill="#64748B">only</text><text x="620" y="142" fill="#64748B">last day</text>
+        <text x="620" y="192" fill="#64748B">all since</text><text x="620" y="206" fill="#64748B">Sunday</text>
       </g>
     </svg>
     <figcaption><b>Figure 6.3.</b> Blue: full copy; orange: the part changed since the last backup; yellow: the part changed since the last full copy (grows day by day)</figcaption>
@@ -1099,7 +1099,7 @@ p = float(input())
 n = int(input())
 # jami hajmni hisoblang va chiqaring
   </script>
-  <script type="application/json" class="testlar">[{"in":"500\n4\n6","out":"Jami: 620.0 GB","nom":"500 GB, 4%, 6 kun"},{"in":"200\n10\n6","out":"Jami: 320.0 GB","nom":"200 GB, 10%, 6 kun"},{"in":"1000\n2.5\n29","out":"Jami: 1725.0 GB","nom":"1 TB, 2.5%, bir oy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"500\n4\n6","out":"Jami: 620.0 GB","nom":"500 GB, 4%, 6 days"},{"in":"200\n10\n6","out":"Jami: 320.0 GB","nom":"200 GB, 10%, 6 days"},{"in":"1000\n2.5\n29","out":"Jami: 1725.0 GB","nom":"1 TB, 2.5%, one month"}]</script>
   <script type="text/plain" class="yechim">
 F = float(input())
 p = float(input())
@@ -1194,14 +1194,14 @@ print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa
   (function(){
     var w=document.getElementById('m06-rpo'); if(!w) return;
     function $(c){ return w.querySelector(c); }
-    function fh(h){ if(h<1) return Math.round(h*60)+' daq'; if(h>=48) return (h/24).toFixed(1)+' kun'; return (Math.round(h*100)/100)+' soat'; }
+    function fh(h){ if(h<1) return Math.round(h*60)+' daq'; if(h>=48) return (h/24).toFixed(1)+' kun'; return (Math.round(h*100)/100)+' h'; }
     function upd(){
       var req=$('.m06-sys').value.split('|').map(Number), iv=+$('.m06-int').value, src=$('.m06-src').value.split('|').map(Number), gb=+$('.m06-gb').value, cr=+$('.m06-cr').value;
       $('.m06-gbv').textContent=gb+' GB'; $('.m06-crv').textContent=Math.floor(cr/24+1)+'-kun, '+String(Math.floor(cr%24)).padStart(2,'0')+':'+String(Math.round((cr%1)*60)).padStart(2,'0');
       var last=Math.floor(cr/iv)*iv, lost=cr-last, rto=0.5+src[1]+gb/src[0];
       if(iv>=168){ last=-1; lost=cr+ (168-48); }
       var X=function(h){ return 20+h/48*640; }, s='<line x1="20" y1="45" x2="660" y2="45" stroke="#94A3B8" stroke-width="2"/>';
-      for(var d=0; d<=48; d+=12){ s+='<text x="'+X(d)+'" y="84" text-anchor="middle" style="fill:var(--muted);font:11px var(--f-body)">'+d+' soat</text>'; }
+      for(var d=0; d<=48; d+=12){ s+='<text x="'+X(d)+'" y="84" text-anchor="middle" style="fill:var(--muted);font:11px var(--f-body)">'+d+' h</text>'; }
       if(iv<168){ for(var t=0; t<=48; t+=iv){ s+='<line x1="'+X(t)+'" y1="33" x2="'+X(t)+'" y2="57" stroke="#0284C7" stroke-width="'+(iv<1?1:2)+'"/>'; } }
       var a=Math.max(0,last), rx=X(a);
       s+='<rect x="'+rx+'" y="38" width="'+Math.max(2,X(cr)-rx)+'" height="14" fill="#FDBA74" opacity=".9"/>';
@@ -1211,8 +1211,8 @@ print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa
       var okR=lost<=req[0]+1e-9, okT=rto<=req[1]+1e-9;
       $('.m06-r1').innerHTML='<span class="'+(okR?'ok':'no')+'">'+fh(lost)+'</span>'; $('.m06-r2').innerHTML='<span class="'+(okT?'ok':'no')+'">'+fh(rto)+'</span>';
       var v=$('.m06-v');
-      if(okR&&okT) v.innerHTML=':ik-ok: Reja talabga javob beradi (talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'Check the worst-case scenario by resetting the emergency timing. <b>one year ago</b> RPO is equal to the reserve space.';
-      else { var t=[]; if(!okR) t.push('RPO breach Backup frequently or use continuous replication/transaction logs'); if(!okT) t.push('RTO failed Need a faster recovery source (snapshot), smaller size , or warm standby'); v.innerHTML=':ik-ogoh: Talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'. '+t.join('; ')+'.'; }
+      if(okR&&okT) v.innerHTML=':ik-ok: The plan meets the requirement (required: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'). Move the failure time to check the worst case too: if the failure happens <b>just before</b> a backup, RPO equals the backup interval.';
+      else { var t=[]; if(!okR) t.push('RPO violated: back up more often or use continuous replication/transaction logs'); if(!okT) t.push('RTO violated: a faster recovery source (snapshot), a smaller volume or a ready standby system (warm standby) is needed'); v.innerHTML=':ik-ogoh: Requirement: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'. '+t.join('; ')+'.'; }
     }
     ['.m06-sys','.m06-int','.m06-src','.m06-gb','.m06-cr'].forEach(function(c){ $(c).addEventListener('input',upd); $(c).addEventListener('change',upd); });
     upd();
@@ -1221,7 +1221,7 @@ print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa
   <p>Remember: the smaller the RPO, the more often backups must be made (or continuous replication used); the smaller the RTO, the faster recovery must be (a standby system kept ready). Both cost <b>money</b>. In cloud providers’ recommendations, disaster recovery strategies are ranked from cheap to expensive like this: <b>Backup &amp; Restore</b> (restore from backup) › <b>Pilot Light</b> (a minimal core is always on) › <b>Warm Standby</b> (a scaled-down copy is always running) › <b>Multi-site active/active</b> (two regions work at the same time).</p>
 
   <div class="w-order" data-title="Put the recovery process in order" data-desc="The department server has been encrypted by ransomware. Put the steps in the correct order."><script type="application/json">
-  ["Detect the incident and disconnect the infected server from the network","Determine the time of a virus infection and select the previous clean backup","Preparing a new (clean) server or disk","Sequentially restore the full copy, then any required incremental copies","Verify data integrity and open the service to users","Update the plan for analyzing and backing up causes"]
+  ["Detect the incident and disconnect the affected server from the network","Determine when the virus got in and choose a “clean” backup made before that","Prepare a new (clean) server or disk","Restore the full backup, then the needed incremental backups in order","Check data integrity and open the service to users","Analyze the causes and update the backup plan"]
   </script></div>
 </section>
 
@@ -1282,7 +1282,7 @@ chiqish = float(input())
 chiqish_narx = float(input())
 # xarajatni hisoblang
   </script>
-  <script type="application/json" class="testlar">[{"in":"500\n0.02\n100\n0.09","out":"Oylik xarajat: 19.00 $","nom":"500 GB + 100 GB trafik"},{"in":"1000\n0.023\n0\n0.09","out":"Oylik xarajat: 23.00 $","nom":"trafiksiz"},{"in":"2000\n0.004\n50\n0.1","out":"Oylik xarajat: 13.00 $","nom":"arxiv sinfi (shartli)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"500\n0.02\n100\n0.09","out":"Oylik xarajat: 19.00 $","nom":"500 GB + 100 GB of traffic"},{"in":"1000\n0.023\n0\n0.09","out":"Oylik xarajat: 23.00 $","nom":"trafiksiz"},{"in":"2000\n0.004\n50\n0.1","out":"Oylik xarajat: 13.00 $","nom":"archive class (illustrative)"}]</script>
   <script type="text/plain" class="yechim">
 hajm = float(input())
 narx = float(input())
@@ -1293,10 +1293,10 @@ print(f"Oylik xarajat: {jami:.2f} $")
   </script></div>
 
   <div class="w-tf" data-title="Quick check: topic 6.4"><script type="application/json">
-  [{"s":"If the provider encrypts when storing data, it's safe to make a bucket public.","a":false,"e":"A file in a shared bucket can be decrypted by anyone who requests it. Encryption protects against disk theft, not improper permissions."},
-   {"s":"A temporary (signed) link expires after a specified period.","a":true,"e":"Havolada amal qilish muddati va imzo bor; muddat o‘tgach so‘rov rad etiladi."},
-   {"s":"A deleted object can be restored in a bucket with versioning enabled.","a":true,"e":"Deleting leaves a delete marker, keeping the previous version."},
-   {"s":"Access to the cloud is always free.","a":false,"e":"Ko‘p provayderlarda chiqish trafigi alohida to‘lanadi; ichkariga yuklash odatda bepul."}]
+  [{"s":"If the provider encrypts data at rest, making a bucket public is safe.","a":false,"e":"A file in a public bucket is decrypted and served to whoever asks. Encryption at rest protects against disk theft, not wrong permissions."},
+   {"s":"A temporary (signed) link stops working after the set period.","a":true,"e":"The link contains an expiry time and a signature; after expiry the request is rejected."},
+   {"s":"In a bucket with versioning on, a deleted object can be restored.","a":true,"e":"Deleting adds a “delete marker”; earlier versions are kept."},
+   {"s":"Downloading data from the cloud to the internet (egress) is always free.","a":false,"e":"With many providers outbound traffic is charged separately; uploading in is usually free."}]
   </script></div>
 </section>
 
@@ -1329,30 +1329,30 @@ print(f"Oylik xarajat: {jami:.2f} $")
     <div><span class="e">:ik-talaba:</span><b>At the university</b>HEMIS certificates are issued through a temporary link, and daily backups are kept in another data centre.</div>
   </div>
   <div class="w-match" data-title="Situation and correct solution"><script type="application/json">
-  [["File accidentally deleted, needs to be restored","Version or restore from backup"],["5 year old accounting documents, almost unopened","The class of archive storage"],["Share a file with friend for 1 hour","Temporary (signed) link"],["Maintain data even if the entire zone goes down","Zonalararo replikatsiya"],["This is a PostgreSQL floppy disk","Block storage (SSD)"],["Do not delete the Ransomware backup as well","Immutable copy (Object Lock)"]]
+  [["A file was deleted by accident and must be recovered","Restore from versioning or backup"],["5 years of accounting documents that are hardly ever opened","Archive storage class"],["Share a file with a friend for 1 hour","Temporary (signed) link"],["Data must survive even if a whole zone fails","Cross-zone replication"],["A fast disk for PostgreSQL","Block storage (SSD)"],["Ransomware must not delete the backup too","Immutable copy (Object Lock)"]]
   </script></div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"In object storage, papka is actually a key prefix.","a":true,"e":"Tekis tuzilma: <code>rasmlar/2026/a.jpg</code> — bitta kalit, slash faqat ko‘rinish uchun papka kabi talqin qilinadi."},
-   {"s":"Dozens of servers can connect to block storage simultaneously via NFS.","a":false,"e":"This is a description of file storage. Block storage typically connects to a single VM as a disk."},
-   {"s":"A full copy and the last differential copy are sufficient to restore a differential backup.","a":true,"e":"The differential copy contains all changes since the last full copy."},
-   {"s":"RPO = 1 soat bo‘lsa, zaxirani kuniga bir marta olish yetarli.","a":false,"e":"In a worst-case scenario, 24 hours of data is lost in daily backups."},
-   {"s":"The bucket name must be unique within your account.","a":false,"e":"In object storage (such as S3 and GCS), the bucket name global is unique among all clients."}]
+  [{"s":"In object storage a “folder” is actually a key prefix.","a":true,"e":"A flat structure: <code>rasmlar/2026/a.jpg</code> is one key, and the slash is shown like a folder only for display."},
+   {"s":"Dozens of servers connect to block storage at once over NFS.","a":false,"e":"That describes file storage. Block storage is usually attached to one VM as a disk."},
+   {"s":"To restore from differential backups, the full backup and the latest differential one are enough.","a":true,"e":"A differential backup contains all changes since the last full backup."},
+   {"s":"If RPO = 1 hour, backing up once a day is enough.","a":false,"e":"With daily backups up to 24 hours of data is lost in the worst case. An RPO of 1 hour needs at least hourly backups or replication."},
+   {"s":"A bucket name only needs to be unique within your own account.","a":false,"e":"In object storage (for example, S3 and GCS) a bucket name is global, unique among all customers."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Control">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 6"><script type="application/json">
-  [{"q":"Which storage type is best for a MySQL database running on a virtual machine?","o":["Block storage","Object storage","Arxiv sinfi","Statik veb-hosting"],"a":0,"e":"Bases need low-latency, block-level writes on disk."},
-   {"q":"What are the objects in object storage?","o":["Data, metadata and a unique key","Block of data only","Folder and file","Disk partition and file system"],"a":0,"e":"Obyekt = ma’lumot + metama’lumot + kalit; HTTP orqali murojaat qilinadi."},
-   {"q":"Multiple web servers must access the same shared folder through NFS.","o":["File storage (such as Amazon EFS)","Block storage by Amazon EBS","Arxiv (Glacier)","DNS"],"a":0,"e":"A shared folder with multiple servers file storage."},
-   {"q":"11 nine (99.999999999%) corresponds to what number?","o":["Durability (yo‘qolmaslik)","Availability (ochilish)","Tarmoq tezligi","Shifrlash kuchi"],"a":0,"e":"It's the probability that an object will not be lost."},
-   {"q":"What does the incremental reserve replicate?","o":["Changes since the last backup","Always show all data","Changes since the last full backup","Retrieve only deleted files"],"a":0,"e":"What has changed since the last full backup is this differential."},
-   {"q":"What does the “1” in the 3-2-1 rule mean?","o":["At least one copy offsite","One full copy is sufficient","Backup once a day","Bitta parol"],"a":0,"e":"So that a copy remains even if the building or region is lost."},
-   {"q":"The backup is drawn every 6 hours, so what's the worst-case RPO?","o":["6 soat","0","3 soat","24 soat"],"a":0,"e":"If the crash happens just before the next backup, almost 6 hours of data will be lost."},
-   {"q":"Is this the correct way to securely share a file with an HEMIS user for 15 minutes?","o":["Temporarily signed link","Make the bucket public","Write password to chat","Open the file to e-mail"],"a":0,"e":"Presigned/SAS link will not work after expiration."},
-   {"q":"Why can't replication take the place of backup?","o":["Removing and encrypting (ransomware) also immediately migrates to all copies","Replication is too slow","Replication writes to tape only","Replikatsiya shifrlanmaydi"],"a":0,"e":"Replication copies the current state, not a clean past state."},
-   {"q":"What is the most cost-effective class for a document that's rarely opened, but must be kept for seven years?","o":["Archive","Hot (Standard)","Block storage SSD","File storage"],"a":0,"e":"Arxiv sinfi saqlash uchun eng arzon; tiklash sekinligi bu holatda muammo emas."}]
+  [{"q":"Which storage type suits a MySQL database running on a virtual machine best?","o":["Block storage","Object storage","Archive class","Static web hosting"],"a":0,"e":"Databases need a low-latency disk written at block level."},
+   {"q":"What does an object in object storage consist of?","o":["Data, metadata and a unique key","Only data blocks","Folder and file","A disk partition and a file system"],"a":0,"e":"Object = data + metadata + key; accessed over HTTP."},
+   {"q":"Several web servers must use one shared folder over NFS. Which service?","o":["File storage (for example, Amazon EFS)","Block storage (Amazon EBS)","Archive (Glacier)","DNS"],"a":0,"e":"A folder shared by many servers is file storage."},
+   {"q":"Which metric does “eleven nines” (99.999999999%) refer to?","o":["Durability (not being lost)","Availability (being reachable)","Network speed","Encryption strength"],"a":0,"e":"That is durability: the probability an object is not lost."},
+   {"q":"What does an incremental backup copy?","o":["What has changed since the latest backup of any kind","Always all of the data","What has changed since the last full backup","Only deleted files"],"a":0,"e":"Changes since the last full backup: that is a differential backup."},
+   {"q":"What does the “1” in the 3-2-1 rule mean?","o":["At least one copy offsite","One full copy is enough","Backup once a day","One password"],"a":0,"e":"So that a copy survives even if a building or region is lost."},
+   {"q":"Backups are made every 6 hours. What is the worst-case RPO?","o":["6 hours","0","3 hours","24 hours"],"a":0,"e":"If the failure happens just before the next backup, almost 6 hours of data is lost."},
+   {"q":"What is the right way to share a file securely with a HEMIS user for 15 minutes?","o":["A temporary signed link","Make the bucket public","Write the password in a chat","Email the file unprotected"],"a":0,"e":"A presigned/SAS link stops working when it expires."},
+   {"q":"Why can replication not replace backup?","o":["Deletion and encryption (ransomware) also spread to all replicas at once","Replication is very slow","Replication writes only to tape","Replication is not encrypted"],"a":0,"e":"Replication copies the current state, not a clean state from the past."},
+   {"q":"Which class is most economical for rarely opened documents that must be kept for 7 years?","o":["Archive","Hot (Standard)","Block storage SSD","File storage"],"a":0,"e":"The archive class is the cheapest for storage; slow retrieval is not a problem here."}]
   </script></div>
 </section>
 
@@ -1381,7 +1381,7 @@ print(f"Oylik xarajat: {jami:.2f} $")
     <li>Draw up a storage and backup plan for the individual variant below: storage type, class, backup type and frequency, RPO/RTO, protective measures and an estimated monthly cost.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Kafedra elektron kutubxonasi: 2 TB PDF darsliklar, kuniga 5 GB yangi fayl; talabalar faqat o‘qiydi.","Telegram bot: storing user-submitted images, growing to 50 GB per month, rarely opened after 1 year.","The online store: 300,000 product images, 80 GB of order storage, and 10 times the downloads on Black Friday.","Family clinic: Patient cards (personal information), required by law for local storage.","Video learning platform: 15 TB of video, new videos are the most viewed in the first month.","Bank branch: transaction records are required to be kept for 10 years, RPO 5 minutes.","The school website: static pages and images, updated twice a month.","The startup (IT Park resident): user profiles and avatars of the mobile app, 100,000 users.","It's like a university HEMIS system, with grades and references in PDF.","Photo Studio: RAW images, each order is 30 GB, the client will be given 2 weeks to download.","Science lab: 200 gigabytes of data per day from experimental sensors, needed after 3 months for analysis only.","News site: 20 GB of articles, 1 TB of images, most read news in the first 3 days."]
+  ["Department digital library: 2 TB of PDF textbooks, 5 GB of new files a day; students only read.","Telegram bot: stores images sent by users, grows by 50 GB a month, images are hardly opened after a year.","Online store: 300,000 product images, an 80 GB order database, 10 times the load on Black Friday.","Family clinic: patient records (personal data) that the law requires to be stored locally.","Video lesson platform: 15 TB of video; new videos are watched heavily in the first month.","Bank branch: the transaction archive must be kept for 10 years, RPO 5 minutes.","School website: static pages and images, updated twice a month.","Startup (IT Park resident): mobile app user profiles and avatars, 100,000 users.","A university system like HEMIS: grade database, certificates issued as PDF.","Photo studio: RAW photos, 30 GB per order, available to the client for download for 2 weeks.","Research lab: 200 GB of data a day from experiment sensors; after 3 months needed only for analysis.","News site: 20 GB article database, 1 TB of images; news is read heavily in the first 3 days."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1603,7 +1603,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1726,7 +1726,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

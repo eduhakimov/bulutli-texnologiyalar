@@ -670,14 +670,14 @@ code{color:var(--accent)}
   <p class="lead-p">Прежде чем открыть карточку, попробуйте сами сформулировать определение.</p>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"FaaS (функция как услуга)","d":"Модель облака, где код загружается в виде отдельных функций и запускается провайдером при необходимости."},
-   {"t":"Триггер (источник события)","d":"Функция вызвана HTTP-запросом, загрузкой файла на хранение, сообщением в очереди, таблицей (cron), изменениями в базе данных."},
-   {"t":"Handler","d":"Функция входа , вызванная провайдером: u <code>event</code> (данные о событии) и <code>context</code> (ID запроса, оставшееся время) и возвращает результат."},
-   {"t":"Холодный старт (cold start)","d":"Время, необходимое для подготовки среды к новой копии функции: контейнер загружается, код загружается, игровая кода выполняется."},
-   {"t":"GB-soniya","d":"Serverless hisob birligi: ajratilgan xotira (GB) × bajarilish vaqti (soniya). 512 MB funksiya 200 ms ishlasa — 0,5 × 0,2 = 0,1 GB-soniya."},
-   {"t":"Timeout","d":"Максимальная продолжительность, в течение которой функция может работать. Если она превышает это время, то провайдер отключит функцию. Для более длительных процессов безсерверная функция не подходит или работа разделена на части."},
-   {"t":"Idempotentlik","d":"То, что одно и то же событие может быть обработано несколько раз, не должно влиять на результат. События могут повторяться (по крайней мере один раз), поэтому, например, платеж не должен записываться дважды."},
-   {"t":"Лимит параллельных копий (concurrency)","d":"Количество копий функции, которые могут работать одновременно. Приблизительно: запрос/секунду × средняя продолжительность (s). Превышение лимита приводит к ограничению запросов (throttling)."}
+   {"t":"FaaS (Function as a Service)","d":"Облачная модель, в которой код загружается в виде отдельных функций и запускается провайдером при наступлении события. Примеры: AWS Lambda, Azure Functions, Google Cloud Run functions, Yandex Cloud Functions."},
+   {"t":"Триггер (trigger, источник события)","d":"То, что вызывает функцию: HTTP-запрос, загрузка файла в хранилище, сообщение в очереди, расписание (cron), изменение в базе данных."},
+   {"t":"Обработчик (Handler)","d":"Входная функция, которую вызывает провайдер: она получает <code>event</code> (данные события) и <code>context</code> (ID запроса, оставшееся время) и возвращает результат."},
+   {"t":"Холодный старт (cold start)","d":"Время подготовки окружения для новой копии функции: поднимается контейнер, загружается код, выполняется код инициализации. Следующие вызовы на «тёплой» копии быстрее."},
+   {"t":"ГБ-секунды","d":"Единица оплаты serverless: выделенная память (ГБ) × время выполнения (секунды). Функция 512 МБ, работающая 200 мс, — это 0,5 × 0,2 = 0,1 ГБ-секунды."},
+   {"t":"Тайм-аут (Timeout)","d":"Самое долгое время, которое может работать функция. При превышении провайдер её останавливает. Для долгих процессов serverless-функция не подходит, либо работу делят на части."},
+   {"t":"Идемпотентность","d":"Многократная обработка одного и того же события не меняет результат. События иногда доставляются повторно (at-least-once), поэтому, например, платёж не должен записаться дважды."},
+   {"t":"Лимит параллельных копий (concurrency)","d":"Число копий функции, которые могут работать одновременно. Примерно: запросы/секунду × средняя длительность (с). Сверх лимита запросы ограничиваются (throttling)."}
   ]
   </script></div>
 </section>
@@ -707,10 +707,10 @@ code{color:var(--accent)}
     <tr><td>Yandex Cloud</td><td>Cloud Functions</td><td>Python, Node.js, Go и другие</td><td>HTTP, Object Storage, Message Queue, Timer</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Функция Serverless получает почасовую плату даже при отсутствии запросов.","a":false,"e":"Odatda faqat chaqiruvlar soni va bajarilish vaqti (GB-soniya) to‘lanadi; so‘rov bo‘lmasa — hisoblash to‘lovi yo‘q."},
-   {"s":"Информация, записанная в память функции (глобальной переменной), обязательно сохраняется при всех последующих вызовах.","a":false,"e":"Состояние может сохраниться в горячей копии, но нет никаких гарантий: новая копия начнет работу с чистого листа."},
-   {"s":"Увеличение объема памяти также увеличивает мощность процессора у большинства провайдеров и может привести к более высокой производительности.","a":true,"e":"Например, в Lambda CPU распределяется пропорционально памяти иногда большая память даже снижает общую стоимость."},
-   {"s":"Одно и то же событие может произойти дважды.","a":true,"e":"Большинство источников событий передают их как минимум один раз, поэтому handler записывается idempotent."}]
+  [{"s":"Serverless-функция оплачивается по часам, даже когда нет ни одного запроса.","a":false,"e":"Обычно оплачиваются только число вызовов и время выполнения (ГБ-секунды); нет запросов — нет платы за вычисления."},
+   {"s":"Данные, записанные в память функции (глобальную переменную), обязательно сохраняются во всех следующих вызовах.","a":false,"e":"Может сохраниться в тёплой копии, но гарантии нет: новая копия стартует «чистой». Состояние хранят в базе."},
+   {"s":"У многих провайдеров увеличение памяти повышает и мощность процессора, и функция может стать быстрее.","a":true,"e":"Например, в Lambda CPU выделяется пропорционально памяти — иногда большая память даже снижает общую стоимость."},
+   {"s":"Одно и то же событие может дойти до функции дважды.","a":true,"e":"Многие источники событий доставляют «не менее одного раза». Поэтому handler пишут идемпотентным."}]
   </script></div>
 </section>
 
@@ -765,7 +765,7 @@ function handler(event, context) {
         <textarea class="a19-ev" spellcheck="false" aria-label="Event JSON"></textarea>
         <div class="grid c2">
           <div><label>Память</label><select class="a19-mem"><option>128</option><option selected>256</option><option>512</option><option>1024</option><option>2048</option></select></div>
-          <div><label>Timeout</label><select class="a19-to"><option value="1000">1 ч .</option><option value="3000" selected>3 с .</option><option value="10000">10 с</option></select></div>
+          <div><label>Timeout</label><select class="a19-to"><option value="1000">1 с</option><option value="3000" selected>3 с</option><option value="10000">10 с</option></select></div>
         </div>
         <div class="row" style="margin-top:8px"><button class="btn sm primary a19-test" type="button">Тест</button><button class="btn sm a19-auto" type="button">Автотест</button></div>
         <div class="row" style="margin-top:6px"><select class="a19-rps" style="max-width:150px"><option value="10">10 запросов/с</option><option value="100" selected>100 запросов/с</option><option value="500">500 запросов/с</option></select><button class="btn sm a19-load" type="button">Нагрузка: 1000 запросов</button></div>
@@ -785,44 +785,44 @@ function handler(event, context) {
     var EV=[{type:'http',method:'GET',path:'/',query:{ism:'Malika'}},{type:'http',method:'GET',path:'/',query:{}},{type:'storage',bucket:'lms-uploads',key:'uploads/vazifa-12.pdf',size:482133},{type:'schedule',cron:'0 8 * * *',time:'2026-11-28T08:00:00+05:00'},{type:'http',method:'POST',path:'/webhook',body:{update_id:9001,message:{chat:{id:5001},text:'/start'}}}];
     var BASE={http:25,storage:300,schedule:120};
     var S={n:0,gbs:0,last:0,lastSig:'',cost:0}, done={};
-    var MIS=[['HTTP','HTTP: 200 с именем и приветствием'],['BAD','HTTP: если нет имени 400'],['FILE','Storage: thumbnails/NOM.jpg kalitini qaytarish'],['CRON','Schedule: ok: true'],['MEM','Выполнить событие Storage без тайм- аута и быстрее 1000 мс (выбрать память)'],['LOAD','Провести тест-загрузку 1000 запросов и посмотреть цену']];
-    function mis(){var ul=q('.a19-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Funksiyangiz «production»ga tayyor!'; ul.appendChild(li);} }
+    var MIS=[['HTTP','HTTP: с именем — 200 и приветствие'],['BAD','HTTP: 400, если имени нет'],['FILE','Storage: вернуть ключ thumbnails/NOM.jpg'],['CRON','Schedule: ok: true'],['MEM','Обработать событие Storage без timeout и быстрее 1000 мс (подберите память)'],['LOAD','Провести нагрузочный тест на 1000 запросов и посмотреть стоимость']];
+    function mis(){var ul=q('.a19-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Ваша функция готова к «production»!'; ul.appendChild(li);} }
     function ok(k){ done[k]=true; mis(); }
     function setEv(i){ q('.a19-ev').value=JSON.stringify(EV[i],null,2); }
     function compile(logs){ var con={log:function(){logs.push([].slice.call(arguments).map(function(x){return typeof x==='object'?JSON.stringify(x):String(x);}).join(' '));}}; con.error=con.log; con.warn=con.log;
-      var f=new Function('console',q('.a19-code').value+'\n;return typeof handler==="function"?handler:null;')(con); if(!f) throw new Error('не найдена функция handler'); return f; }
+      var f=new Function('console',q('.a19-code').value+'\n;return typeof handler==="function"?handler:null;')(con); if(!f) throw new Error('функция handler не найдена'); return f; }
     function invoke(ev,quiet){ var logs=[], mem=+q('.a19-mem').value, to=+q('.a19-to').value, sig=q('.a19-code').value+'|'+mem, now=Date.now(), cold=(now-S.last>20000)||sig!==S.lastSig; S.last=now; S.lastSig=sig;
       var res, err=null, t0=performance.now();
       try{ var h=compile(logs); res=h(JSON.parse(JSON.stringify(ev)),{requestId:'req-'+Math.random().toString(16).slice(2,10),functionName:'talaba-fn',memoryLimitInMB:mem,getRemainingTimeInMillis:function(){return to;}}); }catch(e){ err=e; }
       var real=performance.now()-t0; var base=(BASE[ev.type]||30)+real; var dur=Math.round(base/Math.min(1,mem/1024)); var init=cold?350:0;
       var timeout=dur>to; if(timeout) dur=to;
       var gbs=mem/1024*Math.ceil(dur)/1000; S.n++; S.gbs+=gbs; S.cost=S.n*0.0000002+S.gbs*0.0000167;
-      q('.a19-d').textContent=dur+' ms'; q('.a19-c').innerHTML=cold?'<span class="a19-cold">sovuq +'+init+' ms</span>':'iliq'; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
+      q('.a19-d').textContent=dur+' ms'; q('.a19-c').innerHTML=cold?'<span class="a19-cold">холодный +'+init+' ms</span>':'iliq'; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
       var o='START RequestId: '+(Math.random().toString(16).slice(2,10))+(cold?' (Init Duration: '+init+' ms)':'')+'\n';
       logs.forEach(function(l){o+='LOG  '+l+'\n';});
       if(err) o+='ERROR '+err.name+': '+err.message+'\n';
-      else if(timeout) o+='Задача завершена после '+(to/1000)+' seconds\n';
+      else if(timeout) o+='Task timed out after '+(to/1000)+' seconds\n';
       else o+='RESULT '+JSON.stringify(res)+'\n';
       o+='END  Duration: '+dur+' ms  Billed: '+Math.ceil(dur)+' ms  Memory: '+mem+' MB';
       return {res:res,err:err,timeout:timeout,dur:dur,out:o,cold:cold}; }
     function show(t){ q('.a19-out').textContent=t; }
     q('.a19-preset').addEventListener('change',function(){ setEv(+this.value); });
-    q('.a19-test').addEventListener('click',function(){ var ev; try{ ev=JSON.parse(q('.a19-ev').value); }catch(e){ show('Ошибка JSON события: '+e.message); return; } var r=invoke(ev); show(r.out);
+    q('.a19-test').addEventListener('click',function(){ var ev; try{ ev=JSON.parse(q('.a19-ev').value); }catch(e){ show('Ошибка в event JSON: '+e.message); return; } var r=invoke(ev); show(r.out);
       if(ev.type==='storage' && !r.err && !r.timeout && r.dur<1000) ok('MEM');
-      if(ev.type==='storage' && r.timeout) show(r.out+'\n\n(maslahat) Xotirani oshiring: ko‘p provayderlarda CPU ham xotiraga proporsional ajratiladi.'); });
+      if(ev.type==='storage' && r.timeout) show(r.out+'\n\n(совет) Увеличьте память: у многих провайдеров CPU тоже выделяется пропорционально памяти.'); });
     q('.a19-auto').addEventListener('click',function(){ var lines=[], all=true;
       function t(nm,ev,fn,key){ var r=invoke(ev,true), good=false; try{ good=!r.err&&!r.timeout&&fn(r.res); }catch(e){} lines.push((good?'✓ ':'✗ ')+nm+'  →  '+(r.err?'xato: '+r.err.message:r.timeout?'timeout':JSON.stringify(r.res))); if(good) ok(key); else all=false; }
-      t('HTTP ism=Malika → 200, body’da «Malika»',EV[0],function(x){return x.statusCode===200&&String(x.body).indexOf('Malika')>=0;},'HTTP');
-      t('Нет имени HTTP → 400',EV[1],function(x){return x.statusCode===400;},'BAD');
+      t('HTTP ism=Malika → 200, в body есть «Malika»',EV[0],function(x){return x.statusCode===200&&String(x.body).indexOf('Malika')>=0;},'HTTP');
+      t('HTTP без имени → 400',EV[1],function(x){return x.statusCode===400;},'BAD');
       t('storage uploads/vazifa-12.pdf → thumbnails/vazifa-12.jpg',EV[2],function(x){return x.thumbnail==='thumbnails/vazifa-12.jpg';},'FILE');
       t('storage uploads/hisobot.pdf → thumbnails/hisobot.jpg',{type:'storage',bucket:'lms-uploads',key:'uploads/hisobot.pdf'},function(x){return x.thumbnail==='thumbnails/hisobot.jpg';},'FILE');
       t('schedule → ok: true',EV[3],function(x){return x.ok===true;},'CRON');
-      show(lines.join('\n')+(all?'\n\nBarcha avtotestlar o‘tdi!':'\n\nXato bo‘lgan testlarni tuzating va qayta bosing.')); });
-    q('.a19-load').addEventListener('click',function(){ var rps=+q('.a19-rps').value, mem=+q('.a19-mem').value; var r=invoke(EV[0],true); if(r.err||r.timeout){ show('Yuklama sinovidan oldin HTTP hodisasi xatosiz ishlashi kerak.\n'+r.out); return; }
+      show(lines.join('\n')+(all?'\n\nВсе автотесты пройдены!':'\n\nИсправьте тесты с ошибками и нажмите снова.')); });
+    q('.a19-load').addEventListener('click',function(){ var rps=+q('.a19-rps').value, mem=+q('.a19-mem').value; var r=invoke(EV[0],true); if(r.err||r.timeout){ show('Перед нагрузочным тестом HTTP-событие должно отрабатывать без ошибок.\n'+r.out); return; }
       var dur=r.dur, conc=Math.max(1,Math.ceil(rps*dur/1000)), colds=conc, gbs=1000*mem/1024*dur/1000, cost=1000*0.0000002+gbs*0.0000167;
       S.n+=999; S.gbs+=gbs; S.cost=S.n*0.0000002+S.gbs*0.0000167; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
-      show('Yuklama: 1000 so‘rov, '+rps+' запрос/ы, каждый ~'+dur+' ms, xotira '+mem+' MB\nBir vaqtdagi nusxalar ≈ '+rps+' × '+(dur/1000).toFixed(3)+' s = '+conc+'\nSovuq startlar ≈ '+colds+' (har yangi nusxa bir marta)\nGB-soniya: '+gbs.toFixed(2)+'\nNarx (shartli): '+cost.toFixed(5)+' $  — xuddi shu 1000 so‘rov uchun doimiy server oyiga bir necha dollar turadi, lekin u bo‘sh paytda ham to‘lanadi.\n\nTajriba: xotirani 128 va 1024 MB qilib solishtiring — davomiylik va narx qanday o‘zgaradi?'); ok('LOAD'); });
-    q('.a19-sol').addEventListener('click',function(){ q('.a19-code').value=SOL; show('Загружен образец решения. Лучше сначала попробуйте написать его сами!'); });
+      show('Нагрузка: 1000 запросов, '+rps+' запр./с, каждый ~'+dur+' мс, память '+mem+' МБ\nОдновременных копий ≈ '+rps+' × '+(dur/1000).toFixed(3)+' s = '+conc+'\nХолодных стартов ≈ '+colds+' (каждая новая копия — один раз)\nГБ-секунды: '+gbs.toFixed(2)+'\nЦена (условно): '+cost.toFixed(5)+' $ — для тех же 1000 запросов постоянный сервер стоит несколько долларов в месяц, но оплачивается и в простое.\n\nЭксперимент: сравните память 128 и 1024 МБ — как меняются длительность и стоимость?'); ok('LOAD'); });
+    q('.a19-sol').addEventListener('click',function(){ q('.a19-code').value=SOL; show('Образец решения загружен. Лучше сначала попробовать написать самому!'); });
     q('.a19-reset').addEventListener('click',function(){ q('.a19-code').value=START; });
     q('.a19-code').addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var ta=this, s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } });
     setEv(0); mis();
@@ -857,7 +857,7 @@ document.getElementById("b").onclick = function () {
   document.getElementById("natija").textContent = JSON.stringify(javob, null, 2);
 };
   </script>
-  <script type="application/json" class="talablar">[{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return !!r && r.statusCode===200","nom":"имя существует → statusCode 200"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return JSON.parse(r.body).salom==='Salom, Ali!'","nom":"body — JSON: {\"salom\": \"Salom, Ali!\"}"},{"js":"var r=window.handler({queryStringParameters:{}}); return r.statusCode===400 && JSON.parse(r.body).xato==='ism kerak'","nom":"ism yo‘q → 400 va {\"xato\": \"ism kerak\"}"},{"js":"var r=window.handler({queryStringParameters:{ism:''}}); var r2=window.handler({}); return r.statusCode===400 && r2.statusCode===400","nom":"событие без имени и параметров → 400"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); var r2=window.handler({queryStringParameters:{}}); return r.headers && r.headers['Content-Type']==='application/json' && r2.headers && r2.headers['Content-Type']==='application/json'","nom":"Content-Type: заголовок приложения / программы"}]</script>
+  <script type="application/json" class="talablar">[{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return !!r && r.statusCode===200","nom":"есть имя → statusCode 200"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return JSON.parse(r.body).salom==='Salom, Ali!'","nom":"body — JSON: {\"salom\": \"Salom, Ali!\"}"},{"js":"var r=window.handler({queryStringParameters:{}}); return r.statusCode===400 && JSON.parse(r.body).xato==='ism kerak'","nom":"нет имени → 400 и {\"xato\": \"ism kerak\"}"},{"js":"var r=window.handler({queryStringParameters:{ism:''}}); var r2=window.handler({}); return r.statusCode===400 && r2.statusCode===400","nom":"пустое имя и событие без параметров → 400"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); var r2=window.handler({queryStringParameters:{}}); return r.headers && r.headers['Content-Type']==='application/json' && r2.headers && r2.headers['Content-Type']==='application/json'","nom":"Заголовок Content-Type: application/json"}]</script>
   <script type="text/plain" class="yechim-js">
 function handler(event) {
   const p = event.queryStringParameters || {};
@@ -877,10 +877,10 @@ document.getElementById("b").onclick = function () {
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Калькулятор в глобальной переменной","task":"<p>Handler tashqarisida <code>let sanoq = 0;</code> bor, har chaqiruvda <code>sanoq++</code> qilinadi va qaytariladi. 10 daqiqada 1000 so‘rov keldi, bir vaqtda 5 ta nusxa ishladi.</p>","predict":{"q":"Какой будет результат последнего числа?","o":["Aniq 1000","Har nusxada o‘zicha va ancha kichik son; nusxa almashsa 1 dan boshlanadi","0","Xato chiqadi"],"a":1},"result":"Каждый экземпляр отдельно","why":"Global o‘zgaruvchi faqat bitta nusxa ichida yashaydi; nusxalar ko‘p va ular istalgan payt almashtiriladi.","more":"Общий счетчик хранится в базе данных (например, в службе ключа-цены с атомным увеличением)."},
-   {"t":"Timeout","task":"<p>Функция имеет тайм-аут в 3 с. Код отправляет запрос на внешний API, а API не отвечает 10 с.</p>","predict":{"q":"Nima bo‘ladi?","o":["Функция ожидает 10 с и возвращает результат","Провайдер остановит функцию и вернет ошибку за 3 с","Функция продлевает тайм- аут","Ничто не заполнено"],"a":1},"result":"Задача отменена","why":"Timeout — qat’iy chegara; to‘xtatilguncha ketgan vaqt baribir to‘lanadi.","more":"На внешние запросы выставьте свой собственный тайм-аут меньше, чем тайм-аут функции, и красиво верните ошибку."},
-   {"t":"Rekursiv trigger","task":"<p>Функция <code>uploads/</code> Загружает файл в букет и записывает уменьшенное изображение... в папку того же букета.</p>","predict":{"q":"Oqibati?","o":["Hammasi joyida","Бесконечный цикл: каждая запись дает новое событие и новый вызов, затраты резко возрастают","Провайдер удаляет изображение","Функция будет выполняться один раз"],"a":1},"result":"Cheksiz chaqiruvlar","why":"Функция будет вызывать себя вместе со своим результатом.","more":"Записать результат в другую папку или букет (<code>thumbnails/</code>), нанесите фильтр префикса к триггеру."},
-   {"t":"Память и цена","task":"<p>Функция работает 800 мс на 256 МБ, 200 мс на 1024 МБ (пропорционально памяти процессора).</p>","predict":{"q":"Какой из них дешевле по ГБ/с?","o":["256 MB","1024 MB","Teng","Hisoblab bo‘lmaydi"],"a":2},"result":"Teng: 0,2 GB-s","why":"0,25 GB × 0,8 s = 0,2; 1 GB × 0,2 s = 0,2. Narx teng, lekin 1024 MB’da foydalanuvchi 4 baravar tez javob oladi.","more":"Таким образом, объем памяти измеряется и подбирается экспериментально."}]
+  [{"t":"Счётчик в глобальной переменной","task":"<p>Вне handler объявлено <code>let sanoq = 0;</code>, при каждом вызове выполняется <code>sanoq++</code> и значение возвращается. За 10 минут пришло 1000 запросов, одновременно работало 5 копий.</p>","predict":{"q":"Чему будет равен sanoq в последнем ответе?","o":["Ровно 1000","В каждой копии своё и гораздо меньшее число; при смене копии начинается с 1","0","Возникнет ошибка"],"a":1},"result":"В каждой копии отдельно","why":"Глобальная переменная живёт только внутри одной копии; копий много, и они заменяются в любой момент.","more":"Общий счётчик хранят в базе (например, в сервисе «ключ-значение» с атомарным увеличением)."},
+   {"t":"Тайм-аут (Timeout)","task":"<p>Timeout функции 3 с. Код отправляет запрос во внешний API, а API не отвечает 10 с.</p>","predict":{"q":"Что произойдёт?","o":["Функция подождёт 10 с и вернёт результат","Через 3 с провайдер остановит функцию и вернёт ошибку","Функция сама продлит timeout","Ничего не оплачивается"],"a":1},"result":"Task timed out","why":"Timeout — жёсткая граница; время до остановки всё равно оплачивается.","more":"Задавайте внешним запросам свой timeout меньше timeout функции и аккуратно возвращайте ошибку."},
+   {"t":"Рекурсивный триггер","task":"<p>Функция запускается при загрузке файла в bucket <code>uploads/</code> и записывает уменьшенное изображение… в ту же папку того же bucket.</p>","predict":{"q":"Последствия?","o":["Всё в порядке","Бесконечный цикл: каждая запись даёт новое событие и новый вызов, расходы резко растут","Провайдер удалит изображение","Функция отработает один раз"],"a":1},"result":"Бесконечные вызовы","why":"Функция своим же результатом снова вызывает саму себя.","more":"Записывайте результат в другую папку или bucket (<code>thumbnails/</code>) и задайте у trigger фильтр по префиксу."},
+   {"t":"Память и цена","task":"<p>Функция работает 800 мс при 256 МБ и 200 мс при 1024 МБ (CPU пропорционален памяти).</p>","predict":{"q":"Что дешевле по ГБ-секундам?","o":["256 MB","1024 МБ","Равны","Вычислить нельзя"],"a":2},"result":"Равны: 0,2 ГБ-с","why":"0,25 ГБ × 0,8 с = 0,2; 1 ГБ × 0,2 с = 0,2. Цена одинакова, но при 1024 МБ пользователь получает ответ в 4 раза быстрее.","more":"Поэтому объём памяти подбирают измерениями и экспериментом."}]
   </script></div>
 </section>
 
@@ -890,12 +890,12 @@ document.getElementById("b").onclick = function () {
 
   <h3>1. Жизненный цикл функции</h3>
   <div class="w-order" data-title="От события до ответа"><script type="application/json">
-  ["Событие происходит (например, файл загружается в букет)","Провайдер перенаправляет событие на функцию","Создание новой копии при отсутствии горячей копии (холодный запуск)","Исполняется запускный код (загружаются библиотеки)","handler(event, context) chaqiriladi","Результат возвращается или записывается в другую службу","GB-секунды по времени выполнения и памяти","Копия находится в теплом состоянии некоторое время , ожидая следующего события"]
+  ["Происходит событие (например, в bucket загружают файл)","Провайдер направляет событие в функцию","Если тёплой копии нет, создаётся новая (холодный старт)","Выполняется код инициализации (загружаются библиотеки)","Вызывается handler(event, context)","Результат возвращается или записывается в другой сервис","По времени выполнения и памяти считаются ГБ-секунды","Копия некоторое время ждёт следующее событие в тёплом состоянии"]
   </script></div>
 
   <h3>2. Триггер ↔ задача</h3>
   <div class="w-match" data-title="Какая задача строится на каком триггере?"><script type="application/json">
-  [["Telegram-бот принимает сообщение пользователя","HTTP триггер (webhook)"],["Создать обложку при загрузке PDF","Запуск хранения (объект создан)"],["Har kuni 08:00 da dekanatga hisobot yuborish","Расписание / Таймер (cron)"],["Однократная очередная обработка заказов","Запуск очереди (SQS, Pub/Sub, Queue Storage)"],["Приветственное письмо при добавлении нового пользователя в базу","Поток изменений базы данных"],["Сохранить события , не связанные ни с одной функцией","Dead-letter queue"]]
+  [["Telegram-бот принимает сообщение пользователя","HTTP trigger (webhook)"],["Создание обложки, когда студент загружает PDF","Storage trigger (object created)"],["Ежедневная отправка отчёта в деканат в 08:00","Schedule / Timer (cron)"],["Обработка заказов из очереди по одному","Queue trigger (SQS, Pub/Sub, Queue Storage)"],["Приветственное письмо при добавлении нового пользователя в базу","Поток изменений базы данных (change stream)"],["Хранение событий, не подошедших ни одной функции","Dead-letter queue"]]
   </script></div>
 
   <h3>3. ГБ-секунды и стоимость</h3>
@@ -905,7 +905,7 @@ sorov = int(input())
 ms = int(input())
 mb = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"1000000\n120\n512","out":"GB-soniya: 60000.0\nNarx: 1.20 $"},{"in":"3000000\n200\n1024","out":"GB-soniya: 600000.0\nNarx: 10.62 $"},{"in":"500000\n45\n128","out":"GB-soniya: 2812.5\nNarx: 0.15 $","nom":"kichik bot"},{"in":"100\n1\n2048","out":"GB-soniya: 0.2\nNarx: 0.00 $"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1000000\n120\n512","out":"GB-soniya: 60000.0\nNarx: 1.20 $"},{"in":"3000000\n200\n1024","out":"GB-soniya: 600000.0\nNarx: 10.62 $"},{"in":"500000\n45\n128","out":"GB-soniya: 2812.5\nNarx: 0.15 $","nom":"маленький бот"},{"in":"100\n1\n2048","out":"GB-soniya: 0.2\nNarx: 0.00 $"}]</script>
   <script type="text/plain" class="yechim">
 sorov = int(input())
 ms = int(input())
@@ -922,7 +922,7 @@ print(f"Narx: {narx:.2f} $")
 kutish = int(input())
 vaqtlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"300\n0 10 20 400 410 1000","out":"Sovuq start: 3\nIliq: 3"},{"in":"60\n0 100 200 300","out":"Sovuq start: 4\nIliq: 0","nom":"kam trafik"},{"in":"600\n5 6 7 8 9","out":"Sovuq start: 1\nIliq: 4"},{"in":"0\n0 0 1 1","out":"Sovuq start: 2\nIliq: 2","nom":"chegara"}]</script>
+  <script type="application/json" class="testlar">[{"in":"300\n0 10 20 400 410 1000","out":"Sovuq start: 3\nIliq: 3"},{"in":"60\n0 100 200 300","out":"Sovuq start: 4\nIliq: 0","nom":"мало трафика"},{"in":"600\n5 6 7 8 9","out":"Sovuq start: 1\nIliq: 4"},{"in":"0\n0 0 1 1","out":"Sovuq start: 2\nIliq: 2","nom":"граница"}]</script>
   <script type="text/plain" class="yechim">
 kutish = int(input())
 vaqtlar = list(map(int, input().split()))
@@ -942,7 +942,7 @@ print(f"Iliq: {len(vaqtlar) - sovuq}")
 import json
 yol = {"http": "api-handler", "storage": "rasm-kichraytir", "schedule": "kunlik-hisobot", "queue": "buyurtma-ishlov"}
   </script>
-  <script type="application/json" class="testlar">[{"in":"{\"id\":\"e1\",\"type\":\"http\"}\n{\"id\":\"e2\",\"type\":\"storage\"}\n{\"id\":\"e3\",\"type\":\"http\"}\n{\"id\":\"e4\",\"type\":\"sms\"}\n{\"id\":\"e5\",\"type\":\"schedule\"}\ntamom","out":"e1 -> api-handler\ne2 -> rasm-kichraytir\ne3 -> api-handler\ne4 -> dead-letter\ne5 -> kunlik-hisobot\napi-handler: 2\ndead-letter: 1\nkunlik-hisobot: 1\nrasm-kichraytir: 1"},{"in":"{\"id\":\"x\",\"type\":\"queue\"}\ntamom","out":"x -> buyurtma-ishlov\nbuyurtma-ishlov: 1"},{"in":"{\"id\":\"a\"}\n{\"id\":\"b\",\"type\":\"storage\"}\ntamom","out":"a -> dead-letter\nb -> rasm-kichraytir\ndead-letter: 1\nrasm-kichraytir: 1","nom":"type yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"{\"id\":\"e1\",\"type\":\"http\"}\n{\"id\":\"e2\",\"type\":\"storage\"}\n{\"id\":\"e3\",\"type\":\"http\"}\n{\"id\":\"e4\",\"type\":\"sms\"}\n{\"id\":\"e5\",\"type\":\"schedule\"}\ntamom","out":"e1 -> api-handler\ne2 -> rasm-kichraytir\ne3 -> api-handler\ne4 -> dead-letter\ne5 -> kunlik-hisobot\napi-handler: 2\ndead-letter: 1\nkunlik-hisobot: 1\nrasm-kichraytir: 1"},{"in":"{\"id\":\"x\",\"type\":\"queue\"}\ntamom","out":"x -> buyurtma-ishlov\nbuyurtma-ishlov: 1"},{"in":"{\"id\":\"a\"}\n{\"id\":\"b\",\"type\":\"storage\"}\ntamom","out":"a -> dead-letter\nb -> rasm-kichraytir\ndead-letter: 1\nrasm-kichraytir: 1","nom":"нет type"}]</script>
   <script type="text/plain" class="yechim">
 import json
 yol = {"http": "api-handler", "storage": "rasm-kichraytir", "schedule": "kunlik-hisobot", "queue": "buyurtma-ishlov"}
@@ -966,7 +966,7 @@ n = int(input())
 korilgan = set()
 jami = 0
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\npay-1 50000\npay-2 12000\npay-1 50000\npay-3 8000\npay-2 12000","out":"pay-1: qabul qilindi\npay-2: qabul qilindi\npay-1: takror, o‘tkazib yuborildi\npay-3: qabul qilindi\npay-2: takror, o‘tkazib yuborildi\nJami: 70000 so‘m"},{"in":"2\na 1\nb 2","out":"a: qabul qilindi\nb: qabul qilindi\nJami: 3 so‘m"},{"in":"3\nq 100\nq 100\nq 100","out":"q: qabul qilindi\nq: takror, o‘tkazib yuborildi\nq: takror, o‘tkazib yuborildi\nJami: 100 so‘m","nom":"uch marta"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\npay-1 50000\npay-2 12000\npay-1 50000\npay-3 8000\npay-2 12000","out":"pay-1: qabul qilindi\npay-2: qabul qilindi\npay-1: takror, o‘tkazib yuborildi\npay-3: qabul qilindi\npay-2: takror, o‘tkazib yuborildi\nJami: 70000 so‘m"},{"in":"2\na 1\nb 2","out":"a: qabul qilindi\nb: qabul qilindi\nJami: 3 so‘m"},{"in":"3\nq 100\nq 100\nq 100","out":"q: qabul qilindi\nq: takror, o‘tkazib yuborildi\nq: takror, o‘tkazib yuborildi\nJami: 100 so‘m","nom":"три раза"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 korilgan = set()
@@ -990,7 +990,7 @@ rps = float(input())
 ms = float(input())
 limit = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n150\n100","out":"Bir vaqtdagi nusxalar: 30\nLimit yetarli"},{"in":"2000\n300\n500","out":"Bir vaqtdagi nusxalar: 600\nCheklanadi: 100 nusxa yetishmaydi","nom":"chegirma kuni"},{"in":"10\n50\n1","out":"Bir vaqtdagi nusxalar: 1\nLimit yetarli"},{"in":"0.5\n3000\n1","out":"Bir vaqtdagi nusxalar: 2\nCheklanadi: 1 nusxa yetishmaydi","nom":"sekin funksiya"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n150\n100","out":"Bir vaqtdagi nusxalar: 30\nLimit yetarli"},{"in":"2000\n300\n500","out":"Bir vaqtdagi nusxalar: 600\nCheklanadi: 100 nusxa yetishmaydi","nom":"день скидок"},{"in":"10\n50\n1","out":"Bir vaqtdagi nusxalar: 1\nLimit yetarli"},{"in":"0.5\n3000\n1","out":"Bir vaqtdagi nusxalar: 2\nCheklanadi: 1 nusxa yetishmaydi","nom":"медленная функция"}]</script>
   <script type="text/plain" class="yechim">
 import math
 rps = float(input())
@@ -1006,9 +1006,9 @@ else:
 
   <h3>8. Подходит ли serverless?</h3>
   <div class="w-quiz" data-title="8. Подходящая архитектура для каждой ситуации"><script type="application/json">
-  [{"q":"Telegram-бот получает несколько сотен сообщений в день.","o":["Функция без сервера (HTTP webhook)","Постоянный мощный GPU-сервер","Кластер Kubernetes с 10 узлами","Локальный компьютер, всегда включен"],"a":0,"e":"Лучшее в бессерверном - без сборов за время простоя."},
-   {"q":"Каждый из них занимает около двух часов видео кодирования.","o":["Виртуальный сервер или контейнер (например, сервис сборочных работ)","Простая функция FaaS","Brauzerdagi JS","CDN"],"a":0,"e":"FaaS funksiyalarining maksimal bajarilish vaqti cheklangan; uzoq ishlar uchun VM/konteyner mos."},
-   {"q":"API с постоянной высокой нагрузкой (тысячи запросов в секунду, 24/7).","o":["Ko‘pincha konteyner/VM arzonroq; serverless’ni narx bo‘yicha solishtirish kerak","Serverless всегда дешевле","Только FTP- сервер","Не нужно масштабировать"],"a":0,"e":"При постоянной загрузке стоимость гигабайт-секунды складывается и выбирается с учетом того, что может быть дороже постоянного ресурса."}]
+  [{"q":"Telegram-бот, получающий несколько сотен сообщений в день.","o":["Serverless-функция (HTTP webhook)","Постоянный мощный GPU-сервер","Кластер Kubernetes из 10 узлов","Локальный компьютер, всегда включённый"],"a":0,"e":"Неравномерный и малый трафик — лучший случай для serverless: в простое нет оплаты."},
+   {"q":"Задачи кодирования видео по 2 часа каждая.","o":["Виртуальный сервер или контейнер (например, сервис batch-задач)","Обычная FaaS-функция","JS в браузере","CDN"],"a":0,"e":"Максимальное время выполнения FaaS-функций ограничено; для долгих задач подходят VM/контейнеры."},
+   {"q":"API с постоянной высокой нагрузкой (тысячи запросов в секунду, 24/7).","o":["Часто дешевле контейнер/VM; serverless нужно сравнивать по цене","Serverless всегда дешевле","Только FTP-сервер","Масштабирование не нужно"],"a":0,"e":"При постоянной нагрузке плата за ГБ-секунды накапливается и может стать дороже постоянного ресурса — выбирают расчётом."}]
   </script></div>
 </section>
 
@@ -1032,7 +1032,7 @@ gbs = hisob / 1000 * mb / 1000
 print(f"Hisob: {hisob} ms")
 print(f"GB-soniya: {gbs:.6f}")
   </script>
-  <script type="application/json" class="testlar">[{"in":"12.3\n512","out":"Hisob: 13 ms\nGB-soniya: 0.006500"},{"in":"100\n1024","out":"Hisob: 100 ms\nGB-soniya: 0.100000"},{"in":"0.4\n128","out":"Hisob: 1 ms\nGB-soniya: 0.000125","nom":"juda qisqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"12.3\n512","out":"Hisob: 13 ms\nGB-soniya: 0.006500"},{"in":"100\n1024","out":"Hisob: 100 ms\nGB-soniya: 0.100000"},{"in":"0.4\n128","out":"Hisob: 1 ms\nGB-soniya: 0.000125","nom":"слишком короткий"}]</script>
   <script type="text/plain" class="yechim">
 import math
 ms = float(input())
@@ -1065,7 +1065,7 @@ while True:
         break
     u = json.loads(s)
     </script>
-    <script type="application/json" class="testlar">[{"in":"{\"update_id\":101,\"message\":{\"chat\":{\"id\":5001},\"from\":{\"first_name\":\"Malika\"},\"text\":\"/start\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":103,\"message\":{\"chat\":{\"id\":7002},\"text\":\"salom\"}}\n{\"update_id\":104,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/narx gpu\"}}\n{\"update_id\":105,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/help\"}}\ntamom","out":"101 -> 5001: Salom, Malika!\n102 -> 5001: small: 21.90 $/oy\n102: takror\n103 -> 7002: Faqat buyruqlar: /start, /narx TUR\n104 -> 7002: Tur noma’lum\n105 -> 7002: Noma’lum buyruq"},{"in":"{\"update_id\":1,\"message\":{\"chat\":{\"id\":9},\"text\":\"/start\"}}\n{\"update_id\":2,\"message\":{\"chat\":{\"id\":9},\"text\":\"/narx micro\"}}\ntamom","out":"1 -> 9: Salom, do‘st!\n2 -> 9: micro: 8.76 $/oy","nom":"ismsiz"},{"in":"{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\n{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\ntamom","out":"7 -> 3: Tur noma’lum\n7: takror","nom":"turi yo‘q"}]</script>
+    <script type="application/json" class="testlar">[{"in":"{\"update_id\":101,\"message\":{\"chat\":{\"id\":5001},\"from\":{\"first_name\":\"Malika\"},\"text\":\"/start\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":103,\"message\":{\"chat\":{\"id\":7002},\"text\":\"salom\"}}\n{\"update_id\":104,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/narx gpu\"}}\n{\"update_id\":105,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/help\"}}\ntamom","out":"101 -> 5001: Salom, Malika!\n102 -> 5001: small: 21.90 $/oy\n102: takror\n103 -> 7002: Faqat buyruqlar: /start, /narx TUR\n104 -> 7002: Tur noma’lum\n105 -> 7002: Noma’lum buyruq"},{"in":"{\"update_id\":1,\"message\":{\"chat\":{\"id\":9},\"text\":\"/start\"}}\n{\"update_id\":2,\"message\":{\"chat\":{\"id\":9},\"text\":\"/narx micro\"}}\ntamom","out":"1 -> 9: Salom, do‘st!\n2 -> 9: micro: 8.76 $/oy","nom":"без имени"},{"in":"{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\n{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\ntamom","out":"7 -> 3: Tur noma’lum\n7: takror","nom":"нет типа"}]</script>
     <script type="text/plain" class="yechim">
 import json
 narxlar = {"micro": 0.012, "small": 0.03}
@@ -1116,11 +1116,11 @@ while True:
     <div><span class="e">:ik-talaba:</span><b>LMS и HEMIS</b>Проверка при загрузке файла, уменьшение картинки, ежедневный отчёт — типичные задачи, управляемые событиями.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Что запускает функцию FaaS'da?","o":["Hodisa (trigger): HTTP so‘rov, fayl yuklanishi, jadval va h.k.","Администратор вручную каждый раз","Функция всегда включена","Faqat cron"],"a":0,"e":"Функция вызывается как ответ на событие."},
-   {"q":"Функция с 512 МБ памяти работала 400 мс. Гб-секунд?","o":["0.2","0.4","2","204.8"],"a":0,"e":"0.5 GB × 0.4 s = 0.2 GB-soniya."},
-   {"q":"Что такое холодный старт?","o":["Время подготовки среды и загрузки кода для новой копии","Funksiya xatosi","Система охлаждения сервера","Timeout"],"a":0,"e":"Если у вас нет горячей копии, сначала создается среда что замедляет первый вызов."},
-   {"q":"Двойной обратный звонок с оплатой. Правильное поведение?","o":["Определить повторение по ID события и пропустить второе","Записать оба выкупа","Funksiyani o‘chirish","Вернуть ошибку и заблокировать клиента"],"a":0,"e":"Это идемпотентность: одно событие не меняет исход."},
-   {"q":"Какая задача наименее подходит для функции без сервера?","o":["Непрерывные вычисления в течение нескольких часов","Уменьшить масштаб при загрузке изображения","Telegram webhook","Отправка ежедневных напоминаний"],"a":0,"e":"Funksiyalarning maksimal bajarilish vaqti cheklangan; uzoq ishlar uchun VM yoki konteyner."}]
+  [{"q":"Что запускает функцию в FaaS?","o":["Событие (trigger): HTTP-запрос, загрузка файла, расписание и т. п.","Администратор каждый раз вручную","Функция постоянно включена","Только cron"],"a":0,"e":"Функция вызывается в ответ на событие."},
+   {"q":"Функция с памятью 512 МБ работала 400 мс. ГБ-секунды?","o":["0.2","0.4","2","204.8"],"a":0,"e":"0,5 ГБ × 0,4 с = 0,2 ГБ-секунды."},
+   {"q":"Что такое холодный старт?","o":["Время подготовки окружения и загрузки кода для новой копии","Ошибка функции","Система охлаждения серверов","Тайм-аут (Timeout)"],"a":0,"e":"Если тёплой копии нет, сначала готовится окружение — это замедляет первый вызов."},
+   {"q":"Callback платежа пришёл дважды. Правильное поведение?","o":["Определить повтор по ID события и пропустить второй","Записать оба платежа","Удалить функцию","Вернуть ошибку и заблокировать клиента"],"a":0,"e":"Это идемпотентность: повторное событие не меняет результат."},
+   {"q":"Какая задача меньше всего подходит для serverless-функции?","o":["Непрерывные вычисления в течение нескольких часов","Уменьшение картинки при загрузке","Telegram webhook","Отправка ежедневного напоминания"],"a":0,"e":"Максимальное время выполнения функций ограничено; для долгих задач — VM или контейнер."}]
   </script></div>
 </section>
 
@@ -1156,7 +1156,7 @@ while True:
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Изучение технологий Serverless Computing и Function as a Service (FaaS)»</b> (6 часов). Спроектируйте serverless-архитектуру для системы из вашего варианта: 1) список событий и триггеров; 2) функции (по одной задаче на каждую), их входные и выходные данные и псевдокод handler; 3) где хранится состояние (база, хранилище, очередь); 4) идемпотентность и обработка ошибок (повторы, dead-letter); 5) расчёт ГБ-секунд и стоимости за месяц (по условным ценам) и сравнение с постоянным сервером.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Университет LMS: домашнее задание Проверка PDF при загрузке и создание обложки.","Телеграм-бот: расписание занятий /today.","Интернет-магазин: обновление склада и отправка SMS при поступлении заказа.","Callback платежной системы: запись состояния платежа в базу (idempotent).","Городская библиотека: напоминание, когда приближается срок возврата книги.","Фитнес-клуб: создание ежедневных отчетов о посещениях каждый вечер.","Метеостанция: предупреждение при получении датчиковой информации (холодный, горячий).","Сайт новостей: при появлении новой статьи публикуйте ее в Telegram.","Клиника: уведомление пациента при записи в очередь.","Автобусная остановка: вычислить задержку по прибытию GPS-координаты.","Начало: приветственное письмо и промо-код для зарегистрированных пользователей.","Фотостудия: использование водяных знаков для загруженных изображений."]
+  ["Университетская LMS: проверка и создание обложки при загрузке PDF с домашним заданием.","Telegram-бот: отправка расписания занятий по команде /bugun.","Интернет-магазин: при поступлении заказа обновить склад и отправить SMS.","Callback платёжной системы: запись статуса платежа в базу (идемпотентно).","Городская библиотека: напоминание о приближении срока возврата книги.","Фитнес-клуб: каждую ночь формировать отчёт о посещениях за день.","Метеостанция: предупреждение при поступлении данных датчика (холод, жара).","Новостной сайт: пост в Telegram-канал при выходе новой статьи.","Клиника: сообщение-подтверждение пациенту при записи на приём.","Автобусный парк: расчёт опозданий при поступлении GPS-координат.","Стартап: приветственное письмо и промокод зарегистрировавшемуся пользователю.","Фотостудия: добавление водяного знака на загруженные фото."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1377,7 +1377,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1500,7 +1500,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

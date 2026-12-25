@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте сами вспомнить значение термина, а затем нажмите на карточку и проверьте себя.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"VPC / VNet (виртуальная частная сеть)","d":"Это логически изолированная сеть в облаке, предназначенная только для вас. <b>VPC</b> (Virtual Private Cloud) в Azure <b>VNet</b> Это называется виртуальная сеть."},
-   {"t":"CIDR blok","d":"IP manzillar diapazonining qisqa yozuvi: <code>10.0.0.0/16</code> — birinchi 16 bit tarmoqni bildiradi, 2<sup>16</sup> = 65 536 ta manzil."},
-   {"t":"Подсеть (подсеть)","d":"VPC является частью диапазона адресов. <b>публичный</b> либо <b>частный</b> Я не знаю."},
-   {"t":"Таблица маршрутов","d":"Правила, определяющие направление пакетов: диапазон адресов › следующий шаг (target) . Каждая субсеть связана с одной таблицей."},
-   {"t":"Internet Gateway (IGW)","d":"VPC’ni Internetga ulovchi shlyuz. Marshrut jadvalida <code>0.0.0.0/0 › igw</code> yozuvi bor subnet — public subnet."},
-   {"t":"NAT Gateway","d":"Подключение к сети Интернет на серверах частной подсети <b>выйти</b> (например, загрузить обновление) но они не могут получить доступ к Интернету <b>вход</b>и оставляет его закрытым."},
-   {"t":"Security Group","d":"VM (tarmoq interfeysi) darajasidagi virtual firewall. Faqat ruxsat qoidalari yoziladi; <b>holatli</b> (stateful) — javob trafigi avtomatik o‘tkaziladi."},
-   {"t":"Балансировщик нагрузки","d":"Распределяет входящие запросы между несколькими серверами и исключает вышедший из строя сервер с помощью проверки здоровья."},
-   {"t":"CDN (Content Delivery Network)","d":"Распределенная сеть, которая быстрее доставляет копии контента на серверах Edge ближе к пользователям."},
-   {"t":"Latency (kechikish)","d":"Время от отправки запроса до получения ответа, в миллисекундах (ms), зависит от расстояния, количества маршрутизаторов и нагрузки сервера."}
+   {"t":"VPC / VNet (виртуальная частная сеть)","d":"Логически изолированная сеть в облаке, выделенная только вам. В AWS и Google Cloud она называется <b>VPC</b> (Virtual Private Cloud), в Azure — <b>VNet</b> (Virtual Network)."},
+   {"t":"CIDR-блок","d":"Краткая запись диапазона IP-адресов: <code>10.0.0.0/16</code> — первые 16 бит обозначают сеть, 2<sup>16</sup> = 65 536 адресов."},
+   {"t":"Подсеть (subnet)","d":"Часть диапазона адресов VPC. Обычно находится в одной зоне доступности и бывает <b>public</b> или <b>private</b>."},
+   {"t":"Таблица маршрутов (route table)","d":"Правила, определяющие, куда отправить пакет: «диапазон адресов › следующий узел (target)». Каждая подсеть связана с одной таблицей."},
+   {"t":"Интернет-шлюз (Internet Gateway, IGW)","d":"Шлюз, соединяющий VPC с интернетом. Подсеть, в таблице маршрутов которой есть <code>0.0.0.0/0 › igw</code>, — это public-подсеть."},
+   {"t":"NAT Gateway","d":"Позволяет серверам в private-подсети <b>выходить</b> в интернет (например, скачивать обновления), оставляя <b>вход</b> к ним из интернета закрытым."},
+   {"t":"Группа безопасности (Security Group)","d":"Виртуальный межсетевой экран на уровне VM (сетевого интерфейса). Пишутся только разрешающие правила; он <b>с отслеживанием состояния</b> (stateful) — ответный трафик пропускается автоматически."},
+   {"t":"Балансировщик нагрузки (Load Balancer)","d":"Распределяет входящие запросы между несколькими серверами и с помощью health check исключает отказавший сервер."},
+   {"t":"Сеть доставки контента (CDN, Content Delivery Network)","d":"Распределённая сеть, кэширующая копии контента на «edge»-серверах рядом с пользователями и доставляющая его быстрее."},
+   {"t":"Задержка (latency)","d":"Время от отправки запроса до получения ответа в миллисекундах (мс). Зависит от расстояния, числа маршрутизаторов и загрузки сервера."}
   ]
   </script></div>
 </section>
@@ -723,10 +723,10 @@ code{color:var(--accent)}
   <div class="callout info"><span class="ct">Знаете ли вы?</span><p>В Google Cloud VPC — <b>глобальный</b> ресурс: subnet внутри одной VPC могут находиться в разных регионах. А в AWS VPC принадлежит одному региону, subnet — одной зоне. В Azure VNet находится в одном регионе. Поэтому, не прочитав документацию провайдера, не думайте, что «везде одинаково».</p></div>
 
   <div class="w-tf" data-title="Быстрая проверка: тема 7.1"><script type="application/json">
-  [{"s":"В облаке, когда VM двух клиентов находятся на одном физическом сервере, они видят сеть друг друга.","a":false,"e":"Оверлейные виртуальные сети логически изолированы: SDN хранит трафик каждого клиента отдельно."},
-   {"s":"Зона присутствия независимый центр данных внутри региона.","a":true,"e":"Зоны имеют отдельное электричество, охлаждение и сеть, но соединены между собой быстрым каналом."},
-   {"s":"В трёхслойной архитектуре базы данных обычно размещаются в публичной подсети.","a":false,"e":"База не должна быть доступна в Интернете, она находится в частной подсети."},
-   {"s":"В SDN сетевые правила хранятся в централизованном программном менеджере.","a":true,"e":"Поэтому в облаке сеть может быть изменена через API за считанные секунды."}]
+  [{"s":"Если VM двух клиентов находятся на одном физическом сервере, они видят сети друг друга.","a":false,"e":"Виртуальные overlay-сети логически изолированы: SDN держит трафик каждого клиента отдельно."},
+   {"s":"Зона доступности — это независимый центр обработки данных внутри региона.","a":true,"e":"У зон отдельные электропитание, охлаждение и сеть, но они соединены быстрым каналом."},
+   {"s":"В трёхуровневой архитектуре базу данных обычно размещают в public-подсети.","a":false,"e":"База не должна быть видна из интернета — она стоит в private-подсети."},
+   {"s":"В SDN сетевые правила хранятся в централизованном программном контроллере.","a":true,"e":"Поэтому в облаке сеть можно изменить через API за секунды."}]
   </script></div>
 </section>
 
@@ -842,34 +842,34 @@ print("Foydalanish mumkin:", n - 5)
     function ip2i(s){ var p=s.split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var x=+p[i]; if(x>255) return null; n=n*256+x; } return n; }
     function i2ip(n){ return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.'); }
     function parse(c){
-      var m=/^\s*([\d.]+)\/(\d{1,2})\s*$/.exec(c); if(!m) return {e:'CIDR ko‘rinishi noto‘g‘ri. Namuna: <code>10.0.1.0/24</code>.'};
-      var ip=ip2i(m[1]), p=+m[2]; if(ip===null) return {e:'IP-адрес недействителен: каждый октет должен находиться в диапазоне 0255.'};
-      if(p>32) return {e:'Префикс будет в диапазоне 032.'};
+      var m=/^\s*([\d.]+)\/(\d{1,2})\s*$/.exec(c); if(!m) return {e:'Неверная запись CIDR. Пример: <code>10.0.1.0/24</code>.'};
+      var ip=ip2i(m[1]), p=+m[2]; if(ip===null) return {e:'Неверный IP-адрес: каждый октет должен быть в диапазоне 0–255.'};
+      if(p>32) return {e:'Префикс должен быть в диапазоне 0–32.'};
       var size=Math.pow(2,32-p), net=Math.floor(ip/size)*size;
-      if(net!==ip) return {e:'<code>'+esc(c.trim())+'</code> это не адрес сети (биты хоста не нулевые). Верно: <code>'+i2ip(net)+'/'+p+'</code>.'};
+      if(net!==ip) return {e:'<code>'+esc(c.trim())+'</code> — это не адрес сети (биты хоста не равны нулю). Правильно: <code>'+i2ip(net)+'/'+p+'</code>.'};
       return {net:net,p:p,size:size};
     }
     function isPriv(n,p){ function inr(a,b){ var A=parse(a); return n>=A.net&&n+Math.pow(2,32-p)<=A.net+A.size; } return inr('10.0.0.0/8')||inr('172.16.0.0/12')||inr('192.168.0.0/16'); }
     $('.m07-mk').addEventListener('click',function(){
       var r=parse($('.m07-vcidr').value); if(r.e){ msg(r.e,'no'); return; }
-      if(r.p<16||r.p>28){ msg('Префикс VPC должен быть от /16 до /28 (ограничение AWS).'+r.p+' kiritdingiz.','no'); return; }
+      if(r.p<16||r.p>28){ msg('Префикс VPC должен быть от /16 до /28 (ограничение AWS). У вас /'+r.p+' kiritdingiz.','no'); return; }
       V=r; S=[];
-      if(isPriv(r.net,r.p)){ mission(1); msg('VPC <code>'+i2ip(r.net)+'/'+r.p+'</code> yaratildi: '+r.size.toLocaleString('ru-RU')+' Теперь добавьте подсети.','ok'); }
-      else msg('VPC yaratildi, lekin bu diapazon <b>xususiy emas</b> (RFC 1918 tashqarisida). Bu Internetdagi haqiqiy manzillar bilan to‘qnashishi mumkin — 10.x, 172.16–31.x yoki 192.168.x tanlang.','wr');
+      if(isPriv(r.net,r.p)){ mission(1); msg('VPC <code>'+i2ip(r.net)+'/'+r.p+'</code> создано: '+r.size.toLocaleString('ru-RU')+' адр. Теперь добавьте подсети.','ok'); }
+      else msg('VPC создана, но этот диапазон <b>не частный</b> (вне RFC 1918). Он может пересечься с настоящими адресами интернета — выберите 10.x, 172.16–31.x или 192.168.x.','wr');
       render();
     });
     $('.m07-add').addEventListener('click',function(){
       if(!V){ msg('Сначала создайте VPC.','no'); return; }
       var nm=$('.m07-sname').value.trim()||('subnet-'+(S.length+1)), r=parse($('.m07-scidr').value);
       if(r.e){ msg(r.e,'no'); return; }
-      if(r.p<16||r.p>28){ msg('Префикс подсети должен быть от /16 до /28'+r.p+' ruxsat etilmaydi.','no'); return; }
-      if(r.net<V.net||r.net+r.size>V.net+V.size){ msg('Диапазон VPC подсети (<code>'+i2ip(V.net)+'/'+V.p+'</code>Subnet должен быть частью VPC.','no'); return; }
-      for(var i=0;i<S.length;i++){ var s=S[i]; if(r.net<s.net+s.size&&s.net<r.net+r.size){ mission(4); msg('<b>Overlap!</b> <code>'+i2ip(r.net)+'/'+r.p+'</code> mavjud <b>'+esc(s.name)+'</b> (<code>'+i2ip(s.net)+'/'+s.p+'</code>Если один и тот же IP находится в двух подсетях, маршрутизатор не знает, куда отправить пакет.','no'); return; } }
-      if(S.some(function(s){return s.name===nm;})){ msg('Существует подсеть с таким именем Назовите другое.','wr'); return; }
+      if(r.p<16||r.p>28){ msg('Префикс подсети должен быть от /16 до /28. /'+r.p+' не разрешено.','no'); return; }
+      if(r.net<V.net||r.net+r.size>V.net+V.size){ msg('Подсеть не входит в диапазон VPC (<code>'+i2ip(V.net)+'/'+V.p+'</code>). Подсеть обязана быть частью VPC.','no'); return; }
+      for(var i=0;i<S.length;i++){ var s=S[i]; if(r.net<s.net+s.size&&s.net<r.net+r.size){ mission(4); msg('<b>Overlap!</b> <code>'+i2ip(r.net)+'/'+r.p+'</code> есть <b>'+esc(s.name)+'</b> (<code>'+i2ip(s.net)+'/'+s.p+'</code>): диапазоны пересекаются. Если один IP есть в двух подсетях, маршрутизатор не знает, куда отправить пакет.','no'); return; } }
+      if(S.some(function(s){return s.name===nm;})){ msg('Подсеть с таким именем уже есть — задайте другое.','wr'); return; }
       var t=$('.m07-styp').value, az=$('.m07-saz').value;
       S.push({name:nm,net:r.net,p:r.p,size:r.size,az:az,t:t}); S.sort(function(a,b){return a.net-b.net;});
       if(r.p===28) mission(5);
-      msg('Subnet <b>'+esc(nm)+'</b> qo‘shildi: '+(r.size-5)+' для пользования адресом ('+r.size+' − 5 band).','ok');
+      msg('Subnet <b>'+esc(nm)+'</b> добавлена: '+(r.size-5)+' адр. доступно для использования ('+r.size+' − 5 занято).','ok');
       var o=$('.m07-scidr').value.split('.'); if(o.length===4){ var nx=(+o[2]+1)%256; $('.m07-scidr').value=o[0]+'.'+o[1]+'.'+nx+'.0/24'; }
       render();
     });
@@ -877,21 +877,21 @@ print("Foydalanish mumkin:", n - 5)
       var tb=$('.m07-tb'); tb.innerHTML='';
       S.forEach(function(s,i){ var tr=document.createElement('tr');
         tr.innerHTML='<td>'+esc(s.name)+'</td><td><code>'+i2ip(s.net)+'/'+s.p+'</code></td><td>'+s.az+'</td><td>'+(s.t==='pub'?'<b style="color:var(--ok)">public</b>':'<b style="color:var(--info)">private</b>')+'</td><td><code>'+i2ip(s.net)+'</code> – <code>'+i2ip(s.net+s.size-1)+'</code></td><td>'+(s.size-5)+'</td><td></td>';
-        var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='O‘chirish'; b.addEventListener('click',function(){ S.splice(i,1); render(); }); tr.lastChild.appendChild(b); tb.appendChild(tr); });
-      if(!S.length) tb.innerHTML='<tr><td colspan="7" style="color:var(--muted)">'+(V?'Субсетки пока отсутствуют.':'VPC yaratilmagan.')+'</td></tr>';
+        var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='Удаление'; b.addEventListener('click',function(){ S.splice(i,1); render(); }); tr.lastChild.appendChild(b); tb.appendChild(tr); });
+      if(!S.length) tb.innerHTML='<tr><td colspan="7" style="color:var(--muted)">'+(V?'Подсетей пока нет.':'VPC yaratilmagan.')+'</td></tr>';
       var svg=$('.m07-svg'), h='';
       if(V){
         h+='<rect x="4" y="4" width="682" height="212" rx="14" fill="none" stroke="#0369A1" stroke-width="2" stroke-dasharray="7 5"/><text x="16" y="24" style="fill:#0369A1;font:700 13px var(--f-mono)">VPC '+i2ip(V.net)+'/'+V.p+'</text>';
         var hasPub=S.some(function(s){return s.t==='pub';});
-        h+='<rect x="560" y="10" width="110" height="26" rx="8" fill="'+(hasPub?'#0369A1':'#94A3B8')+'"/><text x="615" y="28" text-anchor="middle" style="fill:#fff;font:700 12px var(--f-body)">IGW'+(hasPub?'':' (ishlatilmaydi)')+'</text>';
+        h+='<rect x="560" y="10" width="110" height="26" rx="8" fill="'+(hasPub?'#0369A1':'#94A3B8')+'"/><text x="615" y="28" text-anchor="middle" style="fill:#fff;font:700 12px var(--f-body)">IGW'+(hasPub?'':' (не используется)')+'</text>';
         ['a','b','c'].forEach(function(z,k){ var x=14+k*226; h+='<rect x="'+x+'" y="44" width="216" height="166" rx="10" fill="rgba(148,163,184,.10)" stroke="#94A3B8"/><text x="'+(x+10)+'" y="62" style="fill:var(--text-2);font:700 12px var(--f-body)">zona '+z+'</text>';
           var y=70; S.filter(function(s){return s.az===z;}).slice(0,4).forEach(function(s){ var pub=s.t==='pub';
             h+='<rect x="'+(x+8)+'" y="'+y+'" width="200" height="30" rx="7" fill="'+(pub?'#DCFCE7':'#E0F2FE')+'" stroke="'+(pub?'#059669':'#0284C7')+'"/><text x="'+(x+16)+'" y="'+(y+19)+'" style="fill:'+(pub?'#064E3B':'#0C4A6E')+';font:600 11px var(--f-mono)">'+esc(s.name).slice(0,12)+' '+i2ip(s.net)+'/'+s.p+'</text>'; y+=35; });
           if(S.filter(function(s){return s.az===z;}).length>4) h+='<text x="'+(x+10)+'" y="'+(y+12)+'" style="fill:var(--muted);font:11px var(--f-body)">… yana bor</text>'; });
-      } else h='<text x="345" y="110" text-anchor="middle" style="fill:var(--muted);font:14px var(--f-body)">После создания VPC, схема будет нарисована здесь</text>';
+      } else h='<text x="345" y="110" text-anchor="middle" style="fill:var(--muted);font:14px var(--f-body)">После создания VPC здесь появится схема</text>';
       svg.innerHTML=h;
       var rt=$('.m07-rt'), vc=V?i2ip(V.net)+'/'+V.p:'—', hp=S.some(function(s){return s.t==='pub';});
-      rt.innerHTML=V?('<pre>Public marshrut jadvali (rtb-public)\nManzil            Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         igw-1</pre><pre>Private marshrut jadvali (rtb-private)\nManzil            Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         '+(hp?'nat-1 (в общедоступной подсети)':'(нет общедоступной подсети для NAT)')+'</pre>'):'';
+      rt.innerHTML=V?('<pre>Таблица маршрутов Public (rtb-public)\nАдрес             Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         igw-1</pre><pre>Таблица маршрутов Private (rtb-private)\nАдрес             Target\n'+(vc+'                  ').slice(0,18)+'local\n0.0.0.0/0         '+(hp?'nat-1 (в public-подсети)':'— (нет public-подсети для NAT)')+'</pre>'):'';
       var pub=S.filter(function(s){return s.t==='pub';}), prv=S.filter(function(s){return s.t==='prv';});
       if(pub.length&&prv.length) mission(2);
       var azs={}; S.forEach(function(s){azs[s.az]=1;}); if(Object.keys(azs).length>=2) mission(3);
@@ -904,10 +904,10 @@ print("Foydalanish mumkin:", n - 5)
   <p class="cap" style="color:var(--muted);font-size:.88rem">Симулятор близок к правилам AWS (5 зарезервированных адресов, префикс /16–/28). У других провайдеров границы могут немного отличаться. Настоящую VPC вы настроите в лабораторной работе 11.</p>
 
   <div class="w-quiz" data-title="Вопросы по CIDR"><script type="application/json">
-  [{"q":"<code>10.0.0.0/16</code> VPC ichiga nechta <code>/24</code> subnet sig‘adi?","o":["256","16","65 536","24"],"a":0,"e":"2<sup>24−16</sup> = 2<sup>8</sup> = 256 ta."},
-   {"q":"Qaysi subnet <code>10.0.0.0/16</code> VPC ichida <b>emas</b>?","o":["<code>10.1.0.0/24</code>","<code>10.0.200.0/24</code>","<code>10.0.0.0/28</code>","<code>10.0.255.0/24</code>"],"a":0,"e":"10.1.x.x ikkinchi okteti boshqa — VPC 10.0.0.0–10.0.255.255 oralig‘ida."},
-   {"q":"<code>10.0.1.0/24</code> va <code>10.0.1.64/26</code> qanday munosabatda?","o":["Пересекается второй внутри первого","Независимый, без проблем","Второе неправильно написано","Обе сети одинаковые"],"a":0,"e":"10.0.1.64–10.0.1.127 to‘liq 10.0.1.0–10.0.1.255 ichida yotadi."},
-   {"q":"Что делает субсеть \"публичной\"?","o":["Marshrut jadvalida 0.0.0.0/0 › Internet Gateway yozuvi","Содержит ли слово public в названии","Katta CIDR (/16)","Расположение в двух зонах"],"a":0,"e":"Публичный/частный маршрутизатор."}]
+  [{"q":"Сколько подсетей <code>/24</code> помещается в VPC <code>10.0.0.0/16</code>?","o":["256","16","65 536","24"],"a":0,"e":"2<sup>24−16</sup> = 2<sup>8</sup> = 256 ta."},
+   {"q":"Какая подсеть <b>не</b> входит в VPC <code>10.0.0.0/16</code>?","o":["<code>10.1.0.0/24</code>","<code>10.0.200.0/24</code>","<code>10.0.0.0/28</code>","<code>10.0.255.0/24</code>"],"a":0,"e":"У 10.1.x.x другой второй октет — VPC охватывает 10.0.0.0–10.0.255.255."},
+   {"q":"Как соотносятся <code>10.0.1.0/24</code> и <code>10.0.1.64/26</code>?","o":["Пересекаются: вторая лежит внутри первой","Они независимы, проблемы нет","Вторая записана неправильно","Обе — одна и та же сеть"],"a":0,"e":"10.0.1.64–10.0.1.127 целиком лежит внутри 10.0.1.0–10.0.1.255."},
+   {"q":"Что делает подсеть «public»?","o":["Запись 0.0.0.0/0 › Internet Gateway в таблице маршрутов","Наличие слова «public» в имени","Большой CIDR (/16)","Расположение в двух зонах"],"a":0,"e":"Public/private — свойство маршрутизации."}]
   </script></div>
 </section>
 
@@ -923,9 +923,9 @@ print("Foydalanish mumkin:", n - 5)
 192.168.0.0/16         vgw-77 (VPN)           universitet ofisi tarmog‘i
 0.0.0.0/0              nat-0c9d               qolgan hammasi Internetga (NAT orqali)</pre></div>
   <div class="w-quiz" data-title="Куда пойдёт пакет?"><script type="application/json">
-  [{"q":"Yuqoridagi jadval bo‘yicha <code>192.168.5.10</code> manzilga paket qayerga yuboriladi?","o":["vgw-77 (VPN, в офис)","nat-0c9d (Internetga)","local","pcx-0a1b"],"a":0,"e":"192.168.0.0/16 (16 bit) 0.0.0.0/0 (0 bit) dan aniqroq — VPN yutadi."},
-   {"q":"<code>10.0.3.4</code> manziliga paket-chi?","o":["local (в пределах VPC)","nat-0c9d","vgw-77","Paket tashlanadi"],"a":0,"e":"10.0.0.0/16 mos keladi — VPC ichidagi trafik."},
-   {"q":"<code>8.8.8.8</code> (Internetdagi DNS server) manziliga?","o":["nat-0c9d","local","vgw-77","pcx-0a1b"],"a":0,"e":"Faqat 0.0.0.0/0 mos keladi — standart marshrut, NAT orqali Internetga."}]
+  [{"q":"Куда по таблице выше отправится пакет на адрес <code>192.168.5.10</code>?","o":["vgw-77 (VPN, в офис)","nat-0c9d (в Интернет)","local","pcx-0a1b"],"a":0,"e":"192.168.0.0/16 (16 бит) точнее, чем 0.0.0.0/0 (0 бит), — побеждает VPN."},
+   {"q":"А пакет на адрес <code>10.0.3.4</code>?","o":["local (внутри VPC)","nat-0c9d","vgw-77","Пакет отбрасывается"],"a":0,"e":"Подходит 10.0.0.0/16 — трафик внутри VPC."},
+   {"q":"На адрес <code>8.8.8.8</code> (DNS-сервер в Интернете)?","o":["nat-0c9d","local","vgw-77","pcx-0a1b"],"a":0,"e":"Подходит только 0.0.0.0/0 — маршрут по умолчанию, в интернет через NAT."}]
   </script></div>
 
   <h3>Файрвол: Security Group и Network ACL</h3>
@@ -1009,26 +1009,26 @@ sg-db (PostgreSQL)
     }
     function send(){
       var ip=IPS[Math.floor(Math.random()*IPS.length)], s=pick(ip); tot++;
-      if(!s){ err++; log.unshift(ip+'  › 503: нет сервера'); return; }
-      if(!s.a){ err++; log.unshift(ip+'  ›  '+s.n+'  Ошибка: сервер не отвечает (задержка)'); return; }
+      if(!s){ err++; log.unshift(ip+'  ›  503: нет исправного сервера'); return; }
+      if(!s.a){ err++; log.unshift(ip+'  ›  '+s.n+'  ОШИБКА: сервер не ответил (timeout)'); return; }
       var d=Math.random()<0.25?12+Math.floor(Math.random()*10):2+Math.floor(Math.random()*3);
       s.c++; s.t++; s.q=(s.q||[]); s.q.push(d);
-      log.unshift(ip+'  ›  '+s.n+(d>10?'  (uzoq so‘rov: fayl yuklash)':''));
+      log.unshift(ip+'  ›  '+s.n+(d>10?'  (долгий запрос: загрузка файла)':''));
     }
     function tick(){ SV.forEach(function(s){ if(!s.q) return; s.q=s.q.map(function(x){return x-1;}).filter(function(x){return x>0;}); s.c=s.q.length; }); draw(); }
     function draw(){
       var box=$('.m07-sv'); box.innerHTML='';
       SV.forEach(function(s,i){ var d=document.createElement('div'); d.className='m07-s'+(s.a?'':' dead');
-        d.innerHTML='<b>'+s.n+'</b> <small>vazn: '+s.w+' · faol ulanish: '+s.c+'</small><div class="m07-bar"><i style="width:'+Math.min(100,s.c*8)+'%"></i></div><small>jami qabul qildi: '+s.t+'</small><label><input type="checkbox" '+(s.a?'checked':'')+'> ishlayapti</label>';
-        d.querySelector('input').addEventListener('change',function(){ s.a=this.checked; if(!s.a){ s.q=[]; s.c=0; } log.unshift('*** '+s.n+(s.a?' перезапустил':' вышел из строя (симуляция)')); draw(); });
+        d.innerHTML='<b>'+s.n+'</b> <small>вес: '+s.w+' · активные соединения: '+s.c+'</small><div class="m07-bar"><i style="width:'+Math.min(100,s.c*8)+'%"></i></div><small>всего принял: '+s.t+'</small><label><input type="checkbox" '+(s.a?'checked':'')+'> работает</label>';
+        d.querySelector('input').addEventListener('change',function(){ s.a=this.checked; if(!s.a){ s.q=[]; s.c=0; } log.unshift('*** '+s.n+(s.a?' перезапущен':' вышел из строя (симуляция)')); draw(); });
         box.appendChild(d); });
-      $('.m07-sum').innerHTML='Jami so‘rov: <b>'+tot+'</b> · xatolar: <b style="color:'+(err?'var(--bad)':'var(--ok)')+'">'+err+'</b>'+(tot?' ('+Math.round(err/tot*100)+'%)':'')+(!$('.m07-hc').checked&&SV.some(function(s){return !s.a;})?' health check open: балансировщик отправляет мертвые файлы на сервер!':'');
-      $('.m07-log').textContent=log.slice(0,8).join('\n')||'Отправьте запрос. Убрать отметку "Проверка сервера" и имитировать сбой.';
+      $('.m07-sum').innerHTML='Всего запросов: <b>'+tot+'</b> · ошибки: <b style="color:'+(err?'var(--bad)':'var(--ok)')+'">'+err+'</b>'+(tot?' ('+Math.round(err/tot*100)+'%)':'')+(!$('.m07-hc').checked&&SV.some(function(s){return !s.a;})?' — health check выключен: балансировщик шлёт запросы и на «мёртвый» сервер!':'');
+      $('.m07-log').textContent=log.slice(0,8).join('\n')||'Отправляйте запросы. Снимите у сервера отметку «работает», чтобы смоделировать сбой.';
     }
     $('.m07-one').addEventListener('click',function(){ send(); draw(); });
     $('.m07-many').addEventListener('click',function(){ var k=0; var iv=setInterval(function(){ send(); draw(); if(++k>=30) clearInterval(iv); },70); });
     $('.m07-rs').addEventListener('click',reset);
-    $('.m07-alg').addEventListener('change',function(){ log.unshift('--- algoritm: '+this.options[this.selectedIndex].text); draw(); });
+    $('.m07-alg').addEventListener('change',function(){ log.unshift('--- алгоритм: '+this.options[this.selectedIndex].text); draw(); });
     $('.m07-hc').addEventListener('change',draw);
     reset(); timer=setInterval(tick,450);
   })();
@@ -1123,10 +1123,10 @@ sg-db (PostgreSQL)
       $('.m07-h').textContent=st.n?Math.round(st.h/st.n*100)+'%':'—'; $('.m07-l').textContent=st.n?Math.round(st.lat/st.n)+' ms':'—';
       $('.m07-or').textContent=st.n?st.o:'—'; $('.m07-t').textContent=st.n||'—';
       var on=$('.m07-on').checked;
-      $('.m07-note').innerHTML=!st.n?'Зеленый из кэша (хит), желтый с пустым или просроченным кэшем (мисс), серый прямой origin без CDN. Задержки условные.':(on?'Попробуйте снизить TTL до 5 секунд соотношение попаданий резко уменьшится. После очистки кэша еще несколько запросов будут пропущены.':'Открытая CDN: каждый запрос направляется к удаленному источнику с максимальной задержкой и максимальной нагрузкой.');
+      $('.m07-note').innerHTML=!st.n?'Зелёный — из кэша (hit), оранжевый — кэш пуст или устарел (miss), серый — без CDN напрямую в origin. Задержки условные.':(on?'Попробуйте снизить TTL до 5 секунд — hit ratio резко упадёт. После «Очистить кэш» несколько запросов снова будут miss.':'CDN выключен: каждый запрос идёт в далёкий origin — и задержка, и нагрузка на origin максимальны.');
     }
     $('.m07-go').addEventListener('click',function(){ for(var k=0;k<50;k++) one(); draw(); });
-    $('.m07-inv').addEventListener('click',function(){ cache={}; st.marks.push(3); draw(); $('.m07-note').textContent='Очищен кэш: следующие запросы получат новую копию оригинала.'; });
+    $('.m07-inv').addEventListener('click',function(){ cache={}; st.marks.push(3); draw(); $('.m07-note').textContent='Кэш очищен: следующие запросы получат свежую копию из origin.'; });
     $('.m07-clr').addEventListener('click',function(){ z(); draw(); });
     $('.m07-on').addEventListener('change',function(){ z(); draw(); });
     z(); draw();
@@ -1140,7 +1140,7 @@ edge = float(input())
 miss = float(input())
 # hisoblang
   </script>
-  <script type="application/json" class="testlar">[{"in":"90\n10\n100","out":"O‘rtacha kechikish: 19.0 ms","nom":"90% hit"},{"in":"0\n10\n100","out":"O‘rtacha kechikish: 100.0 ms","nom":"kesh ishlamaydi"},{"in":"75\n12\n120","out":"O‘rtacha kechikish: 39.0 ms","nom":"75% hit"}]</script>
+  <script type="application/json" class="testlar">[{"in":"90\n10\n100","out":"O‘rtacha kechikish: 19.0 ms","nom":"90% hit"},{"in":"0\n10\n100","out":"O‘rtacha kechikish: 100.0 ms","nom":"кеш не работает"},{"in":"75\n12\n120","out":"O‘rtacha kechikish: 39.0 ms","nom":"75% hit"}]</script>
   <script type="text/plain" class="yechim">
 hit = float(input())
 edge = float(input())
@@ -1205,30 +1205,30 @@ for t in (1000, 10000):
     <div><span class="e">:ik-video:</span><b>Видеоуроки</b>Если видеоплатформа университета отдаёт видео через CDN, сервер выдержит, даже когда перед экзаменом их одновременно смотрят тысячи студентов.</div>
   </div>
   <div class="w-match" data-title="Элемент и его назначение"><script type="application/json">
-  [["Internet Gateway","Подключает VPC к Интернету"],["NAT Gateway","Выйти только из частной подсети"],["Security Group","Stateful firewall на уровне VM"],["Network ACL","Фильтр без состояния на уровне подсети"],["Load Balancer","Распределяет запросы между серверами"],["CDN edge","Вырезает контент ближе к пользователю"]]
+  [["Internet Gateway","Соединяет VPC с интернетом"],["NAT Gateway","Разрешает из private-подсети только выход"],["Группа безопасности (Security Group)","Stateful-файрвол на уровне VM"],["Network ACL","Stateless-фильтр на уровне подсети"],["Load Balancer","Распределяет запросы по серверам"],["CDN edge","Кэширует контент близко к пользователю"]]
   </script></div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"<code>/28</code> subnetda AWS’da 11 ta manzildan foydalanish mumkin.","a":true,"e":"16 − 5 = 11."},
-   {"s":"Если в Security Group разрешен въездный порт 443, необходимо написать отдельное исходящее правило для ответного трафика.","a":false,"e":"Security Group stateful автоматически переводит ответный трафик."},
-   {"s":"Алгоритм Least Connections отправляет запрос на сервер с наименее активным соединением.","a":true,"e":"Именно поэтому его продолжительность лучше, чем у Round Robin в различных запросах."},
-   {"s":"Чем меньше TTL, тем выше коэффициент попадания CDN.","a":false,"e":"Наоборот: копия быстро устаревает, и больше запросов идет к оригину."},
-   {"s":"Согласно правилу совпадения наиболее длинных префиксов, запись /24 выше записи /16.","a":true,"e":"Выбирается наиболее точная (с длинным префиксом) соответствующая запись."}]
+  [{"s":"В подсети <code>/28</code> в AWS можно использовать 11 адресов.","a":true,"e":"16 − 5 = 11."},
+   {"s":"Если в Security Group разрешён входящий порт 443, для ответного трафика обязательно нужно отдельное исходящее правило.","a":false,"e":"Security Group — stateful: ответный трафик пропускается автоматически. Это требование относится к NACL."},
+   {"s":"Алгоритм Least Connections отправляет запрос на сервер с наименьшим числом активных соединений.","a":true,"e":"Поэтому при запросах разной длительности он лучше, чем Round Robin."},
+   {"s":"Чем меньше TTL, тем выше hit ratio у CDN.","a":false,"e":"Наоборот: копия быстро устаревает, и больше запросов уходит в origin."},
+   {"s":"По правилу longest prefix match запись /24 имеет приоритет над записью /16.","a":true,"e":"Выбирается самая точная (с самым длинным префиксом) подходящая запись."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 7"><script type="application/json">
-  [{"q":"VPC nima?","o":["Выделенная, логически изолированная виртуальная сеть для клиента в облаке","Физический центр данных провайдера","Набор узлов CDN","Вид виртуальной машины"],"a":0,"e":"В Azure это называется VNet."},
-   {"q":"<code>10.0.0.0/20</code> blokida nechta IP manzil bor?","o":["4 096","1 024","65 536","256"],"a":0,"e":"2<sup>32−20</sup> = 2<sup>12</sup> = 4 096."},
-   {"q":"Что нужно для загрузки обновлений операционной системы на сервер частной подсети?","o":["NAT Gateway","Прямой маршрут в Интернет- шлюз и публичный IP","CDN","Отключить сетевые ACL"],"a":0,"e":"NAT позволяет только выйти, оставляя вход закрытым."},
-   {"q":"Какой диапазон входит в частные диапазоны RFC 1918?","o":["172.16.0.0/12","8.8.8.0/24","100.0.0.0/8","203.0.113.0/24"],"a":0,"e":"Xususiylar: 10/8, 172.16/12, 192.168/16."},
-   {"q":"Основная особенность Security Group?","o":["Правило состояния и только разрешения","Правила безгражданства и только запрет","Применимо ко всему региону","Фильтрует только UDP"],"a":0,"e":"NACL - это stateless и allow/deny."},
-   {"q":"По пути URL (<code>/api</code>, <code>/rasmlar</code>) балансировщик, направляющий трафик на различные группы серверов?","o":["L7 (Application) balanslagich","L4 (Network) balanslagich","NAT Gateway","Internet Gateway"],"a":0,"e":"URL Данные HTTP (слой 7)."},
-   {"q":"Какой алгоритм должен быть, чтобы пользователь всегда появлялся на одном сервере (на сеансовом сервере)?","o":["IP Hash","Round Robin","Least Connections","Tasodifiy"],"a":0,"e":"Хеш от клиентского IP-адреса постоянный сервер."},
-   {"q":"Для чего нужен Health check?","o":["Определить неработающий сервер и отключить трафик","Trafikni shifrlash","Выдача IP-адресов","Keshni tozalash"],"a":0,"e":"Неисправный сервер будет автоматически исключен."},
-   {"q":"Что означает cache miss в CDN?","o":["Контент отсутствует на краю или извлечен из устаревшего origin","Контент передан из кеша","Foydalanuvchi bloklandi","TTL cheksiz"],"a":0,"e":"Копия после загрузки сохраняется в кэше на протяжении TTL."},
-   {"q":"Типичный способ подключения офисной сети к Интернету с шифрованием VPC?","o":["VPN (IPsec) между двумя сайтами","CDN","Присвоение публичного IP- адреса","DNS failover"],"a":0,"e":"При большей потребности используется выделенный канал (Direct Connect, ExpressRoute)."}]
+  [{"q":"Что такое VPC?","o":["Логически изолированная виртуальная сеть, выделенная клиенту в облаке","Физический центр обработки данных провайдера","Набор узлов CDN","Тип виртуальной машины"],"a":0,"e":"В Azure она называется VNet."},
+   {"q":"Сколько IP-адресов в блоке <code>10.0.0.0/20</code>?","o":["4 096","1 024","65 536","256"],"a":0,"e":"2<sup>32−20</sup> = 2<sup>12</sup> = 4 096."},
+   {"q":"Что нужно серверу в private-подсети, чтобы скачивать обновления ОС?","o":["NAT Gateway","Прямой маршрут к Internet Gateway и публичный IP","CDN","Отключить Network ACL"],"a":0,"e":"NAT даёт только выход, оставляя вход закрытым."},
+   {"q":"Какой диапазон входит в частные диапазоны RFC 1918?","o":["172.16.0.0/12","8.8.8.0/24","100.0.0.0/8","203.0.113.0/24"],"a":0,"e":"Частные: 10/8, 172.16/12, 192.168/16."},
+   {"q":"Главная особенность Security Group?","o":["Stateful и только разрешающие правила","Stateless и только запрещающие правила","Применяется ко всему региону","Фильтрует только UDP"],"a":0,"e":"А NACL — stateless и allow/deny."},
+   {"q":"Какой балансировщик направляет трафик на разные группы серверов по пути URL (<code>/api</code>, <code>/rasmlar</code>)?","o":["Балансировщик L7 (Application)","Балансировщик L4 (Network)","NAT Gateway","Internet Gateway"],"a":0,"e":"URL — это информация уровня HTTP (7-й уровень)."},
+   {"q":"Пользователь всегда должен попадать на один и тот же сервер (сессия хранится на нём). Какой алгоритм?","o":["IP Hash","Round Robin","Least Connections","Случайный"],"a":0,"e":"Хэш от IP клиента — постоянный сервер."},
+   {"q":"Для чего нужен health check?","o":["Чтобы обнаружить отказавший сервер и не слать ему трафик","Шифрование трафика","Выдача IP-адресов","Очистка кеша"],"a":0,"e":"Неисправный сервер исключается автоматически."},
+   {"q":"Что означает «cache miss» в CDN?","o":["Контента нет на edge или он устарел — берётся из origin","Контент отдан из кэша","Пользователь заблокирован","TTL бесконечный"],"a":0,"e":"После miss копия хранится в кэше в течение TTL."},
+   {"q":"Как обычно соединяют сеть офиса с VPC через интернет с шифрованием?","o":["Site-to-Site VPN (IPsec)","CDN","Выдать public IP","DNS failover"],"a":0,"e":"При больших потребностях используют выделенный канал (Direct Connect, ExpressRoute)."}]
   </script></div>
 </section>
 
@@ -1257,7 +1257,7 @@ for t in (1000, 10000):
     <li>Начертите схему архитектуры (в draw.io или на бумаге): Интернет, CDN, балансировщик, subnet, NAT, база. Обоснуйте алгоритм балансировщика и путь health check.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Onlayn do‘kon: 2 zona, 6 ta veb-server, PostgreSQL bazasi va replikasi; mahsulot rasmlari CDN orqali.","Universitet LMS: 3 zona, imtihon kunlari yuklama 5 barobar; video darslar CDN orqali.","Telegram bot backend’i: webhook qabul qiluvchi 2 ta server, Redis va baza; faqat chiqish uchun Internet.","Mobil bank API: L7 balanslagich, WAF, ilova serverlari, baza faqat private; ofis bilan VPN.","Услуга заказа такси: L4 для приложения водителей, балансировщик L7 для клиентов.","Сервер онлайн-игр: трафик UDP, сеанс игроков должен быть связан с одним сервером.","Новостной портал: статические страницы сбрасываются на 95%, админ-панель только из редакционного IP.","Медицинский центр: портал пациентов и внутренняя система, персональные данные хранятся локально.","Стартап IT Park: микросервисы (авторитет, каталог, платеж), каждый в отдельной группе подсетей.","Портал госуслуг: географический DNS, два региона (основной и резервный), failover.","Платформа потокового видео: коробка происхождения, CDN, серверы транскодирования в частной подсети.","Лабораторный кластер кафедры: 40 виртуальных компьютеров, студенты подключаются через VPN, интернет - только через NAT."]
+  ["Интернет-магазин: 2 зоны, 6 веб-серверов, база PostgreSQL и её реплика; фото товаров через CDN.","LMS университета: 3 зоны, в дни экзаменов нагрузка в 5 раз выше; видеоуроки через CDN.","Back-end Telegram-бота: 2 сервера, принимающих webhook, Redis и база; интернет только на выход.","API мобильного банка: L7-балансировщик, WAF, серверы приложений, база только в private; VPN с офисом.","Сервис такси: L4-балансировщик для приложения водителей, L7 — для клиентов.","Сервер онлайн-игры: трафик UDP, сессия игрока должна быть привязана к одному серверу.","Новостной портал: статические страницы кэшируются на 95%, админ-панель только с IP редакции.","Медицинский центр: портал пациентов и внутренняя система, персональные данные хранятся в стране.","Стартап IT Park: микросервисы (auth, каталог, оплата), каждый в отдельной группе подсетей.","Портал госуслуг: географический DNS, два региона (основной и резервный), failover.","Платформа видеостриминга: origin-бакет, CDN, серверы транскодирования в private-подсети.","Лабораторный кластер кафедры: 40 VM, студенты подключаются по VPN, в интернет только через NAT."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1479,7 +1479,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1602,7 +1602,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

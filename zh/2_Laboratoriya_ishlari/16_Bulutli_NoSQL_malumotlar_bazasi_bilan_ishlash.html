@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/16_Bulutli_NoSQL_malumotlar_bazasi_bilan_ishlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/16_Bulutli_NoSQL_malumotlar_bazasi_bilan_ishlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/16_Bulutli_NoSQL_malumotlar_bazasi_bilan_ishlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/16_Bulutli_NoSQL_malumotlar_bazasi_bilan_ishlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/16_Bulutli_NoSQL_malumotlar_bazasi_bilan_ishlash.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "laboratoriya", "num": 16, "prog": "bulut", "title": "使用云 NoSQL 数据库", "lead": "Uzum上一部手机有20个属性，而一件衬衫只有尺码和颜色。Telegram机器人每秒写入成千上万条消息，也没必要用JOIN把它们关联起来。对这类数据，比起表格，<b>文档、键值和列族</b>更合适。今天你将在mongosh终端练习器中使用NoSQL数据库，在模拟器中试验分区键（partition key）的选择，并用Python自己编写小型NoSQL机制。", "duration": "2 个学时（80 分钟）", "goals": ["区分四类NoSQL数据库（文档、键值、列族、图）及其对应的云服务", "在文档数据库中执行创建集合、插入文档、按条件查询、更新、删除和创建索引的命令", "选择能让负载均匀分布的分区键（partition key），并解释“热分区”问题", "用仲裁公式（R + W > N）论证强一致性与最终一致性（strong / eventual consistency）的区别", "用Python编写JSON文档过滤、TTL和一致性哈希（consistent hashing）算法", "针对给定问题论证选择SQL还是NoSQL"], "plan": ["使用云 NoSQL 数据库"], "file": "16_Bulutli_NoSQL_malumotlar_bazasi_bilan_ishlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "laboratoriya", "num": 16, "prog": "bulut", "title": "使用云 NoSQL 数据库", "lead": "Uzum上一部手机有20个属性，而一件衬衫只有尺码和颜色。Telegram机器人每秒写入成千上万条消息，也没必要用JOIN把它们关联起来。对这类数据，比起表格，<b>文档、键值和列族</b>更合适。今天你将在mongosh终端练习器中使用NoSQL数据库，在模拟器中试验分区键（partition key）的选择，并用Python自己编写小型NoSQL机制。", "duration": "2课时（80分钟）", "goals": ["区分四类NoSQL数据库（文档、键值、列族、图）及其对应的云服务", "在文档数据库中执行创建集合、插入文档、按条件查询、更新、删除和创建索引的命令", "选择能让负载均匀分布的分区键（partition key），并解释“热分区”问题", "用仲裁公式（R + W > N）论证强一致性与最终一致性（strong / eventual consistency）的区别", "用Python编写JSON文档过滤、TTL和一致性哈希（consistent hashing）算法", "针对给定问题论证选择SQL还是NoSQL"], "plan": ["使用云 NoSQL 数据库"], "file": "16_Bulutli_NoSQL_malumotlar_bazasi_bilan_ishlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -677,14 +677,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片之前，先试着自己说出定义。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"不仅是SQL","d":"使用与关系表模型不同的数据模型 （如文档，密钥-价值，列组，图） 的数据库. 它们通常具有灵活和水平扩展的结构."},
-   {"t":"文件库 （文档数据库）","d":"Ma’lumot JSON’ga o‘xshash hujjatlarda saqlanadi; har hujjatning maydonlari har xil bo‘lishi mumkin. Misollar: MongoDB (bulutda MongoDB Atlas), Google Firestore, Azure Cosmos DB, Amazon DocumentDB."},
-   {"t":"关键值库","d":"每个记录都以一个独特的密钥存储和读取 - 这是最简单，最快速的模型. 例如：Redis，亚马逊DynamoDB （Key-Value与文档），Memcached."},
-   {"t":"列家族 （宽-column）","d":"Qatorlar kalit bo‘yicha guruhlanadi, har qatorda juda ko‘p ustun bo‘lishi mumkin; katta hajmdagi yozish uchun qulay. Misollar: Apache Cassandra, Google Bigtable, HBase."},
-   {"t":"Graf bazasi","d":"数据以节点和它们之间的边缘存储：朋友网络，推. 举例：Neo4j，亚马逊海王星."},
-   {"t":"分区密钥 （分区键，共享键）","d":"Yozuv qaysi serverga (bo‘limga) tushishini aniqlaydigan maydon. Yaxshi kalit yuklamani bo‘limlarga bir tekis taqsimlaydi; yomoni «issiq bo‘lim» (hot partition) hosil qiladi."},
-   {"t":"最终一致性 （eventual consistency）","d":"写入后，副本会在很短的时间内恢复到原样状态，而不是立即. 在此期间，读取可能会返回旧值. 强序列 （strong） 会始终返回最后一个记录."},
-   {"t":"TTL（Time To Live）","d":"文件或密钥的存期：当它们过期后，数据库会自动删除. 适用于会话，一次性代码和临时篮子."}
+   {"t":"NoSQL (Not only SQL)","d":"使用不同于关系表模型的数据模型（文档、键值、列族、图）的数据库。通常模式灵活，可横向扩展。"},
+   {"t":"文档数据库 (document DB)","d":"数据保存在类似 JSON 的文档中；每个文档的字段可以不同。例如：MongoDB（云上为 MongoDB Atlas）、Google Firestore、Azure Cosmos DB、Amazon DocumentDB。"},
+   {"t":"键值数据库 (key-value)","d":"每条记录按唯一的键存取——最简单、最快的模型。例如：Redis、Amazon DynamoDB（键值和文档）、Memcached。"},
+   {"t":"列族 (wide-column)","d":"行按键分组，每行可以有非常多的列；适合大量写入。例如：Apache Cassandra、Google Bigtable、HBase。"},
+   {"t":"图数据库","d":"数据以节点和节点间的边（关系）存储：好友网络、推荐。例如：Neo4j、Amazon Neptune。"},
+   {"t":"分区键 (partition key, shard key)","d":"决定记录落到哪台服务器（分区）的字段。好的键能把负载均匀分到各分区；差的键会造成“热点分区” (hot partition)。"},
+   {"t":"最终一致性 (eventual consistency)","d":"写入后各副本不是瞬间、而是在短时间内达到一致。这段时间读取可能返回旧值。强一致性 (strong) 则总是返回最后一次写入的值。"},
+   {"t":"TTL（Time To Live）","d":"文档或键的存活时间：到期后数据库自动删除。适合会话、一次性验证码和临时购物车。"}
   ]
   </script></div>
 </section>
@@ -715,10 +715,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">一句话说清 CAP 定理</span><p>当分布式系统发生网络分区（P）时，系统只能在<b>一致性</b>（C——所有人看到相同数据）和<b>可用性</b>（A——每个请求都得到响应）之间二选一。许多 NoSQL 服务允许调整一致性级别：例如 DynamoDB 的读取可以是最终一致（默认）或强一致；Cosmos DB 提供多个一致性级别。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"在数据库中，一个集合中的文档可能有不同的字段.","a":true,"e":"这种模式很灵活：智能手机文件有字符，衫有尺寸."},
-   {"s":"在NoSQL数据库中，没有索引.","a":false,"e":"索引是存在的 ，并且非常重要：没有索引的过器会扫描整个集合 （collection scan）."},
-   {"s":"选择\"日期\"字段作为分区键是最好的选择.","a":false,"e":"今天所有的条目都属于一个单元 热单元. 有多个不同值的密钥 （例如，user_id） 更好."},
-   {"s":"在最后一个序列中，读取后立即返回旧值.","a":true,"e":"Replikalar qisqa vaqt ichida yangilanadi; shu oraliqda eski nusxadan o‘qilishi mumkin."}]
+  [{"s":"在文档数据库中，同一集合里各文档的字段可以不同。","a":true,"e":"模式是灵活的：手机文档里有“ram”字段，衬衫则有“尺码”字段。"},
+   {"s":"NoSQL 数据库中没有索引这个概念。","a":false,"e":"索引是有的，而且很重要：没有索引的过滤要扫描整个集合 (collection scan)。"},
+   {"s":"选“日期”字段作分区键永远是最佳方案。","a":false,"e":"今天的所有记录都落到同一分区——“热点分区”。取值很多样的键（如 user_id）更好。"},
+   {"s":"在最终一致性下，写入后立即读取可能返回旧值。","a":true,"e":"副本会在短时间内更新；在这段间隔内可能读到旧副本。"}]
   </script></div>
 </section>
 
@@ -766,12 +766,12 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a16-sh'); if(!w) return;
     var scr=w.querySelector('.a16-scr'), inp=w.querySelector('.a16-cmd'), ps=w.querySelector('.a16-ps');
-    var SEED=[{_id:1,nom:'Redmi Note 13',kategoriya:'telefon',narx:2900000,xususiyat:{ram:8,xotira:256},ombor:14},{_id:2,nom:'Samsung Galaxy A15',kategoriya:'telefon',narx:2100000,xususiyat:{ram:4,xotira:128},ombor:0},{_id:3,nom:'Paxta ko‘ylak',kategoriya:'kiyim',narx:180000,olcham:['M','L','XL'],ombor:40},{_id:4,nom:'Python darsligi',kategoriya:'kitob',narx:95000,muallif:'A. Karimov',ombor:12},{_id:5,nom:'笔记本电脑 Acer Aspire',kategoriya:'noutbuk',narx:6400000,xususiyat:{ram:16,xotira:512},ombor:3},{_id:6,nom:'Sport krossovka',kategoriya:'kiyim',narx:420000,olcham:['41','42','43'],ombor:9}];
+    var SEED=[{_id:1,nom:'Redmi Note 13',kategoriya:'telefon',narx:2900000,xususiyat:{ram:8,xotira:256},ombor:14},{_id:2,nom:'Samsung Galaxy A15',kategoriya:'telefon',narx:2100000,xususiyat:{ram:4,xotira:128},ombor:0},{_id:3,nom:'Paxta ko‘ylak',kategoriya:'kiyim',narx:180000,olcham:['M','L','XL'],ombor:40},{_id:4,nom:'Python 教材',kategoriya:'kitob',narx:95000,muallif:'A. Karimov',ombor:12},{_id:5,nom:'Noutbuk Acer Aspire',kategoriya:'noutbuk',narx:6400000,xususiyat:{ram:16,xotira:512},ombor:3},{_id:6,nom:'运动鞋',kategoriya:'kiyim',narx:420000,olcham:['41','42','43'],ombor:9}];
     var DB={uzshop:{mahsulotlar:JSON.parse(JSON.stringify(SEED))},admin:{},local:{}}, IDX={'uzshop.mahsulotlar':['_id_']}, cur='test', hist=[], hi=0, oid=0;
-    var T=[['use','<code>use uzshop</code> 转到数据库'],['show','<code>show collections</code> 查看集合'],['ins1','<code>insertOne</code> 添加名字，类别和价格的新产品'],['insM','<code>insertMany</code> 一个指令至少2份文件'],['find','<code>find</code> 分类过器'],['range','<code>$lt/$gt/$lte/$gte</code> — narx oralig‘i bo‘yicha qidiruv'],['sort','<code>.sort(...).limit(...)</code> — eng qimmat 3 ta mahsulot'],['upd','<code>updateOne</code> — <code>$set</code> yoki <code>$inc</code> bilan yangilash'],['idx','<code>createIndex</code> 类别字段的索引'],['del','<code>deleteOne</code> 删除一个文档']];
+    var T=[['use','<code>use uzshop</code>——切换到该数据库'],['show','<code>show collections</code>——查看集合'],['ins1','<code>insertOne</code>——添加一个带名称、类别和价格的新商品'],['insM','<code>insertMany</code>——一条命令插入至少 2 个文档'],['find','<code>find</code>——按类别过滤'],['range','<code>$lt/$gt/$lte/$gte</code>——按价格区间查询'],['sort','<code>.sort(...).limit(...)</code>——最贵的 3 件商品'],['upd','<code>updateOne</code>——用 <code>$set</code> 或 <code>$inc</code> 更新'],['idx','<code>createIndex</code>——在类别字段上建索引'],['del','<code>deleteOne</code>——删除一个文档']];
     var done={};
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a16-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 10 topshiriq bajarildi — CRUD ko‘nikmasi tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a16-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 10 项任务全部完成——CRUD 技能掌握了！'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function lit(s){ s=s.trim(); if(s==='') return undefined;
       s=s.replace(/'([^'\\]*)'/g,function(m,a){return JSON.stringify(a);});
@@ -789,7 +789,7 @@ code{color:var(--accent)}
         if(k==='$gt') return v!==undefined&&v>x; if(k==='$gte') return v!==undefined&&v>=x; if(k==='$lt') return v!==undefined&&v<x; if(k==='$lte') return v!==undefined&&v<=x;
         if(k==='$in') return Array.isArray(x)&&x.some(function(y){return eq(v,y);}); if(k==='$nin') return Array.isArray(x)&&!x.some(function(y){return eq(v,y);});
         if(k==='$exists') return (v!==undefined)===!!x;
-        throw new Error('运营商不支持在机床上： '+k); }); }
+        throw new Error('模拟器不支持的运算符： '+k); }); }
     function match(d,f){ if(!f) return true; return Object.keys(f).every(function(k){ return cond(get(d,k),f[k]); }); }
     function fmt(d){ return JSON.stringify(d).replace(/"([A-Za-z_$][\w$]*)":/g,'$1: ').replace(/,(?=[A-Za-z_$"{\[])/g,', '); }
     function newId(){ oid++; return 'ObjectId(\'65f0c0de'+String(1000+oid)+'a1b2c3d4e5\')'; }
@@ -797,38 +797,38 @@ code{color:var(--accent)}
     function run(c){
       var s=c.trim(); out(cur+'> '+c); if(!s) return;
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('Buyruqlar: show dbs | use NOM | db | show collections | db.createCollection("nom")\n db.T.insertOne({...}) | db.T.insertMany([{...},{...}])\n db.T.find(filtr) [.sort({maydon: 1|-1})] [.limit(n)] | db.T.countDocuments(filtr)\n db.T.updateOne(filtr, {$set|$inc|$unset: {...}}) | db.T.updateMany(...)\n db.T.deleteOne(filtr) | db.T.deleteMany(filtr) | db.T.createIndex({maydon: 1}) | db.T.getIndexes() | db.T.drop()\n Operatorlar: $eq $ne $gt $gte $lt $lte $in $nin $exists');return;}
+      if(s==='help'){out('命令：show dbs | use NOM | db | show collections | db.createCollection("nom")\n db.T.insertOne({...}) | db.T.insertMany([{...},{...}])\n db.T.find(filtr) [.sort({maydon: 1|-1})] [.limit(n)] | db.T.countDocuments(filtr)\n db.T.updateOne(filtr, {$set|$inc|$unset: {...}}) | db.T.updateMany(...)\n db.T.deleteOne(filtr) | db.T.deleteMany(filtr) | db.T.createIndex({maydon: 1}) | db.T.getIndexes() | db.T.drop()\n 运算符：$eq $ne $gt $gte $lt $lte $in $nin $exists');return;}
       if(s==='show dbs'||s==='show databases'){ Object.keys(DB).sort().forEach(function(k){ if(Object.keys(DB[k]).length||k==='admin'||k==='local') out(k+'   '+(k==='uzshop'?'48.00 KiB':'40.00 KiB')); }); return; }
       if(s==='db'){out(cur);return;}
-      var m=s.match(/^use\s+([A-Za-z_][\w-]*)$/); if(m){cur=m[1]; ps.textContent=cur+'>'; out('切换到db '+cur); if(cur==='uzshop') ok('use'); return;}
-      if(s==='show collections'||s==='show tables'){ var cs=Object.keys(DB[cur]||{}); out(cs.length?cs.join('\n'):'(to‘plam yo‘q)'); if(cur==='uzshop'&&cs.length) ok('show'); return; }
+      var m=s.match(/^use\s+([A-Za-z_][\w-]*)$/); if(m){cur=m[1]; ps.textContent=cur+'>'; out('switched to db '+cur); if(cur==='uzshop') ok('use'); return;}
+      if(s==='show collections'||s==='show tables'){ var cs=Object.keys(DB[cur]||{}); out(cs.length?cs.join('\n'):'（没有集合）'); if(cur==='uzshop'&&cs.length) ok('show'); return; }
       m=s.match(/^db\.createCollection\(\s*["']([\w-]+)["']\s*\)$/); if(m){ coll(m[1]); out('{ ok: 1 }'); return; }
       m=s.match(/^db\.([A-Za-z_]\w*)\.(\w+)\(([\s\S]*?)\)((?:\.(?:sort|limit|skip)\([^)]*\))*)\s*;?$/);
-      if(!m){ out('SyntaxError / trenajor bu buyruqni tanimadi. Namuna: db.mahsulotlar.find({kategoriya: "telefon"})  (help)'); return; }
+      if(!m){ out('SyntaxError / 模拟器无法识别该命令。示例：db.mahsulotlar.find({kategoriya: "telefon"})  (help)'); return; }
       var tn=m[1], op=m[2], args, chain=m[4]||'';
-      try{ args=split(m[3]).map(lit); }catch(e){ out('SyntaxError：对象编写错误. 密钥：值，行是相邻的，括号是偶数的'); return; }
+      try{ args=split(m[3]).map(lit); }catch(e){ out('SyntaxError: 对象书写有误。应为键: 值，字符串加引号，括号要成对。'); return; }
       var C=coll(tn), key=cur+'.'+tn; if(!IDX[key]) IDX[key]=['_id_'];
       try{
-      if(op==='insertOne'){ var d=args[0]; if(!d||typeof d!=='object'||Array.isArray(d)){out('MongoInvalidArgumentError： insertOne只接受一个对象');return;} if(d._id===undefined) d._id=newId(); C.push(d); out('{\n  acknowledged: true,\n  insertedId: '+d._id+'\n}'); if(cur==='uzshop'&&tn==='mahsulotlar'&&d.nom&&typeof d.narx==='number') ok('ins1'); else if(typeof d.narx!=='number') out('(trenajor) Maslahat: narx raqam bo‘lsin (qo‘shtirnoqsiz), aks holda $lt/$gt va saralash noto‘g‘ri ishlaydi.'); return; }
-      if(op==='insertMany'){ var a=args[0]; if(!Array.isArray(a)){out('MongoInvalidArgumentError: insertMany massiv qabul qiladi: [{...}, {...}]');return;} var ids=[]; a.forEach(function(d,i){ if(d._id===undefined) d._id=newId(); C.push(d); ids.push('    \''+i+'\': '+d._id); }); out('{\n  acknowledged: true,\n  insertedIds: {\n'+ids.join(',\n')+'\n  }\n}'); if(a.length>=2) ok('insM'); return; }
+      if(op==='insertOne'){ var d=args[0]; if(!d||typeof d!=='object'||Array.isArray(d)){out('MongoInvalidArgumentError: insertOne 只接受一个对象');return;} if(d._id===undefined) d._id=newId(); C.push(d); out('{\n  acknowledged: true,\n  insertedId: '+d._id+'\n}'); if(cur==='uzshop'&&tn==='mahsulotlar'&&d.nom&&typeof d.narx==='number') ok('ins1'); else if(typeof d.narx!=='number') out('（模拟器）提示：价格应为数字（不加引号），否则 $lt/$gt 和排序会出错。'); return; }
+      if(op==='insertMany'){ var a=args[0]; if(!Array.isArray(a)){out('MongoInvalidArgumentError: insertMany 接受数组：[{...}, {...}]');return;} var ids=[]; a.forEach(function(d,i){ if(d._id===undefined) d._id=newId(); C.push(d); ids.push('    \''+i+'\': '+d._id); }); out('{\n  acknowledged: true,\n  insertedIds: {\n'+ids.join(',\n')+'\n  }\n}'); if(a.length>=2) ok('insM'); return; }
       if(op==='find'||op==='findOne'){ var f=args[0], r=C.filter(function(d){return match(d,f);});
         var cm, re=/\.(sort|limit|skip)\(([^)]*)\)/g, hasS=false, hasL=false;
         while((cm=re.exec(chain))){ if(cm[1]==='sort'){ var so=lit(cm[2]); var ks=Object.keys(so); r=r.slice().sort(function(x,y){ for(var i=0;i<ks.length;i++){ var a1=get(x,ks[i]), b1=get(y,ks[i]); if(a1<b1) return -so[ks[i]]; if(a1>b1) return so[ks[i]]; } return 0; }); hasS=true; }
           if(cm[1]==='limit'){ r=r.slice(0,parseInt(cm[2],10)||0); hasL=true; } if(cm[1]==='skip'){ r=r.slice(parseInt(cm[2],10)||0); } }
         if(op==='findOne') r=r.slice(0,1);
-        if(!r.length) out(op==='findOne'?'null':'(hech narsa topilmadi)'); else r.forEach(function(d){out(fmt(d));});
+        if(!r.length) out(op==='findOne'?'null':'（未找到任何内容）'); else r.forEach(function(d){out(fmt(d));});
         if(cur==='uzshop'&&tn==='mahsulotlar'){ var fs=JSON.stringify(f||{});
           if(f&&f.kategoriya!==undefined) ok('find');
           if(/\$(lt|gt|lte|gte)/.test(fs)&&fs.indexOf('narx')>=0) ok('range');
           if(hasS&&hasL&&chain.indexOf('-1')>=0) ok('sort');
-          if(f&&Object.keys(f).length&&!(IDX[key].some(function(i){return Object.keys(f).some(function(k){return i.indexOf(k+'_')===0;});})) && C.length>5) out('(trenajor) Indekssiz filtr: '+C.length+' 已完成全文查看 （COLLSCAN）. 在大数据库中这很慢.'); }
+          if(f&&Object.keys(f).length&&!(IDX[key].some(function(i){return Object.keys(f).some(function(k){return i.indexOf(k+'_')===0;});})) && C.length>5) out('（模拟器）无索引过滤： '+C.length+' 个文档被全部扫描 (COLLSCAN)。集合很大时这样会很慢。'); }
         return; }
       if(op==='countDocuments'){ var n=C.filter(function(d){return match(d,args[0]);}).length; out(String(n)); return; }
       if(op==='updateOne'||op==='updateMany'){ var f2=args[0], u=args[1]; if(!u||typeof u!=='object'||!Object.keys(u).length||Object.keys(u)[0][0]!=='$'){out('MongoInvalidArgumentError: Update document requires atomic operators ($set, $inc, $unset)');return;}
         var hit=C.filter(function(d){return match(d,f2);}); if(op==='updateOne') hit=hit.slice(0,1);
-        hit.forEach(function(d){ Object.keys(u).forEach(function(o){ var v=u[o]; Object.keys(v).forEach(function(p){ if(o==='$set') setp(d,p,v[p]); else if(o==='$inc') setp(d,p,(get(d,p)||0)+v[p]); else if(o==='$unset'){ var a2=p.split('.'), t=d; for(var i=0;i<a2.length-1;i++){t=t&&t[a2[i]];} if(t) delete t[a2[a2.length-1]]; } else throw new Error('qo‘llab-quvvatlanmaydi: '+o); }); }); });
-        out('{\n  acknowledged: true,\n  insertedId: null,\n  matchedCount: '+hit.length+',\n  modifiedCount: '+hit.length+',\n  upsertedCount: 0\n}'); if(hit.length&&cur==='uzshop') ok('upd'); else if(!hit.length) out('(trenajor) Filtrga mos hujjat topilmadi — hech narsa o‘zgarmadi.'); return; }
-      if(op==='deleteOne'||op==='deleteMany'){ var f3=args[0]; if(op==='deleteMany'&&(!f3||!Object.keys(f3).length)) out('(trenajor) DIQQAT: bo‘sh filtr bilan deleteMany to‘plamdagi BARCHA hujjatlarni o‘chiradi!');
+        hit.forEach(function(d){ Object.keys(u).forEach(function(o){ var v=u[o]; Object.keys(v).forEach(function(p){ if(o==='$set') setp(d,p,v[p]); else if(o==='$inc') setp(d,p,(get(d,p)||0)+v[p]); else if(o==='$unset'){ var a2=p.split('.'), t=d; for(var i=0;i<a2.length-1;i++){t=t&&t[a2[i]];} if(t) delete t[a2[a2.length-1]]; } else throw new Error('不支持： '+o); }); }); });
+        out('{\n  acknowledged: true,\n  insertedId: null,\n  matchedCount: '+hit.length+',\n  modifiedCount: '+hit.length+',\n  upsertedCount: 0\n}'); if(hit.length&&cur==='uzshop') ok('upd'); else if(!hit.length) out('（模拟器）没有符合过滤条件的文档——什么都没有改变。'); return; }
+      if(op==='deleteOne'||op==='deleteMany'){ var f3=args[0]; if(op==='deleteMany'&&(!f3||!Object.keys(f3).length)) out('（模拟器）注意：过滤条件为空的 deleteMany 会删除集合中的所有文档！');
         var k2=0; for(var i=C.length-1;i>=0;i--){ if(match(C[i],f3)){ if(op==='deleteOne'){ /* birinchisini topish */ } } }
         if(op==='deleteOne'){ for(var j=0;j<C.length;j++){ if(match(C[j],f3)){ C.splice(j,1); k2=1; break; } } }
         else { var keep=C.filter(function(d){return !match(d,f3);}); k2=C.length-keep.length; C.length=0; keep.forEach(function(d){C.push(d);}); }
@@ -836,8 +836,8 @@ code{color:var(--accent)}
       if(op==='createIndex'){ var ix=args[0]; if(!ix||typeof ix!=='object'){out('MongoInvalidArgumentError: createIndex({maydon: 1})');return;} var nm=Object.keys(ix).map(function(k){return k+'_'+ix[k];}).join('_'); if(IDX[key].indexOf(nm)<0) IDX[key].push(nm); out(nm); if(ix.kategoriya!==undefined&&cur==='uzshop') ok('idx'); return; }
       if(op==='getIndexes'){ out('[\n'+IDX[key].map(function(n){return '  { v: 2, key: { '+(n==='_id_'?'_id: 1':n.replace(/_(-?1)(_|$)/g,': $1, ').replace(/, $/,''))+' }, name: \''+n+'\' }';}).join(',\n')+'\n]'); return; }
       if(op==='drop'){ delete DB[cur][tn]; delete IDX[key]; out('true'); return; }
-      if(op==='aggregate'){ out('(trenajor) aggregate bu trenajorda yo‘q — uni haqiqiy mongosh’da sinab ko‘ring. Bu yerda guruhlashni Python topshirig‘ida qilasiz.'); return; }
-      out('TypeError: db.'+tn+'.'+op+' is not a function (trenajor: help)');
+      if(op==='aggregate'){ out('（模拟器）本模拟器不支持 aggregate——请在真正的 mongosh 中尝试。这里的分组在 Python 任务中完成。'); return; }
+      out('TypeError: db.'+tn+'.'+op+' is not a function（模拟器：help）');
       }catch(e){ out('MongoServerError: '+e.message); }
     }
     function go(){ var v=inp.value; if(v.trim()){hist.push(v); hi=hist.length;} run(v); inp.value=''; inp.focus(); }
@@ -879,16 +879,16 @@ code{color:var(--accent)}
       var bars=q('.a16-bars'); bars.innerHTML=''; bars.style.gridTemplateColumns='repeat('+np+',1fr)';
       var top=Math.max(mx,cap)*1.1;
       load.forEach(function(l,ix){ var d=document.createElement('div'); d.className='a16-bar'; var b=document.createElement('i'); b.style.height=(l/top*150)+'px'; if(l>cap) b.className='hot'; var s=document.createElement('small'); s.textContent='B'+ix+': '+l; d.appendChild(b); d.appendChild(s); bars.appendChild(d); });
-      var line=document.createElement('div'); line.className='a16-cap'; line.style.bottom=(8+18+cap/top*150)+'px'; line.title='分区容量： 300 个请求/秒'; bars.appendChild(line);
-      q('.a16-max').textContent=mx+' so‘rov/s'; q('.a16-thr').textContent=thr+' ('+(thr/rps*100).toFixed(1)+'%)'; q('.a16-okp').textContent=((rps-thr)/rps*100).toFixed(1)+'%';
+      var line=document.createElement('div'); line.className='a16-cap'; line.style.bottom=(8+18+cap/top*150)+'px'; line.title='分区容量：300 次请求/s'; bars.appendChild(line);
+      q('.a16-max').textContent=mx+' 次请求/s'; q('.a16-thr').textContent=thr+' ('+(thr/rps*100).toFixed(1)+'%)'; q('.a16-okp').textContent=((rps-thr)/rps*100).toFixed(1)+'%';
       var msg='';
-      if(key==='sana') msg='今天所有的邮件都使用同一个密钥，它们都进入了同一个分区.增加分区也没有帮助：这就是"热分区".';
-      else if(key==='kat') msg='关键只有4个值，它们是不等式的. 即使你乘以分数，超过4个仍然是空白的.';
-      else if(key==='user') msg='多值密钥的加载量几乎是平稳的.当流量增加时，可以扩展分区.';
-      else msg='复合密钥还可以平行分发 ，并将一个用户的旧月份的帖子分成单独的块 （对于非常活跃的用户来说很有用）.';
-      q('.a16-res').innerHTML=(thr===0?'<b style="color:var(--ok)">:ik-ok: Cheklov yo‘q.</b> ':'<b style="color:#DC2626">:ik-ogoh: '+thr+' so‘rov/s cheklanmoqda.</b> ')+msg;
+      if(key==='sana') msg='今天的消息键值全部相同——都落到同一个分区。增加分区数也无济于事：这就是“热点分区”。';
+      else if(key==='kat') msg='这个键只有 4 个取值且分布不均（群聊很多）。即使增加分区，超过 4 个的部分仍是空的。';
+      else if(key==='user') msg='取值很多样的键——负载几乎均匀。流量增长时，可通过增加分区来扩展。';
+      else msg='复合键同样分布均匀，并把同一用户往月的消息分到不同分片（对非常活跃的用户很有用）。';
+      q('.a16-res').innerHTML=(thr===0?'<b style="color:var(--ok)">:ik-ok: 没有限流。</b> ':'<b style="color:#DC2626">:ik-ogoh: '+thr+' 次请求/s 被限流。</b> ')+msg;
       if(thr===0 && rps>=2000) found.big=true; if(key==='sana' && np===12) found.sana=true;
-      if(found.big && found.sana) q('.a16-res').innerHTML+='<br><b>:ik-kubok: Tajriba yakunlandi:</b> 2000+ trafikda cheklovsiz kalitni topdingiz va «sana» kalitini bo‘limlar ko‘paytirib ham qutqarib bo‘lmasligini ko‘rdingiz.';
+      if(found.big && found.sana) q('.a16-res').innerHTML+='<br><b>:ik-kubok: 实验完成：</b>你在 2000+ 流量下找到了不被限流的键，并看到“日期”键即使增加分区也无法挽救。';
     }
     ['.a16-key','.a16-rps','.a16-np'].forEach(function(s){ q(s).addEventListener('change',calc); });
     calc();
@@ -898,10 +898,10 @@ code{color:var(--accent)}
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"价格已成为一行","task":"<p>To‘plamga <code>{nom: \"Daftar\", narx: \"12000\"}</code> qo‘shildi (narx qo‘shtirnoqda). So‘ng <code>find({narx: {$lt: 50000}})</code> bajarildi.</p>","predict":{"q":"这本书会有什么效果吗？","o":["Ha, 12000 &lt; 50000","没有  不能比较行和数","发生错误并停止数据库","是的，但是两次."],"a":1},"result":"Chiqmaydi","why":"MongoDB 不会混类型：数量过器将错过行值.","more":"没有图表的数据库不会检查类型，而应用程序或 JSON Schema validator 会这样做."},
-   {"t":"Indekssiz qidiruv","task":"<p>To‘plamda 5 million hujjat bor, <code>kategoriya</code> maydonida indeks yo‘q. <code>find({kategoriya: \"kitob\"})</code> bajarilmoqda.</p>","predict":{"q":"基地可以做什么？","o":["只有立即查找书籍","查看所有 500 万份文件 （COLLSCAN）","拒绝请求","自动创建索引"],"a":1},"result":"完全预览","why":"没有索引，我们就无法找到相应的文档.","more":"<code>createIndex({kategoriya: 1})</code> dan so‘ng reja IXSCAN bo‘ladi — <code>explain()</code> bilan tekshiriladi."},
-   {"t":"Yakuniy izchillik","task":"<p>一位用户在 Telegram 上更换了个人资料图片 （写入到一个副本）. 100 毫秒后，另一个副本读取了个人资料.</p>","predict":{"q":"什么可能会阻碍阅读？","o":["只有新图片","也可以恢复旧图片","错误","Bo‘sh profil"],"a":1},"result":"可能是旧值","why":"在最终的序列中，副本会在很短的时间内更新.","more":"强的连续阅读 （例如R + W） &gt; 这样可以消除问题，但延迟和成本会增加."},
-   {"t":"TTL indeks","task":"<p>SMS-kodlar to‘plamida <code>yaratilgan</code> maydoniga 300 soniyalik TTL indeks bor. Kod 12:00:00 da yozildi.</p>","predict":{"q":"什么时候文件会消失？","o":["Hech qachon","Taxminan 12:05 dan keyin (fon jarayoni biroz kechikishi mumkin)","Aynan 12:05:00.000 da, millisekundigacha","Darhol"],"a":1},"result":"随着时间的推移，","why":"TTL 自动清除：已过期的文件会在循环后台中被删除.","more":"因此，在代码检查时，应用程序也应该自己检查期限."}]
+  [{"t":"价格仍是字符串","task":"<p>向集合中添加了 <code>{nom: \"Daftar\", narx: \"12000\"}</code>（价格带引号）。然后执行了 <code>find({narx: {$lt: 50000}})</code>。</p>","predict":{"q":"练习本会出现在结果中吗？","o":["Ha, 12000 &lt; 50000","不会——字符串与数字不作比较","会报错且数据库停止","会，但出现两次"],"a":1},"result":"不会出现","why":"MongoDB 不会跨类型比较：数字过滤条件会跳过字符串值。","more":"无模式数据库不检查类型——这要由应用或模式校验 (JSON Schema validator) 完成。"},
+   {"t":"无索引查找","task":"<p>集合中有 500 万个文档，<code>kategoriya</code> 字段上没有索引。正在执行 <code>find({kategoriya: \"kitob\"})</code>。</p>","predict":{"q":"数据库会怎么做？","o":["立刻只找出图书","扫描全部 500 万个文档 (COLLSCAN)","拒绝该查询","自动创建索引"],"a":1},"result":"全量扫描","why":"没有索引，就没有别的办法找到匹配的文档。","more":"执行 <code>createIndex({kategoriya: 1})</code> 后，执行计划变为 IXSCAN——可用 <code>explain()</code> 查看。"},
+   {"t":"最终一致性","task":"<p>一名用户在 Telegram 中更换了头像（写入落到某个副本）。100 ms 后从另一个副本读取该资料。</p>","predict":{"q":"读取可能返回什么？","o":["只会是新头像","也可能返回旧头像","错误","空白资料"],"a":1},"result":"可能是旧值","why":"在最终一致性下，副本会稍有延迟地更新。","more":"强一致读（例如 R + W &gt; N 的法定人数）可消除此问题，但延迟和费用会增加。"},
+   {"t":"TTL 索引","task":"<p>短信验证码集合在 <code>yaratilgan</code> 字段上有 300 秒的 TTL 索引。验证码于 12:00:00 写入。</p>","predict":{"q":"该文档何时被删除？","o":["从不","大约 12:05 之后（后台进程可能稍有延迟）","恰好在 12:05:00.000，精确到毫秒","立即"],"a":1},"result":"到期后由后台进程删除","why":"TTL 是自动清理：过期文档由定期运行的后台进程删除。","more":"因此校验验证码时，应用自己也要检查有效期。"}]
   </script></div>
 </section>
 
@@ -911,19 +911,19 @@ code{color:var(--accent)}
 
   <h3>1. 文档数据库的操作流程</h3>
   <div class="w-order" data-title="在 MongoDB Atlas 中的操作顺序"><script type="application/json">
-  ["免费创建集群 （选择提供商和地区）","创建一个数据库用户和强密码","仅添加自己的 IP 地址到 Network Access","通过连接线与子连接","使用商店  转到数据库","使用 insertOne / insertMany 添加文件","使用find过阅读并使用createIndex创建索引","在运行结束后删除集合和集群"]
+  ["创建免费集群（选择云服务商和区域）","创建数据库用户和强密码","在 Network Access 中只添加自己的 IP 地址","用 mongosh 通过连接字符串连接","use uzshop——切换数据库","用 insertOne / insertMany 添加文档","用 find 过滤读取，并用 createIndex 建索引","练习结束后删除集合和集群"]
   </script></div>
 
   <h3>2. 数据 ↔ 合适的 NoSQL 类型</h3>
   <div class="w-match" data-title="哪类数据适合哪种类型？"><script type="application/json">
-  [["葡萄中的不同特性的产品卡片","Hujjatli baza"],["用户会话和购物篮 （快速阅读，TTL）","关键值 （Redis，DynamoDB）"],["每秒钟的温度记录","列家族 （比格表，卡桑德拉）"],["您可能认识的人推","Graf bazasi"],["银行转账：在一笔交易中转换两个帐户","相对数据库 （SQL）"],["保存一次性SMS代码5分钟","与 TTL 的密钥值"]]
+  [["Uzum 上属性各异的商品卡片","文档数据库"],["用户会话与购物车（快速读取、TTL）","键值型 (Redis、DynamoDB)"],["田间传感器每秒记录的温度数据","列族型 (Bigtable、Cassandra)"],["“你可能认识的人”推荐","图数据库"],["银行转账：在一个事务中修改两个账户","关系型 (SQL) 数据库"],["把一次性短信验证码保存 5 分钟","带 TTL 的键值型"]]
   </script></div>
 
   <h3>3. 选择分区键</h3>
   <div class="w-quiz" data-title="3. Partition key——3 种情景"><script type="application/json">
-  [{"q":"类似于PayPal的应用程序中的交易表. 主要查询： 用户最近50次支付. 最好的分区密钥？","o":["user_id （选择密钥 时间）","to‘lov sanasi","valyuta (UZS)","付款情况 （成功 / 拒绝）"],"a":0,"e":"user_id 是一个多值的查询，并且根据该密钥对某个单元进行了快速阅读，按时间排序."},
-   {"q":"互联网：每秒钟有1万个触控器输入值.哪一个键会产生\"热分区\"？","o":["当前小时 （例如 2026-11-28T10）","datchik_id","datchik_id + 日期","时间_id + 小时"],"a":0,"e":"那个时钟的所有记录都会落入一个密钥中， 一个节目被重载."},
-   {"q":"在大学的LMS中，你会看到测试结果： \"学生X的所有成绩\"和\"科目Y中的评分\".","o":["主键  student_id，科目查询的附加 （二级） 指数","关键字： 学年","关键结果分数","对于两个查询都进行全视图扫描"],"a":0,"e":"在NoSQL中，一个主查询依赖于密钥，而另一个则依赖于二次索引 （GSI）."}]
+  [{"q":"类似 Payme 的应用中的交易表。主要查询是“用户最近 50 笔付款”。最佳分区键是什么？","o":["user_id（排序键为时间）","付款日期","货币（UZS）","付款状态（成功 / 被拒）"],"a":0,"e":"user_id 取值很多样，查询也正是按它进行——从一个分区快速读出并按时间排序。"},
+   {"q":"物联网：10 000 个传感器每秒写入数值。哪个键会造成“热点分区”？","o":["当前小时（例如 2026-11-28T10）","datchik_id","传感器 id + 日期","传感器 id + 小时"],"a":0,"e":"该小时内的所有记录落到同一个键——一个分区过载。"},
+   {"q":"大学 LMS 中的测验成绩：有“学生 X 的全部成绩”和“课程 Y 的排名”两种查询。正确做法是什么？","o":["主键为学生 id，按课程查询另建二级索引","键为学年","键为成绩分数","两种查询都做全量扫描 (scan)"],"a":0,"e":"在 NoSQL 中，主要查询依靠键，第二种查询依靠二级索引 (GSI, secondary index)。"}]
   </script></div>
 
   <h3>4. 过滤文档</h3>
@@ -936,7 +936,7 @@ kat = input().strip()
 maks = int(input())
 # isinstance(d.get("narx"), int) — narx haqiqatan sonmi?
   </script>
-  <script type="application/json" class="testlar">[{"in": "4\n{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000}\n{\"nom\":\"iPhone 15\",\"kategoriya\":\"telefon\",\"narx\":11500000}\ntelefon\n3000000", "out": "Samsung A15 — 2100000\nRedmi Note 13 — 2900000\nJami: 2 ta"}, {"in": "3\n{\"nom\":\"Krossovka\",\"kategoriya\":\"kiyim\",\"narx\":420000}\n{\"nom\":\"Ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000,\"olcham\":[\"M\",\"L\"]}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\nkiyim\n500000", "out": "Ko‘ylak — 180000\nKrossovka — 420000\nJami: 2 ta", "nom":"har xil maydonlar"}, {"in": "2\n{\"nom\":\"Daftar\",\"kategoriya\":\"kitob\",\"narx\":\"12000\"}\n{\"nom\":\"Ruchka\",\"kategoriya\":\"kitob\"}\nkitob\n50000", "out": "Topilmadi", "nom":"narx satr / yo‘q"}, {"in": "3\n{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":10}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":5}\n{\"nom\":\"C\",\"kategoriya\":\"x\",\"narx\":10}\nx\n10", "out": "B — 5\nA — 10\nC — 10\nJami: 3 ta", "nom":"chegara va teng narx"}]</script>
+  <script type="application/json" class="testlar">[{"in": "4\n{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000}\n{\"nom\":\"iPhone 15\",\"kategoriya\":\"telefon\",\"narx\":11500000}\ntelefon\n3000000", "out": "Samsung A15 — 2100000\nRedmi Note 13 — 2900000\nJami: 2 ta"}, {"in": "3\n{\"nom\":\"Krossovka\",\"kategoriya\":\"kiyim\",\"narx\":420000}\n{\"nom\":\"Ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000,\"olcham\":[\"M\",\"L\"]}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\nkiyim\n500000", "out": "Ko‘ylak — 180000\nKrossovka — 420000\nJami: 2 ta", "nom":"字段各不相同"}, {"in": "2\n{\"nom\":\"Daftar\",\"kategoriya\":\"kitob\",\"narx\":\"12000\"}\n{\"nom\":\"Ruchka\",\"kategoriya\":\"kitob\"}\nkitob\n50000", "out": "Topilmadi", "nom":"价格为字符串 / 缺失"}, {"in": "3\n{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":10}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":5}\n{\"nom\":\"C\",\"kategoriya\":\"x\",\"narx\":10}\nx\n10", "out": "B — 5\nA — 10\nC — 10\nJami: 3 ta", "nom":"边界值与相同价格"}]</script>
   <script type="text/plain" class="yechim">
 import json
 n = int(input())
@@ -959,7 +959,7 @@ while True:
     if s[0] == "tamom":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in": "0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom", "out": "4821\n4821\n(nil)", "nom":"SMS-kod 5 daqiqa"}, {"in": "0 SET savat:u1 3ta 60\n10 SET savat:u2 1ta 30\n50 GET savat:u2\n59 GET savat:u1\n70 GET savat:u1\n5 GET yoq\ntamom", "out": "(nil)\n3ta\n(nil)\n(nil)"}, {"in": "0 SET a 1 10\n5 SET a 2 10\n12 GET a\n15 GET a\ntamom", "out": "2\n(nil)", "nom":"qayta SET"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom", "out": "4821\n4821\n(nil)", "nom":"短信验证码 5 分钟"}, {"in": "0 SET savat:u1 3ta 60\n10 SET savat:u2 1ta 30\n50 GET savat:u2\n59 GET savat:u1\n70 GET savat:u1\n5 GET yoq\ntamom", "out": "(nil)\n3ta\n(nil)\n(nil)"}, {"in": "0 SET a 1 10\n5 SET a 2 10\n12 GET a\n15 GET a\ntamom", "out": "2\n(nil)", "nom":"再次 SET"}]</script>
   <script type="text/plain" class="yechim">
 baza = {}
 while True:
@@ -985,7 +985,7 @@ def h(s):
     return int(hashlib.md5(s.encode()).hexdigest(), 16) % 360
 tugunlar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-a (233)\nuser_2 -> srv-a (288)\nchat_77 -> srv-a (163)\nkanal_adu -> srv-a (217)\nhemis -> srv-a (164)","nom":"3 server"},{"in":"srv-a srv-b srv-c srv-d\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-d (233)\nuser_2 -> srv-d (288)\nchat_77 -> srv-d (163)\nkanal_adu -> srv-d (217)\nhemis -> srv-d (164)","nom":"srv-d qo‘shildi"},{"in":"tashkent frankfurt\n3\nhemis\nuzum\npayme","out":"hemis -> tashkent (164)\nuzum -> tashkent (52)\npayme -> frankfurt (257)"},{"in":"n1 n2 n3 n4 n5\n6\na\nb\nc\nd\ne\nf","out":"a -> n1 (217)\nb -> n5 (103)\nc -> n4 (43)\nd -> n1 (213)\ne -> n1 (346)\nf -> n1 (239)","nom":"aylanib o‘tish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-a (233)\nuser_2 -> srv-a (288)\nchat_77 -> srv-a (163)\nkanal_adu -> srv-a (217)\nhemis -> srv-a (164)","nom":"3 server"},{"in":"srv-a srv-b srv-c srv-d\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-d (233)\nuser_2 -> srv-d (288)\nchat_77 -> srv-d (163)\nkanal_adu -> srv-d (217)\nhemis -> srv-d (164)","nom":"新增 srv-d"},{"in":"tashkent frankfurt\n3\nhemis\nuzum\npayme","out":"hemis -> tashkent (164)\nuzum -> tashkent (52)\npayme -> frankfurt (257)"},{"in":"n1 n2 n3 n4 n5\n6\na\nb\nc\nd\ne\nf","out":"a -> n1 (217)\nb -> n5 (103)\nc -> n4 (43)\nd -> n1 (213)\ne -> n1 (346)\nf -> n1 (239)","nom":"绕环回到起点"}]</script>
   <script type="text/plain" class="yechim">
 import hashlib
 def h(s):
@@ -1065,7 +1065,7 @@ for k in kalitlar:
 for i in range(n - 1):
     print(f"B{i}: {sanoq[i]}")
   </script>
-  <script type="application/json" class="testlar">[{"in": "4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8", "out": "B0: 2\nB1: 2\nB2: 2\nB3: 2"}, {"in": "3\n2026-11-28 2026-11-28 2026-11-28 2026-11-29", "out": "B0: 3\nB1: 1\nB2: 0", "nom":"sana kaliti"}, {"in": "2\na b c d e f", "out": "B0: 3\nB1: 3"}]</script>
+  <script type="application/json" class="testlar">[{"in": "4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8", "out": "B0: 2\nB1: 2\nB2: 2\nB3: 2"}, {"in": "3\n2026-11-28 2026-11-28 2026-11-28 2026-11-29", "out": "B0: 3\nB1: 1\nB2: 0", "nom":"日期键"}, {"in": "2\na b c d e f", "out": "B0: 3\nB1: 3"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 kalitlar = input().split()
@@ -1102,7 +1102,7 @@ while True:
 f = json.loads(input())
 # ol(hujjat, "a.b") va mos(qiymat, shart) funksiyalarini yozing
     </script>
-    <script type="application/json" class="testlar">[{"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000,\"xususiyat\":{\"ram\":8}}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000,\"xususiyat\":{\"ram\":4}}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Noutbuk Acer\",\"kategoriya\":\"noutbuk\",\"narx\":6400000,\"xususiyat\":{\"ram\":16}}\n---\n{\"xususiyat.ram\":{\"$gte\":8}}", "out": "Redmi Note 13\nNoutbuk Acer\nJami: 2", "nom":"ichki maydon"}, {"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\n---\n{\"kategoriya\":{\"$in\":[\"kiyim\",\"kitob\"]},\"narx\":{\"$lt\":150000}}", "out": "Kitob\nJami: 1", "nom":"$in + $lt"}, {"in": "{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":\"500\"}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":500}\n---\n{\"narx\":{\"$gt\":100}}", "out": "B\nJami: 1", "nom":"satr va son"}, {"in": "{\"nom\":\"A\",\"holat\":\"faol\"}\n{\"nom\":\"B\",\"holat\":\"bloklangan\"}\n{\"nom\":\"C\"}\n---\n{\"holat\":{\"$ne\":\"bloklangan\"}}", "out": "A\nC\nJami: 2", "nom":"$ne va yo‘q maydon"}, {"in": "{\"nom\":\"Redmi\",\"kategoriya\":\"telefon\"}\n{\"nom\":\"Samsung\",\"kategoriya\":\"telefon\"}\n---\n{\"kategoriya\":\"kiyim\"}", "out": "Jami: 0", "nom":"hech narsa"}]</script>
+    <script type="application/json" class="testlar">[{"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000,\"xususiyat\":{\"ram\":8}}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000,\"xususiyat\":{\"ram\":4}}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Noutbuk Acer\",\"kategoriya\":\"noutbuk\",\"narx\":6400000,\"xususiyat\":{\"ram\":16}}\n---\n{\"xususiyat.ram\":{\"$gte\":8}}", "out": "Redmi Note 13\nNoutbuk Acer\nJami: 2", "nom":"嵌套字段"}, {"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\n---\n{\"kategoriya\":{\"$in\":[\"kiyim\",\"kitob\"]},\"narx\":{\"$lt\":150000}}", "out": "Kitob\nJami: 1", "nom":"$in + $lt"}, {"in": "{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":\"500\"}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":500}\n---\n{\"narx\":{\"$gt\":100}}", "out": "B\nJami: 1", "nom":"字符串和数字"}, {"in": "{\"nom\":\"A\",\"holat\":\"faol\"}\n{\"nom\":\"B\",\"holat\":\"bloklangan\"}\n{\"nom\":\"C\"}\n---\n{\"holat\":{\"$ne\":\"bloklangan\"}}", "out": "A\nC\nJami: 2", "nom":"$ne 与缺失字段"}, {"in": "{\"nom\":\"Redmi\",\"kategoriya\":\"telefon\"}\n{\"nom\":\"Samsung\",\"kategoriya\":\"telefon\"}\n---\n{\"kategoriya\":\"kiyim\"}", "out": "Jami: 0", "nom":"什么都没改"}]</script>
     <script type="text/plain" class="yechim">
 import json
 def ol(d, yol):
@@ -1158,11 +1158,11 @@ print(f"Jami: {k}")
     <div><span class="e">:ik-qulf:</span><b>短信验证码</b>登录Payme或my.gov.uz时的一次性验证码，是带TTL存储的键值记录的经典例子。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"哪个命令可以在 \"电话\" 分类中找到价格从 300 万美元降低的产品？","o":["db.mahsulotlar.find({kategoriya: \"telefon\", narx: {$lt: 3000000}})","db.mahsulotlar.find({kategoriya: \"telefon\"}, {narx: 3000000})","db.mahsulotlar.select(\"telefon\" < 3000000)","db.mahsulotlar.find(\"telefon\").lt(3000000)"],"a":0,"e":"Filtr obyektida bir nechta shart VA (AND) bilan birlashadi; $lt — kichik."},
-   {"q":"updateOne的第二个参数必须是什么？","o":["$set, $inc kabi yangilash operatori","新文档的完整副本","Faqat _id","SQL so‘rovi"],"a":0,"e":"没有操作者的对象在 updateOne 中会出现错误 （replaceOne 可以替换整个文档）."},
-   {"q":"如果选错了分区密钥，主要的迹象是什么？","o":["一个区块是满的，限制了查询，其他的则空白","所有分区均为负载","无法创建索引","删除文件"],"a":0,"e":"这是一个热的分支，它的负载分布不均."},
-   {"q":"N = 3 replikada kuchli izchillik uchun qaysi (W, R) mos?","o":["W = 2, R = 2","W = 1, R = 1","W = 1, R = 2","W = 2, R = 1"],"a":0,"e":"R + W &gt; N: 2 + 2 = 4 &gt; 3. Qolganlarida yig‘indi 3 dan oshmaydi."},
-   {"q":"对于什么问题，关系数据库 （SQL） 比NoSQL更好？","o":["银行账户之间的转账 （固定的交易）","保存30分钟的会话","每秒的记忆记录","不同特性的产品卡片"],"a":0,"e":"原子转换和固定的多条记录连续性是SQL的优势."}]
+  [{"q":"哪条命令能找出“telefon”类别中价格低于 300 万的商品？","o":["db.mahsulotlar.find({kategoriya: \"telefon\", narx: {$lt: 3000000}})","db.mahsulotlar.find({kategoriya: \"telefon\"}, {narx: 3000000})","db.mahsulotlar.select(\"telefon\" < 3000000)","db.mahsulotlar.find(\"telefon\").lt(3000000)"],"a":0,"e":"过滤对象中的多个条件按与 (AND) 组合；$lt 表示小于。"},
+   {"q":"updateOne 的第二个参数中必须有什么？","o":["$set、$inc 之类的更新操作符","新文档的完整副本","只有 _id","一条 SQL 查询"],"a":0,"e":"不带运算符的对象会让 updateOne 报错（替换整个文档用 replaceOne）。"},
+   {"q":"分区键选错的主要表现是什么？","o":["一个分区打满、请求被限流，其他分区却闲置","所有分区负载均等","无法创建索引","文档被删除"],"a":0,"e":"这就是“热点分区”——负载分布不均。"},
+   {"q":"在 N = 3 个副本时，哪组 (W, R) 能实现强一致性？","o":["W = 2, R = 2","W = 1, R = 1","W = 1, R = 2","W = 2, R = 1"],"a":0,"e":"R + W &gt; N：2 + 2 = 4 &gt; 3。其他选项之和都不超过 3。"},
+   {"q":"哪类任务用关系型 (SQL) 数据库比 NoSQL 更合适？","o":["银行账户间转账（严格事务）","把会话保存 30 分钟","传感器每秒的记录","属性各异的商品卡片"],"a":0,"e":"原子地修改多条记录并保证强一致，正是 SQL 的长处。"}]
   </script></div>
 </section>
 
@@ -1199,7 +1199,7 @@ print(f"Jami: {k}")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“云数据库：SQL 与 NoSQL 技术比较”</b>（6 学时）。在实验课 15 中你完成了本题目的 SQL 部分，现在请分析 NoSQL 一侧。针对你所选变体中的系统：1）写出 3 个主要查询（“谁、读什么、多频繁”）；2）选择 NoSQL 类型和云服务，用 JSON 示例展示文档（或记录）结构；3）论证分区键和索引；4）选择一致性级别；5）若用 SQL 构建同一系统会得到什么、失去什么——列出对比表。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["电报机器人：用户，聊天和消息历史.","一个类似于葡萄的市场产品目录 （各种特性的商品）.","智能家居：每10秒就有500个数据点的测量记录.","在线游戏：玩家资料，库存和排名表.","出租车服务：司机的当前坐标和行程历史.","大学LMS：测试结果和学生活动日志.","在电影流媒体上推 （图）.","网上购物车和用户会话 （含TTL）.","城市公共汽车的GPS跟踪和站点时间表.","新闻网站：文章，标签，评论和浏览次数","银行应用程序：通知和推送消息历史 （在SQL中进行汇款）.","医疗诊所：患者卡上的不同分析结果 （结构不同）."]
+  ["Telegram 机器人：用户、聊天和消息历史。","类似 Uzum 的电商平台商品目录（属性各异的商品）。","智能家居：500 个传感器每 10 秒记录一次测量值。","在线游戏：玩家资料、背包和排行榜。","出租车服务：司机当前坐标和行程历史。","大学 LMS：测验成绩和学生活动日志。","影视流媒体中的“猜你喜欢”推荐（图）。","网店购物车和用户会话（带 TTL）。","城市公交车的 GPS 轨迹和站点时刻表。","新闻网站：文章、标签、评论和浏览量。","银行应用：通知和推送消息历史（资金转账存在 SQL 中）。","医疗诊所：患者病历中的各类化验结果（结构各异）。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1397,7 +1397,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1411,7 +1411,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

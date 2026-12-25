@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/07_Virtual_mashinada_operatsion_tizim_va_dasturiy_muhitni_sozlas.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/07_Virtual_mashinada_operatsion_tizim_va_dasturiy_muhitni_sozlas.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/07_Virtual_mashinada_operatsion_tizim_va_dasturiy_muhitni_sozlas.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/07_Virtual_mashinada_operatsion_tizim_va_dasturiy_muhitni_sozlas.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/07_Virtual_mashinada_operatsion_tizim_va_dasturiy_muhitni_sozlas.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "laboratoriya", "num": 7, "prog": "bulut", "title": "在虚拟机中配置操作系统和软件环境", "lead": "在实验课6中你创建了“裸机”——一台虚拟机。现在我们赋予它生命：安装Ubuntu Server、更新系统、配置时区、主机名和用户，安装nginx Web服务器、Python环境和防火墙（ufw），然后在宿主机浏览器中打开自己的页面。每个在云上拿到新服务器的DevOps工程师，第一个小时做的正是这些事。", "duration": "2 个学时（80 分钟）", "goals": ["正确完成在虚拟机上安装Ubuntu Server的各个步骤（语言、网络、磁盘、用户配置、SSH）", "使用apt包管理器更新系统和安装软件", "配置时区、主机名、用户和sudo权限", "使用systemctl启动服务（nginx）并设置开机自启", "在ufw防火墙中开放所需端口，并遵守不把SSH封锁掉的规则", "创建Python虚拟环境并安装库，通过NAT端口转发从宿主机访问虚拟机上的网站"], "plan": ["在虚拟机中配置操作系统和软件环境"], "file": "07_Virtual_mashinada_operatsion_tizim_va_dasturiy_muhitni_sozlas.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A07", "kind": "laboratoriya", "num": 7, "prog": "bulut", "title": "在虚拟机中配置操作系统和软件环境", "lead": "在实验课6中你创建了“裸机”——一台虚拟机。现在我们赋予它生命：安装Ubuntu Server、更新系统、配置时区、主机名和用户，安装nginx Web服务器、Python环境和防火墙（ufw），然后在宿主机浏览器中打开自己的页面。每个在云上拿到新服务器的DevOps工程师，第一个小时做的正是这些事。", "duration": "2课时（80分钟）", "goals": ["正确完成在虚拟机上安装Ubuntu Server的各个步骤（语言、网络、磁盘、用户配置、SSH）", "使用apt包管理器更新系统和安装软件", "配置时区、主机名、用户和sudo权限", "使用systemctl启动服务（nginx）并设置开机自启", "在ufw防火墙中开放所需端口，并遵守不把SSH封锁掉的规则", "创建Python虚拟环境并安装库，通过NAT端口转发从宿主机访问虚拟机上的网站"], "plan": ["在虚拟机中配置操作系统和软件环境"], "file": "07_Virtual_mashinada_operatsion_tizim_va_dasturiy_muhitni_sozlas.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -669,14 +669,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Ubuntu Server LTS","d":"Canonical kompaniyasining server uchun Linux distributivi. LTS (Long Term Support) versiyalari uzoq muddat (standart holatda 5 yil) yangilanadi; bulutlarda eng ko‘p ishlatiladigan OT’lardan biri."},
-   {"t":"apt","d":"在 Debian/ Ubuntu 中使用的包管理器： <code>apt update</code> 将更新包列表， <code>apt upgrade</code> 更新已安装的 <code>apt install</code> 安装一个新的应用程序."},
-   {"t":"sudo","d":"允许普通用户使用root权限执行命令. <code>sudo</code> 现在，我们可以使用它."},
-   {"t":"系统d 和 系统ctl","d":"systemd — Linux’da xizmatlarni boshqaruvchi tizim. <code>systemctl start|stop|restart|enable|status xizmat</code> — xizmatni boshqarish buyruqlari."},
-   {"t":"ufw (Uncomplicated Firewall)","d":"这是一个简单的 Ubuntu 防护墙. <code>ufw allow OpenSSH</code>, <code>ufw allow 'Nginx HTTP'</code>, <code>ufw enable</code>, <code>ufw status</code>."},
-   {"t":"nginx","d":"简便快速的 Web 服务器和反向代理. 在 Ubuntu 中，标准的页面文件是 <code>/var/www/html</code>."},
-   {"t":"Python虚拟环境 （venv）","d":"每个项目的Python库集： <code>python3 -m venv venv</code>, <code>source venv/bin/activate</code>不会破坏系统库."},
-   {"t":"Guest Additions","d":"虚拟机客户端驱动程序套件：屏幕大小，共享文件和缓冲区分. 主要用于图形界面的客户端."}
+   {"t":"Ubuntu Server LTS","d":"Canonical 公司的服务器版 Linux 发行版。LTS（长期支持）版本长期更新（默认 5 年），是云中使用最多的操作系统之一。"},
+   {"t":"apt","d":"Debian/Ubuntu 的包管理器：<code>apt update</code> 更新软件包列表，<code>apt upgrade</code> 升级已安装的软件包，<code>apt install</code> 安装新软件。"},
+   {"t":"sudo","d":"让普通用户以管理员（root）权限执行命令。只有 <code>sudo</code> 组成员可以使用。"},
+   {"t":"systemd 与 systemctl","d":"systemd 是 Linux 中管理服务的系统。<code>systemctl start|stop|restart|enable|status xizmat</code> 是服务管理命令。"},
+   {"t":"ufw (Uncomplicated Firewall)","d":"Ubuntu 的简易防火墙。<code>ufw allow OpenSSH</code>、<code>ufw allow 'Nginx HTTP'</code>、<code>ufw enable</code>、<code>ufw status</code>。"},
+   {"t":"nginx","d":"轻量快速的 Web 服务器和反向代理。Ubuntu 中默认网页目录为 <code>/var/www/html</code>。"},
+   {"t":"Python 虚拟环境（venv）","d":"项目独立的一套 Python 库：<code>python3 -m venv venv</code>、<code>source venv/bin/activate</code>。不会破坏系统库。"},
+   {"t":"Guest Additions","d":"VirtualBox 面向客户机操作系统的驱动包：屏幕尺寸、共享文件夹、共享剪贴板。主要用于带图形界面的操作系统。"}
   ]
   </script></div>
 </section>
@@ -711,10 +711,10 @@ code{color:var(--accent)}
     <tr><td>网络</td><td><code>ip a</code>, <code>hostname -I</code>, <code>curl localhost</code></td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"<code>apt update</code> 将已安装的应用程序更新到最新版本.","a":false,"e":"<code>update</code> faqat paketlar ro‘yxatini yangilaydi; dasturlarni <code>upgrade</code> yangilaydi."},
-   {"s":"如果您在连接SSH的服务器上使用ufw而不允许OpenSSH，可能会导致连接中断.","a":true,"e":"墙壁将关闭22号端口，这意味着你已经被锁定了."},
-   {"s":"<code>systemctl enable nginx</code> 当计算机重新启动时，它会自动启动服务.","a":true,"e":"enable — avtoyuklashga qo‘shadi; darhol ishga tushirish uchun start yoki <code>enable --now</code>."},
-   {"s":"始终使用 Python 库 <code>sudo pip install</code> 建议您将其安装到系统中.","a":false,"e":"Tizim Python’ini buzishi mumkin; loyiha uchun venv yaratiladi. Yangi Ubuntu versiyalari buni bloklaydi ham."}]
+  [{"s":"<code>apt update</code> 会把已安装的程序升级到新版本。","a":false,"e":"<code>update</code> 只更新软件包列表；升级程序的是 <code>upgrade</code>。"},
+   {"s":"在通过 SSH 连接的服务器上，如果不放行 OpenSSH 就启用 ufw，连接可能中断。","a":true,"e":"防火墙会关闭 22 端口，你就把自己“锁”在服务器外面了。"},
+   {"s":"<code>systemctl enable nginx</code> 让服务在计算机重启后自动启动。","a":true,"e":"enable 加入开机自启；要立即启动，用 start 或 <code>enable --now</code>。"},
+   {"s":"建议总是用 <code>sudo pip install</code> 把 Python 库安装到系统中。","a":false,"e":"这可能破坏系统自带的 Python；应为项目创建 venv。新版 Ubuntu 甚至会阻止这种操作。"}]
   </script></div>
 </section>
 
@@ -733,7 +733,7 @@ code{color:var(--accent)}
     <li><div class="st-title">启动安装程序</div><p>确认 ISO 已挂载到虚拟机后启动它。语言选 English（服务器消息和文档用英语更方便），键盘选 English (US)。</p></li>
     <li><div class="st-title">网络与软件源</div><p>网络：NAT 网卡通过 DHCP 获取地址（通常为 <code>10.0.2.15</code>）。Proxy 留空。Ubuntu 软件源镜像用默认值。</p></li>
     <li><div class="st-title">磁盘</div><p>选择“Use an entire disk”和默认的 LVM 方案。确认关于虚拟磁盘内容将全部清除的警告——只影响虚拟磁盘，不会动宿主机文件。</p></li>
-    <li><div class="st-title">画像</div><p>填写姓名、服务器名（<code>ubuntu-lab</code>）、用户名（如 <code>talaba</code>）和强密码。把密码记下来——执行 <code>sudo</code> 时也要用。</p></li>
+    <li><div class="st-title">配置文件</div><p>填写姓名、服务器名（<code>ubuntu-lab</code>）、用户名（如 <code>talaba</code>）和强密码。把密码记下来——执行 <code>sudo</code> 时也要用。</p></li>
     <li><div class="st-title">SSH</div><p>勾选“Install OpenSSH server”。今天不要选择额外的 snap 包。安装完成后选“Reboot now”；如果 ISO 没有自动移除，请在“存储”部分将其弹出。</p></li>
     <li><div class="st-title">首次登录与更新</div><p>用账号和密码登录。先执行 <code>sudo apt update</code>，再执行 <code>sudo apt upgrade -y</code>。如果更新较多，请等待几分钟。</p></li>
     <li><div class="st-title">系统设置</div><p>时区设为 <code>Asia/Tashkent</code>，主机名设为 <code>adu-lab</code>；创建第二个用户并将其加入 <code>sudo</code> 组。</p></li>
@@ -742,7 +742,7 @@ code{color:var(--accent)}
     <li><div class="st-title">网页与验证</div><p>把自己的网页写入 <code>/var/www/html/index.html</code>，用 <code>curl localhost</code> 检查。在 VirtualBox 中设置 NAT 端口转发：host 8080 → guest 80，host 2222 → guest 22。在宿主机浏览器访问 <code>http://localhost:8080</code>，在宿主机终端执行 <code>ssh -p 2222 talaba@127.0.0.1</code>。</p></li>
   </ol>
   <div class="w-order" data-title="Ubuntu Server 安装程序的步骤"><script type="application/json">
-  ["选择语言和键盘模式","检查网络连接 （DHCP 地址）","验证代理和档案视图","标记磁盘 （整个磁盘， LVM） 并验证更改","个人资料：姓名，服务器名称，用户和密码","选择安装 OpenSSH 的服务器","等待安装完成并进行Reboot now","首次登录和 sudo apt update"]
+  ["选择语言和键盘布局","检查网络连接（DHCP 地址）","确认代理和软件源镜像","划分磁盘（整盘、LVM）并确认更改","个人资料：姓名、服务器名、用户名、密码","勾选安装 OpenSSH server","等待安装完成后选择 “Reboot now”","首次登录并执行 sudo apt update"]
   </script></div>
 
   <h3>模拟器：Ubuntu Server 终端</h3>
@@ -771,19 +771,19 @@ code{color:var(--accent)}
     var w=document.getElementById('a07-sh'); if(!w) return;
     var scr=w.querySelector('.a07-scr'), inp=w.querySelector('.a07-cmd'), ps=w.querySelector('.a07-ps');
     var S={upd:false,upg:false,tz:'Etc/UTC',host:'ubuntu-lab',users:{talaba:['talaba','sudo']},pk:{},ngx:{run:false,en:false},ufw:{on:false,r:[]},page:null,venv:false,act:false,flask:false,pf:[],pend:null,hist:[],hi:0};
-    var T=[['os','查看OT版本： <code>cat /etc/os-release</code>'],['upd','<code>sudo apt update</code>'],['upg','<code>sudo apt upgrade -y</code>'],['tz','时间区： <code>Asia/Tashkent</code>'],['hn','主机名称： <code>adu-lab</code>'],['usr','创建一个新用户 <code>sudo</code> 添加到组'],['ngx','<code>nginx</code> o‘rnating'],['svc','启动 nginx 并将其添加到自动启动'],['fw','ufw： 访问 OpenSSH 和 Nginx HTTP，然后启动'],['idx','<code>/var/www/html/index.html</code> ga «ADU» so‘zi bor sahifa yozing'],['crl','<code>curl localhost</code> 通过检查'],['py','创建，激活和使用 <code>flask</code> 设置一个'],['br','Host brauzerida <code>localhost:8080</code> da sahifangizni oching']];
+    var T=[['os','查看操作系统版本：<code>cat /etc/os-release</code>'],['upd','<code>sudo apt update</code>'],['upg','<code>sudo apt upgrade -y</code>'],['tz','时区：<code>Asia/Tashkent</code>'],['hn','主机名：<code>adu-lab</code>'],['usr','创建新用户并加入 <code>sudo</code> 组'],['ngx','安装 <code>nginx</code>'],['svc','启动 nginx 并设为开机自启'],['fw','ufw：放行 OpenSSH 和 Nginx HTTP，然后启用'],['idx','向 <code>/var/www/html/index.html</code> 写入包含 “ADU” 字样的页面'],['crl','用 <code>curl localhost</code> 检查'],['py','创建 venv 并激活，然后安装 <code>flask</code>'],['br','在宿主机浏览器中通过 <code>localhost:8080</code> 打开您的页面']];
     var done={};
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){ var ul=w.querySelector('.a07-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++; }); if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Server tayyor! Bu ketma-ketlik bulutdagi istalgan Ubuntu serverda ham aynan shunday.'; ul.appendChild(li);} stat(); }
+    function tasks(){ var ul=w.querySelector('.a07-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++; }); if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 服务器就绪！这套步骤在云上任何 Ubuntu 服务器上都完全一样。'; ul.appendChild(li);} stat(); }
     function ok(k){ if(!done[k]){done[k]=true;} tasks(); }
     function prompt(){ ps.textContent=(S.act?'(venv) ':'')+'talaba@'+S.host+':~$'; }
-    function stat(){ w.querySelector('.a07-st').innerHTML='nginx: '+(S.pk.nginx?(S.ngx.run?'ishlamoqda':'to‘xtagan')+(S.ngx.en?', enabled':''):'o‘rnatilmagan')+'<br>ufw: '+(S.ufw.on?'active ('+S.ufw.r.join(', ')+')':'inactive')+'<br>vaqt: '+S.tz+'<br>xost: '+S.host; }
+    function stat(){ w.querySelector('.a07-st').innerHTML='nginx: '+(S.pk.nginx?(S.ngx.run?'ishlamoqda':'已停止')+(S.ngx.en?', enabled':''):'未安装')+'<br>ufw: '+(S.ufw.on?'active ('+S.ufw.r.join(', ')+')':'inactive')+'<br>时间： '+S.tz+'<br>主机： '+S.host; }
     function allows(port){ if(!S.ufw.on) return true; return S.ufw.r.some(function(r){ return (port===22&&(r==='OpenSSH'||r==='22'||r==='22/tcp'))||(port===80&&(r==='Nginx HTTP'||r==='Nginx Full'||r==='80'||r==='80/tcp')); }); }
     function pageText(){ return S.page!==null?S.page:'<!DOCTYPE html>\n<html>\n<head>\n<title>Welcome to nginx!</title>\n...\n<h1>Welcome to nginx!</h1>\n...'; }
-    function needSudo(sudo,cmd){ if(sudo) return true; if(/^apt/.test(cmd)) out('E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock, are you root?'); else out(cmd.split(' ')[0]+': permission denied (root huquqi kerak) — buyruq oldiga sudo yozing'); return false; }
+    function needSudo(sudo,cmd){ if(sudo) return true; if(/^apt/.test(cmd)) out('E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock, are you root?'); else out(cmd.split(' ')[0]+': permission denied（需要 root 权限），请在命令前加 sudo'); return false; }
     function run(raw){
       var c=raw.trim();
-      if(S.pend){ var p=S.pend; S.pend=null; prompt(); out(c); if(/^y(es)?$/i.test(c)){ S.ufw.on=true; out('Firewall is active and enabled on system startup'); if(!allows(22)) out('\n*** SSH ulanishingiz uzildi! ***\n(trenajor) Haqiqiy serverda endi faqat konsol orqali kira olasiz. Bulutda esa bu — serverdan butunlay qulflanish. Hozir ufw’ni o‘chirib (sudo ufw disable), avval OpenSSH’ga ruxsat bering.'); chkfw(); } else out('Aborted'); return; }
+      if(S.pend){ var p=S.pend; S.pend=null; prompt(); out(c); if(/^y(es)?$/i.test(c)){ S.ufw.on=true; out('Firewall is active and enabled on system startup'); if(!allows(22)) out('\n*** 你的 SSH 连接已断开！ ***\n（模拟器）在真实服务器上，现在只能通过控制台登录。在云上这就是被彻底锁在服务器外。现在请关闭 ufw（sudo ufw disable），先放行 OpenSSH。'); chkfw(); } else out('Aborted'); return; }
       out(ps.textContent+' '+raw); if(!c) return; S.hist.push(c); S.hi=S.hist.length;
       var sudo=false; if(/^sudo\s+/.test(c)){ sudo=true; c=c.replace(/^sudo\s+/,''); }
       var m;
@@ -797,68 +797,68 @@ code{color:var(--accent)}
       if(c==='hostname -I'){ out('10.0.2.15'); return; }
       if(c==='df -h'){ out('Filesystem                         Size  Used Avail Use% Mounted on\n/dev/mapper/ubuntu--vg-ubuntu--lv   19G  '+(S.pk.nginx?'5.1G':'4.6G')+'   13G  27% /\n/dev/sda2                          2.0G  180M  1.7G  10% /boot'); return; }
       if(c==='free -h'){ out('               total        used        free      shared  buff/cache   available\nMem:           1.9Gi       310Mi       1.2Gi       1.0Mi       420Mi       1.5Gi\nSwap:          2.0Gi          0B       2.0Gi'); return; }
-      if(c==='apt update'||c==='apt-get update'){ if(!needSudo(sudo,c)) return; out('Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]\nGet:3 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]\nFetched 8 512 kB in 3s\nReading package lists... Done\n'+(S.upg?'所有的包是最新的.':'37 packages can be upgraded. Run \'apt list --upgradable\' to see them.')); S.upd=true; ok('upd'); return; }
-      if(/^apt(-get)? upgrade/.test(c)){ if(!needSudo(sudo,c)) return; if(!S.upd){ out('(trenajor) Avval sudo apt update — aks holda eski ro‘yxat bo‘yicha yangilaysiz.'); return; } if(!/-y\b/.test(c)){ out('37 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nDo you want to continue? [Y/n] (trenajor: avtomatik tasdiq uchun -y qo‘shing)'); return; }
+      if(c==='apt update'||c==='apt-get update'){ if(!needSudo(sudo,c)) return; out('Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]\nGet:3 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]\nFetched 8 512 kB in 3s\nReading package lists... Done\n'+(S.upg?'All packages are up to date.':'37 packages can be upgraded. Run \'apt list --upgradable\' to see them.')); S.upd=true; ok('upd'); return; }
+      if(/^apt(-get)? upgrade/.test(c)){ if(!needSudo(sudo,c)) return; if(!S.upd){ out('（模拟器）请先执行 sudo apt update，否则会按旧列表升级。'); return; } if(!/-y\b/.test(c)){ out('37 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nDo you want to continue? [Y/n] （模拟器：如需自动确认请加 -y）'); return; }
         out('Reading package lists... Done\nBuilding dependency tree... Done\nThe following packages will be upgraded: ... (37)\n37 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nSetting up ... Done'); S.upg=true; ok('upg'); return; }
-      if((m=c.match(/^apt(-get)? install\s+(.+)$/))){ if(!needSudo(sudo,c)) return; var ps2=m[2].split(/\s+/).filter(function(x){return x!=='-y';}); if(!S.upd){ out('E： 无法找到包 '+ps2[0]+'\n(trenajor) Paketlar ro‘yxati yangilanmagan: avval sudo apt update.'); return; }
-        var KN=['nginx','python3-venv','git','curl','python3-pip','htop','tree','mc','neofetch'], bad=ps2.filter(function(x){return KN.indexOf(x)<0;}); if(bad.length){ out('E： 无法找到包 '+bad[0]); return; }
-        if(!/-y\b/.test(c)) out('你想继续吗？ [Y/n]');
+      if((m=c.match(/^apt(-get)? install\s+(.+)$/))){ if(!needSudo(sudo,c)) return; var ps2=m[2].split(/\s+/).filter(function(x){return x!=='-y';}); if(!S.upd){ out('E: Unable to locate package '+ps2[0]+'\n（模拟器）软件包列表尚未更新：请先执行 sudo apt update。'); return; }
+        var KN=['nginx','python3-venv','git','curl','python3-pip','htop','tree','mc','neofetch'], bad=ps2.filter(function(x){return KN.indexOf(x)<0;}); if(bad.length){ out('E: Unable to locate package '+bad[0]); return; }
+        if(!/-y\b/.test(c)) out('Do you want to continue? [Y/n] Y  （模拟器：加 -y 就不会询问）');
         ps2.forEach(function(x){ S.pk[x]=true; }); out('Reading package lists... Done\nThe following NEW packages will be installed:\n  '+ps2.join(' ')+'\nSetting up '+ps2.join(', ')+' ...');
-        if(S.pk.nginx && ps2.indexOf('nginx')>=0){ S.ngx.run=true; S.ngx.en=true; out('Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.\n(trenajor) Ubuntu’da nginx o‘rnatilishi bilan avtomatik ishga tushadi va enabled bo‘ladi.'); ok('ngx'); }
+        if(S.pk.nginx && ps2.indexOf('nginx')>=0){ S.ngx.run=true; S.ngx.en=true; out('Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.\n（模拟器）在 Ubuntu 中，nginx 安装后会自动启动并处于 enabled 状态。'); ok('ngx'); }
         stat(); return; }
-      if((m=c.match(/^timedatectl(\s+set-timezone\s+(\S+))?$/))){ if(m[2]){ if(!needSudo(sudo,c)) return; if(!/^[A-Z][A-Za-z_]+\/[A-Z][A-Za-z_]+$/.test(m[2])){ out('Failed to set time zone: Invalid or not installed time zone \''+m[2]+'\''); return; } S.tz=m[2]; if(m[2]==='Asia/Tashkent') ok('tz'); else out('(trenajor) Topshiriqda Asia/Tashkent so‘ralgan.'); stat(); return; }
+      if((m=c.match(/^timedatectl(\s+set-timezone\s+(\S+))?$/))){ if(m[2]){ if(!needSudo(sudo,c)) return; if(!/^[A-Z][A-Za-z_]+\/[A-Z][A-Za-z_]+$/.test(m[2])){ out('Failed to set time zone: Invalid or not installed time zone \''+m[2]+'\''); return; } S.tz=m[2]; if(m[2]==='Asia/Tashkent') ok('tz'); else out('（模拟器）任务要求的是 Asia/Tashkent。'); stat(); return; }
         out('               Local time: (trenajor)\n                Time zone: '+S.tz+(S.tz==='Asia/Tashkent'?' (+05, +0500)':' (UTC, +0000)')+'\nSystem clock synchronized: yes\n              NTP service: active'); return; }
       if((m=c.match(/^hostnamectl(\s+set-hostname\s+(\S+))?$/))){ if(m[2]){ if(!needSudo(sudo,c)) return; if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(m[2])){ out('Invalid hostname \''+m[2]+'\''); return; } S.host=m[2]; prompt(); if(m[2]==='adu-lab') ok('hn'); stat(); return; } out(' Static hostname: '+S.host+'\nOperating System: Ubuntu 24.04.1 LTS\n          Kernel: Linux 6.8.0-generic'); return; }
-      if((m=c.match(/^adduser\s+(\S+)$/))){ if(!needSudo(sudo,c)) return; var u=m[1]; if(!/^[a-z][-a-z0-9_]*$/.test(u)){ out('adduser： 为了避免数字UID的模糊性，用户名必须以小写字母开始并仅包含小写字母，数字 - 和 _'); return; } if(S.users[u]){ out('adduser: The user `'+u+'\' already exists.'); return; } S.users[u]=[u]; out('info: Adding user `'+u+'\' ...\ninfo: Creating home directory `/home/'+u+'\' ...\nNew password: ********\nRetype new password: ********\npasswd: password updated successfully\n(trenajor: ism-sharif so‘rovlari o‘tkazib yuborildi)'); return; }
+      if((m=c.match(/^adduser\s+(\S+)$/))){ if(!needSudo(sudo,c)) return; var u=m[1]; if(!/^[a-z][-a-z0-9_]*$/.test(u)){ out('adduser: To avoid ambiguity with numerical UIDs, usernames must start with a lowercase letter and contain only lowercase letters, digits, - and _'); return; } if(S.users[u]){ out('adduser: The user `'+u+'\' already exists.'); return; } S.users[u]=[u]; out('info: Adding user `'+u+'\' ...\ninfo: Creating home directory `/home/'+u+'\' ...\nNew password: ********\nRetype new password: ********\npasswd: password updated successfully\n（模拟器：已跳过姓名等信息的询问）'); return; }
       if((m=c.match(/^usermod\s+-aG\s+(\S+)\s+(\S+)$/))){ if(!needSudo(sudo,c)) return; if(!S.users[m[2]]){ out('usermod: user \''+m[2]+'\' does not exist'); return; } if(S.users[m[2]].indexOf(m[1])<0) S.users[m[2]].push(m[1]); if(m[1]==='sudo'&&m[2]!=='talaba') ok('usr'); return; }
-      if((m=c.match(/^usermod\s+-G\s+(\S+)\s+(\S+)$/))){ out('(trenajor) Diqqat: -a siz -G foydalanuvchini BOSHQA barcha guruhlardan chiqaradi! To‘g‘risi: usermod -aG guruh nom'); return; }
+      if((m=c.match(/^usermod\s+-G\s+(\S+)\s+(\S+)$/))){ out('（模拟器）注意：不带 -a 的 -G 会把用户从所有其他组中移除！正确写法：usermod -aG 组名 用户名'); return; }
       if((m=c.match(/^groups\s+(\S+)$/))){ out(S.users[m[1]]?m[1]+' : '+S.users[m[1]].join(' '):'groups: \''+m[1]+'\': no such user'); return; }
       if((m=c.match(/^systemctl\s+(status|start|stop|restart|enable|disable|is-active)(\s+--now)?\s+(nginx|ssh)(\.service)?$/))){ var sv=m[3], op=m[1];
         if(sv==='nginx'&&!S.pk.nginx){ out('Unit nginx.service could not be found.'); return; }
-        if(op==='status'||op==='is-active'){ var st=sv==='ssh'||S.ngx.run; if(op==='is-active'){ out(st?'active':'inactive'); return; } out('● '+sv+'.service - '+(sv==='nginx'?'一个高性能网络服务器和一个反向代理服务器':'OpenBSD 安全外服务器')+'\n     Loaded: loaded (/usr/lib/systemd/system/'+sv+'.service; '+((sv==='ssh'||S.ngx.en)?'enabled':'disabled')+'; preset: enabled)\n     Active: '+(st?'active (running)':'inactive (dead)')); return; }
+        if(op==='status'||op==='is-active'){ var st=sv==='ssh'||S.ngx.run; if(op==='is-active'){ out(st?'active':'inactive'); return; } out('● '+sv+'.service - '+(sv==='nginx'?'A high performance web server and a reverse proxy server':'OpenBSD Secure Shell server')+'\n     Loaded: loaded (/usr/lib/systemd/system/'+sv+'.service; '+((sv==='ssh'||S.ngx.en)?'enabled':'disabled')+'; preset: enabled)\n     Active: '+(st?'active (running)':'inactive (dead)')); return; }
         if(!needSudo(sudo,'systemctl')) return;
-        if(sv==='ssh'){ out('(trenajor) SSH xizmatiga tegmaymiz — u ishlab turibdi.'); return; }
+        if(sv==='ssh'){ out('（模拟器）我们不动 SSH 服务——它正在运行。'); return; }
         if(op==='start'||op==='restart'){ S.ngx.run=true; } if(op==='stop'){ S.ngx.run=false; } if(op==='enable'){ S.ngx.en=true; if(m[2]) S.ngx.run=true; out('Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.'); } if(op==='disable'){ S.ngx.en=false; if(m[2]) S.ngx.run=false; }
         if(S.ngx.run&&S.ngx.en) ok('svc'); stat(); return; }
       if((m=c.match(/^ufw\s+(.+)$/))){ var a=m[1].trim();
         if(a==='status'||a==='status verbose'){ if(!sudo){ out('ERROR: You need to be root to run this script'); return; } out(S.ufw.on?'Status: active\n\nTo                         Action      From\n--                         ------      ----\n'+S.ufw.r.map(function(r){return (r+'                           ').slice(0,27)+'ALLOW       Anywhere';}).join('\n'):'Status: inactive'); return; }
         if(!needSudo(sudo,'ufw')) return;
         var mm=a.match(/^allow\s+(?:'([^']+)'|"([^"]+)"|(\S+))$/);
-        if(mm){ var rr=mm[1]||mm[2]||mm[3]; if(['OpenSSH','Nginx HTTP','Nginx HTTPS','Nginx Full','22','80','443','22/tcp','80/tcp','443/tcp'].indexOf(rr)<0){ if(/^Nginx/.test(rr)||rr==='nginx'){ out('ERROR: Could not find a profile matching \''+rr+'\'\n(trenajor) Profil nomlari: \'Nginx HTTP\', \'Nginx HTTPS\', \'Nginx Full\' — bo‘sh joy borligi uchun qo‘shtirnoqqa oling.'); return; } out('ERROR: Could not find a profile matching \''+rr+'\''); return; }
+        if(mm){ var rr=mm[1]||mm[2]||mm[3]; if(['OpenSSH','Nginx HTTP','Nginx HTTPS','Nginx Full','22','80','443','22/tcp','80/tcp','443/tcp'].indexOf(rr)<0){ if(/^Nginx/.test(rr)||rr==='nginx'){ out('ERROR: Could not find a profile matching \''+rr+'\'\n（模拟器）配置名称：\'Nginx HTTP\'、\'Nginx HTTPS\'、\'Nginx Full\'，名称中有空格，请加引号。'); return; } out('ERROR: Could not find a profile matching \''+rr+'\''); return; }
           if(S.ufw.r.indexOf(rr)<0) S.ufw.r.push(rr); out(S.ufw.on?'Rule added\nRule added (v6)':'Rules updated\nRules updated (v6)'); chkfw(); stat(); return; }
         if(a==='enable'){ if(S.ufw.on){ out('Firewall is active and enabled on system startup'); return; } out('Command may disrupt existing ssh connections. Proceed with operation (y|n)?'); S.pend='ufw'; ps.textContent='(y|n)?'; return; }
         if(a==='disable'){ S.ufw.on=false; out('Firewall stopped and disabled on system startup'); stat(); return; }
         if(a==='app list'){ out('Available applications:\n  Nginx Full\n  Nginx HTTP\n  Nginx HTTPS\n  OpenSSH'); return; }
-        out('错误： 不正确的语法'); return; }
+        out('ERROR: Invalid syntax'); return; }
       if((m=c.match(/^echo\s+(?:"([^"]*)"|'([^']*)')\s*\|\s*(sudo\s+)?tee\s+(-a\s+)?(\S+)$/))){ var txt=(m[1]!==undefined?m[1]:m[2]), path=m[5];
         if(path!=='/var/www/html/index.html'){ out(txt+'\n(trenajor) Topshiriqdagi fayl: /var/www/html/index.html'); return; }
-        if(!m[3]){ out('tee: /var/www/html/index.html: Permission denied\n(trenajor) Fayl root’ga tegishli — tee oldiga sudo yozing: echo "..." | sudo tee /var/www/html/index.html'); return; }
-        if(!S.pk.nginx){ out('tee: /var/www/html/index.html: No such file or directory\n(trenajor) Avval nginx o‘rnating — papka shunda paydo bo‘ladi.'); return; }
-        S.page=m[4]?(S.page||'')+'\n'+txt:txt; out(txt); if(/ADU/.test(S.page)) ok('idx'); else out('(trenajor) Sahifada «ADU» so‘zi bo‘lsin.'); return; }
-      if((m=c.match(/^echo\s+.*>\s*\/var\/www\/html\/index\.html$/))){ out('-bash: /var/www/html/index.html: Permission denied\n(trenajor) «sudo echo ... >» ishlamaydi: yo‘naltirishni sudo emas, bash bajaradi. To‘g‘risi: echo "..." | sudo tee /var/www/html/index.html'); return; }
+        if(!m[3]){ out('tee: /var/www/html/index.html: Permission denied\n（模拟器）该文件属于 root，请在 tee 前加 sudo：echo "..." | sudo tee /var/www/html/index.html'); return; }
+        if(!S.pk.nginx){ out('tee: /var/www/html/index.html: No such file or directory\n（模拟器）请先安装 nginx，目录才会出现。'); return; }
+        S.page=m[4]?(S.page||'')+'\n'+txt:txt; out(txt); if(/ADU/.test(S.page)) ok('idx'); else out('（模拟器）页面中应包含 “ADU” 字样。'); return; }
+      if((m=c.match(/^echo\s+.*>\s*\/var\/www\/html\/index\.html$/))){ out('-bash: /var/www/html/index.html: Permission denied\n（模拟器）“sudo echo ... >” 行不通：重定向是由 bash 而不是 sudo 执行的。正确写法：echo "..." | sudo tee /var/www/html/index.html'); return; }
       if(c==='cat /var/www/html/index.html'){ if(!S.pk.nginx){ out('cat: /var/www/html/index.html: No such file or directory'); return; } out(pageText()); return; }
       if(/^curl\s+(-s\s+)?(http:\/\/)?(localhost|127\.0\.0\.1)(:80)?\/?$/.test(c)){ if(!S.pk.nginx||!S.ngx.run){ out('curl: (7) Failed to connect to localhost port 80 after 0 ms: Couldn\'t connect to server'); return; } out(pageText()); if(S.page&&/ADU/.test(S.page)) ok('crl'); return; }
       if(c==='python3 --version'){ out('Python 3.12.3'); return; }
-      if(c==='python3 -m 的位置'){ if(!S.pk['python3-venv']){ out('The virtual environment was not created successfully because ensurepip is not\navailable.  On Debian/Ubuntu systems, you need to install the python3-venv\npackage using the following command.\n\n    apt install python3.12-venv'); return; } S.venv=true; return; }
-      if(c==='源地/bin/activate'||c==='. venv/bin/activate'){ if(!S.venv){ out('-bash： venv/bin/activate： 没有这样的文件或目录'); return; } S.act=true; prompt(); return; }
+      if(c==='python3 -m venv venv'){ if(!S.pk['python3-venv']){ out('The virtual environment was not created successfully because ensurepip is not\navailable.  On Debian/Ubuntu systems, you need to install the python3-venv\npackage using the following command.\n\n    apt install python3.12-venv'); return; } S.venv=true; return; }
+      if(c==='source venv/bin/activate'||c==='. venv/bin/activate'){ if(!S.venv){ out('-bash: venv/bin/activate: No such file or directory'); return; } S.act=true; prompt(); return; }
       if(c==='deactivate'){ S.act=false; prompt(); return; }
-      if((m=c.match(/^pip3?\s+install\s+(\S+)$/))){ if(sudo){ out('(trenajor) sudo pip — yomon odat. venv ichida sudo kerak emas.'); return; } if(!S.act){ out('error: externally-managed-environment\n\n× This environment is externally managed\n╰─> To install Python packages system-wide, try apt install python3-xyz ... or create a virtual environment.'); return; } out('Collecting '+m[1]+'\n  Downloading '+m[1]+'-x.y.z-py3-none-any.whl\nInstalling collected packages: ... '+m[1]+'\nSuccessfully installed '+m[1]+' (trenajor)'); if(m[1].toLowerCase()==='flask') ok('py'); return; }
+      if((m=c.match(/^pip3?\s+install\s+(\S+)$/))){ if(sudo){ out('（模拟器）sudo pip 是坏习惯。在 venv 里不需要 sudo。'); return; } if(!S.act){ out('error: externally-managed-environment\n\n× This environment is externally managed\n╰─> To install Python packages system-wide, try apt install python3-xyz ... or create a virtual environment.'); return; } out('Collecting '+m[1]+'\n  Downloading '+m[1]+'-x.y.z-py3-none-any.whl\nInstalling collected packages: ... '+m[1]+'\nSuccessfully installed '+m[1]+' (trenajor)'); if(m[1].toLowerCase()==='flask') ok('py'); return; }
       if(c==='ls'){ out((S.venv?'venv':'')); return; }
       if(c==='pwd'){ out('/home/talaba'); return; }
-      if(/^(nano|vim|vi)\s/.test(c)){ out('(trenajor) Matn muharriri trenajorda yo‘q. Faylga yozish uchun: echo "..." | sudo tee FAYL'); return; }
-      out(c.split(' ')[0]+': command not found  (trenajor: help)');
+      if(/^(nano|vim|vi)\s/.test(c)){ out('（模拟器）模拟器中没有文本编辑器。写入文件请用：echo "..." | sudo tee 文件'); return; }
+      out(c.split(' ')[0]+': command not found  （模拟器：help）');
     }
     function chkfw(){ if(S.ufw.on && allows(22) && allows(80)) ok('fw'); stat(); }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'){ if(S.hi>0){S.hi--; inp.value=S.hist[S.hi]||'';} e.preventDefault(); } else if(e.key==='ArrowDown'){ if(S.hi<S.hist.length){S.hi++; inp.value=S.hist[S.hi]||'';} e.preventDefault(); } });
     w.querySelector('.a07-run').addEventListener('click',go);
-    w.querySelector('.a07-addpf').addEventListener('click',function(){ var h=+w.querySelector('.a07-hp').value, g=+w.querySelector('.a07-gp').value; if(!(h>=1&&h<=65535&&g>=1&&g<=65535)) return; if(S.pf.some(function(p){return p[0]===h;})){ w.querySelector('.a07-pfl').textContent='host '+h+'-port band!'; return; } S.pf.push([h,g]); w.querySelector('.a07-pfl').innerHTML=S.pf.map(function(p){return 'TCP host '+p[0]+' → guest '+p[1];}).join('<br>'); });
+    w.querySelector('.a07-addpf').addEventListener('click',function(){ var h=+w.querySelector('.a07-hp').value, g=+w.querySelector('.a07-gp').value; if(!(h>=1&&h<=65535&&g>=1&&g<=65535)) return; if(S.pf.some(function(p){return p[0]===h;})){ w.querySelector('.a07-pfl').textContent='host '+h+'端口已被占用！'; return; } S.pf.push([h,g]); w.querySelector('.a07-pfl').innerHTML=S.pf.map(function(p){return 'TCP host '+p[0]+' → guest '+p[1];}).join('<br>'); });
     w.querySelector('.a07-open').addEventListener('click',function(){ var bp=+w.querySelector('.a07-bp').value, br=w.querySelector('.a07-br'), r=S.pf.filter(function(p){return p[0]===bp;})[0];
-      if(!r){ br.innerHTML=':ik-yoq: <b>Saytga ulanib bo‘lmadi</b> (ERR_CONNECTION_REFUSED). Host '+bp+'没有NAT端口调度规则.'; return; }
-      if(r[1]!==80){ br.innerHTML=':ik-yoq: VM ichidagi '+r[1]+'- 没有Web服务器. nginx会听到80号端口.'; return; }
-      if(!S.pk.nginx||!S.ngx.run){ br.innerHTML=':ik-yoq: <b>Ulanish uzildi</b> (ERR_CONNECTION_RESET). Port yo‘naltirilgan, lekin VM’da veb-server ishlamayapti.'; return; }
-      if(!allows(80)){ br.innerHTML=':ik-vaqt: <b>Kutish vaqti tugadi</b> (ERR_CONNECTION_TIMED_OUT). ufw 80-portni bloklayapti.'; return; }
-      var pg=S.page; br.innerHTML=pg?':ik-ok: Sahifa ochildi: <code>'+pg.replace(/</g,'&lt;').slice(0,120)+'</code>':':ik-ok: «Welcome to nginx!» standart sahifasi ochildi. Endi o‘z sahifangizni yozing.'; if(pg&&/ADU/.test(pg)&&bp===8080) ok('br'); });
+      if(!r){ br.innerHTML=':ik-yoq: <b>无法访问此网站</b>（ERR_CONNECTION_REFUSED）。宿主机端口 '+bp+'上没有任何程序监听：缺少 NAT 端口转发规则。'; return; }
+      if(r[1]!==80){ br.innerHTML=':ik-yoq: 虚拟机内部的 '+r[1]+'端口上没有 Web 服务器。nginx 监听 80 端口。'; return; }
+      if(!S.pk.nginx||!S.ngx.run){ br.innerHTML=':ik-yoq: <b>连接已重置</b>（ERR_CONNECTION_RESET）。端口已转发，但虚拟机中的 Web 服务器没有运行。'; return; }
+      if(!allows(80)){ br.innerHTML=':ik-vaqt: <b>连接超时</b>（ERR_CONNECTION_TIMED_OUT）。ufw 阻止了 80 端口。'; return; }
+      var pg=S.page; br.innerHTML=pg?':ik-ok: 页面已打开：<code>'+pg.replace(/</g,'&lt;').slice(0,120)+'</code>':':ik-ok: 默认的 “Welcome to nginx!” 页面已打开。现在编写你自己的页面。'; if(pg&&/ADU/.test(pg)&&bp===8080) ok('br'); });
     out('Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-generic x86_64)  — trenajor\n\n * Documentation:  https://help.ubuntu.com\n\n37 updates can be applied immediately.\nLast login: (trenajor) from 10.0.2.2\n'); prompt(); tasks();
   })();
   </script>
@@ -866,10 +866,10 @@ code{color:var(--accent)}
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"sudo 和路由","task":"<pre class=\"code\">sudo echo \"Salom\" &gt; /var/www/html/index.html</pre>","predict":{"q":"Nima bo‘ladi?","o":["Fayl yoziladi","Permission denied","Fayl o‘chadi","服务器正在重新加载"],"a":1},"result":"<code>Permission denied</code>","why":"<code>&gt;</code> 你的普通主机会执行转发，而不是 sudo. 它没有写入文件权限.","more":"To‘g‘risi: <code>echo \"Salom\" | sudo tee /var/www/html/index.html</code>."},
-   {"t":"更新和升级","task":"<p>新服务器上的第一个命令 <code>sudo apt upgrade -y</code> 是 （<code>update</code> 没有）.</p>","predict":{"q":"Natija?","o":["将最新版本安装","只有在旧 （本地） 列表中安装特定的更新，或者什么都没有","错误：没有找到apt","重新设置 OT"],"a":1},"result":"根据旧列表","why":"upgrade lokal paketlar ro‘yxatiga tayanadi; uni update yangilaydi.","more":"所以我们总是对着： <code>sudo apt update &amp;&amp; sudo apt upgrade -y</code>."},
-   {"t":"usermod -G","task":"<p><code>sudo usermod -G sudo ali</code> 已完成 （<code>-a</code> 已经忘记了）. <code>docker</code> 和第 <code>www-data</code> 他们在各个派别中.</p>","predict":{"q":"哪些群体 （除了主要群组） 中会留下阿里？","o":["docker，www-data，sudo 在线服务器","faqat sudo","hech qaysi","docker, www-data"],"a":1},"result":"faqat sudo","why":"<code>-G</code> qo‘shimcha guruhlar ro‘yxatini to‘liq almashtiradi; <code>-a</code> (append) qo‘shadi.","more":"始终是 <code>usermod -aG guruh nom</code>."},
-   {"t":"Port yo‘naltirish","task":"<p>nginx VM’da ishlayapti, ufw 80-portga ruxsat bergan. NAT’da qoida: host 8080 → guest 8080. Host brauzerida <code>localhost:8080</code> ochildi.</p>","predict":{"q":"Sahifa ochiladimi?","o":["Ha","没有 请求将访问虚拟机的 8080 端口，而 nginx 在 80 端口","仅使用 HTTPS","只有在重新加载后"],"a":1},"result":"Ochilmaydi","why":"这个规则将流量转移到 guest 8080 上，那里没有监听.","more":"正确的是：主机8080 → 客人80"}]
+  [{"t":"sudo 与重定向","task":"<pre class=\"code\">sudo echo \"Salom\" &gt; /var/www/html/index.html</pre>","predict":{"q":"会发生什么？","o":["文件写入成功","Permission denied","文件被删除","服务器重启"],"a":1},"result":"<code>Permission denied</code>","why":"<code>&gt;</code> 重定向不是由 sudo 执行的，而是由你的普通 bash 会话执行的，它没有写入该文件的权限。","more":"正确写法：<code>echo \"Salom\" | sudo tee /var/www/html/index.html</code>。"},
+   {"t":"update 与 upgrade","task":"<p>在新服务器上执行的第一条命令是 <code>sudo apt upgrade -y</code>（没有执行 <code>update</code>）。</p>","predict":{"q":"结果是什么？","o":["安装最新版本","只安装旧（本地）列表中已知的更新，或什么也不装","错误：找不到 apt","操作系统被重装"],"a":1},"result":"按旧列表进行","why":"upgrade 依赖本地软件包列表，该列表由 update 更新。","more":"所以要始终成对使用：<code>sudo apt update &amp;&amp; sudo apt upgrade -y</code>。"},
+   {"t":"usermod -G","task":"执行了 <p><code>sudo usermod -G sudo ali</code>（忘了加 <code>-a</code>）。ali 原来在 <code>docker</code> 和 <code>www-data</code> 组中。</p>","predict":{"q":"ali 会留在哪些组中（主组除外）？","o":["docker、www-data、sudo","只有 sudo","哪个都不接","docker, www-data"],"a":1},"result":"只有 sudo","why":"<code>-G</code> 会整个替换附加组列表；<code>-a</code>（append）才是追加。","more":"始终是 <code>usermod -aG guruh nom</code>."},
+   {"t":"端口转发","task":"<p>nginx 在虚拟机中运行，ufw 放行了 80 端口。NAT 规则为 host 8080 → guest 8080。在宿主机浏览器中打开了 <code>localhost:8080</code>。</p>","predict":{"q":"页面能打开吗？","o":["Ha","不会：请求发到虚拟机的 8080 端口，而 nginx 在 80 端口","只能用 HTTPS","只有重启后才行"],"a":1},"result":"打不开","why":"规则把流量转到 guest 8080，那里没有任何程序监听。","more":"正确规则：host 8080 → guest 80。"}]
   </script></div>
 </section>
 
@@ -879,7 +879,7 @@ code{color:var(--accent)}
 
   <h3>1. 命令 ↔ 作用</h3>
   <div class="w-match" data-title="Linux 服务器命令"><script type="application/json">
-  [["sudo apt update","更新软件包列表"],["sudo apt upgrade -y","将安装的软件包更新到最新版本"],["sudo timedatectl set-timezone 亚洲/ 塔什干特 的时间","设置时区"],["sudo usermod -aG sudo ali 在线下载","将用户添加到 sudo 组"],["sudo systemctl enable --now nginx","现在喜欢服务并加入自动化培训"],["sudo ufw 允许 OpenSSH","在安全墙上允许SSH （22端口）"],["python3 -m 的位置","创建一个单独的Python环境"],["curl localhost","在终端上获取服务器上的网页"]]
+  [["sudo apt update","更新软件包列表"],["sudo apt upgrade -y","把已安装的软件包升级到新版本"],["sudo timedatectl set-timezone Asia/Tashkent","设置时区"],["sudo usermod -aG sudo ali","把用户加入 sudo 组"],["sudo systemctl enable --now nginx","立即启动服务并设为开机自启"],["sudo ufw allow OpenSSH","在防火墙中放行 SSH（22 端口）"],["python3 -m venv venv","为项目创建独立的 Python 环境"],["curl localhost","在终端中获取服务器的网页"]]
   </script></div>
 
   <h3>2. 读取 /etc/os-release</h3>
@@ -887,7 +887,7 @@ code{color:var(--accent)}
   <script type="text/plain" class="kod">
 d = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nVERSION_CODENAME=noble\ntamom","out":"OT: Ubuntu 24.04.1 LTS, kod nomi: noble"},{"in":"PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nVERSION_CODENAME=bookworm\ntamom","out":"OT: Debian GNU/Linux 12 (bookworm), kod nomi: bookworm"},{"in":"NAME=\"Alpine Linux\"\nPRETTY_NAME=\"Alpine Linux v3.20\"\ntamom","out":"OT: Alpine Linux v3.20, kod nomi: ?","nom":"kod nomi yo‘q"},{"in":"HOME_URL=https://x.org/\ntamom","out":"OT: ?, kod nomi: ?"}]</script>
+  <script type="application/json" class="testlar">[{"in":"NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nVERSION_CODENAME=noble\ntamom","out":"OT: Ubuntu 24.04.1 LTS, kod nomi: noble"},{"in":"PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nVERSION_CODENAME=bookworm\ntamom","out":"OT: Debian GNU/Linux 12 (bookworm), kod nomi: bookworm"},{"in":"NAME=\"Alpine Linux\"\nPRETTY_NAME=\"Alpine Linux v3.20\"\ntamom","out":"OT: Alpine Linux v3.20, kod nomi: ?","nom":"没有代号"},{"in":"HOME_URL=https://x.org/\ntamom","out":"OT: ?, kod nomi: ?"}]</script>
   <script type="text/plain" class="yechim">
 d = {}
 while True:
@@ -920,7 +920,7 @@ print(f"Jami o‘zgarish: {up + new + rm}")
 P = {"OpenSSH": [22], "Nginx HTTP": [80], "Nginx HTTPS": [443], "Nginx Full": [80, 443]}
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nOpenSSH\nNginx HTTP\n3\n22\n80\n443","out":"22: ruxsat\n80: ruxsat\n443: bloklangan"},{"in":"1\nNginx Full\n2\n443\n22","out":"443: ruxsat\n22: bloklangan","nom":"SSH unutildi!"},{"in":"2\n8080/tcp\nOpenSSH\n2\n8080\n80","out":"8080: ruxsat\n80: bloklangan"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nOpenSSH\nNginx HTTP\n3\n22\n80\n443","out":"22: ruxsat\n80: ruxsat\n443: bloklangan"},{"in":"1\nNginx Full\n2\n443\n22","out":"443: ruxsat\n22: bloklangan","nom":"忘了 SSH！"},{"in":"2\n8080/tcp\nOpenSSH\n2\n8080\n80","out":"8080: ruxsat\n80: bloklangan"}]</script>
   <script type="text/plain" class="yechim">
 P = {"OpenSSH": [22], "Nginx HTTP": [80], "Nginx HTTPS": [443], "Nginx Full": [80, 443]}
 n = int(input())
@@ -943,7 +943,7 @@ for i in range(m):
 disk = int(input())
 ram = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"20\n2","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 2 GB\n/: 15 GB"},{"in":"50\n8","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 4 GB\n/: 43 GB","nom":"swap chegaralangan"},{"in":"12\n4","out":"Xato: disk juda kichik"},{"in":"25\n4","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 4 GB\n/: 18 GB"}]</script>
+  <script type="application/json" class="testlar">[{"in":"20\n2","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 2 GB\n/: 15 GB"},{"in":"50\n8","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 4 GB\n/: 43 GB","nom":"swap 受限"},{"in":"12\n4","out":"Xato: disk juda kichik"},{"in":"25\n4","out":"/boot/efi: 1 GB\n/boot: 2 GB\nswap: 4 GB\n/: 18 GB"}]</script>
   <script type="text/plain" class="yechim">
 disk = int(input())
 ram = int(input())
@@ -963,7 +963,7 @@ else:
   <script type="text/plain" class="kod">
 nom = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"talaba","out":"Yaroqli"},{"in":"Ali","out":"Yaroqsiz","nom":"katta harf"},{"in":"2ali","out":"Yaroqsiz","nom":"raqam bilan boshlanadi"},{"in":"ali_2026","out":"Yaroqli"},{"in":"a-b","out":"Yaroqli"},{"in":"abdulla.karimov","out":"Yaroqsiz","nom":"nuqta"},{"in":"abcdefghijklmnopqrstuvwxyzabcdefg","out":"Yaroqsiz","nom":"33 belgi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"talaba","out":"Yaroqli"},{"in":"Ali","out":"Yaroqsiz","nom":"大写字母"},{"in":"2ali","out":"Yaroqsiz","nom":"以数字开头"},{"in":"ali_2026","out":"Yaroqli"},{"in":"a-b","out":"Yaroqli"},{"in":"abdulla.karimov","out":"Yaroqsiz","nom":"点号"},{"in":"abcdefghijklmnopqrstuvwxyzabcdefg","out":"Yaroqsiz","nom":"33 个字符"}]</script>
   <script type="text/plain" class="yechim">
 nom = input().strip()
 ruxsat = "abcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -1014,7 +1014,7 @@ table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid #CBD5E1; padding: 6px 10px; text-align: left; }
 th { background: #E0F2FE; }
   </script>
-  <script type="application/json" class="talablar">[{"js":"var h=document.querySelector('h1');return !!h && h.textContent.indexOf('ADU')>=0","nom":"h1 标题中包含了ADU"},{"js":"return Array.prototype.some.call(document.querySelectorAll('p'),function(p){return p.textContent.indexOf('Ubuntu')>=0;})","nom":"包含\" Ubuntu \"字的段落"},{"sel":"table tbody tr","min":3,"nom":"在表中至少有3个程序行 （tbody）"},{"js":"return document.title.trim().length>0","nom":"页面标题不是空的"}]</script>
+  <script type="application/json" class="talablar">[{"js":"var h=document.querySelector('h1');return !!h && h.textContent.indexOf('ADU')>=0","nom":"h1 标题中包含 “ADU” 字样"},{"js":"return Array.prototype.some.call(document.querySelectorAll('p'),function(p){return p.textContent.indexOf('Ubuntu')>=0;})","nom":"包含 “Ubuntu” 字样的段落"},{"sel":"table tbody tr","min":3,"nom":"表格中至少有 3 行软件（tbody）"},{"js":"return document.title.trim().length>0","nom":"页面标题（title）不为空"}]</script>
   <script type="text/plain" class="yechim">
 <!DOCTYPE html>
 <html lang="uz">
@@ -1092,7 +1092,7 @@ print("sudo apt install -y " + " ".join(paketlar))
 d = {}
 # «tamom» kelguncha kalit-qiymatlarni o‘qing
     </script>
-    <script type="application/json" class="testlar">[{"in":"root_login no\nufw active\nupdates 0\npassword_auth no\ntimezone Asia/Tashkent\ntamom","out":"Ball: 5/5\nServer tayyor"},{"in":"root_login yes\nufw inactive\nupdates 37\npassword_auth yes\ntimezone Etc/UTC\ntamom","out":"Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)\nXavf: ufw yoqilmagan\nDiqqat: 37 ta yangilanish o‘rnatilmagan\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nTavsiya: vaqt mintaqasi Asia/Tashkent\nBall: 0/5\nXavfli holat"},{"in":"root_login no\nufw active\nupdates 5\npassword_auth yes\ntimezone Asia/Tashkent\ntamom","out":"Diqqat: 5 ta yangilanish o‘rnatilmagan\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nBall: 3/5\nYaxshi, lekin tuzating"},{"in":"timezone Asia/Tashkent\nufw active\ntamom","out":"Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nBall: 3/5\nYaxshi, lekin tuzating","nom":"kalitlar yetishmaydi, tartib boshqa"}]</script>
+    <script type="application/json" class="testlar">[{"in":"root_login no\nufw active\nupdates 0\npassword_auth no\ntimezone Asia/Tashkent\ntamom","out":"Ball: 5/5\nServer tayyor"},{"in":"root_login yes\nufw inactive\nupdates 37\npassword_auth yes\ntimezone Etc/UTC\ntamom","out":"Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)\nXavf: ufw yoqilmagan\nDiqqat: 37 ta yangilanish o‘rnatilmagan\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nTavsiya: vaqt mintaqasi Asia/Tashkent\nBall: 0/5\nXavfli holat"},{"in":"root_login no\nufw active\nupdates 5\npassword_auth yes\ntimezone Asia/Tashkent\ntamom","out":"Diqqat: 5 ta yangilanish o‘rnatilmagan\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nBall: 3/5\nYaxshi, lekin tuzating"},{"in":"timezone Asia/Tashkent\nufw active\ntamom","out":"Xavf: root sifatida SSH kirish yopilsin (PermitRootLogin no)\nTavsiya: SSH kalit bilan kirish (PasswordAuthentication no)\nBall: 3/5\nYaxshi, lekin tuzating","nom":"缺少键，顺序不同"}]</script>
     <script type="text/plain" class="yechim">
 d = {}
 while True:
@@ -1152,11 +1152,11 @@ else:
     <div><span class="e">:ik-qalqon:</span><b>安全</b>暴露在互联网上的服务器会不断遭到通过SSH猜密码的尝试——ufw、密钥登录和及时更新是必须的。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"更新包列表的命令是什么？","o":["sudo apt update","sudo apt upgrade","sudo apt 安装更新","sudo update"],"a":0,"e":"更新列表，升级包本身."},
-   {"q":"让 nginx 在计算机重新启动时自动启动？","o":["sudo systemctl enable nginx","sudo systemctl start nginx","sudo nginx --auto 在线服务","sudo apt enable nginx"],"a":0,"e":"添加 enable  自动启动 （只有现在开始）."},
-   {"q":"在SSH连接下如何安全地启动UFO？","o":["ufw 允许 OpenSSH，然后启用","ufw 启用，然后 ufw 允许 OpenSSH","ufw disable","ufw reset"],"a":0,"e":"如果不这样做，22号端口将会被关闭."},
-   {"q":"<code>echo \"Salom\" | sudo tee /var/www/html/index.html</code> nima qiladi?","o":["将root的权限写入文件并显示","Faylni o‘chiradi","仅显示在屏幕上","重新加载 nginx"],"a":0,"e":"tee — kirishni ham faylga, ham ekranga yozadi; sudo uni root qiladi."},
-   {"q":"VM’dagi nginx sahifasini host brauzerida <code>localhost:8080</code> orqali ochish uchun NAT qoidasi?","o":["host 8080 → guest 80","host 80 → guest 8080","host 8080 → guest 8080","host 22 → guest 80"],"a":0,"e":"主机端口为8080，VM中的nginx端口是80"}]
+  [{"q":"哪条命令用于更新软件包列表？","o":["sudo apt update","sudo apt upgrade","sudo apt install update","sudo update"],"a":0,"e":"update 更新列表，upgrade 升级软件包本身。"},
+   {"q":"要让 nginx 在计算机重启后自动启动，应执行什么？","o":["sudo systemctl enable nginx","sudo systemctl start nginx","sudo nginx --auto","sudo apt enable nginx"],"a":0,"e":"enable 设为开机自启（start 只是现在启动）。"},
+   {"q":"通过 SSH 连接时，安全启用 ufw 的顺序是什么？","o":["先 ufw allow OpenSSH，再 ufw enable","先 ufw enable，再 ufw allow OpenSSH","ufw disable","ufw reset"],"a":0,"e":"否则 22 端口关闭，连接中断。"},
+   {"q":"<code>echo \"Salom\" | sudo tee /var/www/html/index.html</code> 的作用是什么？","o":["以 root 权限把 “Salom” 写入文件，同时显示在屏幕上","删除文件","只显示在屏幕上","重新加载 nginx"],"a":0,"e":"tee 把输入同时写到文件和屏幕；sudo 让它以 root 身份运行。"},
+   {"q":"要在宿主机浏览器中用 <code>localhost:8080</code> 打开虚拟机里的 nginx 页面，NAT 规则应是什么？","o":["host 8080 → guest 80","host 80 → guest 8080","host 8080 → guest 8080","host 22 → guest 80"],"a":0,"e":"宿主机端口 8080，虚拟机内 nginx 端口 80。"}]
   </script></div>
 </section>
 
@@ -1192,7 +1192,7 @@ else:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习主题：<b>“虚拟化技术：虚拟机、虚拟机监控器与容器的比较”</b>（6 学时）。这次的重点是<b>搭建软件环境</b>：为你所分配题目中的环境编写在虚拟机中手工配置的命令脚本（更新、用户、软件包、服务、ufw），然后简要设想同一环境在容器中（实验课 8 的主题）如何描述，并从时间、体积、可复现性、隔离性和安全性方面比较两种方式。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["在Flask中的Telegram机器人后台：Python venv，systemd服务，只有SSH在UFO.","静态投资组合站点： nginx，为HTTPS提供443端口.","LAMP环境：Apache，MariaDB， PHP 适合小型博客.","Node.js ilovasi: nodejs va npm, 3000-port, nginx reverse proxy.","朱庇特笔记本服务器： Python venv，8888端口仅在主机上进行网.","PostgreSQL 数据库服务器：仅使用内部网络连接.","使用Git服务器 （单个存储库） 和SSH密钥登录.","文件共享服务器：Samba，用于部门内部网络.","监控台：一个htop，带有小脚本的磁盘和RAM报告.","准备使用Moodle： nginx，PHP-FPM数据库套件.","让戈项目： venv，gunicorn， nginx.","强化服务器的网络安全实践： root 登录开放，密钥访问， ufw."]
+  ["Flask 编写的 Telegram 机器人后端：Python venv、systemd 服务，ufw 只放行 SSH。","静态作品集网站：nginx，为 HTTPS 准备 443 端口。","LAMP 环境：Apache、MariaDB、PHP，用于小型博客。","Node.js 应用：nodejs 和 npm，3000 端口，nginx 反向代理。","Jupyter Notebook 服务器：Python venv，8888 端口仅限 host-only 网络。","PostgreSQL 数据库服务器：只允许内网连接。","Git 服务器（bare 仓库），使用 SSH 密钥登录。","文件共享服务器：Samba，供教研室内网使用。","监控实验台：htop，用小脚本生成磁盘和内存报告。","为 Moodle 做准备：nginx、PHP-FPM、数据库软件包。","Django 项目：venv、gunicorn、nginx。","网络安全演练用的“加固”服务器：禁用 root 登录、密钥登录、ufw。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1390,7 +1390,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1404,7 +1404,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1413,7 +1413,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1536,7 +1536,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

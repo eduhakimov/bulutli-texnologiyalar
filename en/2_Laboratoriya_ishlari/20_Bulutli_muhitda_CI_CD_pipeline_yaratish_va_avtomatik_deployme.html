@@ -684,14 +684,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before you open the card, try to state the definition yourself.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Continuous integration (CI)","d":"The goal is to automatically assemble and test the code for each commit or pull request, so that errors can be detected immediately without interfering with other people's code."},
-   {"t":"Continuous Delivery","d":"Har muvaffaqiyatli o‘zgarish production’ga chiqarishga tayyor holga keltiriladi (staging’da sinalgan); production’ga chiqarish — bir tugma yoki tasdiq bilan."},
-   {"t":"Continuous Deployment","d":"After all the checks are done, a change is automatically released into production without human approval, requiring extensive testing and monitoring."},
-   {"t":"Pipeline, stage, job and step","d":"Pipeline — butun avtomatik jarayon; stage/job — mantiqiy bosqich (test, build, deploy); step — bitta buyruq yoki tayyor action. Job’lar parallel yoki ketma-ket (needs) ishlaydi."},
-   {"t":"Runner (agent)","d":"The machine that performs the pipeline steps is either provided by the provider (GitHub-hosted runner, Microsoft-hosted agent) or your own server (self-hosted)."},
-   {"t":"Artefact and Registry","d":"The artifact is the result of build (Docker image, packet, zip). Registry where they are stored: Docker Hub, GitHub Container Registry, Amazon ECR, Azure Container Registry and Google Artifact Registry."},
-   {"t":"Blue-green and canary","d":"Blue-green the new version is uploaded in a separate environment, and traffic is routed instantly (easy to backtrack). Canary initially a small fraction of users (say 5%) are routed to the new version, if metrics are good gradually all."},
-   {"t":"Secrets (secret variables)","d":"Token, parol, kalitlar pipeline sozlamalarida shifrlangan holda saqlanadi va <code>${{ secrets.NOMI }}</code> kabi havola bilan ishlatiladi; loglarda yashiriladi. Kodga hech qachon yozilmaydi."}
+   {"t":"Continuous Integration (CI)","d":"Building and testing code automatically on every commit or pull request. The aim is to find an error immediately, before it gets mixed into other people’s code."},
+   {"t":"Continuous Delivery","d":"Every successful change is brought to a state ready for production release (tested on staging); releasing to production takes one button or an approval."},
+   {"t":"Continuous Deployment","d":"A change that passes all checks goes to production automatically, without human approval. It requires strong tests and monitoring."},
+   {"t":"Pipeline, stage, job, step","d":"A pipeline is the whole automated process; a stage/job is a logical phase (test, build, deploy); a step is a single command or ready-made action. Jobs run in parallel or in sequence (needs)."},
+   {"t":"Runner (agent)","d":"The machine that runs pipeline steps: provided by the provider (GitHub-hosted runner, Microsoft-hosted agent) or your own server (self-hosted)."},
+   {"t":"Artifact and registry","d":"An artifact is a build result (Docker image, package, zip). A registry is where they are stored: Docker Hub, GitHub Container Registry, Amazon ECR, Azure Container Registry, Google Artifact Registry."},
+   {"t":"Blue-green and canary","d":"Blue-green: the new version is brought up in a separate environment and traffic is switched at once (rolling back is easy). Canary: first a small share of users (for example, 5%) is sent to the new version, and if the metrics are good, gradually everyone."},
+   {"t":"Secrets (secret variables)","d":"Tokens, passwords and keys are stored encrypted in the pipeline settings and used through references like <code>${{ secrets.NOMI }}</code>; they are hidden in logs. They are never written into code."}
   ]
   </script></div>
 </section>
@@ -708,10 +708,10 @@ code{color:var(--accent)}
         <rect x="5" y="80" width="80" height="44" rx="10" fill="rgba(148,163,184,.14)" stroke="#94A3B8"/><text x="45" y="106">git push</text>
         <rect x="100" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="137" y="106">lint</text>
         <rect x="190" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="227" y="106">test</text>
-        <rect x="280" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="317" y="100">build</text><text x="317" y="115">obraz</text>
+        <rect x="280" y="80" width="75" height="44" rx="10" fill="rgba(14,165,233,.14)" stroke="#0EA5E9"/><text x="317" y="100">build</text><text x="317" y="115">image</text>
         <rect x="370" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="407" y="100">push</text><text x="407" y="115">registry</text>
         <rect x="460" y="80" width="80" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="500" y="106">staging</text>
-        <rect x="555" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="592" y="106">tasdiq</text>
+        <rect x="555" y="80" width="75" height="44" rx="10" fill="rgba(234,88,12,.14)" stroke="#EA580C"/><text x="592" y="106">confirmation</text>
         <rect x="645" y="80" width="90" height="44" rx="10" fill="rgba(5,150,105,.16)" stroke="#059669"/><text x="690" y="100">production</text><text x="690" y="115">canary → 100%</text>
       </g>
       <path d="M85 102 L98 102 M175 102 L188 102 M265 102 L278 102 M355 102 L368 102 M445 102 L458 102 M540 102 L553 102 M630 102 L643 102" stroke="#94A3B8" stroke-width="1.6" marker-end="url(#a20-ar)"/>
@@ -731,10 +731,10 @@ code{color:var(--accent)}
     <tr><td>Jenkins</td><td><code>Jenkinsfile</code></td><td>On your own server</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In Continuous Delivery, every change is automatically released to production without human approval.","a":false,"e":"It's Continuous Deployment, ready to release changes in Delivery but with production confirmation."},
-   {"s":"It makes sense to put the lint and unit tests at the beginning of the pipeline.","a":true,"e":"They're fast and inexpensive catch bugs before slow build and deploy."},
-   {"s":"Writing the cloud key directly to a workflow file is convenient and secure.","a":false,"e":"Anyone who accesses the repository receives a key. The key is kept secret or given temporary access through OIDC."},
-   {"s":"The bug in the new version of Canary deployment affects only a subset of users.","a":true,"e":"Avval kichik foiz yangi versiyaga yo‘naltiriladi; metrikalar yomonlashsa — rollback."}]
+  [{"s":"In Continuous Delivery every change goes to production automatically without human approval.","a":false,"e":"That is Continuous Deployment. In Delivery a change is ready for release, but going to production requires approval."},
+   {"s":"It makes sense to put lint and unit tests at the start of the pipeline.","a":true,"e":"They are fast and cheap: they catch an error before the slow build and deploy."},
+   {"s":"Writing a cloud key directly into a workflow file is convenient and safe.","a":false,"e":"Anyone who sees the repository gets the key. A key is kept in secrets, or short-lived access is obtained through OIDC."},
+   {"s":"With a canary deploy, a bug in the new version affects only part of the users.","a":true,"e":"First a small percentage is sent to the new version; if the metrics get worse, rollback."}]
   </script></div>
 </section>
 
@@ -790,57 +790,57 @@ code{color:var(--accent)}
     var ST={checkout:['checkout',1],install:['install deps',2],lint:['lint',1],unit:['unit-test',4],scan:['secret-scan',1],build:['build image',3],push:['push registry',1],stg:['deploy-staging',2],integ:['integration-test',5],approve:['approval',10],prod:['deploy-prod',3]};
     var ORDER=['checkout','install','lint','unit','scan','build','push','stg','integ','approve','prod'];
     var flow=[], busy=false, done={}, M={deploys:0,fails:0,mttr:[],runs:0};
-    var MIS=[['ORDER','The correct order is checkout → ... unit-test ... → build → push → ... deploy-prod'],['BLOCK','The committee that violated the test should not reach production'],['SECRET','Stop key in code at secret-scan'],['CANARY','Error in real traffic only Losses should not exceed 5% of users'],['CLEAN','The clean committee should go into production through staging , integration-test and approval'],['DORA','Run at least 5 times and see DORA metrics']];
-    function mis(){var ul=q('.a20-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Pipeline ishonchli — endi juma kechqurun ham deploy qo‘rqinchli emas!'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    var MIS=[['ORDER','The correct order: checkout → … unit-test … → build → push → … deploy-prod'],['BLOCK','A commit that breaks a test must not reach production'],['SECRET','A key in the code must be stopped by secret-scan'],['CANARY','For the “fails only on real traffic” commit, damage must not exceed 5% of users'],['CLEAN','A clean commit must reach production through staging, integration-test and approval'],['DORA','Run it at least 5 times and look at the DORA metrics']];
+    function mis(){var ul=q('.a20-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: The pipeline is reliable: now even a Friday evening deploy is not scary!'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('MISSION ACCOMPLISHED: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function log(t){var l=q('.a20-log'); l.textContent+='\n'+t; l.scrollTop=l.scrollHeight;}
     function pool(){ var p=q('.a20-pool'); p.innerHTML=''; ORDER.forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.textContent='+ '+ST[k][0]; b.disabled=flow.indexOf(k)>=0||busy; b.addEventListener('click',function(){ flow.push(k); draw(); }); p.appendChild(b); }); }
-    function draw(cls){ var f=q('.a20-flow'); f.innerHTML=''; if(!flow.length){ f.innerHTML='<span style="color:var(--muted);font-size:.85rem">(bo‘sh pipeline)</span>'; }
-      flow.forEach(function(k,i){ if(i){ var a=document.createElement('span'); a.className='a20-arr'; a.textContent='→'; f.appendChild(a);} var s=document.createElement('span'); s.className='a20-st'+(cls&&cls[i]?' '+cls[i]:''); s.textContent=ST[k][0]+' '; var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.title='o‘chirish'; x.addEventListener('click',function(){ if(busy) return; flow.splice(i,1); draw(); }); s.appendChild(x); f.appendChild(s); }); pool(); }
+    function draw(cls){ var f=q('.a20-flow'); f.innerHTML=''; if(!flow.length){ f.innerHTML='<span style="color:var(--muted);font-size:.85rem">(empty pipeline)</span>'; }
+      flow.forEach(function(k,i){ if(i){ var a=document.createElement('span'); a.className='a20-arr'; a.textContent='→'; f.appendChild(a);} var s=document.createElement('span'); s.className='a20-st'+(cls&&cls[i]?' '+cls[i]:''); s.textContent=ST[k][0]+' '; var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.title='delete'; x.addEventListener('click',function(){ if(busy) return; flow.splice(i,1); draw(); }); s.appendChild(x); f.appendChild(s); }); pool(); }
     function users(nw,bad){ var u=q('.a20-users'); u.innerHTML=''; for(var i=0;i<40;i++){ var e=document.createElement('i'); if(i<Math.round(bad*40)) e.className='bad'; else if(i<Math.round(nw*40)) e.className='new'; u.appendChild(e);} }
     function kpi(){ q('.a20-k1').textContent=M.deploys; q('.a20-k2').textContent=M.deploys?Math.round(M.fails/M.deploys*100)+'%':'—'; q('.a20-k4').textContent=M.mttr.length?Math.round(M.mttr.reduce(function(a,b){return a+b;},0)/M.mttr.length)+' daq':'—'; }
     function validate(){ var e=[], ix=function(k){return flow.indexOf(k);};
-      if(!flow.length) e.push('pipeline bo‘sh');
-      if(flow.length && flow[0]!=='checkout') e.push('the first step should be checkout (you can \' t do anything without a code)');
-      if(ix('push')>=0 && (ix('build')<0||ix('build')>ix('push'))) e.push('Must have build before push');
-      ['stg','prod'].forEach(function(d){ if(ix(d)>=0 && (ix('push')<0||ix('push')>ix(d))) e.push(ST[d][0]+' for the character , it must be pushed to the register first'); });
-      if(ix('integ')>=0 && (ix('stg')<0||ix('stg')>ix('integ'))) e.push('will be after integration-test staging');
-      if(ix('prod')>=0 && ix('prod')!==flow.length-1) e.push('deploy-prod final stage');
-      ['lint','unit','scan'].forEach(function(t){ if(ix(t)>=0 && ix('build')>=0 && ix(t)>ix('build')) e.push(ST[t][0]+' be before build (before quick checks)'); });
-      if(ix('approve')>=0 && ix('prod')>=0 && ix('approve')>ix('prod')) e.push('before approval deploy-prod');
+      if(!flow.length) e.push('the pipeline is empty');
+      if(flow.length && flow[0]!=='checkout') e.push('the first stage must be checkout (nothing can be done without the code)');
+      if(ix('push')>=0 && (ix('build')<0||ix('build')>ix('push'))) e.push('there must be a build before push');
+      ['stg','prod'].forEach(function(d){ if(ix(d)>=0 && (ix('push')<0||ix('push')>ix(d))) e.push(ST[d][0]+' requires the image to be pushed to a registry first'); });
+      if(ix('integ')>=0 && (ix('stg')<0||ix('stg')>ix('integ'))) e.push('integration-test comes after staging');
+      if(ix('prod')>=0 && ix('prod')!==flow.length-1) e.push('deploy-prod is the last stage');
+      ['lint','unit','scan'].forEach(function(t){ if(ix(t)>=0 && ix('build')>=0 && ix(t)>ix('build')) e.push(ST[t][0]+' should come before build (fast checks go first)'); });
+      if(ix('approve')>=0 && ix('prod')>=0 && ix('approve')>ix('prod')) e.push('approval comes before deploy-prod');
       return e; }
     q('.a20-clear').addEventListener('click',function(){ if(busy) return; flow=[]; draw(); });
     q('.a20-sample').addEventListener('click',function(){ if(busy) return; flow=ORDER.slice(); draw(); });
-    q('.a20-run').addEventListener('click',function(){ if(busy) return; var e=validate(); if(e.length){ log('\nPipeline xato tuzilgan:\n  - '+e.join('\n  - ')); return; }
+    q('.a20-run').addEventListener('click',function(){ if(busy) return; var e=validate(); if(e.length){ log('\nThe pipeline is built incorrectly:\n  - '+e.join('\n  - ')); return; }
       var sc=q('.a20-sc').value, str=q('.a20-str').value, has=function(k){return flow.indexOf(k)>=0;};
       if(has('unit')&&has('build')&&has('push')&&has('prod')) ok('ORDER');
       busy=true; M.runs++; pool(); var cls=[], i=0, t=0; log('\n=== Run #'+M.runs+': '+q('.a20-sc').selectedOptions[0].text+' ===');
       function step(){ if(i>=flow.length){ finish(true); return; } var k=flow[i]; cls[i]='run'; draw(cls);
         setTimeout(function(){ t+=ST[k][1]; var fail=null;
-          if(k==='lint'&&sc==='lint') fail='lint: 14 style errors (flake8 / eslint)';
-          if(k==='unit'&&sc==='test') fail='unit-test: test_narx_yaxlitlash FAILED — kutilgan 12500, olindi 12499.99';
-          if(k==='scan'&&sc==='secret') fail='secret-scan: config.py:12 da AWS access key topildi (AKIA…). Kalitni darhol bekor qiling va secrets’ga o‘tkazing';
-          if(k==='integ'&&sc==='test') fail='integration-test: /api/savat returned 500 (the price calculation is wrong)';
-          if(fail){ cls[i]='bad'; for(var j=i+1;j<flow.length;j++) cls[j]='skip'; draw(cls); log('✗ '+fail+'\n  Keyingi bosqichlar o‘tkazib yuborildi. Production o‘zgarmadi.'); finish(false,k); return; }
-          if(k==='approve') log('✓ approval: team leader approved (simulated) wait '+ST[k][1]+' daq');
+          if(k==='lint'&&sc==='lint') fail='lint: 14 style errors (flake8/eslint)';
+          if(k==='unit'&&sc==='test') fail='unit-test: test_narx_yaxlitlash FAILED, expected 12500, got 12499.99';
+          if(k==='scan'&&sc==='secret') fail='secret-scan: an AWS access key was found at config.py:12 (AKIA…). Revoke the key immediately and move it to secrets';
+          if(k==='integ'&&sc==='test') fail='integration-test: /api/savat returned 500 (price calculation error)';
+          if(fail){ cls[i]='bad'; for(var j=i+1;j<flow.length;j++) cls[j]='skip'; draw(cls); log('✗ '+fail+'\n  The following stages were skipped. Production did not change.'); finish(false,k); return; }
+          if(k==='approve') log('✓ approval: the team lead approved (simulation), waiting '+ST[k][1]+' daq');
           else if(k==='prod') log('✓ deploy-prod ('+str+')');
           else log('✓ '+ST[k][0]+' ('+ST[k][1]+' daq)');
           cls[i]='ok'; draw(cls); i++; step(); },380); }
       function finish(passed,at){ busy=false; draw(cls); q('.a20-k3').textContent=t+' daq';
         if(!passed){ if(sc==='test') ok('BLOCK'); if(sc==='secret'&&at==='scan') ok('SECRET'); kpi(); if(M.runs>=5) ok('DORA'); return; }
-        if(!has('prod')){ log('The pipeline is complete, but there\'s no deploy-product the change didn\'t reach users.'); if(M.runs>=5) ok('DORA'); return; }
+        if(!has('prod')){ log('The pipeline finished, but there is no deploy-prod: the change did not reach users.'); if(M.runs>=5) ok('DORA'); return; }
         M.deploys++; var bad=0, nw=1, mt=0;
-        if(sc==='lint') log('Warning: there was no lint step the unformatted code went into production (it works, but it\'s a technical debt).');
-        if(sc==='secret') log('DANGER: no secret-scan AWS key left in code is inside the repository and image!');
+        if(sc==='lint') log('Note: there was no lint stage, so unformatted code got into production (it works, but it is technical debt).');
+        if(sc==='secret') log('DANGER: there is no secret-scan, so the AWS key left in the code is inside the repository and the image! The key must be revoked.');
         if(sc==='test'||sc==='prod'){ M.fails++;
-          if(str==='canary'){ bad=0.05; nw=0.05; mt=3; log('Canary 5%: xato foizi 0.2% → 6.1% ga oshdi. Avtomatik rollback! Zarar ko‘rganlar: ~5% foydalanuvchi, tiklash ~3 daq.'); if(sc==='prod') ok('CANARY'); }
-          else if(str==='bluegreen'){ bad=1; nw=1; mt=2; log('Blue-green: the traffic has been completely redirected to green 100% user encountered an error. Redirected to Blue: recovery ~2 min'); }
-          else if(str==='rolling'){ bad=1; nw=1; mt=15; log('Rollback: All pods were updated incrementally finally 100% of users saw an error.'); }
-          else { bad=1; nw=1; mt=25; log('Recreate: first short circuit, then 100% user error. ~25 min to deploy again.'); }
-          M.mttr.push(mt); if(sc==='test') log('Error: The committee that broke the test has reached production There is no unit-test or integration-test in the pipeline.');
+          if(str==='canary'){ bad=0.05; nw=0.05; mt=3; log('Canary 5%: the error rate rose 0.2% → 6.1%. Automatic rollback! Affected: ~5% of users, recovery ~3 min.'); if(sc==='prod') ok('CANARY'); }
+          else if(str==='bluegreen'){ bad=1; nw=1; mt=2; log('Blue-green: traffic moved fully to “green”, so 100% of users hit the error. Switched back to “blue”: recovery ~2 min.'); }
+          else if(str==='rolling'){ bad=1; nw=1; mt=15; log('Rolling: all pods were updated gradually, and in the end 100% of users saw the error. Rollback ~15 min.'); }
+          else { bad=1; nw=1; mt=25; log('Recreate: first a short outage, then the error for 100% of users. Redeploy ~25 min.'); }
+          M.mttr.push(mt); if(sc==='test') log('Lesson: a commit that breaks a test reached production: the pipeline has no unit-test or integration-test.');
           users(nw,bad); }
-        else { if(str==='canary'){ t+=10; q('.a20-k3').textContent=t+' daq'; log('Canary: 5% → 25% → 100%, xato foizi me’yorda (0.2%). +10 daq kuzatuv.'); }
-          log('The new version is in production.'); users(1,0);
+        else { if(str==='canary'){ t+=10; q('.a20-k3').textContent=t+' daq'; log('Canary: 5% → 25% → 100%, error rate within normal limits (0.2%). +10 min of observation.'); }
+          log('The new version is in production. 100% of users are on the new version.'); users(1,0);
           if(sc==='clean'&&has('stg')&&has('integ')&&has('approve')) ok('CLEAN'); }
         kpi(); if(M.runs>=5) ok('DORA'); }
       step(); });
@@ -883,18 +883,18 @@ jobs:
     function blk(t,name){ var m=t.match(new RegExp('^  '+name+':\\s*\\n((?:    .*\\n?|\\s*\\n)*)','m')); return m?m[1]:''; }
     function chk(){ var t=ta.value.replace(/\r/g,'')+'\n', r=[];
       var tabs=/\t/.test(t), odd=t.split('\n').some(function(l){var m=l.match(/^( *)\S/); return m&&m[1].length%2===1;});
-      r.push([!tabs&&!odd,'Delays: space only, up to 2']);
+      r.push([!tabs&&!odd,'Indentation: spaces only, 2 at a time']);
       r.push([/^on:\s*\n(\s+.*\n)*?\s+push:\s*\n\s+branches:\s*\[?\s*["']?main["']?/m.test(t)&&/pull_request/.test(t),'on: push (main branch only) and pull_request triggers']);
       var T=blk(t,'test'), D=blk(t,'deploy');
-      r.push([/runs-on:\s*\S+/.test(T),'test job runs-on (such as ubuntu-latest) does not work without a runner']);
+      r.push([/runs-on:\s*\S+/.test(T),'runs-on in the test job (for example, ubuntu-latest): without a runner the job does not run']);
       r.push([/actions\/checkout@v\d/.test(T)&&/run:\s*pytest/.test(T),'test: has checkout and pytest steps']);
-      r.push([/run:\s*(flake8|ruff|pylint)/.test(T),'test: lint step (flake8, ruff or pylint) before the pytest']);
-      r.push([/needs:\s*\[?\s*test/.test(D),'deploy: needs: test will not start deploy if tests fail']);
-      r.push([/if:\s*github\.ref\s*==\s*'refs\/heads\/main'/.test(D),'deploy: if: github.ref == \'refs/heads/main\' — faqat main’dan']);
-      r.push([!/sk-live-|AKIA[0-9A-Z]{12,}|["'][A-Za-z0-9_\-]{20,}["']\s*$/m.test(t)&&/\$\{\{\s*secrets\.CLOUD_TOKEN\s*\}\}/.test(D),'token is not in code: CLOUD_TOKEN: ${{ secrets.CLOUD_TOKEN }}']);
-      r.push([/environment:\s*\S+/.test(D),'deploy: environment: production (this is where the validators are configured)']);
+      r.push([/run:\s*(flake8|ruff|pylint)/.test(T),'test: a lint step (flake8, ruff or pylint) before pytest']);
+      r.push([/needs:\s*\[?\s*test/.test(D),'deploy: needs: test, so deploy does not start if tests fail']);
+      r.push([/if:\s*github\.ref\s*==\s*'refs\/heads\/main'/.test(D),'deploy: if: github.ref == \'refs/heads/main\', only from main']);
+      r.push([!/sk-live-|AKIA[0-9A-Z]{12,}|["'][A-Za-z0-9_\-]{20,}["']\s*$/m.test(t)&&/\$\{\{\s*secrets\.CLOUD_TOKEN\s*\}\}/.test(D),'the token is not in the code: CLOUD_TOKEN: ${{ secrets.CLOUD_TOKEN }}']);
+      r.push([/environment:\s*\S+/.test(D),'deploy: environment: production (approvers are configured here)']);
       ul.innerHTML=''; var all=true; r.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]?'ok':'bad'; li.textContent=(x[0]?'✓ ':'✗ ')+x[1]; ul.appendChild(li); if(!x[0]) all=false; });
-      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Workflow tayyor! Uni hisobotga ko‘chiring — uyda o‘z repozitoriyingizda sinab ko‘ring.'; ul.appendChild(li);} }
+      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: The workflow is ready! Copy it into your report and try it at home in your own repository.'; ul.appendChild(li);} }
     ta.addEventListener('input',chk); ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; chk(); } });
     chk();
   })();
@@ -929,10 +929,10 @@ jobs:
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"needs yo‘q","task":"<p>In workflow <code>test</code> and <code>deploy</code> have jobs, but are deployed <code>needs: test</code> The committee failed the test.</p>","predict":{"q":"What does Deploy do?","o":["Expected and not executing","Works in parallel with the test and removes corrupted code","Automatically test","Workflow not working at all"],"a":1},"result":"Run and deploy in parallel","why":"GitHub Actions’da job’lar standart holatda parallel; bog‘liqlik faqat needs bilan beriladi.","more":"That's why deploy is always written with dependencies like needs: [test, build]."},
-   {"t":"Secret logda","task":"<p>In step <code>run: echo ${{ secrets.CLOUD_TOKEN }}</code> written.</p>","predict":{"q":"What will appear in the log?","o":["Token to‘liq","*** (yashirilgan qiymat)","Bo‘sh satr","Error"],"a":1},"result":"***","why":"GitHub masks the Actions secrets values in the logs.","more":"But that's not a guarantee: if the value is modified (e.g., base64) then the mask might not work."},
-   {"t":"latest tegi","task":"<p>Pipeline har safar obrazni <code>uzshop-api:latest</code> tegi bilan push qiladi. Yangi versiyada xato chiqdi.</p>","predict":{"q":"Will it be easy to return soon?","o":["Yes, the latest is always the best","Difficulty: it is not possible to determine which character is the previous version","Automatically returns the registry","The image disappears"],"a":1},"result":"Qiyin","why":"latest is overwritten every time the history disappears.","more":"Obrazga kommit SHA yoki semantik versiya tegini bering: uzshop-api:1.4.3, uzshop-api:3f2c1ab."},
-   {"t":"Canary signal","task":"<p>Canary 5% trafikda: asosiy versiya xato foizi 0.2%, canary’da 1.5%. Avtomatik qaror qoidasi: canary &gt; 2 × asosiy VA farq &gt; 0.5 punkt bo‘lsa — rollback.</p>","predict":{"q":"Qaror?","o":["Davom ettirish","Rollback","Increase traffic by 100%","Qoida ishlamaydi"],"a":1},"result":"Rollback","why":"1.5 &gt; 0.4 va 1.5 − 0.2 = 1.3 &gt; 0.5 — ikkala shart bajarildi.","more":"You can write this rule in Python as the 5th independent problem."}]
+  [{"t":"No needs","task":"<p>The workflow has <code>test</code> and <code>deploy</code> jobs, but <code>needs: test</code> is not written in deploy. A test failed on a commit.</p>","predict":{"q":"What does deploy do?","o":["Waits and does not run","Runs in parallel with test and releases the broken code","Tests it automatically","The workflow does not run at all"],"a":1},"result":"Runs in parallel and deploys","why":"In GitHub Actions jobs run in parallel by default; a dependency is set only with needs.","more":"That is why deploy is always written with dependencies such as needs: [test, build]."},
+   {"t":"Secret in the log","task":"<p>A step contains <code>run: echo ${{ secrets.CLOUD_TOKEN }}</code>.</p>","predict":{"q":"What appears in the log?","o":["The full token","*** (a hidden value)","An empty string","Error"],"a":1},"result":"***","why":"GitHub Actions masks secrets values in logs.","more":"But this is no guarantee: if the value is printed transformed (for example, base64), masking may not work. Do not print secrets at all."},
+   {"t":"the latest tag","task":"<p>The pipeline pushes the image every time with the <code>uzshop-api:latest</code> tag. The new version turned out faulty.</p>","predict":{"q":"Will a quick rollback be easy?","o":["Yes, latest is always the best","Hard: you cannot tell exactly which image was the previous version","The registry restores it automatically","The image gets deleted"],"a":1},"result":"Difficult","why":"latest is overwritten on every push, so the history is lost.","more":"Give images a commit SHA or semantic version tag: uzshop-api:1.4.3, uzshop-api:3f2c1ab."},
+   {"t":"Canary signal","task":"<p>Canary on 5% of traffic: the stable version has a 0.2% error rate, the canary 1.5%. Automatic decision rule: roll back if canary &gt; 2 × stable AND the difference &gt; 0.5 points.</p>","predict":{"q":"Decision?","o":["Continue","Rollback","Raise traffic to 100%","The rule does not work"],"a":1},"result":"Rollback","why":"1.5 &gt; 0.4 and 1.5 − 0.2 = 1.3 &gt; 0.5: both conditions are met.","more":"In independent task 5 you write this rule in Python."}]
   </script></div>
 </section>
 
@@ -942,12 +942,12 @@ jobs:
 
   <h3>1. Order of pipeline stages</h3>
   <div class="w-order" data-title="From commit to production"><script type="application/json">
-  ["The programmer commits and opens the pull request","Runner checks out the code and establishes dependencies","Lint and unit tests performed","Secret-scan and vulnerability testing","Docker image committee assembled with SHA tag","Push the image to registry","Staging deployments and integration/smoke tests","Confirm to production and output with canary"]
+  ["A developer commits and opens a pull request","The runner checks out the code and installs dependencies","Lint and unit tests run","Secret scan and vulnerability check","A Docker image is built with the commit SHA tag","The image is pushed to the registry","Deploy to staging and integration/smoke tests","Release to production with approval and canary"]
   </script></div>
 
   <h3>2. Concept ↔ definition</h3>
   <div class="w-match" data-title="Match the pairs"><script type="application/json">
-  [["Continuous Integration","Automatic assembly and testing in each committee"],["Continuous Delivery","Ready for production, with confirmation of release"],["Continuous Deployment","Tested change to automatic production"],["Blue-green","Two environments: traffic switches instantly, return is easy"],["Canary","First to a small percentage of users, then to everyone."],["needs (GitHub Actions)","Relationship and order between jobs"],["Artifact registry","Storage location for packaged images and packets"]]
+  [["Continuous Integration","Automatic build and test on every commit"],["Continuous Delivery","Ready to release to production; release needs approval"],["Continuous Deployment","A change that passed tests goes to production automatically"],["Blue-green","Two environments: traffic is switched at once, rollback is easy"],["Canary","First to a small percentage of users, then to everyone"],["needs (GitHub Actions)","Dependency and order between jobs"],["Artifact registry","A place to store built images and packages"]]
   </script></div>
 
   <h3>3. Semantic version</h3>
@@ -956,7 +956,7 @@ jobs:
 v = input().strip().lstrip("v")
 tur = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"v1.4.2\npatch","out":"v1.4.3"},{"in":"v1.4.2\nminor","out":"v1.5.0"},{"in":"v1.4.2\nmajor","out":"v2.0.0"},{"in":"0.9.9\npatch","out":"v0.9.10","nom":"v’siz, 10 ga o‘tish"},{"in":"v2.10.3\nminor","out":"v2.11.0","nom":"ikki xonali"}]</script>
+  <script type="application/json" class="testlar">[{"in":"v1.4.2\npatch","out":"v1.4.3"},{"in":"v1.4.2\nminor","out":"v1.5.0"},{"in":"v1.4.2\nmajor","out":"v2.0.0"},{"in":"0.9.9\npatch","out":"v0.9.10","nom":"without v, rolling over to 10"},{"in":"v2.10.3\nminor","out":"v2.11.0","nom":"two-digit"}]</script>
   <script type="text/plain" class="yechim">
 v = input().strip().lstrip("v")
 tur = input().strip()
@@ -998,7 +998,7 @@ print(["Reliz yo‘q", "patch", "minor", "major"][daraja])
 baza_sorov, baza_xato = map(int, input().split())
 kan_sorov, kan_xato = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10000 20\n1000 15","out":"Asosiy: 0.20%, Canary: 1.50%\nQaror: rollback"},{"in":"10000 50\n500 4","out":"Asosiy: 0.50%, Canary: 0.80%\nQaror: davom ettirish (trafikni oshirish)","nom":"biroz yuqori, me’yorda"},{"in":"20000 100\n2000 40","out":"Asosiy: 0.50%, Canary: 2.00%\nQaror: rollback"},{"in":"5000 0\n500 2","out":"Asosiy: 0.00%, Canary: 0.40%\nQaror: davom ettirish (trafikni oshirish)","nom":"kichik farq"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10000 20\n1000 15","out":"Asosiy: 0.20%, Canary: 1.50%\nQaror: rollback"},{"in":"10000 50\n500 4","out":"Asosiy: 0.50%, Canary: 0.80%\nQaror: davom ettirish (trafikni oshirish)","nom":"slightly higher, within the norm"},{"in":"20000 100\n2000 40","out":"Asosiy: 0.50%, Canary: 2.00%\nQaror: rollback"},{"in":"5000 0\n500 2","out":"Asosiy: 0.00%, Canary: 0.40%\nQaror: davom ettirish (trafikni oshirish)","nom":"small difference"}]</script>
   <script type="text/plain" class="yechim">
 baza_sorov, baza_xato = map(int, input().split())
 kan_sorov, kan_xato = map(int, input().split())
@@ -1051,7 +1051,7 @@ print("Pipeline: to‘xtatildi (exit 1)" if f else "Pipeline: davom etadi (exit 
 hafta = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0","out":"Deploy chastotasi: 5.0 / hafta\nChange failure rate: 20%\nMTTR: 30 daqiqa"},{"in":"4\n2\nok 0\nok 0","out":"Deploy chastotasi: 0.5 / hafta\nChange failure rate: 0%\nMTTR: —","nom":"xatosiz"},{"in":"1\n3\nfail 120\nok 0\nfail 60","out":"Deploy chastotasi: 3.0 / hafta\nChange failure rate: 67%\nMTTR: 90 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\n10\nok 0\nok 0\nfail 45\nok 0\nok 0\nok 0\nfail 15\nok 0\nok 0\nok 0","out":"Deploy chastotasi: 5.0 / hafta\nChange failure rate: 20%\nMTTR: 30 daqiqa"},{"in":"4\n2\nok 0\nok 0","out":"Deploy chastotasi: 0.5 / hafta\nChange failure rate: 0%\nMTTR: —","nom":"no errors"},{"in":"1\n3\nfail 120\nok 0\nfail 60","out":"Deploy chastotasi: 3.0 / hafta\nChange failure rate: 67%\nMTTR: 90 daqiqa"}]</script>
   <script type="text/plain" class="yechim">
 hafta = int(input())
 n = int(input())
@@ -1073,7 +1073,7 @@ print(f"MTTR: {sum(tiklash) / len(tiklash):.0f} daqiqa" if tiklash else "MTTR: �
 n = int(input())
 tugash = {}
   </script>
-  <script type="application/json" class="testlar">[{"in":"6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push","out":"checkout: 0-1 daqiqa\nlint: 1-3 daqiqa\ntest: 1-6 daqiqa\nbuild: 6-10 daqiqa\npush: 10-11 daqiqa\ndeploy: 11-14 daqiqa\nJami: 14 daqiqa"},{"in":"3\na 2 -\nb 3 -\nc 1 a,b","out":"a: 0-2 daqiqa\nb: 0-3 daqiqa\nc: 3-4 daqiqa\nJami: 4 daqiqa","nom":"ikki parallel"},{"in":"2\nx 4 -\ny 6 x","out":"x: 0-4 daqiqa\ny: 4-10 daqiqa\nJami: 10 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"6\ncheckout 1 -\nlint 2 checkout\ntest 5 checkout\nbuild 4 lint,test\npush 1 build\ndeploy 3 push","out":"checkout: 0-1 daqiqa\nlint: 1-3 daqiqa\ntest: 1-6 daqiqa\nbuild: 6-10 daqiqa\npush: 10-11 daqiqa\ndeploy: 11-14 daqiqa\nJami: 14 daqiqa"},{"in":"3\na 2 -\nb 3 -\nc 1 a,b","out":"a: 0-2 daqiqa\nb: 0-3 daqiqa\nc: 3-4 daqiqa\nJami: 4 daqiqa","nom":"two in parallel"},{"in":"2\nx 4 -\ny 6 x","out":"x: 0-4 daqiqa\ny: 4-10 daqiqa\nJami: 10 daqiqa"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 tugash = {}
@@ -1145,7 +1145,7 @@ n = int(input())
 holat = {}
 tugash = {}
     </script>
-    <script type="application/json" class="testlar">[{"in":"5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\nlint: success (1-3 daqiqa)\ntest: failure (1-6 daqiqa)\nbuild: skipped\ndeploy: skipped\nVaqt: 6 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"test yiqildi"},{"in":"4\ncheckout 1 - ok\ntest 5 checkout ok\nbuild 4 test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\ntest: success (1-6 daqiqa)\nbuild: success (6-10 daqiqa)\ndeploy: success (10-13 daqiqa)\nVaqt: 13 daqiqa\nPipeline: muvaffaqiyatli"},{"in":"3\na 2 - ok\nb 3 - fail\nc 1 a ok","out":"a: success (0-2 daqiqa)\nb: failure (0-3 daqiqa)\nc: success (2-3 daqiqa)\nVaqt: 3 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"mustaqil tarmoq"}]</script>
+    <script type="application/json" class="testlar">[{"in":"5\ncheckout 1 - ok\nlint 2 checkout ok\ntest 5 checkout fail\nbuild 4 lint,test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\nlint: success (1-3 daqiqa)\ntest: failure (1-6 daqiqa)\nbuild: skipped\ndeploy: skipped\nVaqt: 6 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"a test failed"},{"in":"4\ncheckout 1 - ok\ntest 5 checkout ok\nbuild 4 test ok\ndeploy 3 build ok","out":"checkout: success (0-1 daqiqa)\ntest: success (1-6 daqiqa)\nbuild: success (6-10 daqiqa)\ndeploy: success (10-13 daqiqa)\nVaqt: 13 daqiqa\nPipeline: muvaffaqiyatli"},{"in":"3\na 2 - ok\nb 3 - fail\nc 1 a ok","out":"a: success (0-2 daqiqa)\nb: failure (0-3 daqiqa)\nc: success (2-3 daqiqa)\nVaqt: 3 daqiqa\nPipeline: muvaffaqiyatsiz","nom":"independent branch"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 holat = {}
@@ -1183,11 +1183,11 @@ print("Pipeline: muvaffaqiyatli" if all(h == "success" for h in holat.values()) 
     <div><span class="e">:ik-talaba:</span><b>Diploma project</b>A green badge in GitHub Actions is the best “certificate” for an employer that your code is tested.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What do you write in GitHub Actions to prevent the deployment job from starting if tests fail?","o":["needs: test","runs-on: test","if: always()","on: deploy"],"a":0,"e":"Needs provide the link between jobs: if a need is not met, the job will be skipped."},
-   {"q":"What's the difference between Continuous Delivery and Continuous Deployment?","o":["Confirmed in Delivery to production, automatically deployed","No tests in delivery","Deployment for staging only","Farqi yo‘q"],"a":0,"e":"Ikkalasida ham pipeline bir xil; farq — production oldidagi inson tasdig‘i."},
-   {"q":"The strategy that releases the new version to 5% of users first?","o":["Canary","Recreate","Blue-green","Big bang"],"a":0,"e":"Canary Coal mine canary: The problem is early in the small group."},
-   {"q":"How are cloud tokens used in the pipeline?","o":["Saving to Secrets ${{ secrets.TOKEN }} with the","Openly written to a workflow file","README’da","Kommit xabarida"],"a":0,"e":"Secrets are encrypted and hidden in the logs."},
-   {"q":"10 deployments, 2 failures Change failure rate?","o":["20%","2%","80%","10%"],"a":0,"e":"2 / 10 = 20%."}]
+  [{"q":"What do you write in GitHub Actions so that the deploy job does not start if tests fail?","o":["needs: test","runs-on: test","if: always()","on: deploy"],"a":0,"e":"needs sets the dependency between jobs: if the needed job did not succeed, the job is skipped."},
+   {"q":"What is the difference between Continuous Delivery and Continuous Deployment?","o":["In Delivery release to production needs approval, in Deployment it is automatic","Delivery has no tests","Deployment is only for staging","It makes no difference"],"a":0,"e":"The pipeline is the same in both; the difference is human approval before production."},
+   {"q":"Which strategy releases the new version to 5% of users first?","o":["Canary","Recreate","Blue-green","Big bang"],"a":0,"e":"Canary, the “canary in a coal mine”: a problem is noticed early in a small group."},
+   {"q":"How is a cloud token used in a pipeline?","o":["Stored in secrets and used via ${{ secrets.TOKEN }}","Written openly in the workflow file","In the README","In the commit message"],"a":0,"e":"Secrets are stored encrypted and hidden in logs."},
+   {"q":"10 deploys, 2 of them failed. Change failure rate?","o":["20%","2%","80%","10%"],"a":0,"e":"2 / 10 = 20%."}]
   </script></div>
 </section>
 
@@ -1224,7 +1224,7 @@ print("Pipeline: muvaffaqiyatli" if all(h == "success" for h in holat.values()) 
   <h2>Independent work</h2>
   <p>Independent study topic from the syllabus: <b>“Studying DevOps, CI/CD and automated deployment technologies in a cloud environment”</b> (6 hours). For the project in your variant: 1) choose a CI/CD tool and justify it; 2) a pipeline diagram (stages, parallel jobs, needs); 3) a complete workflow file (in GitHub Actions, GitLab CI or Azure Pipelines format); 4) environments (dev, staging, production), a list of secrets and how they are stored; 5) the deployment strategy and automatic rollback condition; 6) target values for the DORA metrics.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Python Flask API → Docker → Cloud Run (or Azure Container Apps) is also supported .","Node.js Telegram-bot → serverless funksiya.","Static site (HTML/CSS) → object storage in the cloud + CDN","React frontend + Django backend → Kubernetes (lab 18 cluster)  most popular open source projects .","Java Spring Boot Service → AWS ECS or the App Runner, depending on your location.","Python ML model (FastAPI) → container, with the model file as an artifact.","Mobile app backend → staging and production, with canary.","Automatic integration test in a testing environment with the university LMS plugin.","Microservices (3 items) → monorepo, a service-only pipeline that has changed.","Telegram-bot + PostgreSQL migrations → with the migration step included.","Markdown → preview environment for each PR.","Infrastructure code (Terraform) → plan → verify → apply pipeline."]
+  ["Python Flask API → Docker → Cloud Run (or Azure Container Apps).","Node.js Telegram bot → serverless function.","Static site (HTML/CSS) → cloud object storage + CDN.","React frontend + Django backend → Kubernetes (the lab 18 cluster).","Java Spring Boot service → AWS ECS or App Runner.","Python ML model (FastAPI) → container, the model file as an artifact.","Mobile app backend → staging and production, with canary.","University LMS plugin → automatic integration test in a test environment.","Microservices (3) → monorepo, a pipeline only for the changed service.","Telegram bot + PostgreSQL migrations → with a migration stage.","Documentation site (Markdown) → a preview environment for every PR.","Infrastructure code (Terraform) → plan → approval → apply pipeline."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1445,7 +1445,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1568,7 +1568,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

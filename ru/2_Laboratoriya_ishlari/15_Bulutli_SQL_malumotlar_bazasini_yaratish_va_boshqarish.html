@@ -682,14 +682,14 @@ code{color:var(--accent)}
   <p class="lead-p">Прежде чем открыть карточку, попробуйте сами сформулировать определение. Эти термины встречаются и в симуляторе консоли, и в панелях реальных провайдеров.</p>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Управляемая база данных (DBaaS)","d":"Служба, которая отвечает за сервер провайдера, операционную систему, обновления MBBT, резервные копии и восстановление после сбоя. Примеры: Google Cloud SQL, Amazon RDS, Azure SQL Database, Yandex Managed Service for PostgreSQL."},
-   {"t":"Инстанция (DB instance)","d":"Отдельный сервер базы данных в облаке: он запускает движок MBBT (PostgreSQL, MySQL, SQL Server) и может содержать несколько баз данных."},
-   {"t":"Высокая доступность (HA)","d":"Синхронная копия в другой зоне сервер ожидания. В случае сбоя основного сервера, автоматический переход (failover) выполняется за несколько секунд или минут. На AWS это называется Multi-AZ."},
-   {"t":"Реплика чтения (read replica)","d":"Инстанция, которая копируется асинхронно из базовой базы данных в режиме только для чтения. Отключает отчеты и большинство запросов SELECT от основного сервера. Возможно небольшое замедление репликации (replication lag)."},
-   {"t":"Автоматический резерв и PITR","d":"Провайдер может ежедневно создавать резервные копии и хранить журналы транзакций. PITR (Point-in-Time Recovery) возможность восстановления базы данных в любую минуту за период хранения."},
-   {"t":"Snapshot","d":"Полная копия базы данных, выполненная вручную. В отличие от автоматического резервного копирования она сохраняется до тех пор, пока вы не удалите ее (и платите за хранение)."},
-   {"t":"Строка подключения (connection string)","d":"Ilova bazaga ulanishi uchun kerakli ma’lumotlar bir qatorda: protokol, foydalanuvchi, host (endpoint), port, baza nomi, SSL rejimi. Masalan: postgresql://app@10.0.2.5:5432/hemis?sslmode=require"},
-   {"t":"Авторизованные сети","d":"Bazaga ulanishga ruxsat berilgan IP manzillar diapazonlari (CIDR). 0.0.0.0/0 — butun internet, bu xavfli. Eng yaxshisi — bazani faqat xususiy tarmoqda (private IP) qoldirish."}
+   {"t":"Управляемая БД (managed database, DBaaS)","d":"Услуга, при которой провайдер берёт на себя сервер, операционную систему, обновления СУБД, резервные копии и восстановление после сбоев. Примеры: Google Cloud SQL, Amazon RDS, Azure SQL Database, Yandex Managed Service for PostgreSQL."},
+   {"t":"Инстанс (DB instance)","d":"Отдельный сервер баз данных в облаке: на нём работает движок СУБД (PostgreSQL, MySQL, SQL Server) и может размещаться несколько баз. Класс инстанса (tier) — объём vCPU и RAM."},
+   {"t":"Высокая доступность (High Availability, HA)","d":"Синхронная копия в другой зоне — резервный (standby) сервер. При отказе основного сервера автоматическое переключение (failover) занимает несколько секунд или минут. В AWS называется Multi-AZ."},
+   {"t":"Реплика для чтения (read replica)","d":"Инстанс с асинхронной копией основной базы, используемый только для чтения. Разгружает основной сервер от отчётов и большого числа SELECT-запросов. Возможна небольшая задержка (replication lag)."},
+   {"t":"Автоматические копии и PITR","d":"Провайдер ежедневно делает резервную копию и хранит журналы транзакций. PITR (Point-in-Time Recovery) — возможность восстановить базу на любую минуту в пределах срока хранения."},
+   {"t":"Снимок (Snapshot)","d":"Полная копия базы, сделанная вручную. В отличие от автоматических копий хранится, пока вы её не удалите (и за хранение взимается плата)."},
+   {"t":"Строка подключения (connection string)","d":"Все данные для подключения приложения к базе в одной строке: протокол, пользователь, host (endpoint), порт, имя базы, режим SSL. Например: postgresql://app@10.0.2.5:5432/hemis?sslmode=require"},
+   {"t":"Разрешённые сети (authorized networks)","d":"Диапазоны IP-адресов (CIDR), которым разрешено подключаться к базе. 0.0.0.0/0 — весь интернет, это опасно. Лучше всего оставить базу только в приватной сети (private IP)."}
   ]
   </script></div>
 </section>
@@ -737,10 +737,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">HA и реплика — не одно и то же</span><p><b>Standby</b> не отвечает на запросы: он лишь ждёт, чтобы занять место основного сервера при его падении (синхронно — данные не теряются). <b>Реплика</b> отвечает на SELECT-запросы, но асинхронна и может «отставать» на несколько секунд. Для надёжности — HA, для распределения нагрузки — реплика.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Провайдер также отвечает за скорость индексов и запросов в управляемой базе данных.","a":false,"e":"Провайдер управляет инфраструктурой, обновлениями и резервированием. Качество схемы, индекса и запроса ответственность клиента."},
-   {"s":"Инстанция с поддержкой YES обычно стоит дороже, чем инстанция без поддержки YES.","a":true,"e":"В другой зоне работает еще один сервер (standby) расходы на вычисления примерно вдвое больше."},
-   {"s":"Вы можете отправить запрос INSERT в читаемую реплика.","a":false,"e":"Реплика только для чтения. Все записи идут на главный сервер."},
-   {"s":"С помощью PITR можно восстановить базу данных в любую минуту срока хранения.","a":true,"e":"Благодаря ежедневному резервированию + журналу транзакций будет восстановлено состояние до нужной минуты."}]
+  [{"s":"В управляемой базе провайдер отвечает и за индексы и скорость запросов.","a":false,"e":"Провайдер управляет инфраструктурой, обновлениями и резервными копиями. Схема, индексы и качество запросов — ответственность клиента."},
+   {"s":"Инстанс с включённым HA обычно стоит дороже инстанса без HA.","a":true,"e":"В другой зоне работает ещё один сервер (standby) — расходы на вычисления примерно удваиваются."},
+   {"s":"На реплику для чтения можно отправить запрос INSERT.","a":false,"e":"Реплика — только для чтения. Все операции записи идут на основной сервер."},
+   {"s":"С помощью PITR базу можно восстановить на любую минуту в пределах срока хранения.","a":true,"e":"Благодаря ежедневным копиям и журналам транзакций восстанавливается состояние на нужную минуту."}]
   </script></div>
 </section>
 
@@ -753,7 +753,7 @@ code{color:var(--accent)}
   <table><thead><tr><th>Инструмент</th><th>Назначение</th><th>Обязательно?</th></tr></thead><tbody>
     <tr><td>Компьютер + современный браузер</td><td>Симулятор консоли и SQL-редактор учебника (SQLite работает в браузере)</td><td>Да</td></tr>
     <tr><td>SQL-клиент: <code>psql</code>, DBeaver или pgAdmin</td><td>Подключение к настоящей базе и отправка запросов</td><td>Для домашнего задания</td></tr>
-    <tr><td>Докер для рабочего стола (<code>docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:16</code>)</td><td>Практика с PostgreSQL на своём компьютере, без облака</td><td>Необязательно</td></tr>
+    <tr><td>Docker Desktop (<code>docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:16</code>)</td><td>Практика с PostgreSQL на своём компьютере, без облака</td><td>Необязательно</td></tr>
     <tr><td>Облачный аккаунт (бесплатный уровень или студенческая программа): Cloud SQL, Amazon RDS, Azure Database, Yandex Managed PostgreSQL или местный провайдер</td><td>Настоящий управляемый инстанс</td><td>Необязательно — на занятии достаточно симулятора</td></tr>
   </tbody></table></div>
   <div class="callout warn"><span class="ct">Правила о деньгах и безопасности</span><p>Управляемая база — один из самых «тихо дорожающих» ресурсов в облаке: она работает 24 часа в сутки, даже если вы ею не пользуетесь. В реальном аккаунте выбирайте самый малый класс, HA и реплику включайте ненадолго только для проверки, в конце работы <b>удалите</b> инстанс и ненужные снапшоты. Не пишите пароль базы в коде.</p></div>
@@ -808,57 +808,57 @@ code{color:var(--accent)}
     var w=document.getElementById('a15-con'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var P=null, reps=[], snaps=0, done={}, nrep=0;
-    var MIS=[['NEW','Создать экземпляр PostgreSQL без общедоступного IP-адреса или с разрешением только на один IP (/32) и резервным копированием не менее 7 дней'],['HA','Тестировать отказ с включенной функцией YES (пауза менее 1 минуты)'],['REP','Добавить реплика чтения для отчетов'],['SNAP','Сделать снимок вручную'],['PITR','Восстановить базу данных до 10-минутного предыдущего состояния с помощью PITR'],['DEL','Удалить защиту и удалить исходный экземпляр с окончательным снимком']];
+    var MIS=[['NEW','Создайте инстанс PostgreSQL без публичного IP или с доступом только для одного IP (/32), с резервным копированием не менее 7 дней'],['HA','С включённым HA проведите тест failover (простой менее 1 минуты)'],['REP','Добавьте реплику для чтения под отчёты'],['SNAP','Сделайте snapshot вручную'],['PITR','С помощью PITR восстановите базу на состояние 10 минут назад'],['DEL','Отключите защиту и удалите основной инстанс с финальным snapshot']];
     function log(t){var l=q('.a15-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=q('.a15-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
-      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Konsol holatini skrinshot qilib hisobotga qo‘shing.'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Все миссии выполнены! Сделайте скриншот консоли и добавьте в отчёт.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('МИССИЯ ВЫПОЛНЕНА: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function form(){var e=q('.a15-eng').value.split('|'), t=q('.a15-tier').value.split('|');
       return {name:q('.a15-name').value.trim(),eng:e[0],port:+e[1],lic:+e[2],tier:t[0],spec:t[1],tp:+t[2],gb:Math.max(10,parseInt(q('.a15-gb').value,10)||10),ret:+q('.a15-ret').value,ha:q('.a15-ha').checked,pub:q('.a15-pub').checked,cidr:q('.a15-cidr').value.trim(),prot:q('.a15-prot').checked};}
     function hourly(f){ if(!f) return 0; return (f.tp+f.lic)*(f.ha?2:1)+f.gb*0.00017*(f.ha?2:1)+(f.ret>0?f.gb*0.00004:0); }
     function total(){ var c=0; if(P && P.st!=='del') c+=hourly(P); reps.forEach(function(r){ if(r.st!=='del') c+=r.tp+r.gb*0.00017; }); c+=snaps*0.002; return c; }
     function kpi(){var h=total(); q('.a15-ph').textContent=h.toFixed(3)+' $'; q('.a15-pm').textContent=(h*730).toFixed(2)+' $'; q('.a15-sn').textContent=snaps; q('.a15-rn').textContent=reps.filter(function(r){return r.st!=='del';}).length;}
-    function quote(){var f=form(); q('.a15-quote').textContent='Narx (shartli): '+hourly(f).toFixed(3)+' $/soat ≈ '+(hourly(f)*730).toFixed(2)+' $/oy · '+f.spec+(f.ha?' · HA: hisoblash x2':'')+' · port '+f.port;}
+    function quote(){var f=form(); q('.a15-quote').textContent='Цена (условно): '+hourly(f).toFixed(3)+' $/час ≈ '+(hourly(f)*730).toFixed(2)+' $/oy · '+f.spec+(f.ha?' · HA: вычисления x2':'')+' · port '+f.port;}
     function ep(x){return x.pub?(x.name+'.db.bulut.example (ommaviy: 198.51.100.'+(20+x.n)+')'):(x.name+'.private (10.0.2.'+(5+x.n)+')');}
-    function st(s){return s==='run'?'<span class="a15-st run">ishlamoqda</span>':s==='del'?'<span class="a15-st del">o‘chirilgan</span>':'<span class="a15-st wait">'+s+'</span>';}
+    function st(s){return s==='run'?'<span class="a15-st run">работает</span>':s==='del'?'<span class="a15-st del">удалён</span>':'<span class="a15-st wait">'+s+'</span>';}
     function table(){var tb=q('.a15-tb'); tb.innerHTML=''; var all=(P?[P]:[]).concat(reps);
-      if(!all.length){tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Пока нет экземпляра</td></tr>';kpi();return;}
+      if(!all.length){tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">Инстанса пока нет</td></tr>';kpi();return;}
       all.forEach(function(x){var tr=document.createElement('tr'); tr.innerHTML='<td>'+x.name+'</td><td>'+(x.role==='p'?'основная'+(x.ha?' + standby':''):'replika')+'</td><td>'+x.eng+' / '+x.tier+'</td><td>'+st(x.st)+'</td><td class="a15-ep">'+(x.st==='del'?'—':ep(x))+'</td>'; tb.appendChild(tr);}); kpi();}
     function safeNet(f){ return !f.pub || /\/32$/.test(f.cidr); }
     function cidrOk(c){ return /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(c); }
-    function netWarn(f){ if(f.pub && f.cidr==='0.0.0.0/0') log('XAVF: baza butun internetdan ulanishga ochiq (0.0.0.0/0)! Botlar 5432/3306 portlarini doimiy skanerlaydi. Faqat o‘z IP manzilingizni /32 bilan qo‘shing yoki ommaviy IP’ni o‘chiring.'); }
+    function netWarn(f){ if(f.pub && f.cidr==='0.0.0.0/0') log('ОПАСНО: база открыта для подключений из всего интернета (0.0.0.0/0)! Боты постоянно сканируют порты 5432/3306. Добавьте только свой IP с /32 или уберите публичный IP.'); }
     function live(){ return P && P.st==='run'; }
     q('.a15-create').addEventListener('click',function(){
-      var f=form(); if(P && P.st!=='del'){log('Для этого упражнения достаточно одного базового экземпляра. Сначала удалите его или используйте Применение настроек .');return;}
-      if(!/^[a-z][a-z0-9-]{2,40}$/.test(f.name)){log('Название: начинается с маленькой латинской буквы, 341 символа, только az, 09 и запятая.');return;}
-      if(f.pub && !cidrOk(f.cidr)){log('Ruxsat etilgan tarmoq CIDR formatida bo‘lishi kerak, masalan 203.0.113.25/32.');return;}
-      f.n=1; f.role='p'; f.st='yaratilmoqda'; P=f; reps=[]; table(); log(f.name+' yaratilmoqda: '+f.eng+', '+f.spec+', '+f.gb+' GB, zaxira '+(f.ret?f.ret+' kun':'O‘CHIQ')+(f.ha?', HA':'')+'.'); netWarn(f);
-      if(!f.ret) log('Примечание: Автоматический резервный копирование открыто PITR не работает, если данные потеряны, восстановление невозможно.');
-      setTimeout(function(){ if(P!==f) return; f.st='run'; table(); log(f.name+' tayyor. Endpoint: '+ep(f)+', port '+f.port+'.'); if(f.eng.indexOf('PostgreSQL')===0 && safeNet(f) && f.ret>=7) ok('NEW'); },1200);
+      var f=form(); if(P && P.st!=='del'){log('Для этого упражнения достаточно одного основного инстанса. Сначала удалите его или используйте «Применить настройки».');return;}
+      if(!/^[a-z][a-z0-9-]{2,40}$/.test(f.name)){log('Имя: начинается со строчной латинской буквы, 3–41 символ, только a–z, 0–9 и дефис.');return;}
+      if(f.pub && !cidrOk(f.cidr)){log('Разрешённая сеть должна быть в формате CIDR, например 203.0.113.25/32.');return;}
+      f.n=1; f.role='p'; f.st='yaratilmoqda'; P=f; reps=[]; table(); log(f.name+' создаётся: '+f.eng+', '+f.spec+', '+f.gb+' ГБ, резервная копия '+(f.ret?f.ret+' kun':'ВЫКЛ')+(f.ha?', HA':'')+'.'); netWarn(f);
+      if(!f.ret) log('Внимание: автоматическое резервное копирование выключено — PITR не работает, потерянные данные не восстановить.');
+      setTimeout(function(){ if(P!==f) return; f.st='run'; table(); log(f.name+' готов. Endpoint: '+ep(f)+', port '+f.port+'.'); if(f.eng.indexOf('PostgreSQL')===0 && safeNet(f) && f.ret>=7) ok('NEW'); },1200);
     });
-    q('.a15-mod').addEventListener('click',function(){ if(!live()){log('Сначала вам нужна действующая инстанция.');return;} var f=form();
-      if(f.pub && !cidrOk(f.cidr)){log('CIDR formati noto‘g‘ri: masalan, 203.0.113.25/32');return;}
-      if(f.gb<P.gb){log('Размер диска не может быть уменьшен (только увеличен). '+P.gb+' GB qoldi.'); f.gb=P.gb; q('.a15-gb').value=P.gb;}
+    q('.a15-mod').addEventListener('click',function(){ if(!live()){log('Сначала нужен работающий инстанс.');return;} var f=form();
+      if(f.pub && !cidrOk(f.cidr)){log('Неверный формат CIDR: например, 203.0.113.25/32');return;}
+      if(f.gb<P.gb){log('Уменьшить размер диска нельзя (только увеличить). '+P.gb+' ГБ осталось.'); f.gb=P.gb; q('.a15-gb').value=P.gb;}
       var ch=[]; ['tier','ha','ret','pub','cidr','prot','gb'].forEach(function(k){ if(P[k]!==f[k]) ch.push(k); });
-      if(!ch.length){log('O‘zgarish yo‘q.');return;}
-      ['tier','spec','tp','ha','ret','pub','cidr','prot','gb'].forEach(function(k){P[k]=f[k];}); table(); log('Sozlamalar qo‘llandi: '+ch.join(', ')+(ch.indexOf('tier')>=0?' (sinf o‘zgarishi qisqa qayta ishga tushishni talab qiladi)':'')+'.'); netWarn(P);
+      if(!ch.length){log('Изменений нет.');return;}
+      ['tier','spec','tp','ha','ret','pub','cidr','prot','gb'].forEach(function(k){P[k]=f[k];}); table(); log('Настройки применены: '+ch.join(', ')+(ch.indexOf('tier')>=0?' (смена класса требует короткой перезагрузки)':'')+'.'); netWarn(P);
       if(P.eng.indexOf('PostgreSQL')===0 && safeNet(P) && P.ret>=7) ok('NEW'); });
-    q('.a15-fail').addEventListener('click',function(){ if(!live()){log('Нет действующей первичной инстанции.');return;}
-      if(P.ha){ log('Зона А вышла из строя... конечная точка переведена в режим ожидания (зона B). Время приложения ~ 40 секунд. Данные не потеряны (синхронная репликация).'); ok('HA'); }
-      else log('Зона А вышла из строя. ДА Нет: база данных не будет работать до тех пор, пока провайдер не восстановит экземпляр (условно: 1530 минут или более). Означьте Да в форме и нажмите "Применить изменения".'); });
-    q('.a15-rep').addEventListener('click',function(){ if(!live()){log('Реплика загружается только с действующей базовой инстанции.');return;}
-      if(P.ret===0){log('Для создания реплики необходимо включить автоматическое резервирование (журналы транзакций).');return;}
-      nrep++; var r={name:P.name+'-replica-'+nrep,role:'r',eng:P.eng,tier:P.tier,tp:P.tp,gb:P.gb,pub:false,n:10+nrep,st:'yaratilmoqda'}; reps.push(r); table(); log(r.name+' создается (асинхронная копия, только для чтения).');
-      setTimeout(function(){ if(r.st==='del') return; r.st='run'; table(); log(r.name+' tayyor. Hisobot so‘rovlarini shu endpoint’ga yo‘naltiring. Replikatsiya kechikishi: ~0.4 s.'); ok('REP'); },1000); });
-    q('.a15-snap').addEventListener('click',function(){ if(!live()){log('Для создания Snapshots вам нужен текущий экземпляр.');return;} snaps++; kpi(); log('Snapshot '+P.name+'-snap-'+snaps+' olindi ('+P.gb+' Он хранится до тех пор, пока вы не удалите его, а за хранение взимается плата.'); ok('SNAP'); });
-    q('.a15-pitr').addEventListener('click',function(){ if(!live()){log('Для PITR нужна действующая инстанция.');return;}
-      if(!P.ret){log('Невозможно восстановить PITR: автоматическое резервное копирование отключено. Даже если вам не нравится резервная копия, вы не сможете вернуть её в прежнее состояние после включения.');return;}
-      log('PITR: новая инстанция '+P.name+'-restored создан с 10-минутным прежним состоянием (без изменения исходной базы данных). После проверки вы можете подключить приложение к нему или перенести нужные таблицы.'); ok('PITR'); });
-    q('.a15-del').addEventListener('click',function(){ if(!P||P.st==='del'){log('Нет первичных экземпляров для удаления.');return;}
-      if(P.st!=='run'){log('Эта инстанция ещё не готова.');return;}
-      if(P.prot){log('Отказано: защита от удаления включена. Откройте форму и нажмите " Применить изменения ".');return;}
+    q('.a15-fail').addEventListener('click',function(){ if(!live()){log('Нет работающего основного инстанса.');return;}
+      if(P.ha){ log('Зона A вышла из строя... endpoint переключён на standby (зона B). Простой для приложения ~40 секунд. Данные не потеряны (синхронная репликация).'); ok('HA'); }
+      else log('Зона A вышла из строя. HA нет: база не работает, пока провайдер не восстановит инстанс (условно: 15–30 минут и более). Отметьте HA в форме и нажмите «Применить настройки».'); });
+    q('.a15-rep').addEventListener('click',function(){ if(!live()){log('Реплика создаётся только из работающего основного инстанса.');return;}
+      if(P.ret===0){log('Для создания реплики должно быть включено автоматическое резервное копирование (журналы транзакций).');return;}
+      nrep++; var r={name:P.name+'-replica-'+nrep,role:'r',eng:P.eng,tier:P.tier,tp:P.tp,gb:P.gb,pub:false,n:10+nrep,st:'yaratilmoqda'}; reps.push(r); table(); log(r.name+' создаётся (асинхронная копия, только чтение).');
+      setTimeout(function(){ if(r.st==='del') return; r.st='run'; table(); log(r.name+' готова. Направьте запросы отчётов на этот endpoint. Задержка репликации: ~0.4 s.'); ok('REP'); },1000); });
+    q('.a15-snap').addEventListener('click',function(){ if(!live()){log('Для snapshot нужен работающий инстанс.');return;} snaps++; kpi(); log('Snapshot '+P.name+'-snap-'+snaps+' создана ('+P.gb+' ГБ). Он хранится, пока вы его не удалите, и за хранение взимается плата.'); ok('SNAP'); });
+    q('.a15-pitr').addEventListener('click',function(){ if(!live()){log('Для PITR нужен работающий инстанс.');return;}
+      if(!P.ret){log('PITR невозможен: автоматическое копирование выключено. Даже если включить его, состояние ДО момента включения восстановить нельзя.');return;}
+      log('PITR: новый инстанс '+P.name+'-restored создан с состоянием 10-минутной давности (исходная база не изменена). После проверки подключаете к нему приложение или переносите нужные таблицы.'); ok('PITR'); });
+    q('.a15-del').addEventListener('click',function(){ if(!P||P.st==='del'){log('Нет основного инстанса для удаления.');return;}
+      if(P.st!=='run'){log('Инстанс ещё не готов.');return;}
+      if(P.prot){log('Отклонено: включена deletion protection. Снимите галочку в форме и нажмите «Применить настройки».');return;}
       var fin=q('.a15-final').checked; if(fin){snaps++;}
-      P.st='del'; reps.forEach(function(r){r.st='del';}); table(); log(P.name+' и его реплики были удалены.'+(fin?' Сохранение окончательного снимка.':' Окончательный снимок не получен Невозможно восстановить данные.'));
+      P.st='del'; reps.forEach(function(r){r.st='del';}); table(); log(P.name+' и его реплики удалены.'+(fin?' Финальный snapshot сохранён.':' Финальный snapshot НЕ сделан — данные не вернуть.'));
       if(fin && done.NEW) ok('DEL'); });
     ['.a15-eng','.a15-tier','.a15-gb','.a15-ret','.a15-ha','.a15-pub','.a15-cidr'].forEach(function(s){ q(s).addEventListener('change',quote); q(s).addEventListener('input',quote); });
     quote(); mis(); kpi();
@@ -887,15 +887,15 @@ code{color:var(--accent)}
     function upd(){ var e=q('.a15-c-eng').value.split('|'), u=q('.a15-c-user').value.trim(), h=q('.a15-c-host').value.trim(), p=q('.a15-c-port').value.trim(), d=q('.a15-c-db').value.trim(), s=q('.a15-c-ssl').value;
       var url=e[0]+'://'+u+'@'+h+':'+p+'/'+d+(e[0]==='postgresql'?'?sslmode='+s:'?ssl-mode='+(s==='disable'?'DISABLED':s==='require'?'REQUIRED':'VERIFY_IDENTITY'));
       var m=[];
-      if(u==='postgres'||u==='root'||u==='admin'||u==='sa') m.push(['bad','Ilova administrator ('+u+'Не использовать имя пользователя: создайте отдельный, ограниченный в правах пользователь (например, hemis_app).']);
-      else if(!u) m.push(['bad','Имя пользователя пустое.']); else m.push(['ok','Отдельный пользователь для приложения хорош.']);
-      if(s==='disable') m.push(['bad','Открытый SSL: пароли и данные передаются по сети незашифрованно.']); else m.push(['ok','Подключение зашифровано (SSL: '+s+').']);
-      if(!/^\d+$/.test(p)) m.push(['bad','Порт должен быть номером.']); else if(+p!==+e[1]) m.push(['bad','Примечание: стандартный порт для выбранного двигателя '+e[1]+'.']); else m.push(['ok','Port standart: '+p+'.']);
-      if(/\.private$|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) m.push(['ok','Личный адрес: база данных не доступна в Интернете.']); else m.push(['bad','Ommaviy host: xususiy endpoint (masalan, hemis-lab-db.private yoki 10.0.2.5) afzal.']);
-      if(!/^[a-z_][a-z0-9_]*$/.test(d)) m.push(['bad','Используйте в названии базы только латинские буквы, цифры и нижнюю черту.']); else m.push(['ok','Имя базы корректно.']);
+      if(u==='postgres'||u==='root'||u==='admin'||u==='sa') m.push(['bad','Администратор приложения ('+u+'): приложение не должно подключаться под ним — создайте отдельного пользователя с ограниченными правами (например, hemis_app).']);
+      else if(!u) m.push(['bad','Имя пользователя пустое.']); else m.push(['ok','Отдельный пользователь для приложения — хорошо.']);
+      if(s==='disable') m.push(['bad','SSL выключен: пароль и данные передаются по сети без шифрования.']); else m.push(['ok','Соединение зашифровано (SSL: '+s+').']);
+      if(!/^\d+$/.test(p)) m.push(['bad','Порт должен быть числом.']); else if(+p!==+e[1]) m.push(['bad','Внимание: стандартный порт для выбранного движка — '+e[1]+'.']); else m.push(['ok','Стандартный порт: '+p+'.']);
+      if(/\.private$|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) m.push(['ok','Приватный адрес: база не открыта в интернет.']); else m.push(['bad','Публичный host: предпочтительнее приватный endpoint (например, hemis-lab-db.private или 10.0.2.5).']);
+      if(!/^[a-z_][a-z0-9_]*$/.test(d)) m.push(['bad','В имени базы используйте только строчные латинские буквы, цифры и подчёркивание.']); else m.push(['ok','Имя базы правильное.']);
       var o=q('.a15-out'); o.innerHTML=''; var a=document.createElement('div'); a.textContent=url; o.appendChild(a);
       var good=0; m.forEach(function(x){var d2=document.createElement('div'); d2.className=x[0]==='ok'?'a15-ok':'a15-bad'; d2.textContent=(x[0]==='ok'?'✓ ':'✗ ')+x[1]; o.appendChild(d2); if(x[0]==='ok') good++;});
-      if(good===m.length){var f=document.createElement('div'); f.className='a15-ok'; f.innerHTML=':ik-kubok: Xavfsiz ulanish satri tayyor! Uni hisobotga ko‘chiring.'; o.appendChild(f);} }
+      if(good===m.length){var f=document.createElement('div'); f.className='a15-ok'; f.innerHTML=':ik-kubok: Безопасная строка подключения готова! Перенесите её в отчёт.'; o.appendChild(f);} }
     w.querySelectorAll('input,select').forEach(function(x){x.addEventListener('input',upd); x.addEventListener('change',upd);});
     q('.a15-c-eng').addEventListener('change',function(){ q('.a15-c-port').value=q('.a15-c-eng').value.split('|')[1]; upd(); });
     upd();
@@ -904,10 +904,10 @@ code{color:var(--accent)}
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Неисправность зоны без ОК","task":"<p>Станция в одной зоне, ОК включена.</p>","predict":{"q":"Что будет с приложением?","o":["Ничего не ощущается","Базовая инстанция будет отключена до восстановления","Реплика автоматически становится основной и принимает запись","Удалить данные автоматически"],"a":1},"result":"Временно отключена база данных","why":"Нет ожидания нет сервера для замены. Провайдер восстановит экземпляр, но это займет несколько минут.","more":"Ma’lumotlar odatda disk va zaxirada saqlanib qoladi; muammo — <b>mavjudlik</b>, yo‘qotish emas."},
-   {"t":"Replikaga yozish","task":"<p>Программист по ошибке перенаправил все запросы приложения в конечную точку репликации чтения.</p>","predict":{"q":"Natija qanday?","o":["Ariza saqlanadi","Возвращает ошибку read-only","Заявление сохраняется дважды","Реплика становится основным сервером"],"a":1},"result":"Ошибка режима только для чтения","why":"Реплика только для чтения: в PostgreSQL, например, сообщается cannot execute INSERT in a read-only transaction.","more":"Письменные запросы отправляются в конечную точку, отчеты - в реплика."},
-   {"t":"Zaxira o‘chiq","task":"<p>Instansiya avtomatik zaxirasiz yaratilgan. Kecha kimdir <code>DELETE FROM baholar;</code> buyrug‘ini WHERE’siz bajardi. Bugun zaxirani yoqdingiz.</p>","predict":{"q":"Можно ли восстановить вчерашнее состояние с помощью PITR?","o":["Да, на любую минуту","Нет Предыдущего состояния перед включением резервной копии нет","Да, но только на 1 час.","Служба поддержки провайдера обязательно восстановит"],"a":1},"result":"Tiklab bo‘lmaydi","why":"PITR работает только в период создания резервных копий и журналов.","more":"Таким образом, резервная копия запускается с момента создания экземпляра."},
-   {"t":"0.0.0.0/0","task":"<p>Ommaviy IP berilgan, ruxsat etilgan tarmoq: <code>0.0.0.0/0</code>, administrator paroli <code>123456</code>.</p>","predict":{"q":"Наиболее вероятное последствие?","o":["Никто не может найти","Автоматические сканеры быстро находят и собирают пароль.","Провайдер заблокирует соединение","Подключиться можно будет только из Узбекистана"],"a":1},"result":"Hujumga ochiq","why":"Интернет-боты постоянно сканируют определенные порты (5432, 3306, 1433) и пробуют обычные пароли.","more":"Частный IP, доступ /32, сильный пароль и SSL четыре простых шага."}]
+  [{"t":"Отказ зоны без HA","task":"<p>Инстанс в одной зоне, HA выключен. В дата-центре отключилось электропитание.</p>","predict":{"q":"Что будет с приложением?","o":["Ничего не будет заметно","База не работает, пока инстанс не восстановят","Реплика автоматически станет основной и примет запись","Данные обязательно сотрутся"],"a":1},"result":"База временно не работает","why":"Standby нет — заменить сервер нечем. Провайдер восстановит инстанс, но это займёт минуты.","more":"Данные обычно сохраняются на диске и в копиях; проблема в <b>доступности</b>, а не в потере."},
+   {"t":"Запись в реплику","task":"<p>Разработчик по ошибке направил все запросы приложения на endpoint реплики для чтения. Студент нажал кнопку «Отправить заявление» (INSERT).</p>","predict":{"q":"Каков результат?","o":["Заявление сохранится","Вернётся ошибка «read-only»","Заявление сохранится дважды","Реплика станет основным сервером"],"a":1},"result":"Ошибка режима «только чтение»","why":"Реплика только для чтения: в PostgreSQL, например, появится «cannot execute INSERT in a read-only transaction».","more":"Запросы на запись отправляют на основной endpoint, отчёты — на реплику."},
+   {"t":"Резервное копирование выключено","task":"<p>Инстанс создан без автоматического копирования. Вчера кто-то выполнил <code>DELETE FROM baholar;</code> без WHERE. Сегодня вы включили копирование.</p>","predict":{"q":"Можно ли восстановить вчерашнее состояние через PITR?","o":["Да, на любую минуту","Нет — нет состояния до включения копирования","Да, но только на 1 час","Служба поддержки провайдера обязательно восстановит"],"a":1},"result":"Восстановить нельзя","why":"PITR работает только в пределах периода, за который записаны копии и журналы. Пока копирование было выключено, ничего не сохранялось.","more":"Поэтому копирование включают с первой же минуты создания инстанса."},
+   {"t":"0.0.0.0/0","task":"<p>Выдан публичный IP, разрешённая сеть: <code>0.0.0.0/0</code>, пароль администратора <code>123456</code>.</p>","predict":{"q":"Наиболее вероятное последствие?","o":["Никто не сможет найти","Вскоре автоматические сканеры найдут и начнут подбирать пароль","Провайдер сам заблокирует подключение","Подключиться можно будет только из Узбекистана"],"a":1},"result":"Открыт для атак","why":"Боты в интернете постоянно сканируют известные порты (5432, 3306, 1433) и пробуют простые пароли.","more":"Приватный IP, доступ /32, надёжный пароль и SSL — четыре простые меры."}]
   </script></div>
 </section>
 
@@ -917,12 +917,12 @@ code{color:var(--accent)}
 
   <h3>1. Последовательность создания инстанса</h3>
   <div class="w-order" data-title="Порядок запуска управляемой SQL-базы"><script type="application/json">
-  ["Выбор движка и версии (например, PostgreSQL 16)","Установка имени инстанции и пароля администратора","Выбор класса (vCPU/RAM) и размера диска","Включить параметры &amp; quot; Да &amp; quot; и автоматического резервирования","Настройка сети: доступ только к IP-адресу или частному, SSL обязательно","Создать экземпляр и подключиться через конечную точку","Создание отдельных пользователей , баз данных и таблиц для приложения","Отключить защиту после запуска и удалить экземпляр с окончательным снимком"]
+  ["Выбрать движок и версию (например, PostgreSQL 16)","Задать имя инстанса и пароль администратора","Выбрать класс (vCPU/RAM) и размер диска","Включить HA и автоматическое копирование (срок хранения)","Настроить сеть: приватный IP или доступ только для нужного IP, SSL обязателен","Создать инстанс и подключиться через endpoint","Создать отдельного пользователя приложения, базу и таблицы","После работы отключить защиту и удалить инстанс с финальным snapshot"]
   </script></div>
 
   <h3>2. Понятие ↔ задача</h3>
   <div class="w-match" data-title="Найдите пары"><script type="application/json">
-  [["Автоматически переключаться на копию в другой зоне при сбое основного сервера","HA (Multi-AZ) и отказ"],["Получение отчетов деканата без загрузки основного сервера","Реплика для чтения"],["Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish","PITR"],["Полная копия вручную перед обновлением","Snapshot"],["Подключаться только с университетского IP- адреса","Разрешенные сети (CIDR)"],["Хранилище , используемое вместо пароля в коде приложения","Сервис секретных данных (Secret Manager, Key Vault)"]]
+  [["Автоматическое переключение на копию в другой зоне при падении основного сервера","HA (Multi-AZ) и failover"],["Получение отчётов деканата без нагрузки на основной сервер","Реплика для чтения"],["Вернуть состояние до вчерашнего ошибочного DELETE в 14:05","PITR"],["Полная копия вручную перед переходом на новую версию","Снимок (Snapshot)"],["Подключение к базе только с IP-адреса университета","Разрешённые сети (CIDR)"],["Хранилище, используемое вместо пароля в коде приложения","Служба секретов (Secret Manager, Key Vault)"]]
   </script></div>
 
   <h3>3. Создание таблицы посещаемости (DDL)</h3>
@@ -1057,7 +1057,7 @@ ha = input().strip()
 gb = int(input())
 rep = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.03\nyoq\n20\n0","out":"Hisoblash: 21.90 $\nDisk: 2.00 $\nJami: 23.90 $","nom":"oddiy"},{"in":"0.03\nha\n20\n1","out":"Hisoblash: 65.70 $\nDisk: 6.00 $\nJami: 71.70 $","nom":"HA + 1 replika"},{"in":"0.13\nha\n100\n2","out":"Hisoblash: 379.60 $\nDisk: 40.00 $\nJami: 419.60 $"},{"in":"0.012\nyoq\n10\n0","out":"Hisoblash: 8.76 $\nDisk: 1.00 $\nJami: 9.76 $","nom":"eng kichik"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.03\nyoq\n20\n0","out":"Hisoblash: 21.90 $\nDisk: 2.00 $\nJami: 23.90 $","nom":"обычный"},{"in":"0.03\nha\n20\n1","out":"Hisoblash: 65.70 $\nDisk: 6.00 $\nJami: 71.70 $","nom":"HA + 1 реплика"},{"in":"0.13\nha\n100\n2","out":"Hisoblash: 379.60 $\nDisk: 40.00 $\nJami: 419.60 $"},{"in":"0.012\nyoq\n10\n0","out":"Hisoblash: 8.76 $\nDisk: 1.00 $\nJami: 9.76 $","nom":"наименьший"}]</script>
   <script type="text/plain" class="yechim">
 narx = float(input())
 ha = input().strip()
@@ -1118,7 +1118,7 @@ if soat < muddat * 60:
 else:
     print("Tiklab bo‘lmaydi")
   </script>
-  <script type="application/json" class="testlar">[{"in":"7\n168","out":"Tiklash mumkin","nom":"aynan chegara"},{"in":"7\n200","out":"Tiklab bo‘lmaydi"},{"in":"0\n0","out":"Tiklab bo‘lmaydi","nom":"zaxira o‘chiq"},{"in":"1\n5","out":"Tiklash mumkin"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7\n168","out":"Tiklash mumkin","nom":"ровно граница"},{"in":"7\n200","out":"Tiklab bo‘lmaydi"},{"in":"0\n0","out":"Tiklab bo‘lmaydi","nom":"резервное копирование выключено"},{"in":"1\n5","out":"Tiklash mumkin"}]</script>
   <script type="text/plain" class="yechim">
 muddat = int(input())
 soat = int(input())
@@ -1185,11 +1185,11 @@ ORDER BY orta DESC;
     <div><span class="e">:ik-robot:</span><b>Telegram-бот</b>Маленькому боту хватит самого младшего класса и ежедневных копий — HA позже, когда пользователей станет больше.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Какая работа в управляемой базе данных SQL остается за клиентом (вами)?","o":["Оптимизация индексов и запросов","Установка предохранительных пятен СВМД","Замена серверных дисков","Охлаждение центра данных"],"a":0,"e":"Инфраструктура у провайдера, но схема и качество запроса - у клиента."},
-   {"q":"Какие параметры нужны, чтобы продолжать запись в случае сбоя основного сервера?","o":["Да (в режиме ожидания в другой зоне)","Реплика для чтения","Qo‘lda snapshot","Kattaroq disk"],"a":0,"e":"В режиме ожидания синхронная копия играет главную роль при отказе."},
-   {"q":"Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish uchun nima ishlatiladi?","o":["PITR (восстановление времени)","Replikani o‘chirish","Sinfni kattalashtirish","SSL’ni yoqish"],"a":0,"e":"PITR восстанавливает любую минуту на основе резервов и журналов (в течение срока хранения)."},
-   {"q":"Какая линия подключения является наиболее безопасной?","o":["postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=verify-full","postgresql://postgres@203.0.113.7:5432/hemis?sslmode=disable","mysql://root@db.example:3306/hemis","postgresql://admin:123456@0.0.0.0:5432/hemis"],"a":0,"e":"Alohida foydalanuvchi, xususiy manzil, sertifikatni tekshiruvchi SSL; parol satrda yo‘q."},
-   {"q":"Сколько серверов будет платить за вычисления в 1 репликации, когда ОК включен?","o":["3 ta","1 ta","2 ta","4 ta"],"a":0,"e":"Asosiy + standby + replika = 3 nusxa."}]
+  [{"q":"Какая работа в управляемой SQL-базе всё равно остаётся за клиентом (вами)?","o":["Оптимизация индексов и запросов","Установка патчей безопасности СУБД","Замена дисков сервера","Охлаждение дата-центра"],"a":0,"e":"Инфраструктура — у провайдера, а схема и качество запросов — на клиенте."},
+   {"q":"Какой параметр нужен, чтобы запись продолжалась при падении основного сервера?","o":["HA (standby в другой зоне)","Реплика для чтения","Snapshot вручную","Диск побольше"],"a":0,"e":"Standby — синхронная копия, при failover она берёт на себя роль основной."},
+   {"q":"Чем вернуть состояние до вчерашнего ошибочного DELETE в 14:05?","o":["PITR (восстановление на момент времени)","Удаление реплики","Увеличение класса","Включение SSL"],"a":0,"e":"PITR восстанавливает любую минуту на основе копий и журналов (в пределах срока хранения)."},
+   {"q":"Какая строка подключения самая безопасная?","o":["postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=verify-full","postgresql://postgres@203.0.113.7:5432/hemis?sslmode=disable","mysql://root@db.example:3306/hemis","postgresql://admin:123456@0.0.0.0:5432/hemis"],"a":0,"e":"Отдельный пользователь, приватный адрес, SSL с проверкой сертификата; пароля в строке нет."},
+   {"q":"За сколько серверов платят за вычисления в инстансе с HA и 1 репликой?","o":["3 ta","1 ta","2 ta","4 ta"],"a":0,"e":"Основной + standby + реплика = 3 копии."}]
   </script></div>
 </section>
 
@@ -1226,7 +1226,7 @@ ORDER BY orta DESC;
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Облачные базы данных: сравнение технологий SQL и NoSQL»</b> (6 часов). В этой лабораторной вы работали со стороной SQL. Для системы из вашего варианта: 1) модель данных — не менее 4 таблиц, их столбцы и связи (ER-диаграмма); 2) параметры управляемого SQL-инстанса (движок, класс, HA, срок копий, нужна ли реплика) с обоснованием; 3) предположение, для какой части этой системы удобнее была бы NoSQL-база (тема следующей лабораторной); 4) расчёт месячных расходов по условным ценам.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Это как университетская система HEMIS: студенты, предметы, оценки, посетители.","Маленький магазинчик на рынке Узум: товары, заказы, клиенты, склады.","Городская поликлиника: пациенты, врачи, очереди, диагнозы.","Библиотека: книги, авторы, читатели, арендные платы.","Автобусный парк: маршруты, автобусы, водители, рейсы.","Доставка еды через телеграм-бота: меню, заказы, курьеры, адреса.","Фитнес-клуб: члены, абоненты, тренеры, расписание занятий.","Упрощенная модель платежной системы Pay/Click: кошельки, транзакции, торговцы.","Электронный школьный дневник: ученики, классы, предметы, оценки.","Гостиница: номера, гости, бронирование, оплата.","Реестр резидентов IT-парка: компании, проекты, сотрудники, отчеты.","Аренда автомобилей: автомобили, клиенты, контракты, штрафы."]
+  ["Система вроде университетского HEMIS: студенты, предметы, оценки, посещаемость.","Небольшой магазин на Uzum Market: товары, заказы, клиенты, склады.","Городская поликлиника: пациенты, врачи, очереди на приём, диагнозы.","Библиотека: книги, авторы, читатели, выдачи.","Автобусный парк: маршруты, автобусы, водители, рейсы.","Доставка еды через Telegram-бота: меню, заказы, курьеры, адреса.","Фитнес-клуб: члены, абонементы, тренеры, расписание занятий.","Упрощённая модель платёжной системы вроде Payme/Click: кошельки, транзакции, мерчанты.","Школьный электронный дневник: ученики, классы, предметы, оценки.","Гостиница: номера, гости, бронирования, платежи.","Реестр резидентов IT Park: компании, проекты, сотрудники, отчёты.","Аренда автомобилей: автомобили, клиенты, договоры, штрафы."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1447,7 +1447,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1570,7 +1570,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

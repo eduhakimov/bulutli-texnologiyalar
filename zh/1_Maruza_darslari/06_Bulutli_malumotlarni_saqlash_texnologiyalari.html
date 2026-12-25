@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/06_Bulutli_malumotlarni_saqlash_texnologiyalari.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "bulut", "title": "云数据存储技术", "lead": "你手机里的成千上万张照片、Telegram里的“收藏夹”、Uzum上数百万张商品图片、上传到my.gov.uz的扫描件——这些都存放在某个地方、某人的磁盘上。本课你将学习云如何存储数据，<b>对象</b>、<b>块</b>和<b>文件</b>存储有何区别，如何规划备份与恢复，以及如何保护已存储的数据。在bucket模拟器中，你将创建自己的“仓库”，上传文件并管理版本。", "duration": "2 个学时（80 分钟）", "goals": ["解释云存储的概念、与传统存储的区别及主要特性（持久性（durability）、可用性（availability）、可扩展性）", "区分对象存储、块存储和文件存储，并为每项任务选择合适的类型", "使用存储桶（bucket）、对象键、前缀、版本控制和存储类别（hot、cool、archive）", "应用完全备份、增量备份、差异备份和3-2-1规则", "计算RPO和RTO指标，并选择符合业务要求的备份方案", "评估云存储的优势、风险和防护措施（加密、访问策略、版本控制）"], "plan": ["云数据存储的概念", "Object Storage、Block Storage与File Storage", "数据备份与恢复技术", "云存储系统的优势与安全"], "file": "06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "bulut", "title": "云数据存储技术", "lead": "你手机里的成千上万张照片、Telegram里的“收藏夹”、Uzum上数百万张商品图片、上传到my.gov.uz的扫描件——这些都存放在某个地方、某人的磁盘上。本课你将学习云如何存储数据，<b>对象</b>、<b>块</b>和<b>文件</b>存储有何区别，如何规划备份与恢复，以及如何保护已存储的数据。在bucket模拟器中，你将创建自己的“仓库”，上传文件并管理版本。", "duration": "2课时（80分钟）", "goals": ["解释云存储的概念、与传统存储的区别及主要特性（持久性（durability）、可用性（availability）、可扩展性）", "区分对象存储、块存储和文件存储，并为每项任务选择合适的类型", "使用存储桶（bucket）、对象键、前缀、版本控制和存储类别（hot、cool、archive）", "应用完全备份、增量备份、差异备份和3-2-1规则", "计算RPO和RTO指标，并选择符合业务要求的备份方案", "评估云存储的优势、风险和防护措施（加密、访问策略、版本控制）"], "plan": ["云数据存储的概念", "Object Storage、Block Storage与File Storage", "数据备份与恢复技术", "云存储系统的优势与安全"], "file": "06_Bulutli_malumotlarni_saqlash_texnologiyalari.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回想这个术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"云存储","d":"存储数据在提供商的数据中心上的磁盘上，并通过互联网 （API，Web控制台，应用程序） 访问该服务. 付费是使用量和操作."},
-   {"t":"对象存储","d":"查看数据 <b>一个项目</b> 通过HTTP存储：数据本身+元数据+独一无二的密钥. 例如：亚马逊S3，Azure Blob Storage，谷歌云存储."},
-   {"t":"桶 （篮子，容器）","d":"在对象存储中的对象是仓库. 名称由提供商定义为全局唯一的. 在Azure中，它与容器相匹配."},
-   {"t":"对象密钥","d":"Obyektning bucket ichidagi to‘liq nomi: <code>rasmlar/2026/avatar.jpg</code>. Slash belgisi papkaga o‘xshatadi, lekin aslida bu nomning bir qismi (prefiks)."},
-   {"t":"区块存储","d":"连接到虚拟机的\"虚拟硬盘\"，将数据分成等级块，并自行构建操作系统文件系统.例如：亚马逊EBS，Azure Managed Disks，Google Persistent Disk."},
-   {"t":"文件存储","d":"一个共享的网络文件 （NFS或SMB协议），可以同时连接多台服务器. 例如：Amazon EFS，Azure Files，Google Filestore."},
-   {"t":"Durability (chidamlilik)","d":"存储的数据 <b>没有失踪</b> 例如，每年有99.999999999个物体消失的可能性几乎是不可能的."},
-   {"t":"可用性 （可用的）","d":"在数据库中 <b>现在</b> 数据不会丢失，但它可能会暂时存在.这是可用性问题而不是耐久性的问题."},
-   {"t":"备份（backup）","d":"数据的副本，存储在一个特定位置，以显示数据的状态. 它可以用于错误，病毒或删除后的恢复."},
-   {"t":"RPO 与 RTO","d":"<b>RPO</b> 恢复点目标 （Recovery Point Objective） 是我们愿意丢失的时间. <b>RTO</b> （恢复时间目标） 系统需要多少时间才能恢复."}
+   {"t":"云存储（cloud storage）","d":"把数据存放在服务商数据中心的磁盘上、通过互联网（API、网页控制台、应用）访问的服务。按使用容量和操作次数付费。"},
+   {"t":"对象存储（object storage）","d":"以<b>对象</b>形式存储数据：数据本身 + 元数据 + 唯一键。通过 HTTP 工作。例如 Amazon S3、Azure Blob Storage、Google Cloud Storage。"},
+   {"t":"存储桶（bucket）","d":"对象存储中存放对象的“仓库”。其名称在服务商范围内全局唯一。Azure 中对应的是“container”。"},
+   {"t":"对象键（object key）","d":"对象在存储桶内的完整名称：<code>rasmlar/2026/avatar.jpg</code>。斜杠让它看起来像文件夹，但实际上只是名称的一部分（前缀）。"},
+   {"t":"块存储（block storage）","d":"挂载到虚拟机上的“虚拟硬盘”。数据分成等大的块，操作系统在其上自行建立文件系统。例如 Amazon EBS、Azure Managed Disks、Google Persistent Disk。"},
+   {"t":"文件存储（file storage）","d":"多台服务器同时挂载的共享网络文件夹（NFS 或 SMB 协议）。例如 Amazon EFS、Azure Files、Google Filestore。"},
+   {"t":"持久性（durability）","d":"已存数据<b>不丢失</b>的概率。例如“11 个 9”（99.999999999%）意味着一年内丢失对象几乎不可能。"},
+   {"t":"可用性（availability）","d":"数据<b>此刻</b>可被访问的比例。数据没有丢失，但可能暂时打不开——这是可用性问题，不是持久性问题。"},
+   {"t":"备份（backup）","d":"单独存放、反映某一时刻数据状态的副本。用于在误操作、病毒或删除之后恢复。"},
+   {"t":"RPO 与 RTO","d":"<b>RPO</b>（恢复点目标）——最多接受丢失多长时间内的数据。<b>RTO</b>（恢复时间目标）——系统必须在多长时间内恢复运行。"}
   ]
   </script></div>
 </section>
@@ -742,10 +742,10 @@ if kutilgan > 0:
   <div class="callout tip"><span class="ct">生命周期规则</span><p>很多服务商提供 <b>lifecycle</b>（生命周期）规则：“30 天后转为凉存储，365 天后归档，7 年后删除”。这样数据会自动搬到更便宜的“架子”上。</p></div>
 
   <div class="w-tf" data-title="快速检测：主题 6.1"><script type="application/json">
-  [{"s":"在云存储中，用户可以预先购买磁盘.","a":false,"e":"不，通常是按使用的容量 （GB × 月） 和所执行的操作付费."},
-   {"s":"如果持久性很高，即使在网络故障时，文件也会立即打开.","a":false,"e":"耐用性是指不丢失.可用性就是\"现在打开吗？\"的答案."},
-   {"s":"存档类是最便宜的，但是获取数据可能会更慢和昂贵.","a":true,"e":"档案中存储的数据很少被打开，保存成本低廉，恢复可能需要几分钟或几个小时."},
-   {"s":"存在区域是同一个建筑的另一个房间.","a":false,"e":"区域是独立的数据中心 （或集团），具有单独的电力，冷却和网络."}]
+  [{"s":"使用云存储时，用户要预先购买磁盘。","a":false,"e":"不是。通常按使用容量（GB × 月）和执行的操作付费——这是 OpEx 模式。"},
+   {"s":"只要持久性高，文件任何时候都能立即打开，即使网络故障。","a":false,"e":"持久性指不丢失。“现在能不能打开？”要看可用性。"},
+   {"s":"归档类存储最便宜，但取回数据可能较慢且费用更高。","a":true,"e":"归档适用于很少打开的数据：存储便宜，但取回可能需要几分钟到几小时。"},
+   {"s":"可用区就是同一栋楼里的另一个房间。","a":false,"e":"可用区是拥有独立供电、制冷和网络的独立数据中心（或数据中心群）。"}]
   </script></div>
 </section>
 
@@ -827,7 +827,7 @@ salom</pre></div>
 
   <div class="table-wrap"><div class="cap">表 6.3 三种类型的比较</div>
   <table><thead><tr><th>特性</th><th>对象图</th><th>Block</th><th>File</th></tr></thead><tbody>
-    <tr><td>存储单位</td><td>对象（键 + 数据 + 元数据）</td><td>电源</td><td>文件和文件夹</td></tr>
+    <tr><td>存储单位</td><td>对象（键 + 数据 + 元数据）</td><td>语句块</td><td>文件和文件夹</td></tr>
     <tr><td>访问</td><td>HTTP API（REST）</td><td>通过操作系统作为磁盘使用</td><td>NFS / SMB 网络协议</td></tr>
     <tr><td>谁来连接</td><td>任何应用，包括来自互联网的应用</td><td>通常是一台虚拟机</td><td>多台服务器同时连接</td></tr>
     <tr><td>体积</td><td>几乎无限</td><td>磁盘容量（GB–TB），需预先设定</td><td>容量大，可持续增长</td></tr>
@@ -865,31 +865,31 @@ salom</pre></div>
   (function(){
     var w=document.getElementById('m06-sort'); if(!w) return;
     var Q=[
-      ['网站上有数以百万计的产品图片，由葡萄酒市场的销售人员上传.','obj','传输通过HTTP的大量，大容量媒体物体存储 （通常是CDN）.'],
-      ['这是一个服务器的数据盘，它运行的是 Payme 的 PostgreSQL 交易库.','blk','每秒读写一个小块数据，需要较低的延迟.'],
-      ['三个 Web 服务器必须同时使用一个uploads文件 （旧的 CMS 只能使用该文件）.','fil','连接多个服务器到一个文件 （NFS/SMB）.'],
-      ['每日备份的大学服务器存储时间为5年.','obj','备份是经典的对象存储功能，旧的将转移到档案类.'],
-      ['Yangi Windows Server VM’ining C:\\ tizim diski.','blk','虚拟机的系统磁盘是块存储 （虚拟硬盘）.'],
-      ['Kafedra xodimlarining Windows’dagi umumiy «Hujjatlar» tarmoq diski (\\\\server\\kafedra).','fil','通过 SMB 协议，Windows 的共享文件是  file storage.'],
-      ['机器人会存储用户发送的语音消息，然后通过链接返回.','obj','文件通过API上传并通过链接获取 object storage.'],
-      ['静态网站 （HTML，CSS，JS） 可以在没有服务器的基础上进行托管.','obj','许多提供商可以直接从一个桶中提供静态网站.'],
-      ['快速的SSD驱动器，用于高负载MySQL复制.','blk','对于数据库来说，IOPS是重要的.'],
-      ['计算机集群中的20个节点可以阅读一个通用数据目录.','fil','多个节点使用一个文件系统 共享的文件存储 （NFS或专用并行文件系统）.']
+      ['网站上展示着 Uzum Market 卖家上传的数百万张商品图片。','obj','大量经 HTTP 分发的大体积媒体文件——对象存储（常配合 CDN）。'],
+      ['运行 Payme 交易数据库（PostgreSQL）的服务器的数据盘。','blk','数据库每秒读写大量小数据块，需要低延迟——块存储。'],
+      ['三台 Web 服务器要共用一个“uploads”文件夹（老 CMS 只能用文件夹）。','fil','多台服务器同时挂载同一文件夹——文件存储（NFS/SMB）。'],
+      ['大学服务器的每日备份保存 5 年。','obj','备份是对象存储的典型任务，旧备份转入归档类。'],
+      ['新建 Windows Server 虚拟机的 C:\\ 系统盘。','blk','虚拟机的系统盘是块存储（虚拟硬盘）。'],
+      ['教研室工作人员在 Windows 中使用的共享网络盘“文档”（\\\\server\\kafedra）。','fil','基于 SMB 协议的 Windows 共享文件夹是文件存储。'],
+      ['Telegram 机器人保存用户发来的语音消息，并以链接形式返回。','obj','文件通过 API 上传、用链接获取——对象存储。'],
+      ['无需服务器部署静态网站（HTML、CSS、JS）。','obj','许多服务商支持直接从存储桶提供静态网站。'],
+      ['高负载 MySQL 副本所需的高速 SSD 盘。','blk','数据库看重 IOPS——基于 SSD 的块存储。'],
+      ['科研计算集群的 20 个节点读取同一个共享数据目录。','fil','多个节点使用同一文件系统——共享文件存储（NFS 或专用并行文件系统）。']
     ];
     var o=Q.map(function(_,i){return i;}).sort(function(){return Math.random()-0.5;});
     var i=0, ok=0, done=false;
     var q=w.querySelector('.m06-q'), e=w.querySelector('.m06-e'), s=w.querySelector('.m06-s'), pr=w.querySelector('.m06-pr i'), nx=w.querySelector('.m06-next');
     var B=w.querySelectorAll('.m06-b button');
     function show(){
-      if(i>=Q.length){ q.innerHTML='<b>Natija: '+ok+' / '+Q.length+'</b>. '+(ok>=8?'很棒！你知道存储的不同.':'请重新查看表格并再次尝试.'); e.textContent=''; e.className='m06-e'; nx.textContent='Qaytadan'; [].forEach.call(B,function(b){b.disabled=true;}); return; }
+      if(i>=Q.length){ q.innerHTML='<b>结果： '+ok+' / '+Q.length+'</b>. '+(ok>=8?'太棒了！你能正确区分各种存储类型。':'再看一遍表格，然后重试。'); e.textContent=''; e.className='m06-e'; nx.textContent='重新开始'; [].forEach.call(B,function(b){b.disabled=true;}); return; }
       done=false; q.textContent=(i+1)+'. '+Q[o[i]][0]; e.textContent=''; e.className='m06-e';
-      [].forEach.call(B,function(b){b.disabled=false;}); s.textContent='To‘g‘ri: '+ok; pr.style.width=(i/Q.length*100)+'%'; nx.textContent='下一个';
+      [].forEach.call(B,function(b){b.disabled=false;}); s.textContent='正确： '+ok; pr.style.width=(i/Q.length*100)+'%'; nx.textContent='下一个';
     }
     [].forEach.call(B,function(b){ b.addEventListener('click',function(){
       if(done) return; done=true; var t=Q[o[i]];
-      if(b.getAttribute('data-v')===t[1]){ ok++; e.className='m06-e ok'; e.textContent='To‘g‘ri. '+t[2]; }
-      else { e.className='m06-e no'; e.textContent='Noto‘g‘ri. '+t[2]; }
-      [].forEach.call(B,function(x){x.disabled=true;}); s.textContent='To‘g‘ri: '+ok;
+      if(b.getAttribute('data-v')===t[1]){ ok++; e.className='m06-e ok'; e.textContent='正确。 '+t[2]; }
+      else { e.className='m06-e no'; e.textContent='不正确。 '+t[2]; }
+      [].forEach.call(B,function(x){x.disabled=true;}); s.textContent='正确： '+ok;
     }); });
     nx.addEventListener('click',function(){ if(i>=Q.length){ i=0; ok=0; o.sort(function(){return Math.random()-0.5;}); show(); return; } if(!done){ e.className='m06-e no'; e.textContent='请先选择答案。'; return; } i++; show(); });
     show();
@@ -975,13 +975,13 @@ salom</pre></div>
     function msg(t,k){ var m=$('.m06-msg'); m.innerHTML=t; m.className='m06-msg '+(k||''); }
     function mission(n){ if(M[n]) return; M[n]=1; var d=w.querySelector('.m06-ms div[data-m="'+n+'"]'); if(d) d.classList.add('ok'); }
     function vname(n){
-      if(n.length<3||n.length>63) return '名称必须长363个字符 （目前为 '+n.length+').';
-      if(/[A-Z]/.test(n)) return '不允许大写，只有小写.';
-      if(/_/.test(n)) return '不能使用底线 （_）.  使用 （-）';
-      if(!/^[a-z0-9.-]+$/.test(n)) return '只有小的拉丁字母，数字，点和缺点. 不允许空格，乌兹别克语符号等.';
-      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return '名称必须以字母或数字开始，并用字母或数字结束.';
-      if(/\.\./.test(n)) return '不可能有两个连续的点.';
-      if(/^\d+\.\d+\.\d+\.\d+$/.test(n)) return '名称不能与IP地址相似.';
+      if(n.length<3||n.length>63) return '名称长度必须为 3–63 个字符（当前 '+n.length+').';
+      if(/[A-Z]/.test(n)) return '不允许大写字母——只能用小写。';
+      if(/_/.test(n)) return '不允许下划线（_）——请用连字符（-）。';
+      if(!/^[a-z0-9.-]+$/.test(n)) return '只能用小写拉丁字母、数字、点和连字符。不允许空格、乌兹别克语撇号和其他字符。';
+      if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return '名称必须以字母或数字开头和结尾。';
+      if(/\.\./.test(n)) return '不能出现连续两个点。';
+      if(/^\d+\.\d+\.\d+\.\d+$/.test(n)) return '名称不能形似 IP 地址。';
       return '';
     }
     function cur_b(){ return B[cur]; }
@@ -997,47 +997,47 @@ salom</pre></div>
         if(!L.del){ nobj++; if(k.indexOf('/')>0) pref[k.slice(0,k.lastIndexOf('/')+1)]=1; }
         var tr=document.createElement('tr');
         var vs=o.filter(function(v){return !v.del;}).length;
-        var st=L.del?'<span style="color:var(--bad)">已删除的 （delete marker）</span>':(L.size+' MB');
-        tr.innerHTML='<td><code>'+esc(k)+'</code></td><td>'+st+'</td><td>'+vs+(b.ver!=='off'?' (versiyali)':'')+'</td><td></td>';
+        var st=L.del?'<span style="color:var(--bad)">已删除（delete marker）</span>':(L.size+' MB');
+        tr.innerHTML='<td><code>'+esc(k)+'</code></td><td>'+st+'</td><td>'+vs+(b.ver!=='off'?' （带版本）':'')+'</td><td></td>';
         var td=tr.lastChild;
         function bt(t,f){ var x=document.createElement('button'); x.type='button'; x.className='btn sm'; x.textContent=t; x.style.margin='2px'; x.addEventListener('click',f); td.appendChild(x); }
-        if(!L.del){ bt('Anonim GET',function(){ get(k); }); bt('O‘chirish',function(){ del(k); }); }
+        if(!L.del){ bt('Anonim GET',function(){ get(k); }); bt('删除',function(){ del(k); }); }
         else { bt('Tiklash',function(){ restore(k); }); }
         tb.appendChild(tr);
       });
-      if(!keys.length) tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">桶是空的.输入密钥，然后点击"加载".</td></tr>';
+      if(!keys.length) tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">存储桶是空的。输入键后点击“上传”。</td></tr>';
       var eff=b.pub&&!b.block;
       var cost=(tot/1024)*0.023;
-      $('.m06-st').innerHTML='Region: <code>'+b.region+'</code> · Obyektlar: <b>'+nobj+'</b> · «Papkalar» (prefikslar): <b>'+Object.keys(pref).length+'</b> · 储存量 （包括所有版本）： <b>'+tot.toFixed(2)+' MB</b> · 估计价格： <b>'+cost.toFixed(4)+' $/oy</b> (shartli, 0,023 $/GB) · Holat: '+(eff?'<span class="m06-pub">OMMAVIY</span>':'<span class="m06-prv">YOPIQ</span>');
+      $('.m06-st').innerHTML='Region: <code>'+b.region+'</code> · 对象：<b>'+nobj+'</b> · “文件夹”（前缀）：<b>'+Object.keys(pref).length+'</b> · 存储量（含所有版本）：<b>'+tot.toFixed(2)+' MB</b> · 预估费用：<b>'+cost.toFixed(4)+' $/月</b>（假设值，0.023 $/GB）· 状态： '+(eff?'<span class="m06-pub">公开</span>':'<span class="m06-prv">YOPIQ</span>');
       if(nobj>=3&&Object.keys(pref).length>=1){ var c=0; keys.forEach(function(k){ if(k.indexOf('/')>0&&!latest(b.obj[k]).del) c++; }); if(c>=3) mission(2); }
     }
     $('.m06-create').addEventListener('click',function(){
       var n=$('.m06-name').value.trim(), e=vname(n);
       if(e){ msg('<b>InvalidBucketName.</b> '+e,'no'); return; }
-      if(B[n]){ msg('Sizda <code>'+esc(n)+'</code> 这个名为 BucketAlreadyOwnedByYou 的一个 bucket 已经存在 .','wr'); return; }
-      if(TAKEN.indexOf(n)>=0){ msg('<b>BucketAlreadyExists.</b> <code>'+esc(n)+'</code> 名称属于另一个客户. 这个桶名必须在所有客户中是唯一的. 输入组织或项目的名称.','no'); return; }
+      if(B[n]){ msg('你有 <code>'+esc(n)+'</code>：同名存储桶已存在（BucketAlreadyOwnedByYou）。','wr'); return; }
+      if(TAKEN.indexOf(n)>=0){ msg('<b>BucketAlreadyExists.</b> <code>'+esc(n)+'</code>：该名称属于其他客户。存储桶名称必须在所有客户中唯一——请加上组织或项目名称。','no'); return; }
       B[n]={region:$('.m06-reg').value,block:true,pub:false,ver:'off',obj:{}}; cur=n; mission(1);
-      msg('Bucket <code>'+esc(n)+'</code> 据说，它是第一个 <b>已关闭</b>： 打开封锁公共访问，启动版本处理.','ok'); render();
+      msg('Bucket <code>'+esc(n)+'</code> 已创建。默认是<b>私有的</b>：Block Public Access 已开启，版本控制关闭。','ok'); render();
     });
-    $('.m06-block').addEventListener('change',function(){ var b=cur_b(); b.block=this.checked; msg(b.block?'启用Block Public Access：不管您的桶策略是什么，公共访问将被阻止.':'注意： 禁用公共访问已关闭. 桶策略现在可以允许公开访问.', b.block?'ok':'wr'); render(); });
-    $('.m06-public').addEventListener('change',function(){ var b=cur_b(); b.pub=this.checked; if(b.pub&&b.block) msg('该策略是"public-read"，但由于启用了Block Public Access，它可能会被删除 <b>目前没有</b>这是一个保护层.','wr'); else if(b.pub) msg('现在可以 <b>OMMAVIY</b>： 任何知道链接的人都可以读到这些对象.对于个人数据来说，这是一个严重的错误！','no'); else msg('大众阅读政策被取消了.','ok'); render(); });
-    $('.m06-ver').addEventListener('change',function(){ var b=cur_b(); if(this.checked){ b.ver='on'; msg('启用版本管理：现在每次重载都会创建一个新版本，删除将添加"删除标记".','ok'); } else { b.ver='suspended'; msg('版本编辑 <b>已停止</b> （suspended）. 在现实系统中，你无法完全删除它. 保留已有的版本.','wr'); } render(); });
+    $('.m06-block').addEventListener('change',function(){ var b=cur_b(); b.block=this.checked; msg(b.block?'已开启 Block Public Access：无论存储桶策略怎么写，公开访问都会被阻止。':'注意：Block Public Access 已关闭。现在存储桶策略可以允许公开访问。', b.block?'ok':'wr'); render(); });
+    $('.m06-public').addEventListener('change',function(){ var b=cur_b(); b.pub=this.checked; if(b.pub&&b.block) msg('策略已设为“public-read”，但由于开启了 Block Public Access，它<b>实际上不生效</b>。这是一层保护。','wr'); else if(b.pub) msg('存储桶现在是<b>公开的</b>：知道链接的任何人都能读取对象。对个人数据来说这是严重错误！','no'); else msg('公开读取策略已移除。','ok'); render(); });
+    $('.m06-ver').addEventListener('change',function(){ var b=cur_b(); if(this.checked){ b.ver='on'; msg('版本控制已开启：现在每次重新上传都生成新版本，删除则添加“delete marker”。','ok'); } else { b.ver='suspended'; msg('版本控制已<b>暂停</b>（suspended）。实际系统中无法彻底关闭它——已有版本会保留。','wr'); } render(); });
     $('.m06-up').addEventListener('click',function(){
       var b=cur_b(), k=$('.m06-key').value.trim(), s=parseFloat($('.m06-size').value);
-      if(!k){ msg('Obyekt kalitini yozing, masalan <code>hisobotlar/lab06.pdf</code>.','no'); return; }
-      if(k.charAt(0)==='/'){ msg('密钥不会以/开头： <code>'+esc(k.replace(/^\/+/,''))+'</code> deb yozing.','no'); return; }
-      if(!(s>0)){ msg('让面积是一个正数.','no'); return; }
+      if(!k){ msg('请输入对象键，例如 <code>hisobotlar/lab06.pdf</code>。','no'); return; }
+      if(k.charAt(0)==='/'){ msg('键不能以“/”开头：<code>'+esc(k.replace(/^\/+/,''))+'</code>（请输入）。','no'); return; }
+      if(!(s>0)){ msg('大小必须是正数。','no'); return; }
       var o=b.obj[k], v={size:Math.round(s*100)/100,del:false};
-      if(!o){ b.obj[k]=[v]; msg('PUT <code>'+esc(k)+'</code> 200 OK. '+(k.indexOf('/')>0?'Slash 没有创建一个文件，它只是键的前置.控制台将其显示为文件.':''),'ok'); }
-      else if(b.ver==='on'){ o.push(v); msg('创建了一个新版本.旧版本也被保留了 （版本： '+o.filter(function(x){return !x.del;}).length+').','ok'); if(o.filter(function(x){return !x.del;}).length>=2) mission(3); }
-      else { b.obj[k]=[v]; msg('注意： 版本管理是开放的 ，所以已过时 <code>'+esc(k)+'</code> <b>已被替换为不可逆转</b>.','wr'); }
+      if(!o){ b.obj[k]=[v]; msg('PUT <code>'+esc(k)+'</code> 200 OK. '+(k.indexOf('/')>0?'斜杠并没有创建文件夹——它只是键的一部分（前缀）。控制台只是把它显示成文件夹。':''),'ok'); }
+      else if(b.ver==='on'){ o.push(v); msg('已创建新版本。旧版本也仍保留（版本数： '+o.filter(function(x){return !x.del;}).length+').','ok'); if(o.filter(function(x){return !x.del;}).length>=2) mission(3); }
+      else { b.obj[k]=[v]; msg('注意：由于版本控制关闭，旧的 <code>'+esc(k)+'</code> 已被<b>不可恢复地替换</b>。','wr'); }
       render();
     });
     function del(k){ var b=cur_b(), o=b.obj[k];
-      if(b.ver!=='off'){ o.push({size:0,del:true}); msg('在对象上 <b>删除标记</b> 已添加：未在列表中显示，但保留了之前的版本   可恢复.','wr'); }
-      else { delete b.obj[k]; msg('这是一个 <b>完全没有</b> 删除了.没有版本，无法恢复.','no'); }
+      if(b.ver!=='off'){ o.push({size:0,del:true}); msg('对象上添加了 <b>delete marker</b>：列表中不再显示，但先前版本仍在——可以“恢复”。','wr'); }
+      else { delete b.obj[k]; msg('对象已被<b>彻底</b>删除。没有版本控制——无法找回。','no'); }
       render(); }
-    function restore(k){ var b=cur_b(), o=b.obj[k]; if(latest(o).del){ o.pop(); mission(4); msg('删除标记已被移除 <code>'+esc(k)+'</code> 版本保护可以防止意外删除和勒索软件.','ok'); } render(); }
+    function restore(k){ var b=cur_b(), o=b.obj[k]; if(latest(o).del){ o.pop(); mission(4); msg('Delete marker 已移除——<code>'+esc(k)+'</code> 已恢复。版本控制可防止误删和勒索软件。','ok'); } render(); }
     function get(k){ var b=cur_b(), u='https://'+cur+'.s3.'+b.region+'.example-cloud.uz/'+k, r;
       if(b.pub&&!b.block){ r='GET '+u+'\nHTTP/1.1 200 OK\nContent-Length: '+Math.round(latest(b.obj[k]).size*1048576); mission(6); }
       else { r='GET '+u+'\nHTTP/1.1 403 Forbidden\n<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>'; mission(5); }
@@ -1048,7 +1048,7 @@ salom</pre></div>
   <p class="cap" style="color:var(--muted);font-size:.88rem">本模拟器为教学而简化：域名和价格均为示意。在真实服务商那里，新建的存储桶同样默认是私有的。</p>
 
   <div class="w-match" data-title="服务与存储类型"><script type="application/json">
-  [["Amazon S3","对象存储"],["Amazon EBS","区块存储 （VM）"],["Azure Files","文件存储 （SMB/ NFS）"],["在 Google 云存储中","对象存储"],["在 Google 永久磁盘中","区块存储 （VM）"],["Amazon EFS","文件存储 （NFS）"]]
+  [["Amazon S3","对象存储"],["Amazon EBS","块存储（虚拟机磁盘）"],["Azure Files","文件存储（SMB/NFS）"],["Google Cloud Storage","对象存储"],["Google Persistent Disk","块存储（虚拟机磁盘）"],["Amazon EFS","文件存储（NFS）"]]
   </script></div>
 </section>
 
@@ -1070,16 +1070,16 @@ salom</pre></div>
     <svg viewBox="0 0 680 240" role="img" aria-label="完全备份、增量备份与差异备份">
       <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
         <text x="10" y="22" fill="#0C4A6E" font-weight="700">日期：</text>
-        <text x="160" y="22" fill="#334155">一个</text><text x="240" y="22" fill="#334155">周一</text><text x="320" y="22" fill="#334155">周二</text><text x="400" y="22" fill="#334155">周三</text><text x="480" y="22" fill="#334155">分享</text><text x="560" y="22" fill="#334155">在</text>
+        <text x="160" y="22" fill="#334155">周日</text><text x="240" y="22" fill="#334155">周一</text><text x="320" y="22" fill="#334155">周二</text><text x="400" y="22" fill="#334155">周三</text><text x="480" y="22" fill="#334155">周四</text><text x="560" y="22" fill="#334155">周五</text>
         <text x="10" y="70" fill="#0C4A6E" font-weight="700">完整</text>
         <rect x="150" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="310" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="390" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="470" y="45" width="60" height="40" rx="6" fill="#0284C7"/><rect x="550" y="45" width="60" height="40" rx="6" fill="#0284C7"/>
-        <text x="10" y="135" fill="#0C4A6E" font-weight="700">增量</text>
+        <text x="10" y="135" fill="#0C4A6E" font-weight="700">增量式</text>
         <rect x="150" y="110" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="310" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="390" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="470" y="122" width="60" height="16" rx="4" fill="#EA580C"/><rect x="550" y="122" width="60" height="16" rx="4" fill="#EA580C"/>
         <text x="10" y="200" fill="#0C4A6E" font-weight="700">差异备份</text>
         <rect x="150" y="175" width="60" height="40" rx="6" fill="#0284C7"/><rect x="230" y="190" width="60" height="10" rx="3" fill="#F59E0B"/><rect x="310" y="186" width="60" height="18" rx="3" fill="#F59E0B"/><rect x="390" y="182" width="60" height="26" rx="3" fill="#F59E0B"/><rect x="470" y="178" width="60" height="34" rx="3" fill="#F59E0B"/><rect x="550" y="175" width="60" height="40" rx="3" fill="#F59E0B"/>
-        <text x="620" y="70" fill="#64748B">每天备份全部</text>
-        <text x="620" y="128" fill="#64748B">仅备份</text><text x="620" y="142" fill="#64748B">kechagidan</text>
-        <text x="620" y="192" fill="#64748B">yakshanbadan</text><text x="620" y="206" fill="#64748B">自此以来全部</text>
+        <text x="620" y="70" fill="#64748B">每天全部</text>
+        <text x="620" y="128" fill="#64748B">仅备份</text><text x="620" y="142" fill="#64748B">昨天起</text>
+        <text x="620" y="192" fill="#64748B">周日以来</text><text x="620" y="206" fill="#64748B">全部</text>
       </g>
     </svg>
     <figcaption><b>图 6.3</b> 蓝色为完全备份，橙色为上次备份以来变化的部分，黄色为上次完全备份以来变化的部分（逐日增大）</figcaption>
@@ -1099,7 +1099,7 @@ p = float(input())
 n = int(input())
 # jami hajmni hisoblang va chiqaring
   </script>
-  <script type="application/json" class="testlar">[{"in":"500\n4\n6","out":"Jami: 620.0 GB","nom":"500 GB, 4%, 6 kun"},{"in":"200\n10\n6","out":"Jami: 320.0 GB","nom":"200 GB, 10%, 6 kun"},{"in":"1000\n2.5\n29","out":"Jami: 1725.0 GB","nom":"1 TB, 2.5%, bir oy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"500\n4\n6","out":"Jami: 620.0 GB","nom":"500 GB，4%，6 天"},{"in":"200\n10\n6","out":"Jami: 320.0 GB","nom":"200 GB，10%，6 天"},{"in":"1000\n2.5\n29","out":"Jami: 1725.0 GB","nom":"1 TB，2.5%，一个月"}]</script>
   <script type="text/plain" class="yechim">
 F = float(input())
 p = float(input())
@@ -1194,14 +1194,14 @@ print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa
   (function(){
     var w=document.getElementById('m06-rpo'); if(!w) return;
     function $(c){ return w.querySelector(c); }
-    function fh(h){ if(h<1) return Math.round(h*60)+' daq'; if(h>=48) return (h/24).toFixed(1)+' kun'; return (Math.round(h*100)/100)+' soat'; }
+    function fh(h){ if(h<1) return Math.round(h*60)+' daq'; if(h>=48) return (h/24).toFixed(1)+' kun'; return (Math.round(h*100)/100)+' 小时'; }
     function upd(){
       var req=$('.m06-sys').value.split('|').map(Number), iv=+$('.m06-int').value, src=$('.m06-src').value.split('|').map(Number), gb=+$('.m06-gb').value, cr=+$('.m06-cr').value;
       $('.m06-gbv').textContent=gb+' GB'; $('.m06-crv').textContent=Math.floor(cr/24+1)+'-kun, '+String(Math.floor(cr%24)).padStart(2,'0')+':'+String(Math.round((cr%1)*60)).padStart(2,'0');
       var last=Math.floor(cr/iv)*iv, lost=cr-last, rto=0.5+src[1]+gb/src[0];
       if(iv>=168){ last=-1; lost=cr+ (168-48); }
       var X=function(h){ return 20+h/48*640; }, s='<line x1="20" y1="45" x2="660" y2="45" stroke="#94A3B8" stroke-width="2"/>';
-      for(var d=0; d<=48; d+=12){ s+='<text x="'+X(d)+'" y="84" text-anchor="middle" style="fill:var(--muted);font:11px var(--f-body)">'+d+' soat</text>'; }
+      for(var d=0; d<=48; d+=12){ s+='<text x="'+X(d)+'" y="84" text-anchor="middle" style="fill:var(--muted);font:11px var(--f-body)">'+d+' 小时</text>'; }
       if(iv<168){ for(var t=0; t<=48; t+=iv){ s+='<line x1="'+X(t)+'" y1="33" x2="'+X(t)+'" y2="57" stroke="#0284C7" stroke-width="'+(iv<1?1:2)+'"/>'; } }
       var a=Math.max(0,last), rx=X(a);
       s+='<rect x="'+rx+'" y="38" width="'+Math.max(2,X(cr)-rx)+'" height="14" fill="#FDBA74" opacity=".9"/>';
@@ -1211,8 +1211,8 @@ print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa
       var okR=lost<=req[0]+1e-9, okT=rto<=req[1]+1e-9;
       $('.m06-r1').innerHTML='<span class="'+(okR?'ok':'no')+'">'+fh(lost)+'</span>'; $('.m06-r2').innerHTML='<span class="'+(okT?'ok':'no')+'">'+fh(rto)+'</span>';
       var v=$('.m06-v');
-      if(okR&&okT) v.innerHTML=':ik-ok: Reja talabga javob beradi (talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'预测最坏的情况，即退出备份. <b>一个月前</b> 则是RPO等于备份空间.';
-      else { var t=[]; if(!okR) t.push('破坏了 RPO 经常备份或使用连续的复制/交易日志'); if(!okT) t.push('RTO 损坏了 ，需要更快的恢复源 （即时截图），更小的容量或热待机'); v.innerHTML=':ik-ogoh: Talab: RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'. '+t.join('; ')+'.'; }
+      if(okR&&okT) v.innerHTML=':ik-ok: 方案满足要求（要求：RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'）。移动故障时间，检查最坏情况：如果故障恰好发生在备份<b>之前一刻</b>，RPO 就等于备份间隔。';
+      else { var t=[]; if(!okR) t.push('RPO 不达标——应更频繁备份，或使用持续复制/事务日志'); if(!okT) t.push('RTO 不达标——需要更快的恢复来源（快照）、更小的数据量或随时待命的备用系统（warm standby）'); v.innerHTML=':ik-ogoh: 要求：RPO ≤ '+fh(req[0])+', RTO ≤ '+fh(req[1])+'. '+t.join('; ')+'.'; }
     }
     ['.m06-sys','.m06-int','.m06-src','.m06-gb','.m06-cr'].forEach(function(c){ $(c).addEventListener('input',upd); $(c).addEventListener('change',upd); });
     upd();
@@ -1221,7 +1221,7 @@ print(f"Juma kuni tiklash uchun kerak: to‘liq=1 nusxa, inkr={kunlar + 1} nusxa
   <p>记住：RPO 越小，备份就要越频繁（或采用持续复制）；RTO 越小，恢复就必须越快（需要随时待命的备用系统）。两者都要花<b>钱</b>。在云服务商的建议中，灾难恢复（disaster recovery）策略从便宜到昂贵依次为：<b>Backup &amp; Restore</b>（从备份恢复）› <b>Pilot Light</b>（最小核心始终开启）› <b>Warm Standby</b>（缩小版副本始终运行）› <b>Multi-site active/active</b>（两个区域同时运行）。</p>
 
   <div class="w-order" data-title="将恢复流程排序" data-desc="教研室服务器被勒索软件加密了。请把各步骤排成正确的顺序。"><script type="application/json">
-  ["检测事件并将受感染的服务器从网络中解锁","查看病毒入侵的时间，并选择之前的\"清洁\"备份","准备一个新 （干净） 的服务器或磁盘","连续恢复完整副本和必要的增量副本","检查数据完整性并向用户打开服务","更新原因分析和备份计划"]
+  ["发现事件，把受影响的服务器从网络断开","确定病毒入侵时间，选择此前的“干净”备份","准备新的（干净的）服务器或磁盘","先恢复完全备份，再按顺序恢复所需的增量备份","检查数据完整性并向用户开放服务","分析原因并更新备份计划"]
   </script></div>
 </section>
 
@@ -1282,7 +1282,7 @@ chiqish = float(input())
 chiqish_narx = float(input())
 # xarajatni hisoblang
   </script>
-  <script type="application/json" class="testlar">[{"in":"500\n0.02\n100\n0.09","out":"Oylik xarajat: 19.00 $","nom":"500 GB + 100 GB trafik"},{"in":"1000\n0.023\n0\n0.09","out":"Oylik xarajat: 23.00 $","nom":"trafiksiz"},{"in":"2000\n0.004\n50\n0.1","out":"Oylik xarajat: 13.00 $","nom":"arxiv sinfi (shartli)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"500\n0.02\n100\n0.09","out":"Oylik xarajat: 19.00 $","nom":"500 GB + 100 GB 流量"},{"in":"1000\n0.023\n0\n0.09","out":"Oylik xarajat: 23.00 $","nom":"trafiksiz"},{"in":"2000\n0.004\n50\n0.1","out":"Oylik xarajat: 13.00 $","nom":"归档类（示意）"}]</script>
   <script type="text/plain" class="yechim">
 hajm = float(input())
 narx = float(input())
@@ -1293,10 +1293,10 @@ print(f"Oylik xarajat: {jami:.2f} $")
   </script></div>
 
   <div class="w-tf" data-title="快速检测：6.4 节"><script type="application/json">
-  [{"s":"如果提供商在存储数据时加密，那么公开这个桶就更安全了.","a":false,"e":"任何请求者都可以对共享桶中的文件进行解密.在存储中，加密是为了防止磁盘被盗，而不是因为错误的访问权限."},
-   {"s":"一个临时 （签名） 链接在一个特定的时间后失效.","a":true,"e":"Havolada amal qilish muddati va imzo bor; muddat o‘tgach so‘rov rad etiladi."},
-   {"s":"删除的对象可以在版本启动后恢复.","a":true,"e":"删除会留下一个\"delete marker\"，保留以前的版本."},
-   {"s":"从云端下载到互联网的访问总是免费的.","a":false,"e":"Ko‘p provayderlarda chiqish trafigi alohida to‘lanadi; ichkariga yuklash odatda bepul."}]
+  [{"s":"只要服务商对存储数据加密，把存储桶设为公开就是安全的。","a":false,"e":"公开存储桶里的文件会解密后交给任何请求者。静态加密防的是磁盘被盗，而不是权限设置错误。"},
+   {"s":"临时（签名）链接过了设定期限就失效。","a":true,"e":"链接带有有效期和签名；过期后请求会被拒绝。"},
+   {"s":"开启版本控制的存储桶中，删除的对象可以恢复。","a":true,"e":"删除只是添加“delete marker”，先前版本仍保留。"},
+   {"s":"把数据从云下载到互联网（出站）永远免费。","a":false,"e":"许多服务商对出站流量单独收费；上传通常免费。"}]
   </script></div>
 </section>
 
@@ -1329,30 +1329,30 @@ print(f"Oylik xarajat: {jami:.2f} $")
     <div><span class="e">:ik-talaba:</span><b>在大学里</b>HEMIS的证明通过临时链接发放，每日备份则存放在另一个数据中心。</div>
   </div>
   <div class="w-match" data-title="情景与正确解答"><script type="application/json">
-  [["文件被意外删除，需要恢复","版本或从备份恢复"],["几乎不打开的5年级会计记录","存档类别"],["将文件共享给朋友1小时","暂时链接 （已签名）"],["即使整个区域失效 ，也可以保留数据","Zonalararo replikatsiya"],["用于 PostgreSQL 的快速磁盘","区块存储 （SSD）"],["也不要删除勒索软件的备份","不变的副本 （Object Lock）"]]
+  [["文件被误删，需要找回","从版本或备份中恢复"],["5 年的财务文件，几乎不打开","归档存储类"],["把文件分享给朋友 1 小时","临时（签名）链接"],["即使整个可用区故障，数据也要保留","跨可用区复制"],["PostgreSQL 用的高速磁盘","块存储（SSD）"],["不能让勒索软件把备份也删掉","不可变副本（Object Lock）"]]
   </script></div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"在对象存储中，papka实际上是密钥的前.","a":true,"e":"Tekis tuzilma: <code>rasmlar/2026/a.jpg</code> — bitta kalit, slash faqat ko‘rinish uchun papka kabi talqin qilinadi."},
-   {"s":"通过NFS连接到数十个服务器的块存储.","a":false,"e":"这是一个文件存储的描述. 块存储通常作为磁盘连接到一个虚拟机上."},
-   {"s":"在差分备份中，只需要完整副本和最后一个差分副本才能恢复.","a":true,"e":"差异副本包含了自最后一个完整副本以来的所有变化."},
-   {"s":"RPO = 1 soat bo‘lsa, zaxirani kuniga bir marta olish yetarli.","a":false,"e":"每天的备份最坏情况下会丢失24小时的数据.每一个RPO需要至少1小时的备份或复制."},
-   {"s":"只要您的帐户中唯一一个桶名.","a":false,"e":"在对象存储 （例如，S3和GCS） 中，bucket name global 在所有客户端中是唯一的."}]
+  [{"s":"对象存储中的“文件夹”其实是键的前缀。","a":true,"e":"扁平结构：<code>rasmlar/2026/a.jpg</code> 是一个键，斜杠只是为了显示才当作文件夹。"},
+   {"s":"几十台服务器通过 NFS 同时连接块存储。","a":false,"e":"这是文件存储的描述。块存储通常作为磁盘挂载到一台虚拟机。"},
+   {"s":"差异备份恢复时，只需完全备份和最近一次差异备份。","a":true,"e":"差异备份包含自上次完全备份以来的全部变化。"},
+   {"s":"若 RPO = 1 小时，每天备份一次就够了。","a":false,"e":"每日备份最坏会丢失 24 小时的数据。要达到 1 小时 RPO，至少需要每小时备份或复制。"},
+   {"s":"存储桶名称只需在你自己的账户内唯一。","a":false,"e":"对象存储（如 S3、GCS）中存储桶名称是全局的，在所有客户中唯一。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="控制">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 6 结业测试"><script type="application/json">
-  [{"q":"在虚拟机上运行MySQL数据库最适合哪种存储类型？","o":["Block storage","对象存储","Arxiv sinfi","Statik veb-hosting"],"a":0,"e":"基站需要一个低延迟的，可编写区块的磁盘."},
-   {"q":"在对象存储中的对象是什么？","o":["数据，元数据和唯一的密钥","只有数据块","文件夹和文件","磁盘分区和文件系统"],"a":0,"e":"Obyekt = ma’lumot + metama’lumot + kalit; HTTP orqali murojaat qilinadi."},
-   {"q":"多个 Web 服务器必须通过 NFS 使用一个共享文件.","o":["文件存储 （如亚马逊EFS）","区块存储 （亚马逊 EBS）","Arxiv (Glacier)","DNS"],"a":0,"e":"多服务器共享文件 文件存储."},
-   {"q":"11个九 （99.999999999%） 是哪一个数字？","o":["Durability (yo‘qolmaslik)","Availability (ochilish)","Tarmoq tezligi","Shifrlash kuchi"],"a":0,"e":"这就是它不会消失的概率."},
-   {"q":"增量储备可以复制什么？","o":["自从最后一个备份以来的更改","始终查看所有数据","自最后一个完整备份以来的更改","只有已删除的文件"],"a":0,"e":"自从最后一次完全备份以来的变化是微分数."},
-   {"q":"3-2-1 规则中的“1”表示什么？","o":["至少有一份副本在异地（offsite）","只需一个完整副本","每天备份一次","Bitta parol"],"a":0,"e":"这样一来，即使建筑物或地区消失了，也会留下一个副本."},
-   {"q":"备份每6小时一次，最糟糕的情况是多少RPO？","o":["6 soat","0","3 soat","24 soat"],"a":0,"e":"如果下一次备份发生在此之前，那么将会丢失大约6小时的数据."},
-   {"q":"如何安全地与HEMIS用户共享文件15分钟？","o":["暂时签名的链接","将一个集体的 Bucket","将密码写入聊天中","将文件发送到电子邮件"],"a":0,"e":"已指定/SAS 的链接在过期后会失效."},
-   {"q":"为什么复制不能替代备份？","o":["删除和加密 （勒索软件） 也会立即迁移到所有副本","复制速度太慢","复制只写到磁带上","Replikatsiya shifrlanmaydi"],"a":0,"e":"复制是将当前状态转移，而不是过去的清洁状态."},
-   {"q":"哪个类型的文件最经济，但需要保存7年？","o":["Archive","Hot (Standard)","区块存储SSD","File storage"],"a":0,"e":"Arxiv sinfi saqlash uchun eng arzon; tiklash sekinligi bu holatda muammo emas."}]
+  [{"q":"哪种存储最适合虚拟机上运行的 MySQL 数据库？","o":["Block storage","对象存储","归档类","静态网站托管"],"a":0,"e":"数据库需要低延迟、按块写入的磁盘。"},
+   {"q":"对象存储中的对象由什么组成？","o":["数据、元数据和唯一键","只有数据块","文件夹和文件","磁盘分区和文件系统"],"a":0,"e":"对象 = 数据 + 元数据 + 键；通过 HTTP 访问。"},
+   {"q":"多台 Web 服务器要通过 NFS 共用一个文件夹。用哪种服务？","o":["文件存储（如 Amazon EFS）","块存储（Amazon EBS）","归档 (Glacier)","DNS"],"a":0,"e":"多台服务器共用的文件夹就是文件存储。"},
+   {"q":"“11 个 9”（99.999999999%）指的是哪项指标？","o":["持久性（不丢失）","可用性（能打开）","网络速度","加密强度"],"a":0,"e":"这是持久性——对象不丢失的概率。"},
+   {"q":"增量备份复制什么？","o":["自最近一次任意备份以来的变化","每次都复制全部数据","自上次完全备份以来的变化","仅复制已删除的文件"],"a":0,"e":"自上次完全备份以来的变化——那是差异备份。"},
+   {"q":"3-2-1 规则中的“1”表示什么？","o":["至少有一份副本在异地（offsite）","一份完全备份就够了","每天备份一次","一个密码"],"a":0,"e":"这样即使整栋楼或整个区域丢失，副本仍在。"},
+   {"q":"每 6 小时备份一次。最坏情况下 RPO 是多少？","o":["6 小时","0","3 小时","24 小时"],"a":0,"e":"如果故障恰在下次备份前发生，会丢失近 6 小时的数据。"},
+   {"q":"要安全地把文件分享给 HEMIS 用户 15 分钟，正确做法是什么？","o":["临时签名链接","把存储桶设为公开","把密码发到聊天里","不加保护地用邮件发送文件"],"a":0,"e":"预签名/SAS 链接过期后即失效。"},
+   {"q":"为什么复制不能代替备份？","o":["删除和加密（勒索软件）也会立即传到所有副本","复制速度非常慢","复制只写入磁带","复制过程不加密"],"a":0,"e":"复制传递的是当前状态，而不是过去的干净状态。"},
+   {"q":"很少打开但必须保存 7 年的文件，用哪种存储类最省钱？","o":["Archive","Hot (Standard)","SSD 块存储","File storage"],"a":0,"e":"归档类的存储成本最低；取回慢在这里不成问题。"}]
   </script></div>
 </section>
 
@@ -1381,7 +1381,7 @@ print(f"Oylik xarajat: {jami:.2f} $")
     <li>按照下面的个人题目制定存储与备份方案：存储类型、存储类别、备份类型与频率、RPO/RTO、防护措施，以及示意性的月费用估算。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Kafedra elektron kutubxonasi: 2 TB PDF darsliklar, kuniga 5 GB yangi fayl; talabalar faqat o‘qiydi.","电报机器人：每月存储50GB的用户图片，在一年内几乎无法打开.","在线商店： 30 万个产品图片， 80 GB 的订单库， 黑色星期五的下载量增加了 10 倍.","家庭诊所：患者卡 （个人资料），法律要求在当地存储.","视频教学平台： 15TB的视频，新视频在第一个月被观看最多.","银行分支机构：交易记录必须保存10年，RPO5分钟.","学校的网站：静态页面和图片，每月更新两次.","创业者 （IT园区居民）：移动应用程序用户简介和化身，拥有10万个用户.","这是一个类似于HEMIS的大学系统：评分库，提供PDF形式的参考资料.","摄影工作室：RAW图片，每个订单30GB，客户可下载2周.","科学实验室：每天从实验传感器获得200GB的数据，三个月后只需要用于分析.","新闻网站： 20 GB 的文章， 1 TB 的图像， 在头三天里最受欢迎的新闻."]
+  ["教研室电子图书馆：2 TB PDF 教材，每天新增 5 GB；学生只读。","Telegram 机器人：保存用户发来的图片，每月增长 50 GB，一年后几乎不再打开。","网店：30 万张商品图片，80 GB 订单数据库，黑色星期五负载为平时 10 倍。","家庭诊所：患者病历（个人数据），法律要求在本地存储。","视频课程平台：15 TB 视频，新视频在第一个月观看量大。","银行分行：交易档案必须保存 10 年，RPO 5 分钟。","学校网站：静态页面和图片，每月更新 2 次。","初创公司（IT Park 入驻企业）：手机应用的用户资料和头像，10 万用户。","类似 HEMIS 的大学系统：成绩数据库，以 PDF 形式出具证明。","照相馆：RAW 格式照片，每单 30 GB，供客户下载 2 周。","科研实验室：实验传感器每天产生 200 GB 数据，3 个月后仅用于分析。","新闻网站：20 GB 文章数据库，1 TB 图片，新闻在前 3 天阅读量大。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1580,7 +1580,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1594,7 +1594,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1603,7 +1603,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1726,7 +1726,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

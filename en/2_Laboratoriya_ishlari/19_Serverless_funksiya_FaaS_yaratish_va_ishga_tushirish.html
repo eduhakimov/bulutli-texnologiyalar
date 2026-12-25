@@ -670,14 +670,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before you open the card, try to state the definition yourself.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"FaaS (Function as a Service)","d":"A cloud model in which code is loaded as individual functions and executed by the provider when needed. Examples: AWS Lambda, Azure Functions, Google Cloud Run functions, Yandex Cloud Functions."},
-   {"t":"Trigger (source of the event)","d":"The thing that calls the function is an HTTP request, a file being uploaded to storage, a message in queue, a table (cron), a change in the database."},
-   {"t":"Handler","d":"Access function to be called by the provider: u <code>event</code> (incident data) and <code>context</code> (Query ID, remaining time) and returns the result."},
-   {"t":"Cold start (cold start)","d":"The time to prepare the environment for a new copy of the function: the container is loaded, the code is loaded, the execution code is executed."},
-   {"t":"GB-soniya","d":"Serverless hisob birligi: ajratilgan xotira (GB) × bajarilish vaqti (soniya). 512 MB funksiya 200 ms ishlasa — 0,5 × 0,2 = 0,1 GB-soniya."},
-   {"t":"Timeout","d":"The maximum amount of time that a function can run. If it exceeds this, the provider will terminate it. Serverless functionality is not suitable for long processes or workflow fragmentation."},
-   {"t":"Idempotentlik","d":"Repeated processing of the same event does not change the outcome. Events are repeated at-least-once, so for example, a payment should not be written twice."},
-   {"t":"Concurrency of parallel copies","d":"The number of instances of a function that can run at the same time. approximate: request/second × average duration (s). exceeding the limit, requests are throttled."}
+   {"t":"FaaS (Function as a Service)","d":"A cloud model in which code is uploaded as separate functions that the provider runs when an event arrives. Examples: AWS Lambda, Azure Functions, Google Cloud Run functions, Yandex Cloud Functions."},
+   {"t":"Trigger (event source)","d":"What calls a function: an HTTP request, a file uploaded to storage, a message in a queue, a schedule (cron), a change in a database."},
+   {"t":"Handler","d":"The entry function called by the provider: it receives <code>event</code> (event data) and <code>context</code> (request ID, remaining time) and returns a result."},
+   {"t":"Cold start","d":"The time needed to prepare the environment for a new function instance: the container starts, code is loaded, initialization code runs. Later calls are faster on a “warm” instance."},
+   {"t":"GB-seconds","d":"The serverless billing unit: allocated memory (GB) × execution time (seconds). A 512 MB function running for 200 ms uses 0.5 × 0.2 = 0.1 GB-seconds."},
+   {"t":"Timeout","d":"The longest time a function may run. If it is exceeded, the provider stops it. Serverless functions do not suit long processes, or the work is split into parts."},
+   {"t":"Idempotence","d":"Processing the same event several times does not change the result. Events are sometimes redelivered (at-least-once), so, for example, a payment must not be recorded twice."},
+   {"t":"Concurrency limit","d":"The number of function instances that can run at the same time. Roughly: requests per second × average duration (s). Above the limit requests are throttled."}
   ]
   </script></div>
 </section>
@@ -707,10 +707,10 @@ code{color:var(--accent)}
     <tr><td>Yandex Cloud</td><td>Cloud Functions</td><td>Python, Node.js, Go and others</td><td>HTTP, Object Storage, Message Queue, Timer</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"A serverless function receives an hourly fee even when there are no requests.","a":false,"e":"Odatda faqat chaqiruvlar soni va bajarilish vaqti (GB-soniya) to‘lanadi; so‘rov bo‘lmasa — hisoblash to‘lovi yo‘q."},
-   {"s":"The data written to the memory of a function (a global variable) is automatically stored for all subsequent calls.","a":false,"e":"The hot copy may be saved, but there is no guarantee that the new copy will start clean."},
-   {"s":"Increasing the amount of memory on many providers also increases processor power and can speed up performance.","a":true,"e":"For example, in Lambda the CPU is allocated proportionally to memory sometimes larger memory even reduces the total cost."},
-   {"s":"The same event can happen twice to the function.","a":true,"e":"Most event sources deliver at least once, so the handler is written idempotent."}]
+  [{"s":"A serverless function is charged by the hour even when there are no requests.","a":false,"e":"Usually you pay only for the number of calls and execution time (GB-seconds); with no requests there is no compute charge."},
+   {"s":"Data written to function memory (a global variable) is certainly kept for all later calls.","a":false,"e":"It may survive in a warm instance, but there is no guarantee: a new instance starts clean. State is kept in a database."},
+   {"s":"With many providers, increasing memory also increases processor power and can make a function faster.","a":true,"e":"For example, in Lambda CPU is allocated in proportion to memory: sometimes more memory even lowers the total price."},
+   {"s":"The same event can reach a function twice.","a":true,"e":"Many event sources deliver “at least once”. That is why a handler is written to be idempotent."}]
   </script></div>
 </section>
 
@@ -765,7 +765,7 @@ function handler(event, context) {
         <textarea class="a19-ev" spellcheck="false" aria-label="Event JSON"></textarea>
         <div class="grid c2">
           <div><label>Memory</label><select class="a19-mem"><option>128</option><option selected>256</option><option>512</option><option>1024</option><option>2048</option></select></div>
-          <div><label>Timeout</label><select class="a19-to"><option value="1000">1 second</option><option value="3000" selected>3 seconds</option><option value="10000">10 s</option></select></div>
+          <div><label>Timeout</label><select class="a19-to"><option value="1000">1 s</option><option value="3000" selected>3 s</option><option value="10000">10 s</option></select></div>
         </div>
         <div class="row" style="margin-top:8px"><button class="btn sm primary a19-test" type="button">Test</button><button class="btn sm a19-auto" type="button">Autotest</button></div>
         <div class="row" style="margin-top:6px"><select class="a19-rps" style="max-width:150px"><option value="10">10 requests/s</option><option value="100" selected>100 requests/s</option><option value="500">500 requests/s</option></select><button class="btn sm a19-load" type="button">Load: 1000 requests</button></div>
@@ -785,8 +785,8 @@ function handler(event, context) {
     var EV=[{type:'http',method:'GET',path:'/',query:{ism:'Malika'}},{type:'http',method:'GET',path:'/',query:{}},{type:'storage',bucket:'lms-uploads',key:'uploads/vazifa-12.pdf',size:482133},{type:'schedule',cron:'0 8 * * *',time:'2026-11-28T08:00:00+05:00'},{type:'http',method:'POST',path:'/webhook',body:{update_id:9001,message:{chat:{id:5001},text:'/start'}}}];
     var BASE={http:25,storage:300,schedule:120};
     var S={n:0,gbs:0,last:0,lastSig:'',cost:0}, done={};
-    var MIS=[['HTTP','HTTP: 200 with name and greeting'],['BAD','HTTP: if name is missing 400'],['FILE','Storage: thumbnails/NOM.jpg kalitini qaytarish'],['CRON','Schedule: ok is true'],['MEM','Run a storage event without timeout and faster than 1000 ms (select memory)'],['LOAD','Run a 1000-question load test and see the price']];
-    function mis(){var ul=q('.a19-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Funksiyangiz «production»ga tayyor!'; ul.appendChild(li);} }
+    var MIS=[['HTTP','HTTP: with a name, 200 and a greeting'],['BAD','HTTP: 400 if there is no name'],['FILE','Storage: return the thumbnails/NOM.jpg key'],['CRON','Schedule: ok: true'],['MEM','Process the Storage event without a timeout and faster than 1000 ms (choose the memory)'],['LOAD','Run a 1000-request load test and see the price']];
+    function mis(){var ul=q('.a19-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;}); if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Your function is ready for “production”!'; ul.appendChild(li);} }
     function ok(k){ done[k]=true; mis(); }
     function setEv(i){ q('.a19-ev').value=JSON.stringify(EV[i],null,2); }
     function compile(logs){ var con={log:function(){logs.push([].slice.call(arguments).map(function(x){return typeof x==='object'?JSON.stringify(x):String(x);}).join(' '));}}; con.error=con.log; con.warn=con.log;
@@ -797,32 +797,32 @@ function handler(event, context) {
       var real=performance.now()-t0; var base=(BASE[ev.type]||30)+real; var dur=Math.round(base/Math.min(1,mem/1024)); var init=cold?350:0;
       var timeout=dur>to; if(timeout) dur=to;
       var gbs=mem/1024*Math.ceil(dur)/1000; S.n++; S.gbs+=gbs; S.cost=S.n*0.0000002+S.gbs*0.0000167;
-      q('.a19-d').textContent=dur+' ms'; q('.a19-c').innerHTML=cold?'<span class="a19-cold">sovuq +'+init+' ms</span>':'iliq'; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
+      q('.a19-d').textContent=dur+' ms'; q('.a19-c').innerHTML=cold?'<span class="a19-cold">cold +'+init+' ms</span>':'iliq'; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
       var o='START RequestId: '+(Math.random().toString(16).slice(2,10))+(cold?' (Init Duration: '+init+' ms)':'')+'\n';
       logs.forEach(function(l){o+='LOG  '+l+'\n';});
       if(err) o+='ERROR '+err.name+': '+err.message+'\n';
-      else if(timeout) o+='Task timed out '+(to/1000)+' seconds\n';
+      else if(timeout) o+='Task timed out after '+(to/1000)+' seconds\n';
       else o+='RESULT '+JSON.stringify(res)+'\n';
       o+='END  Duration: '+dur+' ms  Billed: '+Math.ceil(dur)+' ms  Memory: '+mem+' MB';
       return {res:res,err:err,timeout:timeout,dur:dur,out:o,cold:cold}; }
     function show(t){ q('.a19-out').textContent=t; }
     q('.a19-preset').addEventListener('change',function(){ setEv(+this.value); });
-    q('.a19-test').addEventListener('click',function(){ var ev; try{ ev=JSON.parse(q('.a19-ev').value); }catch(e){ show('JSON error occurred: '+e.message); return; } var r=invoke(ev); show(r.out);
+    q('.a19-test').addEventListener('click',function(){ var ev; try{ ev=JSON.parse(q('.a19-ev').value); }catch(e){ show('Event JSON error: '+e.message); return; } var r=invoke(ev); show(r.out);
       if(ev.type==='storage' && !r.err && !r.timeout && r.dur<1000) ok('MEM');
-      if(ev.type==='storage' && r.timeout) show(r.out+'\n\n(maslahat) Xotirani oshiring: ko‘p provayderlarda CPU ham xotiraga proporsional ajratiladi.'); });
+      if(ev.type==='storage' && r.timeout) show(r.out+'\n\n(tip) Increase the memory: with many providers CPU is also allocated in proportion to memory.'); });
     q('.a19-auto').addEventListener('click',function(){ var lines=[], all=true;
       function t(nm,ev,fn,key){ var r=invoke(ev,true), good=false; try{ good=!r.err&&!r.timeout&&fn(r.res); }catch(e){} lines.push((good?'✓ ':'✗ ')+nm+'  →  '+(r.err?'xato: '+r.err.message:r.timeout?'timeout':JSON.stringify(r.res))); if(good) ok(key); else all=false; }
-      t('HTTP ism=Malika → 200, body’da «Malika»',EV[0],function(x){return x.statusCode===200&&String(x.body).indexOf('Malika')>=0;},'HTTP');
-      t('HTTP name is missing → 400',EV[1],function(x){return x.statusCode===400;},'BAD');
+      t('HTTP ism=Malika → 200, “Malika” in the body',EV[0],function(x){return x.statusCode===200&&String(x.body).indexOf('Malika')>=0;},'HTTP');
+      t('HTTP, no name → 400',EV[1],function(x){return x.statusCode===400;},'BAD');
       t('storage uploads/vazifa-12.pdf → thumbnails/vazifa-12.jpg',EV[2],function(x){return x.thumbnail==='thumbnails/vazifa-12.jpg';},'FILE');
       t('storage uploads/hisobot.pdf → thumbnails/hisobot.jpg',{type:'storage',bucket:'lms-uploads',key:'uploads/hisobot.pdf'},function(x){return x.thumbnail==='thumbnails/hisobot.jpg';},'FILE');
       t('schedule → ok: true',EV[3],function(x){return x.ok===true;},'CRON');
-      show(lines.join('\n')+(all?'\n\nBarcha avtotestlar o‘tdi!':'\n\nXato bo‘lgan testlarni tuzating va qayta bosing.')); });
-    q('.a19-load').addEventListener('click',function(){ var rps=+q('.a19-rps').value, mem=+q('.a19-mem').value; var r=invoke(EV[0],true); if(r.err||r.timeout){ show('Yuklama sinovidan oldin HTTP hodisasi xatosiz ishlashi kerak.\n'+r.out); return; }
+      show(lines.join('\n')+(all?'\n\nAll autotests passed!':'\n\nFix the failed tests and press again.')); });
+    q('.a19-load').addEventListener('click',function(){ var rps=+q('.a19-rps').value, mem=+q('.a19-mem').value; var r=invoke(EV[0],true); if(r.err||r.timeout){ show('Before the load test the HTTP event must work without errors.\n'+r.out); return; }
       var dur=r.dur, conc=Math.max(1,Math.ceil(rps*dur/1000)), colds=conc, gbs=1000*mem/1024*dur/1000, cost=1000*0.0000002+gbs*0.0000167;
       S.n+=999; S.gbs+=gbs; S.cost=S.n*0.0000002+S.gbs*0.0000167; q('.a19-n').textContent=S.n; q('.a19-g').textContent=S.gbs.toFixed(3); q('.a19-p').textContent=S.cost.toFixed(7)+' $';
-      show('Yuklama: 1000 so‘rov, '+rps+' request/s each ~'+dur+' ms, xotira '+mem+' MB\nBir vaqtdagi nusxalar ≈ '+rps+' × '+(dur/1000).toFixed(3)+' s = '+conc+'\nSovuq startlar ≈ '+colds+' (har yangi nusxa bir marta)\nGB-soniya: '+gbs.toFixed(2)+'\nNarx (shartli): '+cost.toFixed(5)+' $  — xuddi shu 1000 so‘rov uchun doimiy server oyiga bir necha dollar turadi, lekin u bo‘sh paytda ham to‘lanadi.\n\nTajriba: xotirani 128 va 1024 MB qilib solishtiring — davomiylik va narx qanday o‘zgaradi?'); ok('LOAD'); });
-    q('.a19-sol').addEventListener('click',function(){ q('.a19-code').value=SOL; show('The sample solution is loaded. It\'s best that you write it first!'); });
+      show('Load: 1000 requests, '+rps+' requests/s, each ~'+dur+' ms, memory '+mem+' MB\nConcurrent instances ≈ '+rps+' × '+(dur/1000).toFixed(3)+' s = '+conc+'\nCold starts ≈ '+colds+' (each new instance once)\nGB-seconds: '+gbs.toFixed(2)+'\nPrice (notional): '+cost.toFixed(5)+' $: for the same 1000 requests a permanent server costs a few dollars a month, but it is paid for even when idle.\n\nExperiment: compare memory of 128 and 1024 MB. How do duration and price change?'); ok('LOAD'); });
+    q('.a19-sol').addEventListener('click',function(){ q('.a19-code').value=SOL; show('The sample solution is loaded. It is better to try writing it yourself first!'); });
     q('.a19-reset').addEventListener('click',function(){ q('.a19-code').value=START; });
     q('.a19-code').addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var ta=this, s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } });
     setEv(0); mis();
@@ -857,7 +857,7 @@ document.getElementById("b").onclick = function () {
   document.getElementById("natija").textContent = JSON.stringify(javob, null, 2);
 };
   </script>
-  <script type="application/json" class="talablar">[{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return !!r && r.statusCode===200","nom":"name is → statusCode 200"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return JSON.parse(r.body).salom==='Salom, Ali!'","nom":"body — JSON: {\"salom\": \"Salom, Ali!\"}"},{"js":"var r=window.handler({queryStringParameters:{}}); return r.statusCode===400 && JSON.parse(r.body).xato==='ism kerak'","nom":"ism yo‘q → 400 va {\"xato\": \"ism kerak\"}"},{"js":"var r=window.handler({queryStringParameters:{ism:''}}); var r2=window.handler({}); return r.statusCode===400 && r2.statusCode===400","nom":"empty name and event without parameters → 400"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); var r2=window.handler({queryStringParameters:{}}); return r.headers && r.headers['Content-Type']==='application/json' && r2.headers && r2.headers['Content-Type']==='application/json'","nom":"Content-Type: header of the application"}]</script>
+  <script type="application/json" class="talablar">[{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return !!r && r.statusCode===200","nom":"name given → statusCode 200"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); return JSON.parse(r.body).salom==='Salom, Ali!'","nom":"body — JSON: {\"salom\": \"Salom, Ali!\"}"},{"js":"var r=window.handler({queryStringParameters:{}}); return r.statusCode===400 && JSON.parse(r.body).xato==='ism kerak'","nom":"no name → 400 and {\"xato\": \"ism kerak\"}"},{"js":"var r=window.handler({queryStringParameters:{ism:''}}); var r2=window.handler({}); return r.statusCode===400 && r2.statusCode===400","nom":"empty name and an event without parameters → 400"},{"js":"var r=window.handler({queryStringParameters:{ism:'Ali'}}); var r2=window.handler({queryStringParameters:{}}); return r.headers && r.headers['Content-Type']==='application/json' && r2.headers && r2.headers['Content-Type']==='application/json'","nom":"Content-Type: application/json header"}]</script>
   <script type="text/plain" class="yechim-js">
 function handler(event) {
   const p = event.queryStringParameters || {};
@@ -877,10 +877,10 @@ document.getElementById("b").onclick = function () {
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Calculator in the global variable","task":"<p>Handler tashqarisida <code>let sanoq = 0;</code> bor, har chaqiruvda <code>sanoq++</code> qilinadi va qaytariladi. 10 daqiqada 1000 so‘rov keldi, bir vaqtda 5 ta nusxa ishladi.</p>","predict":{"q":"What's the number on your final answer?","o":["Aniq 1000","Har nusxada o‘zicha va ancha kichik son; nusxa almashsa 1 dan boshlanadi","0","Xato chiqadi"],"a":1},"result":"Separate for each copy","why":"Global o‘zgaruvchi faqat bitta nusxa ichida yashaydi; nusxalar ko‘p va ular istalgan payt almashtiriladi.","more":"The total counter is stored in a database (e.g., key-value service, atomic increment)."},
-   {"t":"Timeout","task":"<p>Function timeout is 3 s. The code sends a request to an external API, and the API doesn't respond for 10 s.</p>","predict":{"q":"Nima bo‘ladi?","o":["The function waits 10 s and returns the result","3 s the provider stops function and returns error","The function itself extends the timeout","Nothing to fill"],"a":1},"result":"Task timed out","why":"Timeout — qat’iy chegara; to‘xtatilguncha ketgan vaqt baribir to‘lanadi.","more":"Set your own timeout for external queries smaller than the function's timeout, and return the error nicely."},
-   {"t":"Rekursiv trigger","task":"<p>The function <code>uploads/</code> It starts when a file is loaded into the bucket and writes the thumbnail image... to that folder in that bucket.</p>","predict":{"q":"Oqibati?","o":["Hammasi joyida","Infinite loop: each entry gives a new event and a new call, cost increases dramatically","Provider deletes the image","The function runs once"],"a":1},"result":"Cheksiz chaqiruvlar","why":"A function will call itself back with its result.","more":"Write the result to a different folder or bucket (<code>thumbnails/</code>), apply a prefix filter to the trigger."},
-   {"t":"Memory and price","task":"<p>The function runs 800 ms at 256 MB, and 200 ms at 1024 MB (CPU is proportional to memory).</p>","predict":{"q":"Which one is cheaper in GB/s?","o":["256 MB","1024 MB","Teng","Hisoblab bo‘lmaydi"],"a":2},"result":"Teng: 0,2 GB-s","why":"0,25 GB × 0,8 s = 0,2; 1 GB × 0,2 s = 0,2. Narx teng, lekin 1024 MB’da foydalanuvchi 4 baravar tez javob oladi.","more":"So we measure the amount of memory, and experimentally select it."}]
+  [{"t":"A counter in a global variable","task":"<p>There is <code>let sanoq = 0;</code> outside the handler, and on each call <code>sanoq++</code> is done and returned. In 10 minutes 1000 requests arrived and 5 instances ran at the same time.</p>","predict":{"q":"What will sanoq be in the last response?","o":["Exactly 1000","A much smaller number, separate in each instance; if the instance is replaced it starts from 1","0","An error occurs"],"a":1},"result":"Separate in each instance","why":"A global variable lives only inside one instance; there are many instances and they are replaced at any time.","more":"A shared counter is kept in a database (for example, in a key-value service with atomic increment)."},
+   {"t":"Timeout","task":"<p>The function timeout is 3 s. The code sends a request to an external API, and the API does not answer for 10 s.</p>","predict":{"q":"What happens?","o":["The function waits 10 s and returns the result","At 3 s the provider stops the function and returns an error","The function extends the timeout itself","Nothing is charged"],"a":1},"result":"Task timed out","why":"The timeout is a hard limit; the time spent until the stop is still charged.","more":"Set your own timeout for external requests, shorter than the function timeout, and return a clean error."},
+   {"t":"Recursive trigger","task":"<p>The function runs when a file is uploaded to the <code>uploads/</code> bucket and writes the resized picture… into the same folder of the same bucket.</p>","predict":{"q":"The consequence?","o":["Everything is fine","An infinite loop: every write produces a new event and a new call, and costs soar","The provider deletes the picture","The function runs once"],"a":1},"result":"Endless calls","why":"The function calls itself again with its own result.","more":"Write the result to another folder or bucket (<code>thumbnails/</code>) and set a prefix filter on the trigger."},
+   {"t":"Memory and price","task":"<p>A function runs for 800 ms at 256 MB and 200 ms at 1024 MB (CPU is proportional to memory).</p>","predict":{"q":"Which is cheaper in GB-seconds?","o":["256 MB","1024 MB","Equal","It cannot be computed"],"a":2},"result":"Equal: 0.2 GB-s","why":"0.25 GB × 0.8 s = 0.2; 1 GB × 0.2 s = 0.2. The price is equal, but with 1024 MB the user gets a reply 4 times faster.","more":"That is why memory size is chosen by measuring and experimenting."}]
   </script></div>
 </section>
 
@@ -890,12 +890,12 @@ document.getElementById("b").onclick = function () {
 
   <h3>1. Function life cycle</h3>
   <div class="w-order" data-title="From event to response"><script type="application/json">
-  ["An event occurs (e.g., a file is loaded into a bucket)","Provider routes event to function","If there is no hot copy , create a new one (cold start)","Execute the start code (libraries are loaded)","handler(event, context) chaqiriladi","Return result or subscribe to another service","GB-seconds is calculated in terms of runtime and memory","The replica will wait for the next event in a warm state"]
+  ["An event occurs (for example, a file is uploaded to a bucket)","The provider routes the event to the function","If there is no warm instance, a new one is created (cold start)","Initialization code runs (libraries are loaded)","handler(event, context) is called","The result is returned or written to another service","GB-seconds are calculated from execution time and memory","The instance stays warm for a while, waiting for the next event"]
   </script></div>
 
   <h3>2. Trigger ↔ task</h3>
   <div class="w-match" data-title="Which task is built with which trigger?"><script type="application/json">
-  [["Telegram bot receives a message from the user","HTTP trigger (also known as webhook)"],["Creating a cover image when the student loads PDF","Storage trigger (object created)"],["Har kuni 08:00 da dekanatga hisobot yuborish","Schedule / Timer (cron) is"],["One-by-one processing of orders in turn","Queue trigger (SQS, Pub/Sub, Queue Storage) is used to"],["Welcome message when a new user is added to the database","Change stream of the database"],["Save events that do not match any function","Dead-letter queue"]]
+  [["A Telegram bot receives a user message","HTTP trigger (webhook)"],["Making a cover image when a student uploads a PDF","Storage trigger (object created)"],["Sending a report to the dean’s office every day at 08:00","Schedule / Timer (cron)"],["Processing orders from a queue one by one","Queue trigger (SQS, Pub/Sub, Queue Storage)"],["A welcome message when a new user is added to the database","Database change stream"],["Storing events that matched no function","Dead-letter queue"]]
   </script></div>
 
   <h3>3. GB-seconds and price</h3>
@@ -905,7 +905,7 @@ sorov = int(input())
 ms = int(input())
 mb = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"1000000\n120\n512","out":"GB-soniya: 60000.0\nNarx: 1.20 $"},{"in":"3000000\n200\n1024","out":"GB-soniya: 600000.0\nNarx: 10.62 $"},{"in":"500000\n45\n128","out":"GB-soniya: 2812.5\nNarx: 0.15 $","nom":"kichik bot"},{"in":"100\n1\n2048","out":"GB-soniya: 0.2\nNarx: 0.00 $"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1000000\n120\n512","out":"GB-soniya: 60000.0\nNarx: 1.20 $"},{"in":"3000000\n200\n1024","out":"GB-soniya: 600000.0\nNarx: 10.62 $"},{"in":"500000\n45\n128","out":"GB-soniya: 2812.5\nNarx: 0.15 $","nom":"small bot"},{"in":"100\n1\n2048","out":"GB-soniya: 0.2\nNarx: 0.00 $"}]</script>
   <script type="text/plain" class="yechim">
 sorov = int(input())
 ms = int(input())
@@ -922,7 +922,7 @@ print(f"Narx: {narx:.2f} $")
 kutish = int(input())
 vaqtlar = list(map(int, input().split()))
   </script>
-  <script type="application/json" class="testlar">[{"in":"300\n0 10 20 400 410 1000","out":"Sovuq start: 3\nIliq: 3"},{"in":"60\n0 100 200 300","out":"Sovuq start: 4\nIliq: 0","nom":"kam trafik"},{"in":"600\n5 6 7 8 9","out":"Sovuq start: 1\nIliq: 4"},{"in":"0\n0 0 1 1","out":"Sovuq start: 2\nIliq: 2","nom":"chegara"}]</script>
+  <script type="application/json" class="testlar">[{"in":"300\n0 10 20 400 410 1000","out":"Sovuq start: 3\nIliq: 3"},{"in":"60\n0 100 200 300","out":"Sovuq start: 4\nIliq: 0","nom":"low traffic"},{"in":"600\n5 6 7 8 9","out":"Sovuq start: 1\nIliq: 4"},{"in":"0\n0 0 1 1","out":"Sovuq start: 2\nIliq: 2","nom":"boundary"}]</script>
   <script type="text/plain" class="yechim">
 kutish = int(input())
 vaqtlar = list(map(int, input().split()))
@@ -942,7 +942,7 @@ print(f"Iliq: {len(vaqtlar) - sovuq}")
 import json
 yol = {"http": "api-handler", "storage": "rasm-kichraytir", "schedule": "kunlik-hisobot", "queue": "buyurtma-ishlov"}
   </script>
-  <script type="application/json" class="testlar">[{"in":"{\"id\":\"e1\",\"type\":\"http\"}\n{\"id\":\"e2\",\"type\":\"storage\"}\n{\"id\":\"e3\",\"type\":\"http\"}\n{\"id\":\"e4\",\"type\":\"sms\"}\n{\"id\":\"e5\",\"type\":\"schedule\"}\ntamom","out":"e1 -> api-handler\ne2 -> rasm-kichraytir\ne3 -> api-handler\ne4 -> dead-letter\ne5 -> kunlik-hisobot\napi-handler: 2\ndead-letter: 1\nkunlik-hisobot: 1\nrasm-kichraytir: 1"},{"in":"{\"id\":\"x\",\"type\":\"queue\"}\ntamom","out":"x -> buyurtma-ishlov\nbuyurtma-ishlov: 1"},{"in":"{\"id\":\"a\"}\n{\"id\":\"b\",\"type\":\"storage\"}\ntamom","out":"a -> dead-letter\nb -> rasm-kichraytir\ndead-letter: 1\nrasm-kichraytir: 1","nom":"type yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"{\"id\":\"e1\",\"type\":\"http\"}\n{\"id\":\"e2\",\"type\":\"storage\"}\n{\"id\":\"e3\",\"type\":\"http\"}\n{\"id\":\"e4\",\"type\":\"sms\"}\n{\"id\":\"e5\",\"type\":\"schedule\"}\ntamom","out":"e1 -> api-handler\ne2 -> rasm-kichraytir\ne3 -> api-handler\ne4 -> dead-letter\ne5 -> kunlik-hisobot\napi-handler: 2\ndead-letter: 1\nkunlik-hisobot: 1\nrasm-kichraytir: 1"},{"in":"{\"id\":\"x\",\"type\":\"queue\"}\ntamom","out":"x -> buyurtma-ishlov\nbuyurtma-ishlov: 1"},{"in":"{\"id\":\"a\"}\n{\"id\":\"b\",\"type\":\"storage\"}\ntamom","out":"a -> dead-letter\nb -> rasm-kichraytir\ndead-letter: 1\nrasm-kichraytir: 1","nom":"no type"}]</script>
   <script type="text/plain" class="yechim">
 import json
 yol = {"http": "api-handler", "storage": "rasm-kichraytir", "schedule": "kunlik-hisobot", "queue": "buyurtma-ishlov"}
@@ -966,7 +966,7 @@ n = int(input())
 korilgan = set()
 jami = 0
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\npay-1 50000\npay-2 12000\npay-1 50000\npay-3 8000\npay-2 12000","out":"pay-1: qabul qilindi\npay-2: qabul qilindi\npay-1: takror, o‘tkazib yuborildi\npay-3: qabul qilindi\npay-2: takror, o‘tkazib yuborildi\nJami: 70000 so‘m"},{"in":"2\na 1\nb 2","out":"a: qabul qilindi\nb: qabul qilindi\nJami: 3 so‘m"},{"in":"3\nq 100\nq 100\nq 100","out":"q: qabul qilindi\nq: takror, o‘tkazib yuborildi\nq: takror, o‘tkazib yuborildi\nJami: 100 so‘m","nom":"uch marta"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\npay-1 50000\npay-2 12000\npay-1 50000\npay-3 8000\npay-2 12000","out":"pay-1: qabul qilindi\npay-2: qabul qilindi\npay-1: takror, o‘tkazib yuborildi\npay-3: qabul qilindi\npay-2: takror, o‘tkazib yuborildi\nJami: 70000 so‘m"},{"in":"2\na 1\nb 2","out":"a: qabul qilindi\nb: qabul qilindi\nJami: 3 so‘m"},{"in":"3\nq 100\nq 100\nq 100","out":"q: qabul qilindi\nq: takror, o‘tkazib yuborildi\nq: takror, o‘tkazib yuborildi\nJami: 100 so‘m","nom":"three times"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 korilgan = set()
@@ -990,7 +990,7 @@ rps = float(input())
 ms = float(input())
 limit = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n150\n100","out":"Bir vaqtdagi nusxalar: 30\nLimit yetarli"},{"in":"2000\n300\n500","out":"Bir vaqtdagi nusxalar: 600\nCheklanadi: 100 nusxa yetishmaydi","nom":"chegirma kuni"},{"in":"10\n50\n1","out":"Bir vaqtdagi nusxalar: 1\nLimit yetarli"},{"in":"0.5\n3000\n1","out":"Bir vaqtdagi nusxalar: 2\nCheklanadi: 1 nusxa yetishmaydi","nom":"sekin funksiya"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n150\n100","out":"Bir vaqtdagi nusxalar: 30\nLimit yetarli"},{"in":"2000\n300\n500","out":"Bir vaqtdagi nusxalar: 600\nCheklanadi: 100 nusxa yetishmaydi","nom":"discount day"},{"in":"10\n50\n1","out":"Bir vaqtdagi nusxalar: 1\nLimit yetarli"},{"in":"0.5\n3000\n1","out":"Bir vaqtdagi nusxalar: 2\nCheklanadi: 1 nusxa yetishmaydi","nom":"slow function"}]</script>
   <script type="text/plain" class="yechim">
 import math
 rps = float(input())
@@ -1006,9 +1006,9 @@ else:
 
   <h3>8. Is serverless a fit?</h3>
   <div class="w-quiz" data-title="8. The right architecture for each situation"><script type="application/json">
-  [{"q":"A Telegram bot that receives several hundred messages a day.","o":["The serverless function (HTTP webhook)","Continuously powerful GPU server","Kubernetes cluster with 10 nodes","Local computer, always on"],"a":0,"e":"The best thing about serverless is that it's scalable and low-traffic: no downtime charges."},
-   {"q":"That's two hours of video coding each.","o":["Virtual server or container (e.g., batch work service)","The simple FaaS function","Brauzerdagi JS","CDN"],"a":0,"e":"FaaS funksiyalarining maksimal bajarilish vaqti cheklangan; uzoq ishlar uchun VM/konteyner mos."},
-   {"q":"It's an API with a consistently high load (thousands of requests per second, 24/7).","o":["Ko‘pincha konteyner/VM arzonroq; serverless’ni narx bo‘yicha solishtirish kerak","Serverless is always cheaper","FTP server only","Do not scale"],"a":0,"e":"In a perpetual load, the cost of GB-second is added and selected by calculating which can be more expensive than a constant resource."}]
+  [{"q":"A Telegram bot receiving a few hundred messages a day.","o":["Serverless function (HTTP webhook)","A permanent powerful GPU server","A Kubernetes cluster with 10 nodes","A local computer that is always on"],"a":0,"e":"Uneven, low traffic is the best case for serverless: no charge while idle."},
+   {"q":"Video encoding jobs lasting 2 hours each.","o":["Virtual server or container (for example, a batch job service)","An ordinary FaaS function","JS in the browser","CDN"],"a":0,"e":"The maximum execution time of FaaS functions is limited; long jobs suit a VM or container."},
+   {"q":"An API with constant high load (thousands of requests per second, 24/7).","o":["A container/VM is often cheaper; serverless must be compared by price","Serverless is always cheaper","Only an FTP server","No scaling is needed"],"a":0,"e":"Under constant load the price per GB-second adds up and can exceed a permanent resource: calculate and choose."}]
   </script></div>
 </section>
 
@@ -1032,7 +1032,7 @@ gbs = hisob / 1000 * mb / 1000
 print(f"Hisob: {hisob} ms")
 print(f"GB-soniya: {gbs:.6f}")
   </script>
-  <script type="application/json" class="testlar">[{"in":"12.3\n512","out":"Hisob: 13 ms\nGB-soniya: 0.006500"},{"in":"100\n1024","out":"Hisob: 100 ms\nGB-soniya: 0.100000"},{"in":"0.4\n128","out":"Hisob: 1 ms\nGB-soniya: 0.000125","nom":"juda qisqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"12.3\n512","out":"Hisob: 13 ms\nGB-soniya: 0.006500"},{"in":"100\n1024","out":"Hisob: 100 ms\nGB-soniya: 0.100000"},{"in":"0.4\n128","out":"Hisob: 1 ms\nGB-soniya: 0.000125","nom":"too short"}]</script>
   <script type="text/plain" class="yechim">
 import math
 ms = float(input())
@@ -1065,7 +1065,7 @@ while True:
         break
     u = json.loads(s)
     </script>
-    <script type="application/json" class="testlar">[{"in":"{\"update_id\":101,\"message\":{\"chat\":{\"id\":5001},\"from\":{\"first_name\":\"Malika\"},\"text\":\"/start\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":103,\"message\":{\"chat\":{\"id\":7002},\"text\":\"salom\"}}\n{\"update_id\":104,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/narx gpu\"}}\n{\"update_id\":105,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/help\"}}\ntamom","out":"101 -> 5001: Salom, Malika!\n102 -> 5001: small: 21.90 $/oy\n102: takror\n103 -> 7002: Faqat buyruqlar: /start, /narx TUR\n104 -> 7002: Tur noma’lum\n105 -> 7002: Noma’lum buyruq"},{"in":"{\"update_id\":1,\"message\":{\"chat\":{\"id\":9},\"text\":\"/start\"}}\n{\"update_id\":2,\"message\":{\"chat\":{\"id\":9},\"text\":\"/narx micro\"}}\ntamom","out":"1 -> 9: Salom, do‘st!\n2 -> 9: micro: 8.76 $/oy","nom":"ismsiz"},{"in":"{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\n{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\ntamom","out":"7 -> 3: Tur noma’lum\n7: takror","nom":"turi yo‘q"}]</script>
+    <script type="application/json" class="testlar">[{"in":"{\"update_id\":101,\"message\":{\"chat\":{\"id\":5001},\"from\":{\"first_name\":\"Malika\"},\"text\":\"/start\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":102,\"message\":{\"chat\":{\"id\":5001},\"text\":\"/narx small\"}}\n{\"update_id\":103,\"message\":{\"chat\":{\"id\":7002},\"text\":\"salom\"}}\n{\"update_id\":104,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/narx gpu\"}}\n{\"update_id\":105,\"message\":{\"chat\":{\"id\":7002},\"text\":\"/help\"}}\ntamom","out":"101 -> 5001: Salom, Malika!\n102 -> 5001: small: 21.90 $/oy\n102: takror\n103 -> 7002: Faqat buyruqlar: /start, /narx TUR\n104 -> 7002: Tur noma’lum\n105 -> 7002: Noma’lum buyruq"},{"in":"{\"update_id\":1,\"message\":{\"chat\":{\"id\":9},\"text\":\"/start\"}}\n{\"update_id\":2,\"message\":{\"chat\":{\"id\":9},\"text\":\"/narx micro\"}}\ntamom","out":"1 -> 9: Salom, do‘st!\n2 -> 9: micro: 8.76 $/oy","nom":"without a name"},{"in":"{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\n{\"update_id\":7,\"message\":{\"chat\":{\"id\":3},\"text\":\"/narx\"}}\ntamom","out":"7 -> 3: Tur noma’lum\n7: takror","nom":"no type"}]</script>
     <script type="text/plain" class="yechim">
 import json
 narxlar = {"micro": 0.012, "small": 0.03}
@@ -1116,11 +1116,11 @@ while True:
     <div><span class="e">:ik-talaba:</span><b>LMS and HEMIS</b>Checking a file on upload, shrinking an image, a daily report — typical event-driven tasks.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What triggers the FaaSda function?","o":["Hodisa (trigger): HTTP so‘rov, fayl yuklanishi, jadval va h.k.","Administrator is manually selected each time","The function is always on","Faqat cron"],"a":0,"e":"A function is called in response to an event."},
-   {"q":"The 512 MB memory function ran for 400 ms.","o":["0.2","0.4","2","204.8"],"a":0,"e":"0.5 GB × 0.4 s = 0.2 GB-soniya."},
-   {"q":"What is a cold start?","o":["Time to prepare the environment and load code for a new copy","Funksiya xatosi","Server cooling system","Timeout"],"a":0,"e":"If you don't have a hot copy, the environment is set up first which slows down the initial call."},
-   {"q":"The payback call came twice.","o":["Identify a duplicate by event ID and skip the second one","Write both payments","Funksiyani o‘chirish","Block the client by returning error"],"a":0,"e":"This is idempotence: the same event doesn't change the outcome."},
-   {"q":"Which task is the least suitable for a serverless function?","o":["Continuous counting for several hours","Zoom in on image loading","Telegram webhook","Sending a daily reminder"],"a":0,"e":"Funksiyalarning maksimal bajarilish vaqti cheklangan; uzoq ishlar uchun VM yoki konteyner."}]
+  [{"q":"What starts a function in FaaS?","o":["An event (trigger): HTTP request, file upload, schedule and so on.","An administrator, by hand every time","The function is always on","Only cron"],"a":0,"e":"A function is called in response to an event."},
+   {"q":"A function with 512 MB of memory ran for 400 ms. GB-seconds?","o":["0.2","0.4","2","204.8"],"a":0,"e":"0.5 GB × 0.4 s = 0.2 GB-seconds."},
+   {"q":"What is a cold start?","o":["The time to prepare the environment and load code for a new instance","Function error","A server cooling system","Timeout"],"a":0,"e":"If there is no warm instance, the environment is prepared first, which slows the first call."},
+   {"q":"A payment callback arrived twice. What is the right behaviour?","o":["Detect the repeat by the event ID and skip the second one","Record both payments","Delete the function","Return an error and block the customer"],"a":0,"e":"This is idempotency: the same event does not change the result."},
+   {"q":"Which task suits a serverless function least?","o":["A computation running continuously for several hours","Resizing an image on upload","Telegram webhook","Sending a daily reminder"],"a":0,"e":"The maximum execution time of functions is limited; use a VM or container for long work."}]
   </script></div>
 </section>
 
@@ -1156,7 +1156,7 @@ while True:
   <h2>Independent work</h2>
   <p>Independent study topic from the syllabus: <b>“Studying Serverless Computing and Function as a Service (FaaS) technologies”</b> (6 hours). Design a serverless architecture for the system in your variant: 1) a list of events and triggers; 2) the functions (one task each), their input and output data and handler pseudocode; 3) where state is kept (database, storage, queue); 4) idempotency and error handling (retries, dead-letter); 5) a monthly GB-second and price calculation (at illustrative prices) and a comparison with an always-on server.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["University LMS: homework check and make cover art when the PDF is loaded.","Telegram-bot: Send the class schedule with /today command.","Online store: update the inventory and send SMS when an order arrives.","Callback of the payment system: write the status of the payment to a database (idempotent).","City Library: Reminder when the book return date is approaching.","Fitness club: create a daily attendance report every night.","Weather station: Alert when the datch data comes in (cold, hot).","News site: post to the Telegram channel when a new article comes out.","Clinic: confirmation message to the patient when they are enrolled in a queue.","Bus parking: Calculate the delay when GPS coordinates arrive.","Startup: a welcome letter and promo code to registered users.","Photo Studio: Watermark uploaded photos and videos."]
+  ["University LMS: checking and making a cover image when a homework PDF is uploaded.","Telegram bot: sending the class timetable on the /bugun command.","Online store: updating stock and sending an SMS when an order arrives.","Payment system callback: writing the payment status to the database (idempotent).","City library: a reminder when a book return date approaches.","Fitness club: creating a daily visits report every night.","Weather station: an alert when sensor data arrives (cold, heat).","News site: posting to a Telegram channel when a new article is published.","Clinic: a confirmation message to the patient on booking an appointment.","Bus depot: calculating delays when GPS coordinates arrive.","Startup: a welcome message and promo code to a newly registered user.","Photo studio: adding a watermark to uploaded pictures."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1377,7 +1377,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1500,7 +1500,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

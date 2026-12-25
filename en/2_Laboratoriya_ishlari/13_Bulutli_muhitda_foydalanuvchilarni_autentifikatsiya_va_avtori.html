@@ -681,14 +681,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before opening a card, say the definition yourself. These terms will also be needed in Lecture 8 (topic 8.2) and in later lab works.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Authentication (AuthN) is used to authenticate","d":"The answer to the question \"Who are you?\" is that a user or application authenticates its identity through a password, MFA code, certificate, key, or token."},
-   {"t":"The authorization (authZ)","d":"The answer to the question \"What can you do?\" is that it's a policy-based decision about which actions are allowed on which resource for an authenticated entity."},
-   {"t":"Identity and Access Management (IAM)","d":"A service for centrally managing people (user, group, role, server account) and their permissions (policies) in the cloud."},
-   {"t":"Siyosat (policy)","d":"A document describing the permissions. In AWS , JSON is used to describe: Effect (Allow/Deny), Action (Action), Resource (Resource ARN), and optional Condition (Condition)."},
-   {"t":"Rol (role)","d":"A person who is inserted without a permanent password or key, but is temporarily taken over by the trusted entity (user, service, other account) and receives a temporary key."},
-   {"t":"Least privilege","d":"The principle of giving each entity only the minimum number of permissions necessary to do its job, for a specified period."},
-   {"t":"TOTP (time-based one time password)","d":"A time-dependent one-time password is a 6-digit code (RFC 6238) calculated by HMAC based on the shared secret key and current time (usually 30 seconds)."},
-   {"t":"Token (JWT)","d":"JSON Web Token — header.payload.signature ko‘rinishidagi, imzolangan «raqamli ruxsatnoma». Ichida kim (sub), kim berdi (iss), qachongacha (exp) kabi da’volar bo‘ladi."}
+   {"t":"Authentication (AuthN)","d":"The answer to “Who are you?”: a user or program proves its identity with a password, MFA code, certificate, key or token."},
+   {"t":"Authorization (AuthZ)","d":"The answer to “What are you allowed to do?”: deciding by policies which action on which resource is permitted to an authenticated subject."},
+   {"t":"IAM (Identity and Access Management)","d":"A service for centrally managing identities in the cloud (user, group, role, service account) and their permissions (policies)."},
+   {"t":"Policy","d":"A document describing permissions. In AWS it is JSON: Effect (Allow/Deny), Action, Resource (resource ARN) and an optional Condition."},
+   {"t":"Role","d":"A “wearable” identity with no permanent password or key. A trusted subject (user, service, another account) assumes it temporarily and receives temporary keys."},
+   {"t":"Least privilege","d":"The principle of giving each subject only the minimum permissions needed to do its job, and only for as long as needed."},
+   {"t":"TOTP (Time-based One-Time Password)","d":"A time-based one-time password: a 6-digit code computed with HMAC from a shared secret key and the current time (usually a 30-second window) (RFC 6238)."},
+   {"t":"Token (JWT)","d":"JSON Web Token: a signed “digital pass” in the form header.payload.signature. It carries claims such as who (sub), who issued it (iss) and until when (exp)."}
   ]
   </script></div>
 </section>
@@ -736,11 +736,11 @@ code{color:var(--accent)}
   <div class="callout info"><span class="ct">About the Version line</span><p><code>"2012-10-17"</code> is the <b>version of the policy language</b>, not the date of writing. Do not change it: this is the current language version in AWS policies. In Azure permissions are given through RBAC roles (Owner, Contributor, Reader and custom roles), and in Google Cloud through bindings of “whom + which role + on which resource” — the logic is similar.</p></div>
   <div class="callout tip"><span class="ct">Authentication factors</span><p>Something you know (password, PIN), something you have (phone, hardware key), something you are (fingerprint, face). <b>MFA</b> means at least two <b>different</b> factors. A password + SMS code in Payme or Click is exactly that. SMS is considered the weakest second factor (SIM swap attacks), so for cloud accounts an authenticator app (TOTP) or a hardware key is recommended.</p></div>
   <div class="w-tf" data-title="Warm-up: 5 ideas"><script type="application/json">
-  [{"s":"OneID orqali my.gov.uz’ga kirish — avtorizatsiya jarayoni.","a":false,"e":"Logging in is about authentication, which means you can decide what to see when you log in."},
-   {"s":"An action that is not allowed by any policy will be rejected by the standard.","a":true,"e":"The standard answer in the IAM is no (implicit deny)."},
-   {"s":"If one policy says Allow and the other denies, Allow wins because it was written first.","a":false,"e":"The order doesn't matter: the exact match Denny always wins."},
-   {"s":"The role does not have a permanent password the recipient receives temporary keys.","a":true,"e":"The role provides an expired key (and session token) via STS."},
-   {"s":"A password and a security question together are MFA.","a":false,"e":"What they both know is that there's one factor, and MFA requires a different set of factors."}]
+  [{"s":"Signing in to my.gov.uz through OneID is an authorization process.","a":false,"e":"Signing in is proving identity, that is, authentication. Deciding what you can see after signing in is authorization."},
+   {"s":"An action that no policy has allowed is denied by default.","a":true,"e":"In IAM the default answer is “no” (implicit deny)."},
+   {"s":"If one policy says Allow and another Deny, Allow wins because it was written first.","a":false,"e":"Order does not matter: a matching explicit Deny always wins."},
+   {"s":"A role has no permanent password: the subject that assumes it receives temporary keys.","a":true,"e":"Through STS a role issues a key (and session token) with a limited lifetime."},
+   {"s":"A password together with a security question counts as MFA.","a":false,"e":"Both are “something you know”, that is, one factor. MFA needs factors of different categories."}]
   </script></div>
 </section>
 
@@ -762,7 +762,7 @@ code{color:var(--accent)}
   <h3>Procedure</h3>
   <ol class="steps">
     <li><div class="st-title">Mapping the roles</div><p>Imagine a team (for example, an IT Park startup: 2 developers, 1 analyst, 1 intern, a CI/CD robot). For each, draw up a table of “which action on which resource is needed?”. This is the access matrix.</p></li>
-    <li><div class="st-title">Creating groups</div><p>Give permissions not to people but to <b>groups</b>: <code>dasturchilar</code>, <code>analysts</code>, <code>interns</code>. A new employee is added to the group; when they leave, they are removed.</p></li>
+    <li><div class="st-title">Creating groups</div><p>Give permissions not to people but to <b>groups</b>: <code>developers</code>, <code>analysts</code>, <code>interns</code>. A new employee is added to the group; when they leave, they are removed.</p></li>
     <li><div class="st-title">Writing a policy</div><p>A JSON policy for each group: start with a ready-made (managed) policy (for example, <code>ReadOnlyAccess</code>), then narrow it down to specific resources and actions. <code>"Action": "*"</code> and <code>"Resource": "*"</code> only for a serious reason.</p></li>
     <li><div class="st-title">Explicit denials and conditions</div><p>Block dangerous actions (deletion, changing IAM) with <code>Deny</code>, or allow them only when MFA is present: <code>"Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}</code>.</p></li>
     <li><div class="st-title">Testing the policy</div><p>In the simulator (and on a real account with Policy Simulator or <code>aws iam simulate-principal-policy</code>) check the expected “allow/deny” results. Do not put a policy into production without testing it.</p></li>
@@ -829,14 +829,14 @@ code{color:var(--accent)}
       for(var op in c){ for(var k in c[op]){ var vals=arr(c[op][k]), got;
         if(k==='aws:MultiFactorAuthPresent'){ got=req.mfa?'true':'false'; }
         else if(k==='aws:SourceIp'){ got=req.ip; }
-        else return [false,'noma’lum kalit '+k];
+        else return [false,'unknown key '+k];
         var ok=false;
         if(op==='Bool'){ ok=vals.some(function(v){return String(v).toLowerCase()===got;}); }
         else if(op==='IpAddress'){ ok=vals.some(function(v){return inCidr(got,String(v));}); }
         else if(op==='NotIpAddress'){ ok=!vals.some(function(v){return inCidr(got,String(v));}); }
         else if(op==='StringEquals'){ ok=vals.some(function(v){return String(v)===got;}); }
-        else return [false,'trenajorda '+op+' operatori yo‘q'];
-        if(!ok) return [false,op+' '+k+' sharti bajarilmadi ('+got+')'];
+        else return [false,'in the simulator '+op+' operator does not exist'];
+        if(!ok) return [false,op+' '+k+' condition not met ('+got+')'];
         why.push(op+' '+k+' = '+got); } }
       return [true,why.join(', ')]; }
     function evaluate(pol,req){
@@ -849,26 +849,26 @@ code{color:var(--accent)}
         var c=cond(s.Condition,req); if(!c[0]) return;
         if(s.Effect==='Deny' && !deny) deny=name+(c[1]?' ['+c[1]+']':'');
         if(s.Effect==='Allow' && !allow) allow=name+(c[1]?' ['+c[1]+']':''); });
-      if(deny) return ['Deny','ANIQ TAQIQ: '+deny+' Danny always wins.'+(allow?' (garchi '+allow+' (Even if he has given permission).':'.')];
-      if(allow) return ['Allow','RUXSAT: '+allow+' The statement matched, but Danny didn\'t.'];
-      return ['Deny','STANDART RAD: no statements have implicitly denied this action + resource .']; }
-    function parse(){ try{ var p=JSON.parse(q('.a13-txt').value); if(!p.Statement) throw new Error('There is no statement element'); return p; }catch(e){ var r=q('.a13-res'); r.className='a13-res de'; r.textContent='JSON xatosi: '+e.message+'\nQavslar, vergullar va qo‘shtirnoqlarni tekshiring.'; return null; } }
-    w.querySelectorAll('.a13-pre button').forEach(function(b){ b.addEventListener('click',function(){ q('.a13-txt').value=P[+b.getAttribute('data-p')]; q('.a13-res').className='a13-res'; q('.a13-res').textContent='The policy is loaded. Select the query, and click Review.'; }); });
+      if(deny) return ['Deny','EXPLICIT DENY: '+deny+' statement matched. Deny always wins'+(allow?' (although '+allow+' had allowed it).':'.')];
+      if(allow) return ['Allow','ALLOWED: '+allow+' statement matched, no matching Deny.'];
+      return ['Deny','DEFAULT DENY: no statement allowed this action on this resource (implicit deny).']; }
+    function parse(){ try{ var p=JSON.parse(q('.a13-txt').value); if(!p.Statement) throw new Error('No Statement element'); return p; }catch(e){ var r=q('.a13-res'); r.className='a13-res de'; r.textContent='JSON error: '+e.message+'\nCheck the brackets, commas and quotation marks.'; return null; } }
+    w.querySelectorAll('.a13-pre button').forEach(function(b){ b.addEventListener('click',function(){ q('.a13-txt').value=P[+b.getAttribute('data-p')]; q('.a13-res').className='a13-res'; q('.a13-res').textContent='The policy is loaded. Choose a request and press “Evaluate”.'; }); });
     q('.a13-ev').addEventListener('click',function(){ var p=parse(); if(!p) return;
       var req={act:q('.a13-act').value,res:q('.a13-res-in').value,ip:q('.a13-ip').value.trim(),mfa:q('.a13-mfa').checked};
       var r=evaluate(p,req), el=q('.a13-res'); el.className='a13-res '+(r[0]==='Allow'?'al':'de');
-      el.textContent=(r[0]==='Allow'?'✓ ALLOW':'✗ DENY')+'\n'+req.act+' → '+req.res+'\nMFA: '+(req.mfa?'ha':'yo‘q')+', IP: '+req.ip+'\n'+r[1];
+      el.textContent=(r[0]==='Allow'?'✓ ALLOW':'✗ DENY')+'\n'+req.act+' → '+req.res+'\nMFA: '+(req.mfa?'ha':'no')+', IP: '+req.ip+'\n'+r[1];
       var bad=arr(p.Statement).some(function(s){return s.Effect==='Allow'&&arr(s.Action).indexOf('*')>=0&&arr(s.Resource).indexOf('*')>=0;});
-      if(bad) el.textContent+='\n\nDIQQAT: "Action":"*" + "Resource":"*" — bu administrator huquqi. Eng kam imtiyoz tamoyiliga zid!'; });
+      if(bad) el.textContent+='\n\nWARNING: "Action":"*" + "Resource":"*" — these are administrator rights. It violates the principle of least privilege!'; });
     function table(res){ var tb=q('.a13-tb'); tb.innerHTML=''; TESTS.forEach(function(t,i){ var tr=document.createElement('tr'); var got=res?res[i]:'—';
       tr.innerHTML='<td>'+(i+1)+'</td><td><code>'+t[0]+'</code> → '+t[1].replace('arn:aws:','')+(t[2]?' <b>(MFA)</b>':'')+'</td><td>'+t[3]+'</td><td class="'+(res?(got===t[3]?'ok':'no'):'')+'">'+got+'</td>'; tb.appendChild(tr); }); }
     q('.a13-chk').addEventListener('click',function(){ var p=parse(); if(!p) return; var res=[], c=0;
       TESTS.forEach(function(t){ var r=evaluate(p,{act:t[0],res:t[1],ip:'195.158.10.25',mfa:t[2]}); res.push(r[0]); if(r[0]===t[3]) c++; });
       table(res); var wide=arr(p.Statement).some(function(s){return s.Effect==='Allow'&&arr(s.Action).some(function(a){return a==='*'||a.toLowerCase()==='s3:*';});});
-      var el=q('.a13-res'); q('.a13-sc').textContent='sinov: '+c+' / '+TESTS.length;
-      if(c===TESTS.length && !wide){ el.className='a13-res al'; el.innerHTML=':ik-kubok: Barcha 8 ta so‘rov kutilgandek! Siyosatingiz eng kam imtiyozli. Uni hisobotga ko‘chirib qo‘ying.'; }
-      else if(c===TESTS.length){ el.className='a13-res de'; el.textContent='Natijalar to‘g‘ri, lekin "*" yoki "s3:*" ishlatilgan. Amallarni aniq sanab chiqing (s3:GetObject, s3:ListBucket, s3:PutObject).'; }
-      else { el.className='a13-res de'; el.textContent=c+' / '+TESTS.length+' correct. analyze the red rows. tip: 3 statements read (Allow), load with MFA (Allow + Condition), delete (Deny)'; } });
+      var el=q('.a13-res'); q('.a13-sc').textContent='test: '+c+' / '+TESTS.length;
+      if(c===TESTS.length && !wide){ el.className='a13-res al'; el.innerHTML=':ik-kubok: All 8 requests came out as expected! Your policy follows least privilege. Copy it into your report.'; }
+      else if(c===TESTS.length){ el.className='a13-res de'; el.textContent='The results are correct, but "*" or "s3:*" is used. List the actions explicitly (s3:GetObject, s3:ListBucket, s3:PutObject).'; }
+      else { el.className='a13-res de'; el.textContent=c+' / '+TESTS.length+' correct. Analyze the red rows. Hint: 3 statements: read (Allow), upload with MFA (Allow + Condition), delete (Deny).'; } });
     q('.a13-txt').value=P[0]; table(null);
   })();
   </script>
@@ -889,7 +889,7 @@ code{color:var(--accent)}
     var T=[['grp','<code>aws iam create-group --group-name talabalar</code>'],['usr','<code>aws iam create-user --user-name ali</code>'],['add','<code>aws iam add-user-to-group --user-name ali --group-name talabalar</code>'],['att','<code>aws iam attach-group-policy --group-name talabalar --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess</code>'],['lst','<code>aws iam list-attached-group-policies --group-name talabalar</code>'],['sim','<code>aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::'+ACC+':user/ali --action-names s3:GetObject s3:DeleteObject</code>'],['rol','<code>aws iam create-role --role-name lab-deploy --assume-role-policy-document file://trust.json</code>'],['sts','<code>aws sts assume-role --role-arn arn:aws:iam::'+ACC+':role/lab-deploy --role-session-name sessiya1</code>']];
     var done={}, S={groups:{},users:{},roles:{},att:{}};
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a13-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha topshiriqlar bajarildi — kirish sxemasi tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a13-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: All tasks completed: the access scheme is ready!'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function args(parts){ var a={}, k=null; for(var i=0;i<parts.length;i++){ var p=parts[i]; if(p.indexOf('--')===0){ k=p.slice(2); a[k]=[]; } else if(k){ a[k].push(p); } } return a; }
     function one(a,k){ return a[k]&&a[k].length?a[k][0]:null; }
@@ -902,26 +902,26 @@ code{color:var(--accent)}
       if(s==='help'){out('aws iam create-group --group-name NOM\naws iam create-user --user-name NOM\naws iam add-user-to-group --user-name U --group-name G\naws iam list-groups-for-user --user-name U\naws iam attach-group-policy --group-name G --policy-arn ARN\naws iam list-attached-group-policies --group-name G\naws iam simulate-principal-policy --policy-source-arn ARN --action-names A1 A2 ...\naws iam create-role --role-name R --assume-role-policy-document file://trust.json\naws sts assume-role --role-arn ARN --role-session-name NOM\ncat trust.json | clear');return;}
       if(s==='cat trust.json'){out('{\n  "Version": "2012-10-17",\n  "Statement": [{\n    "Effect": "Allow",\n    "Principal": {"AWS": "arn:aws:iam::'+ACC+':user/ali"},\n    "Action": "sts:AssumeRole",\n    "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}\n  }]\n}\n(trenajor) Bu — ishonch siyosati: rolni kim «kiya olishi»ni belgilaydi.');return;}
       var parts=s.split(' ');
-      if(parts[0]!=='aws'){ out('bash: '+parts[0]+': command not found  (trenajor: help)'); return; }
+      if(parts[0]!=='aws'){ out('bash: '+parts[0]+': command not found  (simulator: help)'); return; }
       var svc=parts[1], op=parts[2], a=args(parts.slice(3));
       if(svc==='iam' && op==='create-group'){ if(!need(a,['group-name'])) return; var g=one(a,'group-name');
-        if(S.groups[g]){out('An error occurred when calling the CreateGroup operation: Group with name '+g+' already exists.');return;}
+        if(S.groups[g]){out('An error occurred (EntityAlreadyExists) when calling the CreateGroup operation: Group with name '+g+' already exists.');return;}
         S.groups[g]={users:[]}; S.att[g]=[]; out('{\n    "Group": {\n        "Path": "/",\n        "GroupName": "'+g+'",\n        "GroupId": "AGPA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':group/'+g+'"\n    }\n}'); if(g==='talabalar') ok('grp'); return; }
       if(svc==='iam' && op==='create-user'){ if(!need(a,['user-name'])) return; var u=one(a,'user-name');
-        if(!/^[\w+=,.@-]{1,64}$/.test(u)){out('An error occurred (ValidationError): user name has invalid characters.');return;}
+        if(!/^[\w+=,.@-]{1,64}$/.test(u)){out('An error occurred (ValidationError): the user name contains invalid characters.');return;}
         if(S.users[u]){out('An error occurred (EntityAlreadyExists) when calling the CreateUser operation: User with name '+u+' already exists.');return;}
         S.users[u]=[]; out('{\n    "User": {\n        "Path": "/",\n        "UserName": "'+u+'",\n        "UserId": "AIDA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':user/'+u+'"\n    }\n}'); if(u==='ali') ok('usr'); return; }
       if(svc==='iam' && op==='add-user-to-group'){ if(!need(a,['user-name','group-name'])) return; var u2=one(a,'user-name'), g2=one(a,'group-name');
-        if(!S.users[u2]){out('An error occurred when calling the AddUserToGroup operation: The user with name '+u2+' cannot be found.');return;}
-        if(!S.groups[g2]){out('An error occurred when calling the AddUserToGroup operation: The group with name '+g2+' cannot be found.');return;}
-        if(S.users[u2].indexOf(g2)<0) S.users[u2].push(g2); out('(muvaffaqiyatli bajarilganda bu buyruq hech narsa chiqarmaydi)'); if(u2==='ali'&&g2==='talabalar') ok('add'); return; }
+        if(!S.users[u2]){out('An error occurred (NoSuchEntity) when calling the AddUserToGroup operation: The user with name '+u2+' cannot be found.');return;}
+        if(!S.groups[g2]){out('An error occurred (NoSuchEntity) when calling the AddUserToGroup operation: The group with name '+g2+' cannot be found.');return;}
+        if(S.users[u2].indexOf(g2)<0) S.users[u2].push(g2); out('(on success this command prints nothing)'); if(u2==='ali'&&g2==='talabalar') ok('add'); return; }
       if(svc==='iam' && op==='list-groups-for-user'){ if(!need(a,['user-name'])) return; var u3=one(a,'user-name'); if(!S.users[u3]){out('An error occurred (NoSuchEntity): user not found.');return;}
         out(JSON.stringify({Groups:S.users[u3].map(function(g){return {GroupName:g,Arn:'arn:aws:iam::'+ACC+':group/'+g};})},null,4)); return; }
       if(svc==='iam' && op==='attach-group-policy'){ if(!need(a,['group-name','policy-arn'])) return; var g3=one(a,'group-name'), arn=one(a,'policy-arn');
-        if(!S.groups[g3]){out('An error occurred when calling the AttachGroupPolicy operation: The group with name '+g3+' cannot be found.');return;}
-        if(!/^arn:aws:iam::(aws|\d{12}):policy\/[\w+=,.@\/-]+$/.test(arn)){out('An error occurred when calling the AttachGroupPolicy operation: ARN '+arn+' is not valid.');return;}
-        if(arn==='arn:aws:iam::aws:policy/AdministratorAccess') out('(trenajor) Diqqat: talabalar guruhiga AdministratorAccess — eng kam imtiyoz tamoyiliga zid!');
-        if(S.att[g3].indexOf(arn)<0) S.att[g3].push(arn); out('(muvaffaqiyatli — chiqish yo‘q)'); if(g3==='talabalar'&&arn==='arn:aws:iam::aws:policy/ReadOnlyAccess') ok('att'); return; }
+        if(!S.groups[g3]){out('An error occurred (NoSuchEntity) when calling the AttachGroupPolicy operation: The group with name '+g3+' cannot be found.');return;}
+        if(!/^arn:aws:iam::(aws|\d{12}):policy\/[\w+=,.@\/-]+$/.test(arn)){out('An error occurred (InvalidInput) when calling the AttachGroupPolicy operation: ARN '+arn+' is not valid.');return;}
+        if(arn==='arn:aws:iam::aws:policy/AdministratorAccess') out('(simulator) Note: AdministratorAccess for the talabalar group goes against the principle of least privilege!');
+        if(S.att[g3].indexOf(arn)<0) S.att[g3].push(arn); out('(success: no output)'); if(g3==='talabalar'&&arn==='arn:aws:iam::aws:policy/ReadOnlyAccess') ok('att'); return; }
       if(svc==='iam' && op==='list-attached-group-policies'){ if(!need(a,['group-name'])) return; var g4=one(a,'group-name'); if(!S.groups[g4]){out('An error occurred (NoSuchEntity): group not found.');return;}
         out(JSON.stringify({AttachedPolicies:S.att[g4].map(function(x){return {PolicyName:x.split('/').pop(),PolicyArn:x};})},null,4)); if(g4==='talabalar'&&S.att[g4].length) ok('lst'); return; }
       if(svc==='iam' && op==='simulate-principal-policy'){ if(!need(a,['policy-source-arn','action-names'])) return; var src=one(a,'policy-source-arn'), m=src.match(/^arn:aws:iam::(\d{12}):user\/(.+)$/);
@@ -931,18 +931,18 @@ code{color:var(--accent)}
         var res=a['action-names'].map(function(act){ var r=/:(Get|List|Describe)/.test(act); var d=adm||(ro&&r)?'allowed':'implicitDeny'; return {EvalActionName:act,EvalResourceName:'*',EvalDecision:d}; });
         out(JSON.stringify({EvaluationResults:res},null,4)); if(a['action-names'].length>=2&&ro&&!adm) ok('sim'); return; }
       if(svc==='iam' && op==='create-role'){ if(!need(a,['role-name','assume-role-policy-document'])) return; var r=one(a,'role-name'), doc=one(a,'assume-role-policy-document');
-        if(doc!=='file://trust.json'){out('Error parsing parameter \'--assume-role-policy-document\': Unable to load paramfile '+doc+' (trenajorda faqat file://trust.json mavjud; cat trust.json)');return;}
-        if(S.roles[r]){out('An error occurred (EntityAlreadyExists): '+r+' already exists.');return;}
+        if(doc!=='file://trust.json'){out('Error parsing parameter \'--assume-role-policy-document\': Unable to load paramfile '+doc+' (the simulator has only file://trust.json; cat trust.json)');return;}
+        if(S.roles[r]){out('An error occurred (EntityAlreadyExists): Role with name '+r+' already exists.');return;}
         S.roles[r]=true; out('{\n    "Role": {\n        "RoleName": "'+r+'",\n        "RoleId": "AROA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':role/'+r+'",\n        "MaxSessionDuration": 3600\n    }\n}'); if(r==='lab-deploy') ok('rol'); return; }
       if(svc==='sts' && op==='assume-role'){ if(!need(a,['role-arn','role-session-name'])) return; var ra=one(a,'role-arn'), m2=ra.match(/^arn:aws:iam::(\d{12}):role\/(.+)$/);
         if(!m2||m2[1]!==ACC||!S.roles[m2[2]]){out('An error occurred (AccessDenied) when calling the AssumeRole operation: User is not authorized to perform: sts:AssumeRole on resource: '+ra);return;}
-        out('{\n    "Credentials": {\n        "AccessKeyId": "ASIA'+rnd(16)+'",\n        "SecretAccessKey": "****************************************",\n        "SessionToken": "IQoJb3JpZ2luX2VjE...(qisqartirildi)",\n        "Expiration": "'+iso(60)+'"\n    },\n    "AssumedRoleUser": {\n        "Arn": "arn:aws:sts::'+ACC+':assumed-role/'+m2[2]+'/'+one(a,'role-session-name')+'"\n    }\n}\n(trenajor) E’tibor bering: kalit ASIA bilan boshlanadi (vaqtinchalik) va 1 soatdan keyin yaroqsiz bo‘ladi.'); ok('sts'); return; }
-      out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help ni kiriting.');
+        out('{\n    "Credentials": {\n        "AccessKeyId": "ASIA'+rnd(16)+'",\n        "SecretAccessKey": "****************************************",\n        "SessionToken": "IQoJb3JpZ2luX2VjE...(qisqartirildi)",\n        "Expiration": "'+iso(60)+'"\n    },\n    "AssumedRoleUser": {\n        "Arn": "arn:aws:sts::'+ACC+':assumed-role/'+m2[2]+'/'+one(a,'role-session-name')+'"\n    }\n}\n(simulator) Note: the key starts with ASIA (temporary) and becomes invalid after 1 hour.'); ok('sts'); return; }
+      out('(simulator) This command is not in the simulator or is mistyped. Type help.');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a13-run').addEventListener('click',go);
-    out('IAM trainer. Perform the tasks in order. Help: help'); tasks();
+    out('IAM simulator. Complete the tasks in order. Help: help'); tasks();
   })();
   </script>
   <div class="callout note"><span class="ct">Two kinds of key — two kinds of risk</span><p><code>AKIA…</code> is a user's <b>long-term</b> key: it works until you delete it yourself. <code>ASIA…</code> is a <b>temporary</b> key issued by STS: it works together with a session token and becomes invalid when its lifetime (for example, 1 hour) ends. Even if it leaks, the damage is limited in time. That is why roles are used for servers, containers and CI/CD systems.</p></div>
@@ -963,16 +963,16 @@ code{color:var(--accent)}
     function b64(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return atob(s); }
     function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
     function show(){ var t=ta.value.trim(), p=t.split('.'), ph=w.querySelector('.a13-ph'), pp=w.querySelector('.a13-pp'), pv=w.querySelector('.a13-pv');
-      if(p.length!==3){ w.querySelector('.a13-tok').textContent=''; ph.textContent='—'; pp.textContent='—'; pv.textContent='The token should be made up of 3 parts (separated by a dot). '+p.length+' qism.'; return; }
+      if(p.length!==3){ w.querySelector('.a13-tok').textContent=''; ph.textContent='—'; pp.textContent='—'; pv.textContent='A token must consist of 3 parts (separated by dots). Now: '+p.length+' parts.'; return; }
       w.querySelector('.a13-tok').innerHTML='<span class="a13-h">'+esc(p[0])+'</span>.<span class="a13-p">'+esc(p[1])+'</span>.<span class="a13-s">'+esc(p[2])+'</span>';
       try{ var h=JSON.parse(b64(p[0])), d=JSON.parse(b64(p[1])); ph.textContent=JSON.stringify(h,null,2); pp.textContent=JSON.stringify(d,null,2);
         var now=Math.floor(Date.now()/1000), msg=[];
-        msg.push('alg: '+h.alg+(h.alg==='none'?'  WARNING: Tokens without a signature should not be accepted!':''));
-        if(d.exp){ var dt=new Date(d.exp*1000).toISOString().slice(0,16).replace('T',' '); msg.push('exp: '+d.exp+' ('+dt+' UTC)'); msg.push(d.exp>now?'✓ Not expired (again) '+Math.floor((d.exp-now)/86400)+' kun)':'Expired server returns 401'); } else msg.push('No exp Unlimited token, a bad practice');
-        if(d.role) msg.push('rol: '+d.role+' → authorization based on this claim (RBAC)');
-        msg.push('Signature: This decoder doesn\'t verify the signature, and the server first checks the signature with a secret key before trusting the claims.');
+        msg.push('alg: '+h.alg+(h.alg==='none'?'  ✗ DANGEROUS: an unsigned token must not be accepted!':''));
+        if(d.exp){ var dt=new Date(d.exp*1000).toISOString().slice(0,16).replace('T',' '); msg.push('exp: '+d.exp+' ('+dt+' UTC)'); msg.push(d.exp>now?'✓ Not expired (another '+Math.floor((d.exp-now)/86400)+' kun)':'✗ Expired: the server returns 401'); } else msg.push('✗ No exp: an unlimited token, bad practice');
+        if(d.role) msg.push('rol: '+d.role+' → authorization is based on this claim (RBAC)');
+        msg.push('Signature: this decoder does not verify it. A server first verifies the signature with the secret key and only then trusts the claims.');
         pv.textContent=msg.join('\n'); }
-      catch(e){ ph.textContent='—'; pp.textContent='—'; pv.textContent='Dekodlashda xato: '+e.message; } }
+      catch(e){ ph.textContent='—'; pp.textContent='—'; pv.textContent='Decoding error: '+e.message; } }
     w.querySelectorAll('[data-t]').forEach(function(b){ b.addEventListener('click',function(){ ta.value=TK[+b.getAttribute('data-t')]; show(); }); });
     ta.addEventListener('input',show); ta.value=TK[0]; show();
   })();
@@ -981,10 +981,10 @@ code{color:var(--accent)}
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Allow and Deny conflict","task":"<p>Dasturchilar guruhiga <code>s3:*</code> ruxsati berilgan. Foydalanuvchining o‘ziga esa <code>s3:DeleteBucket</code> uchun Deny biriktirilgan. U bucket’ni o‘chirmoqchi.</p>","predict":{"q":"Natija?","o":["Permission Group policy is stronger","Rad clear Swallows denial","Allowed s3:* covers all","Error: policies are conflicting"],"a":1},"result":"<b>Rad is</b> (explicitly deny)","why":"Barcha tegishli siyosatlar birga baholanadi; mos keluvchi aniq Deny har qanday Allow’dan ustun.","more":"That's why Deny is used as a security barrier: so that no one can delete the audit log, for example."},
-   {"t":"Nothing is written","task":"<p>Yangi foydalanuvchi yaratildi, unga hech qanday siyosat biriktirilmadi va u hech bir guruhda emas. U <code>ec2:DescribeInstances</code> ni chaqiradi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Allow read-only actions","AccessDenied default refusal","Allow all","Foydalanuvchi bloklanadi"],"a":1},"result":"<code>AccessDenied</code>","why":"The initial state in IAM is implicit deny .","more":"It's a safe standard: you have to give permission consciously."},
-   {"t":"MFA sharti","task":"<p>Siyosat: <code>ec2:TerminateInstances</code> uchun Allow, Condition: <code>aws:MultiFactorAuthPresent = true</code>. Foydalanuvchi CLI’da faqat uzoq muddatli AKIA kalit bilan ishlaydi.</p>","predict":{"q":"Can the server be turned off?","o":["Ha","No The query does not have an MFA character","Yes, but only once.","Only with root"],"a":1},"result":"Yo‘q","why":"A request sent with a long-term key does not have an MFA context key, the condition is not fulfilled Allow will not apply.","more":"Solution: with MFA code <code>aws sts get-session-token --serial-number … --token-code …</code> to obtain a temporary key through the Internet."},
-   {"t":"Expired token","task":"<p>The mobile app has saved the JWT token. Token <code>exp</code> The application sends a request to the API with this token.</p>","predict":{"q":"Server javobi?","o":["200 OK","401 Unauthorized Requires authentication","403 Forbidden","500 Server xatosi"],"a":1},"result":"<b>401</b>","why":"The expired token is for unproven identity. 403 is for unauthorized, which means that you already have an ID.","more":"Typically, the application receives a new access token through the refresh token without requiring the user to re-enter their password."}]
+  [{"t":"When Allow and Deny collide","task":"<p>The developers group has been granted <code>s3:*</code>. The user personally has a Deny attached for <code>s3:DeleteBucket</code>. The user wants to delete a bucket.</p>","predict":{"q":"Result?","o":["Allowed: the group policy is stronger","Denied: the explicit Deny wins","Allowed: s3:* covers everything","Error: the policies conflict"],"a":1},"result":"<b>Denied</b> (explicit deny)","why":"All applicable policies are evaluated together; a matching explicit Deny overrides any Allow.","more":"That is why Deny is used as a “guard rail”: for example, so that no one can delete the audit log."},
+   {"t":"Nothing has been written","task":"<p>A new user was created with no policy attached and in no group. The user calls <code>ec2:DescribeInstances</code>.</p>","predict":{"q":"What happens?","o":["Only read actions are allowed","AccessDenied: default deny","Everything is allowed","The user is blocked"],"a":1},"result":"<code>AccessDenied</code>","why":"The initial state in IAM is no permissions at all (implicit deny).","more":"This is a safe default: permission has to be granted deliberately."},
+   {"t":"MFA condition","task":"<p>Policy: Allow for <code>ec2:TerminateInstances</code>, Condition: <code>aws:MultiFactorAuthPresent = true</code>. The user works in the CLI only with a long-term AKIA key.</p>","predict":{"q":"Can this user delete the server?","o":["Ha","No: the request carries no MFA flag","Yes, but only once","Only as root"],"a":1},"result":"No","why":"A request sent with a long-term key has no MFA context key, so the condition is not met and the Allow does not apply.","more":"Solution: obtain a temporary key with an MFA code through <code>aws sts get-session-token --serial-number … --token-code …</code>."},
+   {"t":"Expired token","task":"<p>A mobile app stored a JWT token. The token’s <code>exp</code> time ran out yesterday. The app sends a request to the API with this token.</p>","predict":{"q":"Server response?","o":["200 OK","401 Unauthorized: re-authentication is required","403 Forbidden","500 Server error"],"a":1},"result":"<b>401</b>","why":"An expired token means identity is not proven. 403 is for the case where identity is known but permission is missing.","more":"Usually the app obtains a new access token with a refresh token, so the user does not enter the password again."}]
   </script></div>
 </section>
 
@@ -994,12 +994,12 @@ code{color:var(--accent)}
 
   <h3>1. Procedure for granting a team access</h3>
   <div class="w-order" data-title="The sequence for correctly giving a new employee access to the cloud"><script type="application/json">
-  ["Identify the required actions and resources based on employee responsibilities (entry matrix)","Check for matching groups or create a new group","Attachment of a minimum preferential policy to the Group","Testing the policy with a simulator or simulated-principal-policy","Create user and add to group","Change the password and force MFA on first login","Monitor activity in the audit log and periodically remove unused permissions"]
+  ["Identify the required actions and resources from the employee’s duties (access matrix)","Check whether a suitable group exists or create a new one","Attach a least-privilege policy to the group","Test the policy with the simulator or simulate-principal-policy","Create the user and add the user to the group","Force a password change and MFA setup at first sign-in","Monitor activity in the audit log and periodically remove unused permissions"]
   </script></div>
 
   <h3>2. Concept ↔ example</h3>
   <div class="w-match" data-title="Find the example that matches each concept"><script type="application/json">
-  [["OneID orqali my.gov.uz ga kirish","Autentifikatsiya (SSO)"],["Failure of students to give grades in HEMIS","Avtorizatsiya (RBAC)"],["Password + SMS code in the app","Multi-factor authentication"],["The CI/CD system receives a 1-hour key","Role and STS temporary key"],["\"Effect\": \"Deny\", \"Action\": \"s3:Delete*\"","Explicit deny is"],["Action not allowed by any policy","Implicit denial"],["Allow trainee to read test bucket only","Principle of least privilege"]]
+  [["Signing in to my.gov.uz through OneID","Authentication (SSO)"],["A student cannot give grades in HEMIS","Authorization (RBAC)"],["Password + SMS code in the Click app","Multi-factor authentication"],["A CI/CD system receives a key valid for 1 hour","A role and an STS temporary key"],["\"Effect\": \"Deny\", \"Action\": \"s3:Delete*\"","Explicit deny"],["An action that no policy has allowed","Implicit deny (default denial)"],["Permission for an intern to read only the test bucket","Principle of least privilege"]]
   </script></div>
 
   <h3>3. Matching an action pattern</h3>
@@ -1009,7 +1009,7 @@ from fnmatch import fnmatchcase
 shablon = input().strip()
 amal = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"s3:Get*\ns3:GetObject","out":"Mos keladi"},{"in":"s3:Get*\ns3:PutObject","out":"Mos kelmaydi"},{"in":"*\niam:CreateUser","out":"Mos keladi","nom":"hammasi"},{"in":"ec2:Describe*\nEC2:DescribeInstances","out":"Mos keladi","nom":"katta harf"},{"in":"s3:?etObject\ns3:GetObject","out":"Mos keladi","nom":"? belgisi"},{"in":"s3:Get\ns3:GetObject","out":"Mos kelmaydi","nom":"yulduzchasiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"s3:Get*\ns3:GetObject","out":"Mos keladi"},{"in":"s3:Get*\ns3:PutObject","out":"Mos kelmaydi"},{"in":"*\niam:CreateUser","out":"Mos keladi","nom":"all"},{"in":"ec2:Describe*\nEC2:DescribeInstances","out":"Mos keladi","nom":"capital letter"},{"in":"s3:?etObject\ns3:GetObject","out":"Mos keladi","nom":"the ? character"},{"in":"s3:Get\ns3:GetObject","out":"Mos kelmaydi","nom":"yulduzchasiz"}]</script>
   <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 shablon = input().strip()
@@ -1026,7 +1026,7 @@ else:
 from fnmatch import fnmatchcase
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny (aniq)"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StartInstances","out":"Deny (standart)"},{"in":"3\nDeny iam:*\nAllow *\nAllow iam:Get*\nIAM:GetUser","out":"Deny (aniq)","nom":"Deny birinchi yozilgan"},{"in":"0\ns3:GetObject","out":"Deny (standart)","nom":"siyosat yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny (aniq)"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StartInstances","out":"Deny (standart)"},{"in":"3\nDeny iam:*\nAllow *\nAllow iam:Get*\nIAM:GetUser","out":"Deny (aniq)","nom":"Deny written first"},{"in":"0\ns3:GetObject","out":"Deny (standart)","nom":"no policy"}]</script>
   <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 n = int(input())
@@ -1058,7 +1058,7 @@ ROLLAR = {
 rol = input().strip()
 amal = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"oqituvchi\nbaho_qoyish","out":"Ruxsat"},{"in":"talaba\nbaho_qoyish","out":"Rad"},{"in":"talaba\njadval_korish","out":"Ruxsat"},{"in":"dekanat\nbaho_qoyish","out":"Rad","nom":"dekanat baho qo‘ymaydi"},{"in":"rektor\nbaho_korish","out":"Noma’lum rol"}]</script>
+  <script type="application/json" class="testlar">[{"in":"oqituvchi\nbaho_qoyish","out":"Ruxsat"},{"in":"talaba\nbaho_qoyish","out":"Rad"},{"in":"talaba\njadval_korish","out":"Ruxsat"},{"in":"dekanat\nbaho_qoyish","out":"Rad","nom":"the dean's office does not give grades"},{"in":"rektor\nbaho_korish","out":"Noma’lum rol"}]</script>
   <script type="text/plain" class="yechim">
 ROLLAR = {
     "talaba": {"jadval_korish", "baho_korish"},
@@ -1128,7 +1128,7 @@ import base64, json
 token = input().strip()
 hozir = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1764288000","out":"sub: ali.valiyev\nrole: talaba\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJub2RpcmEiLCJyb2xlIjoib3FpdHV2Y2hpIiwiZXhwIjoxNzAwMDAwMDAwfQ.c2lnbmF0dXJh\n1764288000","out":"sub: nodira\nrole: oqituvchi\nHolat: muddati o‘tgan"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWthbmF0MDEiLCJyb2xlIjoiZGVrYW5hdCIsImV4cCI6MTg5MzQ1NjAwMH0.c2lnbmF0dXJh\n1764288000","out":"sub: dekanat01\nrole: dekanat\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1767225600","out":"sub: ali.valiyev\nrole: talaba\nHolat: muddati o‘tgan","nom":"aynan exp lahzasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1764288000","out":"sub: ali.valiyev\nrole: talaba\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJub2RpcmEiLCJyb2xlIjoib3FpdHV2Y2hpIiwiZXhwIjoxNzAwMDAwMDAwfQ.c2lnbmF0dXJh\n1764288000","out":"sub: nodira\nrole: oqituvchi\nHolat: muddati o‘tgan"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWthbmF0MDEiLCJyb2xlIjoiZGVrYW5hdCIsImV4cCI6MTg5MzQ1NjAwMH0.c2lnbmF0dXJh\n1764288000","out":"sub: dekanat01\nrole: dekanat\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1767225600","out":"sub: ali.valiyev\nrole: talaba\nHolat: muddati o‘tgan","nom":"exactly the exp moment"}]</script>
   <script type="text/plain" class="yechim">
 import base64, json
 token = input().strip()
@@ -1168,7 +1168,7 @@ for effect, shablon in bayonotlar:
         break
 print(natija)
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny","nom":"Deny keyin yozilgan"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StopInstances","out":"Deny","nom":"standart rad"},{"in":"1\nDeny ec2:*\nec2:RunInstances","out":"Deny"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny","nom":"Deny written later"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StopInstances","out":"Deny","nom":"default deny"},{"in":"1\nDeny ec2:*\nec2:RunInstances","out":"Deny"}]</script>
   <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 n = int(input())
@@ -1201,7 +1201,7 @@ from fnmatch import fnmatchcase
 n = int(input())
 # bayonotlarni o‘qing, so‘ng so‘rovlarni baholang
     </script>
-    <script type="application/json" class="testlar">[{"in":"3\nAllow s3:Get* arn:aws:s3:::hemis/* -\nAllow s3:PutObject arn:aws:s3:::hemis/* mfa\nDeny s3:Delete* * -\n4\ns3:GetObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 1\ns3:DeleteObject arn:aws:s3:::hemis/a.pdf 1","out":"1: Allow (1)\n2: Deny (standart)\n3: Allow (2)\n4: Deny (aniq, 3)\nRuxsat: 2, rad: 2"},{"in":"2\nAllow * * -\nDeny iam:* * nomfa\n3\niam:CreateUser arn:aws:iam::1:user/x 0\niam:CreateUser arn:aws:iam::1:user/x 1\nEC2:DescribeInstances * 0","out":"1: Deny (aniq, 2)\n2: Allow (1)\n3: Allow (1)\nRuxsat: 2, rad: 1","nom":"nomfa sharti"},{"in":"1\nAllow s3:GetObject arn:aws:s3:::a/* -\n2\ns3:GetObject arn:aws:s3:::b/x 0\ns3:getobject arn:aws:s3:::a/x 0","out":"1: Deny (standart)\n2: Allow (1)\nRuxsat: 1, rad: 1","nom":"resurs va harf"},{"in":"2\nDeny s3:* arn:aws:s3:::moliya/* -\nAllow s3:* * mfa\n2\ns3:GetObject arn:aws:s3:::moliya/b.xlsx 1\ns3:GetObject arn:aws:s3:::rasm/c.png 1","out":"1: Deny (aniq, 1)\n2: Allow (2)\nRuxsat: 1, rad: 1"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nAllow s3:Get* arn:aws:s3:::hemis/* -\nAllow s3:PutObject arn:aws:s3:::hemis/* mfa\nDeny s3:Delete* * -\n4\ns3:GetObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 1\ns3:DeleteObject arn:aws:s3:::hemis/a.pdf 1","out":"1: Allow (1)\n2: Deny (standart)\n3: Allow (2)\n4: Deny (aniq, 3)\nRuxsat: 2, rad: 2"},{"in":"2\nAllow * * -\nDeny iam:* * nomfa\n3\niam:CreateUser arn:aws:iam::1:user/x 0\niam:CreateUser arn:aws:iam::1:user/x 1\nEC2:DescribeInstances * 0","out":"1: Deny (aniq, 2)\n2: Allow (1)\n3: Allow (1)\nRuxsat: 2, rad: 1","nom":"nomfa condition"},{"in":"1\nAllow s3:GetObject arn:aws:s3:::a/* -\n2\ns3:GetObject arn:aws:s3:::b/x 0\ns3:getobject arn:aws:s3:::a/x 0","out":"1: Deny (standart)\n2: Allow (1)\nRuxsat: 1, rad: 1","nom":"resource and letter case"},{"in":"2\nDeny s3:* arn:aws:s3:::moliya/* -\nAllow s3:* * mfa\n2\ns3:GetObject arn:aws:s3:::moliya/b.xlsx 1\ns3:GetObject arn:aws:s3:::rasm/c.png 1","out":"1: Deny (aniq, 1)\n2: Allow (2)\nRuxsat: 1, rad: 1"}]</script>
     <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 n = int(input())
@@ -1254,11 +1254,11 @@ print(f"Ruxsat: {ruxsat}, rad: {rad}")
     <div><span class="e">:ik-telefon:</span><b>Payme / Click</b>The SMS code when signing in from a new device is the second factor. In the cloud, more reliable factors (a TOTP app, a hardware key) are recommended.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Bir foydalanuvchiga ikki siyosat tegishli: biri <code>s3:*</code> ga Allow, ikkinchisi <code>s3:DeleteObject</code> ga Deny. U obyektni o‘chira oladimi?","o":["No clear Swallowed by denial","Yes Allow wider","Yes The first attached policy wins","Only if root allows it"],"a":0,"e":"Mos keluvchi aniq Deny har qanday Allow’dan ustun turadi; tartib ahamiyatsiz."},
-   {"q":"What's the safest way to give a CI/CD system access in the cloud?","o":["Temporary keys by role","Encoding the administrator AKIA key","Root paroli","Common user for all"],"a":0,"e":"The role gives you a temporary key, so you don't have to keep the secret forever."},
-   {"q":"When can the server trust claims in a JWT token?","o":["If the signature is verified and has not expired","If the token is encoded with base64url","If the payload contains role fields","Hech qachon"],"a":0,"e":"Kodlash himoya emas; ishonch — imzo va muddatda."},
-   {"q":"<code>s3:GetObject</code> ruxsatini bucket fayllariga berish uchun Resource qanday yoziladi?","o":["<code>arn:aws:s3:::bucket/*</code>","<code>arn:aws:s3:::bucket</code>","<code>s3://bucket</code>","<code>bucket:*</code>"],"a":0,"e":"Obyektlar ARN’i bucket nomidan keyin /kalit bilan keladi; bucket ARN’i ListBucket kabi amallar uchun."},
-   {"q":"Which pair is a valid multi-factor authentication?","o":["Password + TOTP code in the phone app","Parol + PIN-kod","Password + Security Question","Login + parol"],"a":0,"e":"What it knows (password) + what it has (phone) two different factors."}]
+  [{"q":"Two policies apply to one user: one Allows <code>s3:*</code>, the other Denies <code>s3:DeleteObject</code>. Can the user delete an object?","o":["No, the explicit Deny wins","Yes, the Allow is broader","Yes, the first attached policy wins","Only if root permits it"],"a":0,"e":"A matching explicit Deny overrides any Allow; order does not matter."},
+   {"q":"What is the safest way to give a CI/CD system access to the cloud?","o":["Temporary keys through a role","Writing the administrator’s AKIA key into the code","Root password","One shared user for everyone"],"a":0,"e":"A role issues time-limited keys, so no permanent secret needs to be stored."},
+   {"q":"When can a server trust the claims in a JWT token?","o":["When the signature is verified and exp has not passed","When the token is base64url encoded","When the payload has a role field","Never"],"a":0,"e":"Encoding is not protection; trust rests on the signature and the expiry."},
+   {"q":"How is Resource written to grant <code>s3:GetObject</code> on the files in a bucket?","o":["<code>arn:aws:s3:::bucket/*</code>","<code>arn:aws:s3:::bucket</code>","<code>s3://bucket</code>","<code>bucket:*</code>"],"a":0,"e":"An object ARN has /key after the bucket name; the bucket ARN is for actions such as ListBucket."},
+   {"q":"Which pair is real multi-factor authentication?","o":["Password + TOTP code from a phone app","Password + PIN code","Password + security question","Login + password"],"a":0,"e":"Something you know (password) + something you have (phone): two different factors."}]
   </script></div>
 </section>
 
@@ -1295,7 +1295,7 @@ print(f"Ruxsat: {ruxsat}, rad: {rad}")
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Implementing authentication, authorisation and Identity and Access Management (IAM) in a cloud environment”</b> (6 hours). For the organisation in your variant: 1) roles and an access matrix (who, on which resource, which action); 2) groups and their JSON policies (at least 3, one of them with Deny or Condition); 3) the authentication scheme (password policy, MFA, whether there is SSO, roles for services); 4) a policy test table (at least 8 requests with the expected result); 5) briefly compare how the same scheme would look in Azure or Google Cloud.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Faculty of the University: a reporting system that works with HEMIS data (student, teacher, dean, IT department).","IT Park resident 6-person start-up: Telegram bot and its database (developers, testers, trainees, CI/CD) was created.","An online store (a brand that has a store in Uzum): bucket of product photos, order database, marketing analyst.","The city polyclinic: an online queue system (doctor, registrar, administrator and external auditor).","School: homework portal (student, teacher, deputy director, parents).","A payment service startup (like Pay/Click): transaction logs, support operators and the security team.","Regional taxi service: driver and customer application, dispatchers, financial department.","The library: the electronic catalog, the readers, the librarians, the digitization department.","The farmer: IoT data scientists (service accounting), agronomist, accountant and external consultant.","A local news site: reporters, editors, advertising department and photo archive bucket.","Sports club: member base, coaches, cashier, mobile app backend.","Travel agency: booking system, guides-partners (external users), managers and accountants."]
+  ["A university faculty: a reporting system working with HEMIS data (student, teacher, dean’s office, IT department).","An IT Park resident, a 6-person startup: a Telegram bot and its database (developers, tester, intern, CI/CD).","An online store (a brand with a shop on Uzum): product images bucket, order database, marketing analyst.","City clinic: online queue system (doctor, registrar, administrator, external auditor).","School: homework portal (pupil, teacher, deputy principal, parents).","A payment service startup (like Payme/Click): transaction logs, support operators, security team.","Regional taxi service: driver and customer app, dispatchers, finance department.","Library: electronic catalog, readers, librarians, digitization department.","Farm: IoT sensors (service accounts), agronomist, accountant, external consultant.","Local news site: journalists, editors, advertising department, photo archive bucket.","Sports club: member database, coaches, cash desk, mobile app backend.","Travel agency: booking system, partner guides (external users), managers, accounting."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1516,7 +1516,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1639,7 +1639,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

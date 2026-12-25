@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "laboratoriya", "num": 13, "prog": "bulut", "title": "云环境中的用户身份认证与授权", "lead": "在实验课1中你用MFA锁好了账户并创建了一名管理员。现在团队变大了：开发人员、分析师、CI/CD机器人、外部审计员……谁要<b>证明自己是谁</b>（认证），谁<b>能做什么</b>（授权）？今天你将在IAM策略检查器中编写JSON策略，实际体会“显式拒绝永远优先”规则，在终端创建组、角色和临时密钥，并用Python亲手计算TOTP验证码和JWT令牌。", "duration": "2 个学时（80 分钟）", "goals": ["区分身份认证与授权，并分别举出云上的机制（密码、MFA、SSO、令牌；策略、角色、组）", "关联IAM的用户、组、角色和策略概念，为团队设计访问方案", "按最小权限原则编写包含Effect、Action、Resource、Condition元素的JSON策略", "手工和用程序应用策略评估逻辑（默认拒绝、显式允许、显式拒绝优先）", "通过AWS CLI创建组、用户和角色，并用sts assume-role获取临时密钥", "理解TOTP（MFA验证码）和JWT令牌的结构，并用Python计算和验证"], "plan": ["云环境中的用户身份认证与授权"], "file": "13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "laboratoriya", "num": 13, "prog": "bulut", "title": "云环境中的用户身份认证与授权", "lead": "在实验课1中你用MFA锁好了账户并创建了一名管理员。现在团队变大了：开发人员、分析师、CI/CD机器人、外部审计员……谁要<b>证明自己是谁</b>（认证），谁<b>能做什么</b>（授权）？今天你将在IAM策略检查器中编写JSON策略，实际体会“显式拒绝永远优先”规则，在终端创建组、角色和临时密钥，并用Python亲手计算TOTP验证码和JWT令牌。", "duration": "2课时（80分钟）", "goals": ["区分身份认证与授权，并分别举出云上的机制（密码、MFA、SSO、令牌；策略、角色、组）", "关联IAM的用户、组、角色和策略概念，为团队设计访问方案", "按最小权限原则编写包含Effect、Action、Resource、Condition元素的JSON策略", "手工和用程序应用策略评估逻辑（默认拒绝、显式允许、显式拒绝优先）", "通过AWS CLI创建组、用户和角色，并用sts assume-role获取临时密钥", "理解TOTP（MFA验证码）和JWT令牌的结构，并用Python计算和验证"], "plan": ["云环境中的用户身份认证与授权"], "file": "13_Bulutli_muhitda_foydalanuvchilarni_autentifikatsiya_va_avtori.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -681,14 +681,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片前先自己说出定义。这些术语在第8讲（主题 8.2）和后续实验中还会用到。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"验证 （AuthN）","d":"用户或应用程序通过密码，MFA代码，证书，钥匙或令牌来证明其身份."},
-   {"t":"授权 （authorization，AuthZ）","d":"答案是：根据政策，确定身份认证主体在哪个资源上可以执行哪些操作."},
-   {"t":"身份和访问管理 （IAM）","d":"在云端，服务器可以集中管理用户 （用户，组，角色，服务帐户） 和他们的权限 （政策）."},
-   {"t":"Siyosat (policy)","d":"在 AWS 中 ， JSON 是允许/拒绝，动作，资源和任意条件的许可文件."},
-   {"t":"Rol (role)","d":"没有永久密码或钥匙的可登录的人.它被一个受信任的主体 （用户，服务器，其他帐户） 临时承担并获得临时钥匙."},
-   {"t":"最小权限（least privilege）","d":"每个实体只能获得他们需要的最低限度的许可，并且在适当的时间内得到."},
-   {"t":"基于时间的一次密码 （TOTP）","d":"时间固定的一次性密码：基于通用密钥和当前时间 （通常为30秒间隔），通过HMAC计算的6位数代码 （RFC 6238）."},
-   {"t":"Token (JWT)","d":"JSON Web Token — header.payload.signature ko‘rinishidagi, imzolangan «raqamli ruxsatnoma». Ichida kim (sub), kim berdi (iss), qachongacha (exp) kabi da’volar bo‘ladi."}
+   {"t":"身份认证 (authentication, AuthN)","d":"回答“你是谁？”：用户或程序通过密码、MFA 验证码、证书、密钥或令牌证明自己的身份。"},
+   {"t":"授权 (authorization, AuthZ)","d":"回答“你可以做什么？”：根据策略决定已认证的主体可以对哪个资源执行哪些操作。"},
+   {"t":"IAM (Identity and Access Management)","d":"集中管理云中身份（用户、组、角色、服务账号）及其权限（策略）的服务。"},
+   {"t":"策略（policy）","d":"描述权限的文档。在 AWS 中是 JSON：Effect (Allow/Deny)、Action（操作）、Resource（资源 ARN）以及可选的 Condition（条件）。"},
+   {"t":"角色（role）","d":"没有长期密码或密钥、可“穿戴”的身份。受信任的主体（用户、服务、其他账号）临时担任它并获得临时密钥。"},
+   {"t":"最小权限（least privilege）","d":"只授予每个主体完成工作所必需的最小权限，且仅限所需期限的原则。"},
+   {"t":"TOTP (Time-based One-Time Password)","d":"基于时间的一次性密码：用共享密钥和当前时间（通常以 30 秒为一个时间段）经 HMAC 计算出的 6 位验证码 (RFC 6238)。"},
+   {"t":"令牌（JWT）","d":"JSON Web Token：形如 header.payload.signature 的已签名“数字通行证”。其中包含声明，例如主体是谁 (sub)、由谁签发 (iss)、有效期到何时 (exp)。"}
   ]
   </script></div>
 </section>
@@ -699,7 +699,7 @@ code{color:var(--accent)}
   <div class="table-wrap"><div class="cap">表 13.1　IAM 的组成部分（AWS 术语，其他服务商有相近的对应物）</div>
   <table><thead><tr><th>元素</th><th>内容</th><th>示例</th><th>在 Azure / Google Cloud 中</th></tr></thead><tbody>
     <tr><td><b>用户</b>（user）</td><td>具体的人或程序；可拥有长期密码和/或密钥</td><td><code>ali</code>, <code>nodira</code></td><td>Microsoft Entra ID 用户；Google 账户</td></tr>
-    <tr><td><b>组</b>（group）</td><td>用户的集合；策略附加到组上</td><td><code>dasturchilar</code>, <code>tahlilchilar</code></td><td>Entra ID 组；Google 群组</td></tr>
+    <tr><td><b>组</b>（group）</td><td>用户的集合；策略附加到组上</td><td><code>dasturchilar</code>、<code>tahlilchilar</code></td><td>Entra ID 组；Google 群组</td></tr>
     <tr><td><b>角色</b>（role）</td><td>临时“穿戴”的一组权限，没有长期密钥</td><td>用于 CI/CD 的 <code>deploy-role</code>、服务器角色</td><td>Managed identity；服务账号（service account）</td></tr>
     <tr><td><b>策略</b>（policy）</td><td>包含允许/拒绝规则的文档</td><td><code>ReadOnlyAccess</code>、自己编写的 JSON</td><td>Azure RBAC 角色定义；GCP IAM 角色（如 Viewer、Editor）</td></tr>
     <tr><td><b>条件</b>（condition）</td><td>规则何时生效：已启用 MFA、IP 范围、时间、标签</td><td><code>aws:MultiFactorAuthPresent</code></td><td>Conditional Access；IAM Conditions</td></tr>
@@ -736,11 +736,11 @@ code{color:var(--accent)}
   <div class="callout info"><span class="ct">关于 Version 行</span><p><code>"2012-10-17"</code> 是策略<b>语言的版本</b>，而不是编写日期。不要修改它：它就是 AWS 策略当前的语言版本。在 Azure 中权限通过 RBAC 角色（Owner、Contributor、Reader 及自定义角色）授予，在 Google Cloud 中则通过“授予谁 + 什么角色 + 哪个资源”的绑定（binding）授予——逻辑相似。</p></div>
   <div class="callout tip"><span class="ct">身份认证因素</span><p>你知道的东西（密码、PIN）、你拥有的东西（手机、硬件密钥）、你自身的特征（指纹、面容）。<b>MFA</b> 是指至少两个<b>不同类型的</b>因素。Payme 或 Click 中的密码 + 短信验证码就是如此。短信被认为是最弱的第二因素（SIM 卡替换攻击），因此云账户建议使用身份验证器应用（TOTP）或硬件密钥。</p></div>
   <div class="w-tf" data-title="热身：5 个想法"><script type="application/json">
-  [{"s":"OneID orqali my.gov.uz’ga kirish — avtorizatsiya jarayoni.","a":false,"e":"登录是身份验证，也就是认证. 你在登录后可以决定自己能看到什么."},
-   {"s":"没有政策允许的操作将被标准拒绝.","a":true,"e":"在 IAM 中 ，标准答案是  没有 （隐含否认）."},
-   {"s":"如果一个政策是允许，另一个则是拒绝，那么Allow就会输掉，因为它先写了.","a":false,"e":"顺序不重要：符合条件的丹尼总是赢."},
-   {"s":"角色没有永久的密码，而获取它的主体则会获得临时密钥.","a":true,"e":"通过STS，角色提供了一个过期密钥 （和一个会话代币）."},
-   {"s":"密码和安全问题是MFA.","a":false,"e":"两人共同的东西就是一个因素，而MFA需要不同类型的因素."}]
+  [{"s":"通过 OneID 登录 my.gov.uz 是授权过程。","a":false,"e":"登录是证明身份，即认证。登录后决定你能看到什么，才是授权。"},
+   {"s":"没有任何策略允许的操作，默认会被拒绝。","a":true,"e":"IAM 的默认回答是“否” (implicit deny)。"},
+   {"s":"如果一个策略是 Allow、另一个是 Deny，Allow 胜出，因为它写在前面。","a":false,"e":"顺序无关紧要：匹配的显式 Deny 永远胜出。"},
+   {"s":"角色没有长期密码——担任它的主体获得临时密钥。","a":true,"e":"角色通过 STS 发放有期限的密钥（和会话令牌）。"},
+   {"s":"密码加安全问题就算 MFA。","a":false,"e":"两者都属于“你知道的东西”，是同一种因素。MFA 需要不同类别的因素。"}]
   </script></div>
 </section>
 
@@ -762,7 +762,7 @@ code{color:var(--accent)}
   <h3>执行步骤</h3>
   <ol class="steps">
     <li><div class="st-title">梳理角色</div><p>设想一个团队（例如 IT Park 的创业公司：2 名开发、1 名分析员、1 名实习生、1 个 CI/CD 机器人）。为每个成员列出“需要对哪个资源执行什么操作？”的表格。这就是访问矩阵。</p></li>
-    <li><div class="st-title">创建组</div><p>权限不要授给个人，而要授给<b>组</b>：<code>dasturchilar</code>、<code>tahlilchilar</code>、<code>stajyorlar</code>。新员工入职就加入组，离职就移出。</p></li>
+    <li><div class="st-title">创建组</div><p>权限不要授给个人，而要授给<b>组</b>：<code>开发人员</code>、<code>分析员</code>、<code>实习生</code>。新员工入职就加入组，离职就移出。</p></li>
     <li><div class="st-title">编写策略</div><p>为每个组编写 JSON 策略：先从现成的（managed）策略开始（如 <code>ReadOnlyAccess</code>），再缩小到具体的资源和操作。<code>"Action": "*"</code> 和 <code>"Resource": "*"</code> 只有在理由充分时才使用。</p></li>
     <li><div class="st-title">显式拒绝与条件</div><p>用 <code>Deny</code> 阻止危险操作（删除、修改 IAM），或仅在启用 MFA 时允许：<code>"Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}</code>。</p></li>
     <li><div class="st-title">测试策略</div><p>在模拟器中（真实账户中用 Policy Simulator 或 <code>aws iam simulate-principal-policy</code>）验证预期的“允许/拒绝”结果。未经测试的策略不要上生产环境。</p></li>
@@ -829,14 +829,14 @@ code{color:var(--accent)}
       for(var op in c){ for(var k in c[op]){ var vals=arr(c[op][k]), got;
         if(k==='aws:MultiFactorAuthPresent'){ got=req.mfa?'true':'false'; }
         else if(k==='aws:SourceIp'){ got=req.ip; }
-        else return [false,'noma’lum kalit '+k];
+        else return [false,'未知的键 '+k];
         var ok=false;
         if(op==='Bool'){ ok=vals.some(function(v){return String(v).toLowerCase()===got;}); }
         else if(op==='IpAddress'){ ok=vals.some(function(v){return inCidr(got,String(v));}); }
         else if(op==='NotIpAddress'){ ok=!vals.some(function(v){return inCidr(got,String(v));}); }
         else if(op==='StringEquals'){ ok=vals.some(function(v){return String(v)===got;}); }
-        else return [false,'trenajorda '+op+' operatori yo‘q'];
-        if(!ok) return [false,op+' '+k+' sharti bajarilmadi ('+got+')'];
+        else return [false,'在模拟器中 '+op+' 运算符不存在'];
+        if(!ok) return [false,op+' '+k+' 条件未满足（'+got+')'];
         why.push(op+' '+k+' = '+got); } }
       return [true,why.join(', ')]; }
     function evaluate(pol,req){
@@ -849,26 +849,26 @@ code{color:var(--accent)}
         var c=cond(s.Condition,req); if(!c[0]) return;
         if(s.Effect==='Deny' && !deny) deny=name+(c[1]?' ['+c[1]+']':'');
         if(s.Effect==='Allow' && !allow) allow=name+(c[1]?' ['+c[1]+']':''); });
-      if(deny) return ['Deny','ANIQ TAQIQ: '+deny+' 丹尼总是赢.'+(allow?' (garchi '+allow+' （但他没有给出任何证据）.':'.')];
-      if(allow) return ['Allow','RUXSAT: '+allow+' 丹尼的声明是合法的，但他没有.'];
-      return ['Deny','STANDART RAD： 没有声明允许此操作 + 资源 （隐含否认）.']; }
-    function parse(){ try{ var p=JSON.parse(q('.a13-txt').value); if(!p.Statement) throw new Error('没有语句元素'); return p; }catch(e){ var r=q('.a13-res'); r.className='a13-res de'; r.textContent='JSON xatosi: '+e.message+'\nQavslar, vergullar va qo‘shtirnoqlarni tekshiring.'; return null; } }
-    w.querySelectorAll('.a13-pre button').forEach(function(b){ b.addEventListener('click',function(){ q('.a13-txt').value=P[+b.getAttribute('data-p')]; q('.a13-res').className='a13-res'; q('.a13-res').textContent='已加载政策.选择问题，然后点击"评估".'; }); });
+      if(deny) return ['Deny','显式拒绝： '+deny+' 这条声明匹配。Deny 永远胜出'+(allow?' （尽管 '+allow+' 已允许也一样）。':'.')];
+      if(allow) return ['Allow','允许： '+allow+' 这条声明匹配，没有匹配的 Deny。'];
+      return ['Deny','默认拒绝：没有任何声明允许对该资源执行此操作 (implicit deny)。']; }
+    function parse(){ try{ var p=JSON.parse(q('.a13-txt').value); if(!p.Statement) throw new Error('缺少 Statement 元素'); return p; }catch(e){ var r=q('.a13-res'); r.className='a13-res de'; r.textContent='JSON 错误： '+e.message+'\n请检查括号、逗号和引号。'; return null; } }
+    w.querySelectorAll('.a13-pre button').forEach(function(b){ b.addEventListener('click',function(){ q('.a13-txt').value=P[+b.getAttribute('data-p')]; q('.a13-res').className='a13-res'; q('.a13-res').textContent='策略已加载。请选择请求并点击“评估”。'; }); });
     q('.a13-ev').addEventListener('click',function(){ var p=parse(); if(!p) return;
       var req={act:q('.a13-act').value,res:q('.a13-res-in').value,ip:q('.a13-ip').value.trim(),mfa:q('.a13-mfa').checked};
       var r=evaluate(p,req), el=q('.a13-res'); el.className='a13-res '+(r[0]==='Allow'?'al':'de');
-      el.textContent=(r[0]==='Allow'?'✓ ALLOW':'✗ DENY')+'\n'+req.act+' → '+req.res+'\nMFA: '+(req.mfa?'ha':'yo‘q')+', IP: '+req.ip+'\n'+r[1];
+      el.textContent=(r[0]==='Allow'?'✓ ALLOW':'✗ DENY')+'\n'+req.act+' → '+req.res+'\nMFA: '+(req.mfa?'ha':'否')+', IP: '+req.ip+'\n'+r[1];
       var bad=arr(p.Statement).some(function(s){return s.Effect==='Allow'&&arr(s.Action).indexOf('*')>=0&&arr(s.Resource).indexOf('*')>=0;});
-      if(bad) el.textContent+='\n\nDIQQAT: "Action":"*" + "Resource":"*" — bu administrator huquqi. Eng kam imtiyoz tamoyiliga zid!'; });
+      if(bad) el.textContent+='\n\n注意："Action":"*" + "Resource":"*" ——这是管理员权限。违背了最小权限原则！'; });
     function table(res){ var tb=q('.a13-tb'); tb.innerHTML=''; TESTS.forEach(function(t,i){ var tr=document.createElement('tr'); var got=res?res[i]:'—';
       tr.innerHTML='<td>'+(i+1)+'</td><td><code>'+t[0]+'</code> → '+t[1].replace('arn:aws:','')+(t[2]?' <b>(MFA)</b>':'')+'</td><td>'+t[3]+'</td><td class="'+(res?(got===t[3]?'ok':'no'):'')+'">'+got+'</td>'; tb.appendChild(tr); }); }
     q('.a13-chk').addEventListener('click',function(){ var p=parse(); if(!p) return; var res=[], c=0;
       TESTS.forEach(function(t){ var r=evaluate(p,{act:t[0],res:t[1],ip:'195.158.10.25',mfa:t[2]}); res.push(r[0]); if(r[0]===t[3]) c++; });
       table(res); var wide=arr(p.Statement).some(function(s){return s.Effect==='Allow'&&arr(s.Action).some(function(a){return a==='*'||a.toLowerCase()==='s3:*';});});
-      var el=q('.a13-res'); q('.a13-sc').textContent='sinov: '+c+' / '+TESTS.length;
-      if(c===TESTS.length && !wide){ el.className='a13-res al'; el.innerHTML=':ik-kubok: Barcha 8 ta so‘rov kutilgandek! Siyosatingiz eng kam imtiyozli. Uni hisobotga ko‘chirib qo‘ying.'; }
-      else if(c===TESTS.length){ el.className='a13-res de'; el.textContent='Natijalar to‘g‘ri, lekin "*" yoki "s3:*" ishlatilgan. Amallarni aniq sanab chiqing (s3:GetObject, s3:ListBucket, s3:PutObject).'; }
-      else { el.className='a13-res de'; el.textContent=c+' / '+TESTS.length+' 是的. 分析红行. 建议： 3个声明读 （Allow），加载MFA （Allow + Condition），删除 （Deny）.'; } });
+      var el=q('.a13-res'); q('.a13-sc').textContent='测试： '+c+' / '+TESTS.length;
+      if(c===TESTS.length && !wide){ el.className='a13-res al'; el.innerHTML=':ik-kubok: 8 个请求全部符合预期！你的策略符合最小权限。请把它复制到报告中。'; }
+      else if(c===TESTS.length){ el.className='a13-res de'; el.textContent='结果正确，但使用了 "*" 或 "s3:*"。请明确列出操作（s3:GetObject、s3:ListBucket、s3:PutObject）。'; }
+      else { el.className='a13-res de'; el.textContent=c+' / '+TESTS.length+' 正确。请分析红色行。提示：3 条声明——读取 (Allow)、带 MFA 上传 (Allow + Condition)、删除 (Deny)。'; } });
     q('.a13-txt').value=P[0]; table(null);
   })();
   </script>
@@ -889,11 +889,11 @@ code{color:var(--accent)}
     var T=[['grp','<code>aws iam create-group --group-name talabalar</code>'],['usr','<code>aws iam create-user --user-name ali</code>'],['add','<code>aws iam add-user-to-group --user-name ali --group-name talabalar</code>'],['att','<code>aws iam attach-group-policy --group-name talabalar --policy-arn arn:aws:iam::aws:policy/ReadOnlyAccess</code>'],['lst','<code>aws iam list-attached-group-policies --group-name talabalar</code>'],['sim','<code>aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::'+ACC+':user/ali --action-names s3:GetObject s3:DeleteObject</code>'],['rol','<code>aws iam create-role --role-name lab-deploy --assume-role-policy-document file://trust.json</code>'],['sts','<code>aws sts assume-role --role-arn arn:aws:iam::'+ACC+':role/lab-deploy --role-session-name sessiya1</code>']];
     var done={}, S={groups:{},users:{},roles:{},att:{}};
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a13-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha topshiriqlar bajarildi — kirish sxemasi tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a13-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 所有任务已完成——访问控制方案搭建好了！'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function args(parts){ var a={}, k=null; for(var i=0;i<parts.length;i++){ var p=parts[i]; if(p.indexOf('--')===0){ k=p.slice(2); a[k]=[]; } else if(k){ a[k].push(p); } } return a; }
     function one(a,k){ return a[k]&&a[k].length?a[k][0]:null; }
-    function need(a,list){ for(var i=0;i<list.length;i++){ if(!one(a,list[i])){ out('aws： error： 需要以下参数： --'+list[i]); return false; } } return true; }
+    function need(a,list){ for(var i=0;i<list.length;i++){ if(!one(a,list[i])){ out('aws: error: the following arguments are required: --'+list[i]); return false; } } return true; }
     function iso(min){ var d=new Date(Date.now()+min*60000); return d.toISOString().replace(/\.\d+Z$/,'+00:00'); }
     function rnd(n){ var s='', ch='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'; for(var i=0;i<n;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
     function run(c){
@@ -902,47 +902,47 @@ code{color:var(--accent)}
       if(s==='help'){out('aws iam create-group --group-name NOM\naws iam create-user --user-name NOM\naws iam add-user-to-group --user-name U --group-name G\naws iam list-groups-for-user --user-name U\naws iam attach-group-policy --group-name G --policy-arn ARN\naws iam list-attached-group-policies --group-name G\naws iam simulate-principal-policy --policy-source-arn ARN --action-names A1 A2 ...\naws iam create-role --role-name R --assume-role-policy-document file://trust.json\naws sts assume-role --role-arn ARN --role-session-name NOM\ncat trust.json | clear');return;}
       if(s==='cat trust.json'){out('{\n  "Version": "2012-10-17",\n  "Statement": [{\n    "Effect": "Allow",\n    "Principal": {"AWS": "arn:aws:iam::'+ACC+':user/ali"},\n    "Action": "sts:AssumeRole",\n    "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}\n  }]\n}\n(trenajor) Bu — ishonch siyosati: rolni kim «kiya olishi»ni belgilaydi.');return;}
       var parts=s.split(' ');
-      if(parts[0]!=='aws'){ out('bash: '+parts[0]+': command not found  (trenajor: help)'); return; }
+      if(parts[0]!=='aws'){ out('bash: '+parts[0]+': command not found  （模拟器：help）'); return; }
       var svc=parts[1], op=parts[2], a=args(parts.slice(3));
       if(svc==='iam' && op==='create-group'){ if(!need(a,['group-name'])) return; var g=one(a,'group-name');
-        if(S.groups[g]){out('在调用 CreateGroup 操作时发生错误 （EntityAlreadyExists） '+g+' already exists.');return;}
+        if(S.groups[g]){out('An error occurred (EntityAlreadyExists) when calling the CreateGroup operation: Group with name '+g+' already exists.');return;}
         S.groups[g]={users:[]}; S.att[g]=[]; out('{\n    "Group": {\n        "Path": "/",\n        "GroupName": "'+g+'",\n        "GroupId": "AGPA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':group/'+g+'"\n    }\n}'); if(g==='talabalar') ok('grp'); return; }
       if(svc==='iam' && op==='create-user'){ if(!need(a,['user-name'])) return; var u=one(a,'user-name');
-        if(!/^[\w+=,.@-]{1,64}$/.test(u)){out('发生错误 （ValidationError）： 用户名的字符是不正确的.');return;}
-        if(S.users[u]){out('在调用CreateUser操作时发生了一个错误 （EntityAlreadyExists） '+u+' already exists.');return;}
+        if(!/^[\w+=,.@-]{1,64}$/.test(u)){out('An error occurred (ValidationError): 用户名包含非法字符。');return;}
+        if(S.users[u]){out('An error occurred (EntityAlreadyExists) when calling the CreateUser operation: User with name '+u+' already exists.');return;}
         S.users[u]=[]; out('{\n    "User": {\n        "Path": "/",\n        "UserName": "'+u+'",\n        "UserId": "AIDA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':user/'+u+'"\n    }\n}'); if(u==='ali') ok('usr'); return; }
       if(svc==='iam' && op==='add-user-to-group'){ if(!need(a,['user-name','group-name'])) return; var u2=one(a,'user-name'), g2=one(a,'group-name');
-        if(!S.users[u2]){out('在调用 AddUserToGroup 操作时发生错误 （NoSuchEntity） '+u2+' 不能被找到.');return;}
-        if(!S.groups[g2]){out('在调用 AddUserToGroup 操作时发生错误 （NoSuchEntity） '+g2+' 不能被找到.');return;}
-        if(S.users[u2].indexOf(g2)<0) S.users[u2].push(g2); out('(muvaffaqiyatli bajarilganda bu buyruq hech narsa chiqarmaydi)'); if(u2==='ali'&&g2==='talabalar') ok('add'); return; }
-      if(svc==='iam' && op==='list-groups-for-user'){ if(!need(a,['user-name'])) return; var u3=one(a,'user-name'); if(!S.users[u3]){out('发生错误 （NoSuchEntity）：没有找到用户');return;}
+        if(!S.users[u2]){out('An error occurred (NoSuchEntity) when calling the AddUserToGroup operation: The user with name '+u2+' cannot be found.');return;}
+        if(!S.groups[g2]){out('An error occurred (NoSuchEntity) when calling the AddUserToGroup operation: The group with name '+g2+' cannot be found.');return;}
+        if(S.users[u2].indexOf(g2)<0) S.users[u2].push(g2); out('（执行成功时，该命令不输出任何内容）'); if(u2==='ali'&&g2==='talabalar') ok('add'); return; }
+      if(svc==='iam' && op==='list-groups-for-user'){ if(!need(a,['user-name'])) return; var u3=one(a,'user-name'); if(!S.users[u3]){out('An error occurred (NoSuchEntity): 未找到用户。');return;}
         out(JSON.stringify({Groups:S.users[u3].map(function(g){return {GroupName:g,Arn:'arn:aws:iam::'+ACC+':group/'+g};})},null,4)); return; }
       if(svc==='iam' && op==='attach-group-policy'){ if(!need(a,['group-name','policy-arn'])) return; var g3=one(a,'group-name'), arn=one(a,'policy-arn');
-        if(!S.groups[g3]){out('在调用 AttachGroupPolicy 操作时发生错误 （NoSuchEntity） '+g3+' 不能被找到.');return;}
-        if(!/^arn:aws:iam::(aws|\d{12}):policy\/[\w+=,.@\/-]+$/.test(arn)){out('在调用 AttachGroupPolicy 操作时发生错误 （InvalidInput） '+arn+' is 不有效.');return;}
-        if(arn==='arn:aws:iam::aws:policy/AdministratorAccess') out('(trenajor) Diqqat: talabalar guruhiga AdministratorAccess — eng kam imtiyoz tamoyiliga zid!');
-        if(S.att[g3].indexOf(arn)<0) S.att[g3].push(arn); out('(muvaffaqiyatli — chiqish yo‘q)'); if(g3==='talabalar'&&arn==='arn:aws:iam::aws:policy/ReadOnlyAccess') ok('att'); return; }
-      if(svc==='iam' && op==='list-attached-group-policies'){ if(!need(a,['group-name'])) return; var g4=one(a,'group-name'); if(!S.groups[g4]){out('发生错误 （NoSuchEntity）： 没有找到组.');return;}
+        if(!S.groups[g3]){out('An error occurred (NoSuchEntity) when calling the AttachGroupPolicy operation: The group with name '+g3+' cannot be found.');return;}
+        if(!/^arn:aws:iam::(aws|\d{12}):policy\/[\w+=,.@\/-]+$/.test(arn)){out('An error occurred (InvalidInput) when calling the AttachGroupPolicy operation: ARN '+arn+' is not valid.');return;}
+        if(arn==='arn:aws:iam::aws:policy/AdministratorAccess') out('（模拟器）注意：给 talabalar 组授予 AdministratorAccess 违背了最小权限原则！');
+        if(S.att[g3].indexOf(arn)<0) S.att[g3].push(arn); out('（执行成功——无输出）'); if(g3==='talabalar'&&arn==='arn:aws:iam::aws:policy/ReadOnlyAccess') ok('att'); return; }
+      if(svc==='iam' && op==='list-attached-group-policies'){ if(!need(a,['group-name'])) return; var g4=one(a,'group-name'); if(!S.groups[g4]){out('An error occurred (NoSuchEntity): 未找到组。');return;}
         out(JSON.stringify({AttachedPolicies:S.att[g4].map(function(x){return {PolicyName:x.split('/').pop(),PolicyArn:x};})},null,4)); if(g4==='talabalar'&&S.att[g4].length) ok('lst'); return; }
       if(svc==='iam' && op==='simulate-principal-policy'){ if(!need(a,['policy-source-arn','action-names'])) return; var src=one(a,'policy-source-arn'), m=src.match(/^arn:aws:iam::(\d{12}):user\/(.+)$/);
-        if(!m||m[1]!==ACC||!S.users[m[2]]){out('在调用 SimulatePrincipalPolicy 操作时发生了一个错误 （NoSuchEntity）.');return;}
+        if(!m||m[1]!==ACC||!S.users[m[2]]){out('An error occurred (NoSuchEntity) when calling the SimulatePrincipalPolicy operation: 未找到 principal。');return;}
         var pols=[]; S.users[m[2]].forEach(function(g){ pols=pols.concat(S.att[g]); });
         var ro=pols.indexOf('arn:aws:iam::aws:policy/ReadOnlyAccess')>=0, adm=pols.indexOf('arn:aws:iam::aws:policy/AdministratorAccess')>=0;
         var res=a['action-names'].map(function(act){ var r=/:(Get|List|Describe)/.test(act); var d=adm||(ro&&r)?'allowed':'implicitDeny'; return {EvalActionName:act,EvalResourceName:'*',EvalDecision:d}; });
         out(JSON.stringify({EvaluationResults:res},null,4)); if(a['action-names'].length>=2&&ro&&!adm) ok('sim'); return; }
       if(svc==='iam' && op==='create-role'){ if(!need(a,['role-name','assume-role-policy-document'])) return; var r=one(a,'role-name'), doc=one(a,'assume-role-policy-document');
-        if(doc!=='file://trust.json'){out('Error parsing parameter \'--assume-role-policy-document\': Unable to load paramfile '+doc+' (trenajorda faqat file://trust.json mavjud; cat trust.json)');return;}
-        if(S.roles[r]){out('发生错误 （实体已存在）： Role with name '+r+' already exists.');return;}
+        if(doc!=='file://trust.json'){out('Error parsing parameter \'--assume-role-policy-document\': Unable to load paramfile '+doc+' （模拟器中只有 file://trust.json；cat trust.json）');return;}
+        if(S.roles[r]){out('An error occurred (EntityAlreadyExists): Role with name '+r+' already exists.');return;}
         S.roles[r]=true; out('{\n    "Role": {\n        "RoleName": "'+r+'",\n        "RoleId": "AROA'+rnd(17)+'",\n        "Arn": "arn:aws:iam::'+ACC+':role/'+r+'",\n        "MaxSessionDuration": 3600\n    }\n}'); if(r==='lab-deploy') ok('rol'); return; }
       if(svc==='sts' && op==='assume-role'){ if(!need(a,['role-arn','role-session-name'])) return; var ra=one(a,'role-arn'), m2=ra.match(/^arn:aws:iam::(\d{12}):role\/(.+)$/);
         if(!m2||m2[1]!==ACC||!S.roles[m2[2]]){out('An error occurred (AccessDenied) when calling the AssumeRole operation: User is not authorized to perform: sts:AssumeRole on resource: '+ra);return;}
-        out('{\n    "Credentials": {\n        "AccessKeyId": "ASIA'+rnd(16)+'",\n        "SecretAccessKey": "****************************************",\n        "SessionToken": "IQoJb3JpZ2luX2VjE...(qisqartirildi)",\n        "Expiration": "'+iso(60)+'"\n    },\n    "AssumedRoleUser": {\n        "Arn": "arn:aws:sts::'+ACC+':assumed-role/'+m2[2]+'/'+one(a,'role-session-name')+'"\n    }\n}\n(trenajor) E’tibor bering: kalit ASIA bilan boshlanadi (vaqtinchalik) va 1 soatdan keyin yaroqsiz bo‘ladi.'); ok('sts'); return; }
-      out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help ni kiriting.');
+        out('{\n    "Credentials": {\n        "AccessKeyId": "ASIA'+rnd(16)+'",\n        "SecretAccessKey": "****************************************",\n        "SessionToken": "IQoJb3JpZ2luX2VjE...(qisqartirildi)",\n        "Expiration": "'+iso(60)+'"\n    },\n    "AssumedRoleUser": {\n        "Arn": "arn:aws:sts::'+ACC+':assumed-role/'+m2[2]+'/'+one(a,'role-session-name')+'"\n    }\n}\n（模拟器）请注意：密钥以 ASIA 开头（临时密钥），1 小时后失效。'); ok('sts'); return; }
+      out('（模拟器）模拟器中没有该命令或拼写有误。请输入 help。');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a13-run').addEventListener('click',go);
-    out('一个IAM教练. 按顺序完成任务. 帮助：帮助'); tasks();
+    out('IAM 模拟器。请按顺序完成任务。帮助：help'); tasks();
   })();
   </script>
   <div class="callout note"><span class="ct">两种密钥——两种风险</span><p><code>AKIA…</code> 是用户的<b>长期</b>密钥：在你自己删除之前一直有效。<code>ASIA…</code> 是 STS 签发的<b>临时</b>密钥：须与会话令牌一起使用，到期（如 1 小时）后失效。即使泄露，损害也受时间限制。因此服务器、容器和 CI/CD 系统都使用角色。</p></div>
@@ -963,16 +963,16 @@ code{color:var(--accent)}
     function b64(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return atob(s); }
     function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
     function show(){ var t=ta.value.trim(), p=t.split('.'), ph=w.querySelector('.a13-ph'), pp=w.querySelector('.a13-pp'), pv=w.querySelector('.a13-pv');
-      if(p.length!==3){ w.querySelector('.a13-tok').textContent=''; ph.textContent='—'; pp.textContent='—'; pv.textContent='代币必须由3个部分 （分为点） 组成.现在： '+p.length+' qism.'; return; }
+      if(p.length!==3){ w.querySelector('.a13-tok').textContent=''; ph.textContent='—'; pp.textContent='—'; pv.textContent='令牌应由 3 部分组成（用点分隔）。当前： '+p.length+' 个部分。'; return; }
       w.querySelector('.a13-tok').innerHTML='<span class="a13-h">'+esc(p[0])+'</span>.<span class="a13-p">'+esc(p[1])+'</span>.<span class="a13-s">'+esc(p[2])+'</span>';
       try{ var h=JSON.parse(b64(p[0])), d=JSON.parse(b64(p[1])); ph.textContent=JSON.stringify(h,null,2); pp.textContent=JSON.stringify(d,null,2);
         var now=Math.floor(Date.now()/1000), msg=[];
-        msg.push('alg: '+h.alg+(h.alg==='none'?'  危险：没有签名的代币不应该被接受！':''));
-        if(d.exp){ var dt=new Date(d.exp*1000).toISOString().slice(0,16).replace('T',' '); msg.push('exp: '+d.exp+' ('+dt+' UTC)'); msg.push(d.exp>now?'✓ 未过期 （再） '+Math.floor((d.exp-now)/86400)+' kun)':'过期了 服务器返回401'); } else msg.push('没有exp 无限代币，不良做法');
-        if(d.role) msg.push('rol: '+d.role+' → 在此索赔基础上授权 （RBAC）');
-        msg.push('签名：这个解码器不会检查签名. 而服务器会先用密钥来验证签名，然后才相信声明.');
+        msg.push('alg: '+h.alg+(h.alg==='none'?'  ✗ 危险：绝不能接受未签名的令牌！':''));
+        if(d.exp){ var dt=new Date(d.exp*1000).toISOString().slice(0,16).replace('T',' '); msg.push('exp: '+d.exp+' ('+dt+' UTC)'); msg.push(d.exp>now?'✓ 未过期（还剩 '+Math.floor((d.exp-now)/86400)+' kun)':'✗ 已过期——服务器返回 401'); } else msg.push('✗ 没有 exp——永不过期的令牌，是不良做法');
+        if(d.role) msg.push('rol: '+d.role+' → 依据该声明进行授权 (RBAC)');
+        msg.push('签名：本解码器不验证签名。服务器会先用密钥验证签名，然后才信任其中的声明。');
         pv.textContent=msg.join('\n'); }
-      catch(e){ ph.textContent='—'; pp.textContent='—'; pv.textContent='Dekodlashda xato: '+e.message; } }
+      catch(e){ ph.textContent='—'; pp.textContent='—'; pv.textContent='解码错误： '+e.message; } }
     w.querySelectorAll('[data-t]').forEach(function(b){ b.addEventListener('click',function(){ ta.value=TK[+b.getAttribute('data-t')]; show(); }); });
     ta.addEventListener('input',show); ta.value=TK[0]; show();
   })();
@@ -981,10 +981,10 @@ code{color:var(--accent)}
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"允许和拒绝对抗","task":"<p>Dasturchilar guruhiga <code>s3:*</code> ruxsati berilgan. Foydalanuvchining o‘ziga esa <code>s3:DeleteBucket</code> uchun Deny biriktirilgan. U bucket’ni o‘chirmoqchi.</p>","predict":{"q":"Natija?","o":["权限 群策略更强大","Rad  清晰 拒绝","允许所有内容","错误：政策冲突"],"a":1},"result":"<b>没有了</b> （明确否认）","why":"Barcha tegishli siyosatlar birga baholanadi; mos keluvchi aniq Deny har qanday Allow’dan ustun.","more":"因此，Deny被用作一个\"防护屏障\"，例如让任何人无法删除审计日志."},
-   {"t":"没有记录","task":"<p>Yangi foydalanuvchi yaratildi, unga hech qanday siyosat biriktirilmadi va u hech bir guruhda emas. U <code>ec2:DescribeInstances</code> ni chaqiradi.</p>","predict":{"q":"Nima bo‘ladi?","o":["允许只读操作","AccessDenied 标准拒绝","允许所有内容","Foydalanuvchi bloklanadi"],"a":1},"result":"<code>AccessDenied</code>","why":"在 IAM 中 ，初始状态是  没有隐式 deny .","more":"这是一个安全的标准：你必须有意识地给予许可."},
-   {"t":"MFA sharti","task":"<p>Siyosat: <code>ec2:TerminateInstances</code> uchun Allow, Condition: <code>aws:MultiFactorAuthPresent = true</code>. Foydalanuvchi CLI’da faqat uzoq muddatli AKIA kalit bilan ishlaydi.</p>","predict":{"q":"可以关闭服务器吗？","o":["Ha","没有 查询中没有MFA符号","是的，但只有一次.","仅使用root"],"a":1},"result":"Yo‘q","why":"用长期密钥发送的请求没有MFA上下文密码，条件不成立  Allow无效.","more":"解决方案：使用MFA代码 <code>aws sts get-session-token --serial-number … --token-code …</code> 获取一个临时密钥."},
-   {"t":"已过期的令牌","task":"<p>移动应用程序保存了 JWT 代币. <code>exp</code> 应用程序使用这个代码向API发送请求.</p>","predict":{"q":"Server javobi?","o":["200 OK","401 未授权 需要重新认证","403 Forbidden","500 Server xatosi"],"a":1},"result":"<b>401</b>","why":"已过期的代码是未被验证. 403 是已经有身份，没有权限.","more":"应用程序通常会通过更新令牌获得新的访问令牌，用户不需要重新输入密码."}]
+  [{"t":"Allow 与 Deny 冲突","task":"<p>开发者组被授予了 <code>s3:*</code> 权限，而该用户本人被附加了针对 <code>s3:DeleteBucket</code> 的 Deny。现在他想删除 bucket。</p>","predict":{"q":"结果是什么？","o":["允许——组策略优先级更高","拒绝——显式 Deny 胜出","允许——s3:* 涵盖一切","报错：策略相互冲突"],"a":1},"result":"<b>拒绝</b> (explicit deny)","why":"所有相关策略一并评估；匹配的显式 Deny 优先于任何 Allow。","more":"因此 Deny 被用作“防护栏”：例如让任何人都无法删除审计日志。"},
+   {"t":"什么都没写","task":"<p>新建了一个用户，没有附加任何策略，也不属于任何组。他调用 <code>ec2:DescribeInstances</code>。</p>","predict":{"q":"会发生什么？","o":["只允许读取操作","AccessDenied——默认拒绝","一切都允许","用户被封禁"],"a":1},"result":"<code>AccessDenied</code>","why":"IAM 的初始状态是没有任何权限 (implicit deny)。","more":"这是安全的默认设置：权限必须有意识地授予。"},
+   {"t":"MFA 条件","task":"<p>策略：对 <code>ec2:TerminateInstances</code> 设置 Allow，Condition：<code>aws:MultiFactorAuthPresent = true</code>。用户在 CLI 中只使用长期 AKIA 密钥。</p>","predict":{"q":"他能删除服务器吗？","o":["Ha","不能——请求中没有 MFA 标记","是，但只有一次","只有用 root 才行"],"a":1},"result":"否","why":"用长期密钥发送的请求中没有 MFA 上下文键，条件不满足，Allow 不生效。","more":"解决办法：带上 MFA 验证码，通过 <code>aws sts get-session-token --serial-number … --token-code …</code> 获取临时密钥。"},
+   {"t":"过期的令牌","task":"<p>移动应用保存了一个 JWT 令牌。令牌的 <code>exp</code> 时间昨天已到期。应用仍用它向 API 发送请求。</p>","predict":{"q":"服务器如何响应？","o":["200 OK","401 Unauthorized——需要重新认证","403 Forbidden","500 服务器错误"],"a":1},"result":"<b>401</b>","why":"过期令牌视为身份未得到证明。403 则用于身份已确认但没有权限的情况。","more":"通常应用会用 refresh token 获取新的 access token——用户无需再次输入密码。"}]
   </script></div>
 </section>
 
@@ -994,12 +994,12 @@ code{color:var(--accent)}
 
   <h3>1. 为团队授予访问权限的步骤</h3>
   <div class="w-order" data-title="正确地为新员工开通云访问权限的顺序"><script type="application/json">
-  ["根据员工的职责 ，确定必要的行动和资源 （入口矩阵）","检查是否有匹配的组或创建一个新组","将最低优惠政策连接到集团","使用模拟器或模拟主策略测试政策","创建用户并添加到组","强制在首次访问时更换密码并启动MFA","监控审计日记中的活动，并定期删除未使用的权限"]
+  ["根据员工职责确定所需的操作和资源（访问矩阵）","检查是否有合适的组，没有则新建","给组附加最小权限策略","用模拟器或 simulate-principal-policy 测试策略","创建用户并加入组","强制首次登录时修改密码并启用 MFA","在审计日志中监控活动，定期移除未使用的权限"]
   </script></div>
 
   <h3>2. 概念 ↔ 示例</h3>
   <div class="w-match" data-title="为每个概念找到对应的示例"><script type="application/json">
-  [["OneID orqali my.gov.uz ga kirish","Autentifikatsiya (SSO)"],["在HEMIS ，学生不能给成绩","Avtorizatsiya (RBAC)"],["单击应用中的密码 + SMS代码","多因素身份验证"],["CI/CD 系统获得 1 小时的密钥","角色和 STS 的临时密钥"],["\"Effect\": \"Deny\", \"Action\": \"s3:Delete*\"","明确否认 （explicit deny）"],["没有政策允许的操作","默认拒绝"],["实习生只能读取测试桶","最小权限原则"]]
+  [["通过 OneID 登录 my.gov.uz","身份认证（SSO）"],["学生在 HEMIS 中无法打分","授权（RBAC）"],["Click 应用中的密码 + 短信验证码","多因素认证"],["CI/CD 系统获取 1 小时有效的密钥","角色与 STS 临时密钥"],["\"Effect\": \"Deny\", \"Action\": \"s3:Delete*\"","显式拒绝 (explicit deny)"],["没有任何策略允许的操作","默认拒绝 (implicit deny)"],["实习生只获准读取测试 bucket","最小权限原则"]]
   </script></div>
 
   <h3>3. 匹配操作模式</h3>
@@ -1009,7 +1009,7 @@ from fnmatch import fnmatchcase
 shablon = input().strip()
 amal = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"s3:Get*\ns3:GetObject","out":"Mos keladi"},{"in":"s3:Get*\ns3:PutObject","out":"Mos kelmaydi"},{"in":"*\niam:CreateUser","out":"Mos keladi","nom":"hammasi"},{"in":"ec2:Describe*\nEC2:DescribeInstances","out":"Mos keladi","nom":"katta harf"},{"in":"s3:?etObject\ns3:GetObject","out":"Mos keladi","nom":"? belgisi"},{"in":"s3:Get\ns3:GetObject","out":"Mos kelmaydi","nom":"yulduzchasiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"s3:Get*\ns3:GetObject","out":"Mos keladi"},{"in":"s3:Get*\ns3:PutObject","out":"Mos kelmaydi"},{"in":"*\niam:CreateUser","out":"Mos keladi","nom":"全部"},{"in":"ec2:Describe*\nEC2:DescribeInstances","out":"Mos keladi","nom":"大写字母"},{"in":"s3:?etObject\ns3:GetObject","out":"Mos keladi","nom":"? 字符"},{"in":"s3:Get\ns3:GetObject","out":"Mos kelmaydi","nom":"yulduzchasiz"}]</script>
   <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 shablon = input().strip()
@@ -1026,7 +1026,7 @@ else:
 from fnmatch import fnmatchcase
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny (aniq)"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StartInstances","out":"Deny (standart)"},{"in":"3\nDeny iam:*\nAllow *\nAllow iam:Get*\nIAM:GetUser","out":"Deny (aniq)","nom":"Deny birinchi yozilgan"},{"in":"0\ns3:GetObject","out":"Deny (standart)","nom":"siyosat yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny (aniq)"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StartInstances","out":"Deny (standart)"},{"in":"3\nDeny iam:*\nAllow *\nAllow iam:Get*\nIAM:GetUser","out":"Deny (aniq)","nom":"Deny 写在前面"},{"in":"0\ns3:GetObject","out":"Deny (standart)","nom":"没有策略"}]</script>
   <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 n = int(input())
@@ -1058,7 +1058,7 @@ ROLLAR = {
 rol = input().strip()
 amal = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"oqituvchi\nbaho_qoyish","out":"Ruxsat"},{"in":"talaba\nbaho_qoyish","out":"Rad"},{"in":"talaba\njadval_korish","out":"Ruxsat"},{"in":"dekanat\nbaho_qoyish","out":"Rad","nom":"dekanat baho qo‘ymaydi"},{"in":"rektor\nbaho_korish","out":"Noma’lum rol"}]</script>
+  <script type="application/json" class="testlar">[{"in":"oqituvchi\nbaho_qoyish","out":"Ruxsat"},{"in":"talaba\nbaho_qoyish","out":"Rad"},{"in":"talaba\njadval_korish","out":"Ruxsat"},{"in":"dekanat\nbaho_qoyish","out":"Rad","nom":"教务处不打分"},{"in":"rektor\nbaho_korish","out":"Noma’lum rol"}]</script>
   <script type="text/plain" class="yechim">
 ROLLAR = {
     "talaba": {"jadval_korish", "baho_korish"},
@@ -1128,7 +1128,7 @@ import base64, json
 token = input().strip()
 hozir = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1764288000","out":"sub: ali.valiyev\nrole: talaba\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJub2RpcmEiLCJyb2xlIjoib3FpdHV2Y2hpIiwiZXhwIjoxNzAwMDAwMDAwfQ.c2lnbmF0dXJh\n1764288000","out":"sub: nodira\nrole: oqituvchi\nHolat: muddati o‘tgan"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWthbmF0MDEiLCJyb2xlIjoiZGVrYW5hdCIsImV4cCI6MTg5MzQ1NjAwMH0.c2lnbmF0dXJh\n1764288000","out":"sub: dekanat01\nrole: dekanat\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1767225600","out":"sub: ali.valiyev\nrole: talaba\nHolat: muddati o‘tgan","nom":"aynan exp lahzasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1764288000","out":"sub: ali.valiyev\nrole: talaba\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJub2RpcmEiLCJyb2xlIjoib3FpdHV2Y2hpIiwiZXhwIjoxNzAwMDAwMDAwfQ.c2lnbmF0dXJh\n1764288000","out":"sub: nodira\nrole: oqituvchi\nHolat: muddati o‘tgan"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZWthbmF0MDEiLCJyb2xlIjoiZGVrYW5hdCIsImV4cCI6MTg5MzQ1NjAwMH0.c2lnbmF0dXJh\n1764288000","out":"sub: dekanat01\nrole: dekanat\nHolat: amal qiladi"},{"in":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGkudmFsaXlldiIsInJvbGUiOiJ0YWxhYmEiLCJleHAiOjE3NjcyMjU2MDB9.c2lnbmF0dXJh\n1767225600","out":"sub: ali.valiyev\nrole: talaba\nHolat: muddati o‘tgan","nom":"恰好在 exp 时刻"}]</script>
   <script type="text/plain" class="yechim">
 import base64, json
 token = input().strip()
@@ -1168,7 +1168,7 @@ for effect, shablon in bayonotlar:
         break
 print(natija)
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny","nom":"Deny keyin yozilgan"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StopInstances","out":"Deny","nom":"standart rad"},{"in":"1\nDeny ec2:*\nec2:RunInstances","out":"Deny"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:DeleteObject","out":"Deny","nom":"Deny 写在后面"},{"in":"2\nAllow s3:*\nDeny s3:Delete*\ns3:GetObject","out":"Allow"},{"in":"1\nAllow s3:Get*\nec2:StopInstances","out":"Deny","nom":"默认拒绝"},{"in":"1\nDeny ec2:*\nec2:RunInstances","out":"Deny"}]</script>
   <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 n = int(input())
@@ -1201,7 +1201,7 @@ from fnmatch import fnmatchcase
 n = int(input())
 # bayonotlarni o‘qing, so‘ng so‘rovlarni baholang
     </script>
-    <script type="application/json" class="testlar">[{"in":"3\nAllow s3:Get* arn:aws:s3:::hemis/* -\nAllow s3:PutObject arn:aws:s3:::hemis/* mfa\nDeny s3:Delete* * -\n4\ns3:GetObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 1\ns3:DeleteObject arn:aws:s3:::hemis/a.pdf 1","out":"1: Allow (1)\n2: Deny (standart)\n3: Allow (2)\n4: Deny (aniq, 3)\nRuxsat: 2, rad: 2"},{"in":"2\nAllow * * -\nDeny iam:* * nomfa\n3\niam:CreateUser arn:aws:iam::1:user/x 0\niam:CreateUser arn:aws:iam::1:user/x 1\nEC2:DescribeInstances * 0","out":"1: Deny (aniq, 2)\n2: Allow (1)\n3: Allow (1)\nRuxsat: 2, rad: 1","nom":"nomfa sharti"},{"in":"1\nAllow s3:GetObject arn:aws:s3:::a/* -\n2\ns3:GetObject arn:aws:s3:::b/x 0\ns3:getobject arn:aws:s3:::a/x 0","out":"1: Deny (standart)\n2: Allow (1)\nRuxsat: 1, rad: 1","nom":"resurs va harf"},{"in":"2\nDeny s3:* arn:aws:s3:::moliya/* -\nAllow s3:* * mfa\n2\ns3:GetObject arn:aws:s3:::moliya/b.xlsx 1\ns3:GetObject arn:aws:s3:::rasm/c.png 1","out":"1: Deny (aniq, 1)\n2: Allow (2)\nRuxsat: 1, rad: 1"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nAllow s3:Get* arn:aws:s3:::hemis/* -\nAllow s3:PutObject arn:aws:s3:::hemis/* mfa\nDeny s3:Delete* * -\n4\ns3:GetObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 0\ns3:PutObject arn:aws:s3:::hemis/a.pdf 1\ns3:DeleteObject arn:aws:s3:::hemis/a.pdf 1","out":"1: Allow (1)\n2: Deny (standart)\n3: Allow (2)\n4: Deny (aniq, 3)\nRuxsat: 2, rad: 2"},{"in":"2\nAllow * * -\nDeny iam:* * nomfa\n3\niam:CreateUser arn:aws:iam::1:user/x 0\niam:CreateUser arn:aws:iam::1:user/x 1\nEC2:DescribeInstances * 0","out":"1: Deny (aniq, 2)\n2: Allow (1)\n3: Allow (1)\nRuxsat: 2, rad: 1","nom":"nomfa 条件"},{"in":"1\nAllow s3:GetObject arn:aws:s3:::a/* -\n2\ns3:GetObject arn:aws:s3:::b/x 0\ns3:getobject arn:aws:s3:::a/x 0","out":"1: Deny (standart)\n2: Allow (1)\nRuxsat: 1, rad: 1","nom":"资源与大小写"},{"in":"2\nDeny s3:* arn:aws:s3:::moliya/* -\nAllow s3:* * mfa\n2\ns3:GetObject arn:aws:s3:::moliya/b.xlsx 1\ns3:GetObject arn:aws:s3:::rasm/c.png 1","out":"1: Deny (aniq, 1)\n2: Allow (2)\nRuxsat: 1, rad: 1"}]</script>
     <script type="text/plain" class="yechim">
 from fnmatch import fnmatchcase
 n = int(input())
@@ -1254,11 +1254,11 @@ print(f"Ruxsat: {ruxsat}, rad: {rad}")
     <div><span class="e">:ik-telefon:</span><b>Payme / Click</b>在新设备上登录时的短信验证码就是第二因素。在云上建议使用更可靠的因素（TOTP应用、硬件密钥）。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"Bir foydalanuvchiga ikki siyosat tegishli: biri <code>s3:*</code> ga Allow, ikkinchisi <code>s3:DeleteObject</code> ga Deny. U obyektni o‘chira oladimi?","o":["没有  清晰 Deny 吞下","是 允许更宽","是  获胜的是第一个被绑定的政策","只有root允许"],"a":0,"e":"Mos keluvchi aniq Deny har qanday Allow’dan ustun turadi; tartib ahamiyatsiz."},
-   {"q":"如何最安全地让CI/CD系统进入云端？","o":["按角色设置临时密钥","编码管理员的AKIA密钥","Root paroli","所有的通用用户"],"a":0,"e":"角色提供了一个临时的钥匙，不需要永久地保密."},
-   {"q":"什么时候服务器可以相信JWT代币的声明？","o":["如果签名经过验证，且未过期","如果代码是 base64url","如果文件载入有role字段","Hech qachon"],"a":0,"e":"Kodlash himoya emas; ishonch — imzo va muddatda."},
-   {"q":"<code>s3:GetObject</code> ruxsatini bucket fayllariga berish uchun Resource qanday yoziladi?","o":["<code>arn:aws:s3:::bucket/*</code>","<code>arn:aws:s3:::bucket</code>","<code>s3://bucket</code>","<code>bucket:*</code>"],"a":0,"e":"Obyektlar ARN’i bucket nomidan keyin /kalit bilan keladi; bucket ARN’i ListBucket kabi amallar uchun."},
-   {"q":"哪个对是有效的多因素身份验证？","o":["密码 + 在电话应用程序中的 TOTP","Parol + PIN-kod","密码 + 安全问题","Login + parol"],"a":0,"e":"知道的东西 （密码） + 拥有的东西 （电话） 是两种不同的因素."}]
+  [{"q":"一个用户适用两个策略：一个对 <code>s3:*</code> 设置 Allow，另一个对 <code>s3:DeleteObject</code> 设置 Deny。他能删除对象吗？","o":["不能——显式 Deny 胜出","能——Allow 范围更广","能——先附加的策略胜出","只有 root 允许才行"],"a":0,"e":"匹配的显式 Deny 优先于任何 Allow；顺序无关。"},
+   {"q":"给 CI/CD 系统授予云访问权限，最安全的方式是什么？","o":["通过角色获取临时密钥","把管理员的 AKIA 密钥写进代码","Root 密码","所有人共用一个用户"],"a":0,"e":"角色发放有时限的密钥，无需保存长期机密。"},
+   {"q":"服务器什么时候可以信任 JWT 令牌中的声明？","o":["当签名已验证且 exp 尚未过期时","当令牌用 base64url 编码时","当 payload 中有 role 字段时","从不"],"a":0,"e":"编码不是保护；信任来自签名和有效期。"},
+   {"q":"要授予对 bucket 中文件的 <code>s3:GetObject</code> 权限，Resource 应怎样写？","o":["<code>arn:aws:s3:::bucket/*</code>","<code>arn:aws:s3:::bucket</code>","<code>s3://bucket</code>","<code>bucket:*</code>"],"a":0,"e":"对象的 ARN 是在 bucket 名称后加 /键名；bucket 的 ARN 用于 ListBucket 之类的操作。"},
+   {"q":"哪一组是真正的多因素认证？","o":["密码 + 手机应用中的 TOTP 验证码","密码 + PIN 码","密码 + 安全问题","用户名 + 密码"],"a":0,"e":"你知道的东西（密码）+ 你拥有的东西（手机）——两种不同的因素。"}]
   </script></div>
 </section>
 
@@ -1295,7 +1295,7 @@ print(f"Ruxsat: {ruxsat}, rad: {rad}")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“在云环境中实施身份认证、授权与 Identity and Access Management（IAM）”</b>（6 学时）。针对你所分配变体中的组织：1）角色和访问矩阵（谁、在哪个资源上、执行什么操作）；2）组及其 JSON 策略（至少 3 个，其中一个带 Deny 或 Condition）；3）身份认证方案（密码策略、MFA、是否有 SSO、服务使用的角色）；4）策略测试表（至少 8 个请求及预期结果）；5）简要比较同一方案在 Azure 或 Google Cloud 中的形式。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["大学的教师：使用HEMIS数据工作的报告系统 （学生，教师，院长，IT部门）.","一个IT园区居民一个6人创业公司：Telegram机器人和它的数据库 （程序员，测试人员，实习生，CI/CD）.","网上商店 （品牌在Uzum有商店）：产品图片桶，订单数据库，营销分析师.","城市诊所：在线排队系统 （医生，注册员，管理员，外部审计师）.","学校：家庭作业门户 （学生，教师，副校长，家长）.","支付服务创业公司 （如Pay/Click）：交易日志，支持运营商和安全团队.","地区出租车服务：司机和客户应用程序，调度员，财务部门.","图书馆：电子目录，读者，图书管理员，数字化部门.","农场：物联网数据库 （服务账户），农业学家，会计师，外部顾问.","当地新闻网站：记者，编辑，广告部门和照片档案库.","体育俱乐部：会员数据库，教练，收银台和手机应用程序后端.","旅行社：预订系统，导游合作伙伴 （外部用户），经理，会计."]
+  ["大学院系：处理 HEMIS 数据的报表系统（学生、教师、教务办、IT 部门）。","IT Park 入驻企业，6 人初创团队：Telegram 机器人及其数据库（开发者、测试员、实习生、CI/CD）。","网店（在 Uzum 开店的品牌）：商品图片 bucket、订单数据库、市场分析员。","市级门诊部：在线排号系统（医生、挂号员、管理员、外部审计员）。","中学：家庭作业门户（学生、教师、副校长、家长）。","支付服务初创公司（类似 Payme/Click）：交易日志、客服坐席、安全团队。","州级出租车服务：司机端与乘客端应用、调度员、财务部门。","图书馆：电子目录、读者、图书管理员、数字化部门。","农场：物联网传感器（服务账号）、农艺师、会计、外部顾问。","本地新闻网站：记者、编辑、广告部门、图片档案 bucket。","体育俱乐部：会员数据库、教练、收银、移动应用后端。","旅行社：预订系统、合作导游（外部用户）、经理、财务。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1493,7 +1493,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1507,7 +1507,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1516,7 +1516,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1639,7 +1639,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

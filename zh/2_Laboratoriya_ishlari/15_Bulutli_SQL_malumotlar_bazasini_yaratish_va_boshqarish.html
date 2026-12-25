@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/15_Bulutli_SQL_malumotlar_bazasini_yaratish_va_boshqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/15_Bulutli_SQL_malumotlar_bazasini_yaratish_va_boshqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/15_Bulutli_SQL_malumotlar_bazasini_yaratish_va_boshqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/15_Bulutli_SQL_malumotlar_bazasini_yaratish_va_boshqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/15_Bulutli_SQL_malumotlar_bazasini_yaratish_va_boshqarish.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "laboratoriya", "num": 15, "prog": "bulut", "title": "创建和管理云 SQL 数据库", "lead": "你可以自己在服务器上安装数据库、升级、备份，半夜出故障还得爬起来修。也可以把这些全交给云提供商，只专注于<b>表和查询</b>。今天你将在托管SQL数据库（Cloud SQL、Amazon RDS、Azure SQL）控制台模拟器中创建实例，配置高可用和备份，然后在浏览器SQL编辑器中搭建大学数据库并编写查询。", "duration": "2 个学时（80 分钟）", "goals": ["解释自行管理（部署在虚拟机上）的SQL数据库与托管（managed）SQL数据库之间的责任边界", "在云中创建SQL实例时，有依据地选择引擎、规格、磁盘、高可用（HA）、备份和网络参数", "实际演示只读副本、快照和时间点恢复（PITR）之间的区别", "构造连接字符串（connection string），并应用安全连接数据库的规则", "编写有关建表、插入数据、JOIN、GROUP BY、事务、索引和VIEW的SQL查询", "用Python（按假定价格）计算托管数据库的月度费用"], "plan": ["创建和管理云 SQL 数据库"], "file": "15_Bulutli_SQL_malumotlar_bazasini_yaratish_va_boshqarish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A15", "kind": "laboratoriya", "num": 15, "prog": "bulut", "title": "创建和管理云 SQL 数据库", "lead": "你可以自己在服务器上安装数据库、升级、备份，半夜出故障还得爬起来修。也可以把这些全交给云提供商，只专注于<b>表和查询</b>。今天你将在托管SQL数据库（Cloud SQL、Amazon RDS、Azure SQL）控制台模拟器中创建实例，配置高可用和备份，然后在浏览器SQL编辑器中搭建大学数据库并编写查询。", "duration": "2课时（80分钟）", "goals": ["解释自行管理（部署在虚拟机上）的SQL数据库与托管（managed）SQL数据库之间的责任边界", "在云中创建SQL实例时，有依据地选择引擎、规格、磁盘、高可用（HA）、备份和网络参数", "实际演示只读副本、快照和时间点恢复（PITR）之间的区别", "构造连接字符串（connection string），并应用安全连接数据库的规则", "编写有关建表、插入数据、JOIN、GROUP BY、事务、索引和VIEW的SQL查询", "用Python（按假定价格）计算托管数据库的月度费用"], "plan": ["创建和管理云 SQL 数据库"], "file": "15_Bulutli_SQL_malumotlar_bazasini_yaratish_va_boshqarish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -682,14 +682,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片之前，先试着自己说出定义。这些术语在控制台模拟器和真实提供商的面板中都会遇到。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"管理的数据库 （DBaaS）","d":"服务提供商负责服务器，操作系统，MBBT更新，备份和故障恢复. 例如：谷歌云SQL，亚马逊RDS，Azure SQL数据库，PostgreSQL的Yandex管理服务."},
-   {"t":"实例 （DB实例）","d":"云中的独立数据库服务器：它运行MBBT引擎 （PostgreSQL，MySQL，SQL Server），并且可以容纳多个数据库.实例类 （层）  vCPU和RAM容量."},
-   {"t":"高可用性 （HA）","d":"另一个区域的同步副本是待机服务器. 如果主服务器失效，则会在几秒钟或几分钟内进行自动转换 （failover）. 在 AWS 中称为 Multi-AZ."},
-   {"t":"阅读复制 （read replica）","d":"这是一个只读的实例，可以从主数据库中异步复制. 它将报告和许多 SELECT 查询从主服务器移除. 可能会有轻微的复制延迟."},
-   {"t":"自动备份和PITR","d":"提供商可以每天备份并保存交易日志. PITR （Point-in-Time Recovery） 可在存储时间内恢复数据库的任何时刻."},
-   {"t":"Snapshot","d":"数据库的手动完整副本. 与自动备份不同，它会保存到你删除 （并且需要支付存储费用）."},
-   {"t":"连接字符串（connection string）","d":"Ilova bazaga ulanishi uchun kerakli ma’lumotlar bir qatorda: protokol, foydalanuvchi, host (endpoint), port, baza nomi, SSL rejimi. Masalan: postgresql://app@10.0.2.5:5432/hemis?sslmode=require"},
-   {"t":"授权的网络","d":"Bazaga ulanishga ruxsat berilgan IP manzillar diapazonlari (CIDR). 0.0.0.0/0 — butun internet, bu xavfli. Eng yaxshisi — bazani faqat xususiy tarmoqda (private IP) qoldirish."}
+   {"t":"托管数据库 (managed database, DBaaS)","d":"由云服务商负责服务器、操作系统、DBMS 更新、备份和故障恢复的服务。例如：Google Cloud SQL、Amazon RDS、Azure SQL Database、Yandex Managed Service for PostgreSQL。"},
+   {"t":"实例 (DB instance)","d":"云中独立的数据库服务器：上面运行 DBMS 引擎（PostgreSQL、MySQL、SQL Server），可容纳多个数据库。实例规格 (tier) 指 vCPU 和 RAM 的大小。"},
+   {"t":"高可用 (High Availability, HA)","d":"位于另一可用区的同步副本——备用 (standby) 服务器。主服务器故障时，几秒或几分钟内完成自动切换 (failover)。在 AWS 中称为 Multi-AZ。"},
+   {"t":"只读副本 (read replica)","d":"从主数据库异步复制、只用于读取的实例。它把报表和大量 SELECT 查询从主服务器上分流出去。可能有少许延迟 (replication lag)。"},
+   {"t":"自动备份和 PITR","d":"云服务商每天备份并保存事务日志。PITR (Point-in-Time Recovery) 指可将数据库恢复到保留期内的任意一分钟。"},
+   {"t":"快照（Snapshot）","d":"手动制作的数据库完整副本。与自动备份不同，它会一直保留到你删除为止（存储要收费）。"},
+   {"t":"连接字符串（connection string）","d":"把应用连接数据库所需的信息写在一行中：协议、用户、主机 (endpoint)、端口、数据库名、SSL 模式。例如：postgresql://app@10.0.2.5:5432/hemis?sslmode=require"},
+   {"t":"授权网络 (authorized networks)","d":"允许连接数据库的 IP 地址范围 (CIDR)。0.0.0.0/0 代表整个互联网，很危险。最好让数据库只留在私有网络中 (private IP)。"}
   ]
   </script></div>
 </section>
@@ -737,10 +737,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">HA 与副本不是一回事</span><p><b>备用节点</b>不处理查询：它只在主服务器宕机时接替其位置（同步复制——不丢数据）。<b>副本</b>可以处理 SELECT 查询，但它是异步的，可能“落后”几秒。要可靠性用 HA，要分担负载用副本。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"服务提供商还负责管理数据库的索引和查询速度.","a":false,"e":"提供商管理基础架构，更新和备份. 模式，索引和查询质量是客户的责任."},
-   {"s":"启用了YES的实例通常会比没有YES的实例更昂贵.","a":true,"e":"另一个区域的服务器是待机，这大约是计算成本的两倍."},
-   {"s":"您可以在读取副本上发送INSERT请求.","a":false,"e":"副本只能读. 所有的写入操作都会传输到主服务器."},
-   {"s":"使用PITR可以在存储期内恢复数据库.","a":true,"e":"每日备份+交易记录将恢复到需要的时间."}]
+  [{"s":"在托管数据库中，索引和查询速度也由云服务商负责。","a":false,"e":"云服务商管理基础设施、更新和备份。模式、索引和查询质量由客户负责。"},
+   {"s":"启用 HA 的实例通常比不启用的更贵。","a":true,"e":"另一可用区还运行着一台服务器 (standby)——计算费用大约翻倍。"},
+   {"s":"可以向只读副本发送 INSERT 查询。","a":false,"e":"副本只能读取。所有写操作都要发到主服务器。"},
+   {"s":"借助 PITR，可以把数据库恢复到保留期内的任意一分钟。","a":true,"e":"凭借每日备份 + 事务日志，可以还原到所需那一分钟的状态。"}]
   </script></div>
 </section>
 
@@ -753,7 +753,7 @@ code{color:var(--accent)}
   <table><thead><tr><th>工具</th><th>作用</th><th>是否必需？</th></tr></thead><tbody>
     <tr><td>电脑 + 现代浏览器</td><td>教材中的控制台模拟器和 SQL 编辑器（SQLite 在浏览器中运行）</td><td>是</td></tr>
     <tr><td>SQL 客户端：<code>psql</code>、DBeaver 或 pgAdmin</td><td>连接真实数据库并发送查询</td><td>用于课后作业</td></tr>
-    <tr><td>在 Docker 桌面 （<code>docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:16</code>)</td><td>不依赖云，在自己电脑上运行 PostgreSQL 进行练习</td><td>可选</td></tr>
+    <tr><td>Docker Desktop (<code>docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:16</code>)</td><td>不依赖云，在自己电脑上运行 PostgreSQL 进行练习</td><td>可选</td></tr>
     <tr><td>云账户（免费层级或学生计划）：Cloud SQL、Amazon RDS、Azure Database、Yandex Managed PostgreSQL 或本地提供商</td><td>真实的托管实例</td><td>可选——课堂上用模拟器即可</td></tr>
   </tbody></table></div>
   <div class="callout warn"><span class="ct">费用与安全规则</span><p>托管数据库是云中最容易“悄悄花钱”的资源之一：即使你不使用，它也全天 24 小时运行。在真实账户中请选择最小规格，HA 和副本仅为测试而短暂开启，实验结束后<b>删除</b>实例以及不需要的快照。不要把数据库密码写进代码。</p></div>
@@ -808,57 +808,57 @@ code{color:var(--accent)}
     var w=document.getElementById('a15-con'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var P=null, reps=[], snaps=0, done={}, nrep=0;
-    var MIS=[['NEW','创建一个没有公共IP的PostgreSQL实例，或仅允许一个IP （/32），备份至少7天'],['HA','设置了 YES ，进行故障转换测试 （暂停不到 1 分钟）'],['REP','添加报表的阅读副本'],['SNAP','手动拍摄快照'],['PITR','使用 PITR 恢复数据库到 10 分钟前的状态'],['DEL','删除保护并将主实例与最终快照一起移除']];
+    var MIS=[['NEW','创建 PostgreSQL 实例：不设公网 IP 或只放行单个 IP (/32)，备份至少保留 7 天'],['HA','在启用 HA 的情况下做 failover 测试（中断少于 1 分钟）'],['REP','为报表添加只读副本'],['SNAP','手动制作快照 (snapshot)'],['PITR','用 PITR 把数据库恢复到 10 分钟前的状态'],['DEL','关闭删除保护，制作最终快照并删除主实例']];
     function log(t){var l=q('.a15-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=q('.a15-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
-      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Konsol holatini skrinshot qilib hisobotga qo‘shing.'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 所有任务已完成！请把控制台状态截图放进报告。'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('任务完成： '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function form(){var e=q('.a15-eng').value.split('|'), t=q('.a15-tier').value.split('|');
       return {name:q('.a15-name').value.trim(),eng:e[0],port:+e[1],lic:+e[2],tier:t[0],spec:t[1],tp:+t[2],gb:Math.max(10,parseInt(q('.a15-gb').value,10)||10),ret:+q('.a15-ret').value,ha:q('.a15-ha').checked,pub:q('.a15-pub').checked,cidr:q('.a15-cidr').value.trim(),prot:q('.a15-prot').checked};}
     function hourly(f){ if(!f) return 0; return (f.tp+f.lic)*(f.ha?2:1)+f.gb*0.00017*(f.ha?2:1)+(f.ret>0?f.gb*0.00004:0); }
     function total(){ var c=0; if(P && P.st!=='del') c+=hourly(P); reps.forEach(function(r){ if(r.st!=='del') c+=r.tp+r.gb*0.00017; }); c+=snaps*0.002; return c; }
     function kpi(){var h=total(); q('.a15-ph').textContent=h.toFixed(3)+' $'; q('.a15-pm').textContent=(h*730).toFixed(2)+' $'; q('.a15-sn').textContent=snaps; q('.a15-rn').textContent=reps.filter(function(r){return r.st!=='del';}).length;}
-    function quote(){var f=form(); q('.a15-quote').textContent='Narx (shartli): '+hourly(f).toFixed(3)+' $/soat ≈ '+(hourly(f)*730).toFixed(2)+' $/oy · '+f.spec+(f.ha?' · HA: hisoblash x2':'')+' · port '+f.port;}
+    function quote(){var f=form(); q('.a15-quote').textContent='价格（假设值）： '+hourly(f).toFixed(3)+' $/小时 ≈ '+(hourly(f)*730).toFixed(2)+' $/oy · '+f.spec+(f.ha?' · HA：计算 x2':'')+' · port '+f.port;}
     function ep(x){return x.pub?(x.name+'.db.bulut.example (ommaviy: 198.51.100.'+(20+x.n)+')'):(x.name+'.private (10.0.2.'+(5+x.n)+')');}
-    function st(s){return s==='run'?'<span class="a15-st run">ishlamoqda</span>':s==='del'?'<span class="a15-st del">o‘chirilgan</span>':'<span class="a15-st wait">'+s+'</span>';}
+    function st(s){return s==='run'?'<span class="a15-st run">运行中</span>':s==='del'?'<span class="a15-st del">已删除</span>':'<span class="a15-st wait">'+s+'</span>';}
     function table(){var tb=q('.a15-tb'); tb.innerHTML=''; var all=(P?[P]:[]).concat(reps);
-      if(!all.length){tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">尚未有实例</td></tr>';kpi();return;}
+      if(!all.length){tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">尚无实例</td></tr>';kpi();return;}
       all.forEach(function(x){var tr=document.createElement('tr'); tr.innerHTML='<td>'+x.name+'</td><td>'+(x.role==='p'?'主程序'+(x.ha?' + standby':''):'replika')+'</td><td>'+x.eng+' / '+x.tier+'</td><td>'+st(x.st)+'</td><td class="a15-ep">'+(x.st==='del'?'—':ep(x))+'</td>'; tb.appendChild(tr);}); kpi();}
     function safeNet(f){ return !f.pub || /\/32$/.test(f.cidr); }
     function cidrOk(c){ return /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(c); }
-    function netWarn(f){ if(f.pub && f.cidr==='0.0.0.0/0') log('XAVF: baza butun internetdan ulanishga ochiq (0.0.0.0/0)! Botlar 5432/3306 portlarini doimiy skanerlaydi. Faqat o‘z IP manzilingizni /32 bilan qo‘shing yoki ommaviy IP’ni o‘chiring.'); }
+    function netWarn(f){ if(f.pub && f.cidr==='0.0.0.0/0') log('危险：数据库向整个互联网开放连接 (0.0.0.0/0)！机器人不断扫描 5432/3306 端口。请只添加你自己的 IP（/32），或去掉公网 IP。'); }
     function live(){ return P && P.st==='run'; }
     q('.a15-create').addEventListener('click',function(){
-      var f=form(); if(P && P.st!=='del'){log('这个练习只需要一个主实例.请先删除它，或者使用"应用编辑".');return;}
-      if(!/^[a-z][a-z0-9-]{2,40}$/.test(f.name)){log('名称：以小拉丁字母开头，341个符号，只有az，09和一个斜线.');return;}
-      if(f.pub && !cidrOk(f.cidr)){log('Ruxsat etilgan tarmoq CIDR formatida bo‘lishi kerak, masalan 203.0.113.25/32.');return;}
-      f.n=1; f.role='p'; f.st='yaratilmoqda'; P=f; reps=[]; table(); log(f.name+' yaratilmoqda: '+f.eng+', '+f.spec+', '+f.gb+' GB, zaxira '+(f.ret?f.ret+' kun':'O‘CHIQ')+(f.ha?', HA':'')+'.'); netWarn(f);
-      if(!f.ret) log('注意： 开启自动备份 PITR 不能工作，如果数据丢失无法恢复.');
-      setTimeout(function(){ if(P!==f) return; f.st='run'; table(); log(f.name+' tayyor. Endpoint: '+ep(f)+', port '+f.port+'.'); if(f.eng.indexOf('PostgreSQL')===0 && safeNet(f) && f.ret>=7) ok('NEW'); },1200);
+      var f=form(); if(P && P.st!=='del'){log('本练习只需一个主实例。请先删除它，或使用“应用设置”。');return;}
+      if(!/^[a-z][a-z0-9-]{2,40}$/.test(f.name)){log('名称：以小写拉丁字母开头，3–41 个字符，只能含 a–z、0–9 和连字符。');return;}
+      if(f.pub && !cidrOk(f.cidr)){log('授权网络必须为 CIDR 格式，例如 203.0.113.25/32。');return;}
+      f.n=1; f.role='p'; f.st='yaratilmoqda'; P=f; reps=[]; table(); log(f.name+' 正在创建： '+f.eng+', '+f.spec+', '+f.gb+' GB，备份 '+(f.ret?f.ret+' kun':'关')+(f.ha?', HA':'')+'.'); netWarn(f);
+      if(!f.ret) log('注意：自动备份已关闭——PITR 无法使用，数据一旦丢失无法恢复。');
+      setTimeout(function(){ if(P!==f) return; f.st='run'; table(); log(f.name+' 已就绪。Endpoint： '+ep(f)+', port '+f.port+'.'); if(f.eng.indexOf('PostgreSQL')===0 && safeNet(f) && f.ret>=7) ok('NEW'); },1200);
     });
-    q('.a15-mod').addEventListener('click',function(){ if(!live()){log('我们需要一个现有实例.');return;} var f=form();
-      if(f.pub && !cidrOk(f.cidr)){log('CIDR formati noto‘g‘ri: masalan, 203.0.113.25/32');return;}
-      if(f.gb<P.gb){log('无法缩小磁盘容量 （只能增加）. '+P.gb+' GB qoldi.'); f.gb=P.gb; q('.a15-gb').value=P.gb;}
+    q('.a15-mod').addEventListener('click',function(){ if(!live()){log('需要先有一个运行中的实例。');return;} var f=form();
+      if(f.pub && !cidrOk(f.cidr)){log('CIDR 格式错误：示例 203.0.113.25/32');return;}
+      if(f.gb<P.gb){log('磁盘容量不能缩小（只能扩大）。 '+P.gb+' GB 剩余。'); f.gb=P.gb; q('.a15-gb').value=P.gb;}
       var ch=[]; ['tier','ha','ret','pub','cidr','prot','gb'].forEach(function(k){ if(P[k]!==f[k]) ch.push(k); });
-      if(!ch.length){log('O‘zgarish yo‘q.');return;}
-      ['tier','spec','tp','ha','ret','pub','cidr','prot','gb'].forEach(function(k){P[k]=f[k];}); table(); log('Sozlamalar qo‘llandi: '+ch.join(', ')+(ch.indexOf('tier')>=0?' (sinf o‘zgarishi qisqa qayta ishga tushishni talab qiladi)':'')+'.'); netWarn(P);
+      if(!ch.length){log('没有任何更改。');return;}
+      ['tier','spec','tp','ha','ret','pub','cidr','prot','gb'].forEach(function(k){P[k]=f[k];}); table(); log('设置已应用： '+ch.join(', ')+(ch.indexOf('tier')>=0?' （更改规格需要短暂重启）':'')+'.'); netWarn(P);
       if(P.eng.indexOf('PostgreSQL')===0 && safeNet(P) && P.ret>=7) ok('NEW'); });
-    q('.a15-fail').addEventListener('click',function(){ if(!live()){log('没有正在运行的主实例.');return;}
-      if(P.ha){ log('区域A失效了...终端已进入待机状态 （区域B）. 应用暂停~40秒. 没有数据丢失 （同步复制）.'); ok('HA'); }
-      else log('区域A失效了. 是否 不是：除非提供商重启实例，否则数据库将无法运行 （条件：1530分钟或更长时间）. 在表格中选择YES，然后单击"应用修改".'); });
-    q('.a15-rep').addEventListener('click',function(){ if(!live()){log('副本只能从正在运行的主实例中获取.');return;}
-      if(P.ret===0){log('必须启用自动备份 （交易日志） 来创建副本.');return;}
-      nrep++; var r={name:P.name+'-replica-'+nrep,role:'r',eng:P.eng,tier:P.tier,tp:P.tp,gb:P.gb,pub:false,n:10+nrep,st:'yaratilmoqda'}; reps.push(r); table(); log(r.name+' 正在创建 （非同步的副本，仅供阅读）.');
-      setTimeout(function(){ if(r.st==='del') return; r.st='run'; table(); log(r.name+' tayyor. Hisobot so‘rovlarini shu endpoint’ga yo‘naltiring. Replikatsiya kechikishi: ~0.4 s.'); ok('REP'); },1000); });
-    q('.a15-snap').addEventListener('click',function(){ if(!live()){log('你需要一个正在运行的实例来进行快照.');return;} snaps++; kpi(); log('Snapshot '+P.name+'-snap-'+snaps+' olindi ('+P.gb+' 它会存储到你删除它，并且需要收取存储费用.'); ok('SNAP'); });
-    q('.a15-pitr').addEventListener('click',function(){ if(!live()){log('需要一个运行的实例来执行PITR.');return;}
-      if(!P.ret){log('不能使用PITR：自动备份已关闭. 即使您不喜欢备份，也无法从启动时恢复到之前的状态.');return;}
-      log('PITR： 新实例 '+P.name+'-restored 创建的数据库是 10 分钟前的原始数据库. 验证后，您可以将应用程序连接到它或移动所需的表格.'); ok('PITR'); });
-    q('.a15-del').addEventListener('click',function(){ if(!P||P.st==='del'){log('没有主实例可删除.');return;}
-      if(P.st!=='run'){log('这个实例还没有准备好.');return;}
-      if(P.prot){log('拒绝：已启动删除保护. 在表单上选择一个标签，然后点击"应用更改".');return;}
+    q('.a15-fail').addEventListener('click',function(){ if(!live()){log('没有运行中的主实例。');return;}
+      if(P.ha){ log('可用区 A 发生故障……endpoint 已切换到 standby（可用区 B）。应用中断约 40 秒。数据没有丢失（同步复制）。'); ok('HA'); }
+      else log('可用区 A 发生故障。未启用 HA：在云服务商恢复实例之前数据库不可用（示意：15–30 分钟或更久）。请在表单中勾选 HA，然后点击“应用设置”。'); });
+    q('.a15-rep').addEventListener('click',function(){ if(!live()){log('副本只能从运行中的主实例创建。');return;}
+      if(P.ret===0){log('创建副本前必须启用自动备份（事务日志）。');return;}
+      nrep++; var r={name:P.name+'-replica-'+nrep,role:'r',eng:P.eng,tier:P.tier,tp:P.tp,gb:P.gb,pub:false,n:10+nrep,st:'yaratilmoqda'}; reps.push(r); table(); log(r.name+' 正在创建（异步副本，只读）。');
+      setTimeout(function(){ if(r.st==='del') return; r.st='run'; table(); log(r.name+' 已就绪。请把报表查询发到这个 endpoint。复制延迟：约 0.4 s。'); ok('REP'); },1000); });
+    q('.a15-snap').addEventListener('click',function(){ if(!live()){log('制作快照需要运行中的实例。');return;} snaps++; kpi(); log('Snapshot '+P.name+'-snap-'+snaps+' 已创建（'+P.gb+' GB）。它会一直保留到你删除为止，存储要收费。'); ok('SNAP'); });
+    q('.a15-pitr').addEventListener('click',function(){ if(!live()){log('PITR 需要运行中的实例。');return;}
+      if(!P.ret){log('无法使用 PITR：自动备份已关闭。即使现在开启，也无法恢复开启时刻之前的状态。');return;}
+      log('PITR：新实例 '+P.name+'-restored 已按 10 分钟前的状态创建（原数据库未变）。检查无误后，可让应用连接它，或复制所需的表。'); ok('PITR'); });
+    q('.a15-del').addEventListener('click',function(){ if(!P||P.st==='del'){log('没有可删除的主实例。');return;}
+      if(P.st!=='run'){log('实例尚未就绪。');return;}
+      if(P.prot){log('已拒绝：deletion protection 处于开启状态。请在表单中取消勾选，然后点击“应用设置”。');return;}
       var fin=q('.a15-final').checked; if(fin){snaps++;}
-      P.st='del'; reps.forEach(function(r){r.st='del';}); table(); log(P.name+' 它们的复制品被删除了.'+(fin?' 保存了最后的快照.':' 无法获取最终快照 无法恢复数据.'));
+      P.st='del'; reps.forEach(function(r){r.st='del';}); table(); log(P.name+' 及其副本已删除。'+(fin?' 最终快照已保存。':' 未制作最终快照——数据无法找回。'));
       if(fin && done.NEW) ok('DEL'); });
     ['.a15-eng','.a15-tier','.a15-gb','.a15-ret','.a15-ha','.a15-pub','.a15-cidr'].forEach(function(s){ q(s).addEventListener('change',quote); q(s).addEventListener('input',quote); });
     quote(); mis(); kpi();
@@ -887,15 +887,15 @@ code{color:var(--accent)}
     function upd(){ var e=q('.a15-c-eng').value.split('|'), u=q('.a15-c-user').value.trim(), h=q('.a15-c-host').value.trim(), p=q('.a15-c-port').value.trim(), d=q('.a15-c-db').value.trim(), s=q('.a15-c-ssl').value;
       var url=e[0]+'://'+u+'@'+h+':'+p+'/'+d+(e[0]==='postgresql'?'?sslmode='+s:'?ssl-mode='+(s==='disable'?'DISABLED':s==='require'?'REQUIRED':'VERIFY_IDENTITY'));
       var m=[];
-      if(u==='postgres'||u==='root'||u==='admin'||u==='sa') m.push(['bad','Ilova administrator ('+u+'） 的名称：创建一个独立的，限制权限的用户 （例如 hemis_app）.']);
-      else if(!u) m.push(['bad','没有用户名']); else m.push(['ok','应用程序的单独用户是很好的.']);
-      if(s==='disable') m.push(['bad','开放的SSL：密码和数据在网络上传输时不会被加密.']); else m.push(['ok','连接是加密的 （SSL： '+s+').']);
-      if(!/^\d+$/.test(p)) m.push(['bad','端口必须是一个号码.']); else if(+p!==+e[1]) m.push(['bad','注意： 已选的引擎的标准端口 '+e[1]+'.']); else m.push(['ok','Port standart: '+p+'.']);
-      if(/\.private$|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) m.push(['ok','隐私地址：数据库无法访问.']); else m.push(['bad','Ommaviy host: xususiy endpoint (masalan, hemis-lab-db.private yoki 10.0.2.5) afzal.']);
-      if(!/^[a-z_][a-z0-9_]*$/.test(d)) m.push(['bad','只有小拉丁字母，数字和底线在基础名称中使用.']); else m.push(['ok','数据库名称是正确的']);
+      if(u==='postgres'||u==='root'||u==='admin'||u==='sa') m.push(['bad','应用管理员 ('+u+'）：应用不要用它连接。请另建一个权限受限的用户（例如 hemis_app）。']);
+      else if(!u) m.push(['bad','用户名为空。']); else m.push(['ok','为应用单独建用户——很好。']);
+      if(s==='disable') m.push(['bad','SSL 已关闭：密码和数据在网络上未加密传输。']); else m.push(['ok','连接已加密（SSL： '+s+').']);
+      if(!/^\d+$/.test(p)) m.push(['bad','端口必须是数字。']); else if(+p!==+e[1]) m.push(['bad','注意：所选引擎的默认端口是 '+e[1]+'.']); else m.push(['ok','默认端口： '+p+'.']);
+      if(/\.private$|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) m.push(['ok','私有地址：数据库未暴露在互联网上。']); else m.push(['bad','公网主机：建议使用私有 endpoint（例如 hemis-lab-db.private 或 10.0.2.5）。']);
+      if(!/^[a-z_][a-z0-9_]*$/.test(d)) m.push(['bad','数据库名只能使用小写拉丁字母、数字和下划线。']); else m.push(['ok','数据库名正确。']);
       var o=q('.a15-out'); o.innerHTML=''; var a=document.createElement('div'); a.textContent=url; o.appendChild(a);
       var good=0; m.forEach(function(x){var d2=document.createElement('div'); d2.className=x[0]==='ok'?'a15-ok':'a15-bad'; d2.textContent=(x[0]==='ok'?'✓ ':'✗ ')+x[1]; o.appendChild(d2); if(x[0]==='ok') good++;});
-      if(good===m.length){var f=document.createElement('div'); f.className='a15-ok'; f.innerHTML=':ik-kubok: Xavfsiz ulanish satri tayyor! Uni hisobotga ko‘chiring.'; o.appendChild(f);} }
+      if(good===m.length){var f=document.createElement('div'); f.className='a15-ok'; f.innerHTML=':ik-kubok: 安全的连接字符串已生成！请把它复制到报告中。'; o.appendChild(f);} }
     w.querySelectorAll('input,select').forEach(function(x){x.addEventListener('input',upd); x.addEventListener('change',upd);});
     q('.a15-c-eng').addEventListener('change',function(){ q('.a15-c-port').value=q('.a15-c-eng').value.split('|')[1]; upd(); });
     upd();
@@ -904,10 +904,10 @@ code{color:var(--accent)}
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"没有 HA 的区域故障","task":"<p>电站在一个区域，数据中心的电源断了.</p>","predict":{"q":"附录的情况如何？","o":["没有任何感觉","在恢复基础实例之前无法运行","副本会自动主并接受写入","数据将会被删除"],"a":1},"result":"数据库暂时无法使用","why":"没有待机状态 没有替换服务器.提供商将重建实例，但这需要几分钟.","more":"Ma’lumotlar odatda disk va zaxirada saqlanib qoladi; muammo — <b>mavjudlik</b>, yo‘qotish emas."},
-   {"t":"Replikaga yozish","task":"<p>程序员错误地将应用程序的所有请求转移到读取复制端点. 学生按下了\"提交请求\" （INSERT）.</p>","predict":{"q":"Natija qanday?","o":["Ariza saqlanadi","返回仅读错误","应用程序存储两次","副本将成为主服务器"],"a":1},"result":"仅读模式错误","why":"副本是只读的：在PostgreSQL中，比如cannot execute INSERT in a read-only transaction.","more":"写入请求会被发送到主端点，而报告则被发送到副本."},
-   {"t":"Zaxira o‘chiq","task":"<p>Instansiya avtomatik zaxirasiz yaratilgan. Kecha kimdir <code>DELETE FROM baholar;</code> buyrug‘ini WHERE’siz bajardi. Bugun zaxirani yoqdingiz.</p>","predict":{"q":"我们可以使用PITR恢复昨晚的状态吗？","o":["是的，在任何时间","没有  在备份启动之前没有状态","是的，但只有一个小时.","提供商支持服务将会恢复"],"a":1},"result":"Tiklab bo‘lmaydi","why":"只有在备份和日志记录期间，PITR才能工作.当备份被关闭时，没有任何存储.","more":"因此，在创建实例的第一分钟后备份就会启动."},
-   {"t":"0.0.0.0/0","task":"<p>Ommaviy IP berilgan, ruxsat etilgan tarmoq: <code>0.0.0.0/0</code>, administrator paroli <code>123456</code>.</p>","predict":{"q":"最可能的后果？","o":["没有人能找到","在很短的时间内，自动扫描器会发现并收集密码.","提供者自行阻止连接","只有在乌兹别克斯坦才能连接"],"a":1},"result":"Hujumga ochiq","why":"网络机器人经常扫描特定的端口 （5432，3306，1433），并测试简单的密码.","more":"只有四个简单的解决方案：私有IP，/32访问权限，强密码和SSL."}]
+  [{"t":"无 HA 时的可用区故障","task":"<p>实例位于单一可用区，HA 关闭。数据中心突然断电。</p>","predict":{"q":"应用会怎样？","o":["察觉不到任何影响","实例恢复之前数据库不可用","副本自动升为主库并接受写入","数据必然丢失"],"a":1},"result":"数据库暂时不可用","why":"没有 standby，就没有可顶替的服务器。云服务商会恢复实例，但需要数分钟。","more":"数据通常仍保存在磁盘和备份中；问题在于<b>可用性</b>，而不是丢失。"},
+   {"t":"向副本写入","task":"<p>开发者误把应用的所有查询都指向了只读副本的 endpoint。一名学生点击了“提交申请”按钮 (INSERT)。</p>","predict":{"q":"结果是什么？","o":["申请被保存","返回“read-only”错误","申请被保存两次","副本变成主服务器"],"a":1},"result":"只读模式错误","why":"副本只能读取：例如在 PostgreSQL 中会出现 “cannot execute INSERT in a read-only transaction”。","more":"写查询发到主 endpoint，报表发到副本。"},
+   {"t":"备份已关闭","task":"<p>实例创建时未启用自动备份。昨天有人执行了不带 WHERE 的 <code>DELETE FROM baholar;</code>。今天你开启了备份。</p>","predict":{"q":"能用 PITR 恢复昨天的状态吗？","o":["能，可到任意一分钟","不能——没有开启备份之前的状态","能，但只能回退 1 小时","云服务商的支持团队一定能恢复"],"a":1},"result":"无法恢复","why":"PITR 只在有备份和日志记录的时段内有效。未开启备份时什么都没有保存。","more":"因此应从实例创建的第一分钟起就开启备份。"},
+   {"t":"0.0.0.0/0","task":"<p>分配了公网 IP，授权网络：<code>0.0.0.0/0</code>，管理员密码 <code>123456</code>。</p>","predict":{"q":"最可能的后果？","o":["没有人能找到它","自动扫描器很快就会发现并开始尝试密码","云服务商会自行阻止连接","只能从乌兹别克斯坦连接"],"a":1},"result":"易受攻击","why":"互联网上的机器人不断扫描常见端口（5432、3306、1433）并尝试简单密码。","more":"私有 IP、/32 放行、强密码和 SSL——四项简单措施。"}]
   </script></div>
 </section>
 
@@ -917,12 +917,12 @@ code{color:var(--accent)}
 
   <h3>1. 创建实例的步骤</h3>
   <div class="w-order" data-title="启动托管 SQL 数据库的顺序"><script type="application/json">
-  ["选择引擎和版本 （例如PostgreSQL 16）","设置实例名称和管理员密码","选择类 （vCPU/ RAM） 和磁盘大小","启用 HA 和自动备份 （保存时间）","网络设置：允许私有IP或只访问所需的IP， SSL是强制性的","创建实例并通过终端连接","为应用程序创建独立的用户，数据库和表格","在运行结束时解除保护并删除实例与最终快照"]
+  ["选择引擎和版本（例如 PostgreSQL 16）","设置实例名称和管理员密码","选择规格 (vCPU/RAM) 和磁盘容量","启用 HA 和自动备份（保留期）","配置网络：使用私有 IP 或只放行必要的 IP，强制 SSL","创建实例并通过 endpoint 连接","为应用创建单独的用户、数据库和表","用完后关闭删除保护，制作最终快照并删除实例"]
   </script></div>
 
   <h3>2. 概念 ↔ 任务</h3>
   <div class="w-match" data-title="配对"><script type="application/json">
-  [["当主服务器故障时自动切换到另一个区域的副本","是 （Multi-AZ） 和故障转换"],["在不加载主服务器的情况下获取分支机构报告","只读副本"],["Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish","PITR"],["在升级之前手动复制完整版本","Snapshot"],["只能从大学的 IP 地址连接","已获准的网络 （CIDR）"],["应用程序代码中的替代密码存储","机密管理器 （Secret Manager， Key Vault） 的服务"]]
+  [["主服务器宕机时自动切换到另一可用区的副本","HA (Multi-AZ) 与 failover"],["生成教务办报表而不给主服务器增加负载","只读副本"],["恢复到昨天 14:05 误执行 DELETE 之前的状态","PITR"],["升级到新版本前手动制作的完整副本","快照（Snapshot）"],["只允许从大学 IP 地址连接数据库","授权网络 (CIDR)"],["应用代码中用来代替明文密码的存放处","机密管理服务 (Secret Manager, Key Vault)"]]
   </script></div>
 
   <h3>3. 创建考勤表（DDL）</h3>
@@ -1057,7 +1057,7 @@ ha = input().strip()
 gb = int(input())
 rep = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.03\nyoq\n20\n0","out":"Hisoblash: 21.90 $\nDisk: 2.00 $\nJami: 23.90 $","nom":"oddiy"},{"in":"0.03\nha\n20\n1","out":"Hisoblash: 65.70 $\nDisk: 6.00 $\nJami: 71.70 $","nom":"HA + 1 replika"},{"in":"0.13\nha\n100\n2","out":"Hisoblash: 379.60 $\nDisk: 40.00 $\nJami: 419.60 $"},{"in":"0.012\nyoq\n10\n0","out":"Hisoblash: 8.76 $\nDisk: 1.00 $\nJami: 9.76 $","nom":"eng kichik"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.03\nyoq\n20\n0","out":"Hisoblash: 21.90 $\nDisk: 2.00 $\nJami: 23.90 $","nom":"普通"},{"in":"0.03\nha\n20\n1","out":"Hisoblash: 65.70 $\nDisk: 6.00 $\nJami: 71.70 $","nom":"HA + 1 个副本"},{"in":"0.13\nha\n100\n2","out":"Hisoblash: 379.60 $\nDisk: 40.00 $\nJami: 419.60 $"},{"in":"0.012\nyoq\n10\n0","out":"Hisoblash: 8.76 $\nDisk: 1.00 $\nJami: 9.76 $","nom":"最小"}]</script>
   <script type="text/plain" class="yechim">
 narx = float(input())
 ha = input().strip()
@@ -1118,7 +1118,7 @@ if soat < muddat * 60:
 else:
     print("Tiklab bo‘lmaydi")
   </script>
-  <script type="application/json" class="testlar">[{"in":"7\n168","out":"Tiklash mumkin","nom":"aynan chegara"},{"in":"7\n200","out":"Tiklab bo‘lmaydi"},{"in":"0\n0","out":"Tiklab bo‘lmaydi","nom":"zaxira o‘chiq"},{"in":"1\n5","out":"Tiklash mumkin"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7\n168","out":"Tiklash mumkin","nom":"恰好等于边界值"},{"in":"7\n200","out":"Tiklab bo‘lmaydi"},{"in":"0\n0","out":"Tiklab bo‘lmaydi","nom":"备份已关闭"},{"in":"1\n5","out":"Tiklash mumkin"}]</script>
   <script type="text/plain" class="yechim">
 muddat = int(input())
 soat = int(input())
@@ -1185,11 +1185,11 @@ ORDER BY orta DESC;
     <div><span class="e">:ik-robot:</span><b>Telegram机器人</b>小机器人用最小规格加每日备份就够了——等用户多了再上高可用（HA）。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"在管理的SQL数据库中，哪些工作仍然由客户 （您） 负责？","o":["优化索引和查询","安装MBB安全","替换服务器的磁盘","数据中心冷却"],"a":0,"e":"基础设施是供应商提供的，但设计和请求质量则由客户提供."},
-   {"q":"如果主服务器崩，我们需要什么设置才能继续记录？","o":["是 （在其他区域待机）","只读副本","Qo‘lda snapshot","Kattaroq disk"],"a":0,"e":"备用是同步的副本，在故障转换中扮演主角."},
-   {"q":"Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish uchun nima ishlatiladi?","o":["PITR （恢复时间点）","Replikani o‘chirish","Sinfni kattalashtirish","SSL’ni yoqish"],"a":0,"e":"基于 PITR 的备份和日志 ，可以在任何时刻恢复 （存储时间内）."},
-   {"q":"哪个连接线最安全？","o":["postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=verify-full","postgresql://postgres@203.0.113.7:5432/hemis?sslmode=disable","mysql://root@db.example:3306/hemis","postgresql://admin:123456@0.0.0.0:5432/hemis"],"a":0,"e":"Alohida foydalanuvchi, xususiy manzil, sertifikatni tekshiruvchi SSL; parol satrda yo‘q."},
-   {"q":"启动了YES，每个复制实例计算的服务器费用是多少？","o":["3 ta","1 ta","2 ta","4 ta"],"a":0,"e":"Asosiy + standby + replika = 3 nusxa."}]
+  [{"q":"在托管 SQL 数据库中，哪项工作仍由客户（你）承担？","o":["优化索引和查询","安装 DBMS 安全补丁","更换服务器磁盘","给数据中心降温"],"a":0,"e":"基础设施归云服务商，但模式和查询质量归客户。"},
+   {"q":"要在主服务器宕机后继续写入，需要哪项配置？","o":["HA（另一可用区的 standby）","只读副本","手动快照","更大的磁盘"],"a":0,"e":"standby 是同步副本，failover 时接任主库角色。"},
+   {"q":"用什么恢复到昨天 14:05 误执行 DELETE 之前的状态？","o":["PITR（时间点恢复）","删除副本","提升规格","启用 SSL"],"a":0,"e":"PITR 依靠备份和日志恢复任意一分钟（限保留期内）。"},
+   {"q":"哪个连接字符串最安全？","o":["postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=verify-full","postgresql://postgres@203.0.113.7:5432/hemis?sslmode=disable","mysql://root@db.example:3306/hemis","postgresql://admin:123456@0.0.0.0:5432/hemis"],"a":0,"e":"单独的用户、私有地址、校验证书的 SSL；字符串中不含密码。"},
+   {"q":"启用 HA 且带 1 个副本的实例，要为几台服务器支付计算费用？","o":["3 ta","1 ta","2 ta","4 ta"],"a":0,"e":"主实例 + standby + 副本 = 3 份。"}]
   </script></div>
 </section>
 
@@ -1226,7 +1226,7 @@ ORDER BY orta DESC;
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“云数据库：SQL 与 NoSQL 技术比较”</b>（6 学时）。本次实验你接触的是 SQL 一侧。针对你所选变体中的系统完成：1）数据模型——至少 4 张表及其列和关系（ER 图）；2）托管 SQL 实例的参数（引擎、规格、HA、备份期限、是否需要副本）及理由；3）推测该系统的哪一部分更适合用 NoSQL 数据库（下次实验的主题）；4）按示意价格计算月度费用。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["这是一个大学的 HEMIS 系统：学生，科目，成绩和招生.","葡萄酒市场的小商店：产品，订单，客户和仓库.","城市的诊所：患者，医生，队列和诊断.","图书馆：书籍，作者，学生和租户.","公共汽车：路线，巴士，司机和航班.","果机器人提供菜单，订单，快递和地址.","健身俱乐部：会员，订阅，教练和训练时间表.","这是一个简化的Pay/Click支付模式：钱包，交易和商家.","学校的电子日记：学生，班级，科目和成绩.","酒店：房间，客人，预订和费用.","信息技术园区居民名录：公司，项目，员工和报告.","租车：汽车，客户，合同和罚款."]
+  ["类似大学 HEMIS 的系统：学生、课程、成绩、考勤。","Uzum Market 上的小店：商品、订单、客户、仓库。","市级门诊部：患者、医生、预约排号、诊断。","图书馆：图书、作者、读者、借阅记录。","公交公司：线路、公交车、司机、班次。","通过 Telegram 机器人订餐配送：菜单、订单、配送员、地址。","健身俱乐部：会员、会员卡、教练、课程表。","类似 Payme/Click 的支付系统简化模型：钱包、交易、商户。","学校电子记分册：学生、班级、科目、成绩。","酒店：客房、客人、预订、付款。","IT Park 入驻企业名录：公司、项目、员工、报告。","汽车租赁：车辆、客户、合同、罚单。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1424,7 +1424,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1438,7 +1438,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1447,7 +1447,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1570,7 +1570,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "laboratoriya", "num": 18, "prog": "bulut", "title": "使用 Kubernetes 部署和管理容器", "lead": "用<code>docker run</code>运行一个容器很简单。可如果在Uzum打折日需要同样的容器50个，其中一个崩了，新版本又要在用户无感知的情况下发布呢？这就是<b>Kubernetes</b>的工作。今天你将在kubectl练习器中“实时”管理集群：创建Deployment、扩缩容、用Service对外开放、更新和回滚版本、删除Pod观察自愈，并测试自动伸缩。", "duration": "2 个学时（80 分钟）", "goals": ["解释Kubernetes集群的组成（control plane、节点、pod、Deployment、ReplicaSet、Service）", "使用kubectl执行创建和伸缩Deployment、通过Service对外暴露、查看日志和状态的命令", "执行rolling update和rollback，并计算maxSurge/maxUnavailable参数", "编写Deployment的YAML清单，并找出其中的错误（selector、标签、镜像标签、资源）", "用Python模拟HPA自动伸缩公式和调度器（scheduler）逻辑", "说出托管Kubernetes服务（EKS、AKS、GKE）与本地工具（minikube、kind）的区别"], "plan": ["使用 Kubernetes 部署和管理容器"], "file": "18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A18", "kind": "laboratoriya", "num": 18, "prog": "bulut", "title": "使用 Kubernetes 部署和管理容器", "lead": "用<code>docker run</code>运行一个容器很简单。可如果在Uzum打折日需要同样的容器50个，其中一个崩了，新版本又要在用户无感知的情况下发布呢？这就是<b>Kubernetes</b>的工作。今天你将在kubectl练习器中“实时”管理集群：创建Deployment、扩缩容、用Service对外开放、更新和回滚版本、删除Pod观察自愈，并测试自动伸缩。", "duration": "2课时（80分钟）", "goals": ["解释Kubernetes集群的组成（control plane、节点、pod、Deployment、ReplicaSet、Service）", "使用kubectl执行创建和伸缩Deployment、通过Service对外暴露、查看日志和状态的命令", "执行rolling update和rollback，并计算maxSurge/maxUnavailable参数", "编写Deployment的YAML清单，并找出其中的错误（selector、标签、镜像标签、资源）", "用Python模拟HPA自动伸缩公式和调度器（scheduler）逻辑", "说出托管Kubernetes服务（EKS、AKS、GKE）与本地工具（minikube、kind）的区别"], "plan": ["使用 Kubernetes 部署和管理容器"], "file": "18_Kubernetes_yordamida_konteynerlarni_joylashtirish_va_boshqari.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -681,14 +681,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片之前，先试着自己说出定义。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Klaster (cluster)","d":"库伯内特所控制的机器集合：控制平面 （API服务器，调度器，控制器等） 和工作节点 （worker nodes），它们运行着子."},
-   {"t":"Pod","d":"在Kubernetes中最小的启动单元：一个或多个容器，共享IP地址和磁盘. Pod通常通过部署而不是手工创建."},
-   {"t":"Deployment","d":"声明所需状态的对象：哪个图像，有多少副本，什么更新策略.它通过ReplicaSet保持适当数量的子."},
-   {"t":"ReplicaSet","d":"确保正确的N个模块与所选选择器相匹配. Deployment会为每一个新版本 （image） 创建新的ReplicaSet，从而实现回滚."},
-   {"t":"Service","d":"O‘zgarib turadigan podlar guruhiga doimiy nom va IP beruvchi obyekt; trafikni teglar (labels) bo‘yicha podlarga taqsimlaydi. Turlari: ClusterIP (ichki), NodePort, LoadBalancer (tashqi)."},
-   {"t":"标签和选择器 （label，selector）","d":"Teg — obyektga yopishtirilgan «kalit=qiymat» (app=web). Selector — shu teglar bo‘yicha obyektlarni tanlash qoidasi. Deployment va Service podlarni aynan teglar orqali «taniydi»."},
-   {"t":"滚动更新和回滚","d":"逐步升级：将旧模块逐渐替换为新版本，服务不会停止. 回滚 回归之前的ReplicaSet （kubectl rollout undo）."},
-   {"t":"这是一个HPA （水平PodAutoscaler）","d":"Podlar sonini metrikaga (masalan, CPU yuklamasi) qarab avtomatik o‘zgartiruvchi obyekt. Formula: kerakli = ⌈joriy × joriy_yuklama / maqsad_yuklama⌉, min va max chegaralarda."}
+   {"t":"集群（cluster）","d":"由 Kubernetes 管理的一组机器：控制平面（control plane：API server、scheduler、控制器、etcd）和运行 Pod 的工作节点 (worker nodes)。"},
+   {"t":"Pod","d":"Kubernetes 中最小的部署单元：一个或多个容器，共享 IP 地址和磁盘。Pod 通常不是手工逐个创建，而是通过 Deployment 创建。"},
+   {"t":"Deployment","d":"声明期望状态的对象：用哪个镜像、多少副本 (replicas)、什么更新策略。它通过 ReplicaSet 把 Pod 数量维持在所需水平。"},
+   {"t":"ReplicaSet","d":"保证恰好有 N 个匹配 selector 的 Pod 在运行。每个新版本 (image)，Deployment 都创建新的 ReplicaSet——回滚因此得以实现。"},
+   {"t":"服务（Service）","d":"为不断变化的一组 Pod 提供固定名称和 IP 的对象；按标签 (labels) 把流量分给 Pod。类型：ClusterIP（内部）、NodePort、LoadBalancer（外部）。"},
+   {"t":"标签与选择器 (label, selector)","d":"标签是贴在对象上的“键=值”（app=web）。选择器是按这些标签挑选对象的规则。Deployment 和 Service 正是靠标签“认出” Pod。"},
+   {"t":"Rolling update 与 rollback","d":"分步升级到新版本：旧 Pod 逐步被新 Pod 替换，服务不中断。Rollback 是退回上一个 ReplicaSet (kubectl rollout undo)。"},
+   {"t":"HPA (Horizontal Pod Autoscaler)","d":"根据指标（如 CPU 负载）自动调整 Pod 数量的对象。公式：所需数 = ⌈当前数 × 当前负载 / 目标负载⌉，限制在 min 和 max 之间。"}
   ]
   </script></div>
 </section>
@@ -723,10 +723,10 @@ code{color:var(--accent)}
     <tr><td>在自有服务器上</td><td>kubeadm、k3s、Rancher</td><td>完全由你管理</td><td>特殊需求、自有数据中心</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"如果在部署中手动删除一个Pod，Kubernetes会创建新的Pod.","a":true,"e":"ReplicaSet可以保存任意数量的副本，如果实际状态低于预期数量，则会创建一个新的代码组."},
-   {"s":"服务以他们的IP地址来找到子.","a":false,"e":"节点的 IP 会变化.服务会根据标签 （selector） 来找到它们."},
-   {"s":"在滚动更新时，服务会完全停止.","a":false,"e":"随着更新的准备 ，将逐渐更换旧Pod . 如果用户正确设置了它们 ，就不会有任何故障 ."},
-   {"s":"在管理式的 Kubernetes 中，控制平面由提供者来控制.","a":true,"e":"API server, etcd va boshqa boshqaruv komponentlari provayder zimmasida; siz ilovalar va tugunlar bilan ishlaysiz."}]
+  [{"s":"手动删除 Deployment 中的一个 Pod，Kubernetes 会新建一个补上。","a":true,"e":"ReplicaSet 维持期望的副本数——实际少于期望时就创建新 Pod。"},
+   {"s":"Service 按 Pod 的 IP 地址找到它们。","a":false,"e":"Pod 的 IP 会变化。Service 按标签 (selector) 找到它们。"},
+   {"s":"rolling update 期间服务完全停止。","a":false,"e":"随着新 Pod 就绪，旧 Pod 逐步被替换——（配置正确时）用户感觉不到中断。"},
+   {"s":"在托管 Kubernetes（EKS、AKS、GKE）中，control plane 由云服务商管理。","a":true,"e":"API server、etcd 等控制组件由云服务商负责；你处理应用和节点。"}]
   </script></div>
 </section>
 
@@ -778,9 +778,9 @@ code{color:var(--accent)}
     var scr=q('.a18-scr'), inp=q('.a18-cmd'), hist=[], hi=0;
     var NODES=[{n:'node-1',up:true},{n:'node-2',up:true},{n:'node-3',up:true}], CAP=6;
     var deps={}, pods=[], svcs={}, done={}, t0=Date.now(), deleted=null, failSeen=false, hpaMoved=false, rps=300;
-    var T=[['nodes','<code>kubectl get nodes</code> 节点已经准备好'],['create','<code>kubectl create deployment web --image=nginx:1.27</code>'],['scale','<code>kubectl scale</code> 5个网页'],['expose','<code>kubectl expose … --type=LoadBalancer --port=80</code>'],['wide','<code>kubectl get pods -o wide</code> 在哪个节点上'],['heal','<code>kubectl delete pod …</code> 自动恢复'],['update','<code>kubectl set image deployment/web nginx=nginx:1.28</code> — yangilash yakunlansin'],['undo','<code>kubectl rollout undo deployment/web</code>'],['hpa','<code>kubectl autoscale …</code> + 增加流量并测试HPA的性能'],['node','node-2失效了 所有副本恢复到其他节点']];
+    var T=[['nodes','<code>kubectl get nodes</code>——节点为 Ready'],['create','<code>kubectl create deployment web --image=nginx:1.27</code>'],['scale','<code>kubectl scale</code>——把 web 扩到 5 个副本'],['expose','<code>kubectl expose … --type=LoadBalancer --port=80</code>'],['wide','<code>kubectl get pods -o wide</code>——Pod 分别在哪个节点'],['heal','<code>kubectl delete pod …</code>——观察自愈'],['update','<code>kubectl set image deployment/web nginx=nginx:1.28</code>——等待更新完成'],['undo','<code>kubectl rollout undo deployment/web</code>'],['hpa','<code>kubectl autoscale …</code> + 增大流量，观察 HPA 的动作'],['node','“node-2 故障”——所有副本应在其他节点上恢复']];
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=q('.a18-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 10 topshiriq bajarildi — siz klasterni boshqardingiz!'; ul.appendChild(li);} }
+    function tasks(){var ul=q('.a18-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 10 项任务全部完成——您已经管理过一个集群！'; ul.appendChild(li);} }
     function ok(k){ if(!done[k]){done[k]=true; tasks();} }
     function hsh(s){var x=5381; for(var i=0;i<s.length;i++) x=((x<<5)+x+s.charCodeAt(i))>>>0; return x.toString(16).slice(0,9).padEnd(9,'0');}
     function rnd5(){var a='abcdefghijklmnopqrstuvwxyz0123456789',s=''; for(var i=0;i<5;i++) s+=a[Math.floor(Math.random()*a.length)]; return s;}
@@ -810,7 +810,7 @@ code{color:var(--accent)}
       var cpu=ready?Math.round(rps/(ready*250)*100):0; q('.a18-cpu').textContent=D?cpu+'%'+(D.hpa?' (maqsad '+D.hpa.t+'%)':''):'—';
       if(!D||!D.hpa||Date.now()-lastH<2500||!ready) return; lastH=Date.now();
       var want=Math.max(D.hpa.min,Math.min(D.hpa.max,Math.ceil(ready*cpu/D.hpa.t)));
-      if(want!==D.replicas && !live('web').some(function(p){return p.st!=='Running';})){ out('[HPA] web: CPU '+cpu+'% (maqsad '+D.hpa.t+'%) → replikalar '+D.replicas+' → '+want); D.replicas=want; hpaMoved=true; } }
+      if(want!==D.replicas && !live('web').some(function(p){return p.st!=='Running';})){ out('[HPA] web: CPU '+cpu+'%（目标 '+D.hpa.t+'%）→ 副本数 '+D.replicas+' → '+want); D.replicas=want; hpaMoved=true; } }
     function checks(){ var D=deps.web; if(!D) return; var L=live('web'), run=L.filter(function(p){return p.st==='Running';});
       if(deleted && run.length>=D.replicas && L.length===D.replicas && !L.some(function(p){return p.name===deleted;})){ ok('heal'); deleted=null; out('[kontroller] O‘chirilgan pod o‘rniga yangisi yaratildi — haqiqiy holat istalgan holatga qaytdi.'); }
       if(D.upd && run.length===D.replicas && L.length===D.replicas && L.every(function(p){return p.image===D.image;})){ D.upd=false; out('[rollout] deployment "web" successfully rolled out ('+D.image+')'); if(D.image!==D.hist[0]) ok('update'); if(D.undo){ok('undo'); D.undo=false;} }
@@ -819,71 +819,71 @@ code{color:var(--accent)}
     function draw(){ var cl=q('.a18-cl'); cl.innerHTML=''; NODES.forEach(function(nd){ var box=document.createElement('div'); box.className='a18-node'+(nd.up?'':' down'); var ps=pods.filter(function(p){return p.node===nd.n;});
         box.innerHTML='<h5><span>'+nd.n+'</span><span>'+(nd.up?'Ready':'NotReady')+' · '+ps.filter(function(p){return p.st!=='Terminating';}).length+'/'+CAP+'</span></h5><div class="a18-pods"></div>';
         var pc=box.querySelector('.a18-pods'); ps.forEach(function(p){ var e=document.createElement('span'); e.className='a18-pod '+(p.st==='Running'?'v'+(((p.ver-1)%3)+1):p.st==='Terminating'?'v'+(((p.ver-1)%3)+1)+' term':'pend'); e.textContent=p.name.split('-').slice(-1)[0]+' '+(p.st==='Running'?p.image.split(':')[1]||p.image:p.st); e.title=p.name+' · '+p.image+' · '+p.st; pc.appendChild(e); }); cl.appendChild(box); });
-      var pend=pods.filter(function(p){return !p.node;}); if(pend.length){ var b=document.createElement('div'); b.className='a18-node'; b.innerHTML='<h5><span>待办 （没有空位）</span><span>'+pend.length+'</span></h5>'; cl.appendChild(b); }
-      var s=svcs.web; q('.a18-svc').textContent=s?('Service web ('+s.type+') → '+(s.type==='LoadBalancer'?'EXTERNAL-IP 34.89.12.7:':'ClusterIP 10.96.14.22:')+s.port+' · endpointlar: '+live('web').filter(function(p){return p.st==='Running';}).length):'Service：尚无'; }
+      var pend=pods.filter(function(p){return !p.node;}); if(pend.length){ var b=document.createElement('div'); b.className='a18-node'; b.innerHTML='<h5><span>Pending（资源不足）</span><span>'+pend.length+'</span></h5>'; cl.appendChild(b); }
+      var s=svcs.web; q('.a18-svc').textContent=s?('Service web ('+s.type+') → '+(s.type==='LoadBalancer'?'EXTERNAL-IP 34.89.12.7:':'ClusterIP 10.96.14.22:')+s.port+' · endpoint： '+live('web').filter(function(p){return p.st==='Running';}).length):'Service：尚无'; }
     function pad(s,n){s=String(s); while(s.length<n) s+=' '; return s;}
-    function getPods(wide,sel){ var L=pods.filter(function(p){ return !sel || p.dep===sel; }); if(!L.length){out('在默认命名空间中没有发现资源.');return;}
+    function getPods(wide,sel){ var L=pods.filter(function(p){ return !sel || p.dep===sel; }); if(!L.length){out('No resources found in default namespace.');return;}
       out(pad('NAME',26)+pad('READY',8)+pad('STATUS',19)+pad('RESTARTS',10)+pad('AGE',6)+(wide?pad('IP',13)+'NODE':''));
       L.forEach(function(p,i){ out(pad(p.name,26)+pad(p.st==='Running'?'1/1':'0/1',8)+pad(p.st,19)+pad(p.rs,10)+pad(age(p),6)+(wide?pad(p.node?'10.244.'+(NODES.findIndex(function(n){return n.n===p.node;})+1)+'.'+(10+i):'<none>',13)+(p.node||'<none>'):'')); }); }
     function depName(a,b){ if(!a) return null; if(a.indexOf('deployment/')===0||a.indexOf('deploy/')===0) return a.split('/')[1]; if((a==='deployment'||a==='deploy'||a==='deployments')&&b) return b; return null; }
     function fv(tk,name){ for(var i=0;i<tk.length;i++){ if(tk[i].indexOf('--'+name+'=')===0) return tk[i].slice(name.length+3); if(tk[i]==='--'+name && tk[i+1]) return tk[i+1]; } return null; }
     function run(c){ var s=c.trim().replace(/\s+/g,' '); out('$ '+c); if(!s) return; var tk=s.split(' ');
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('kubectl get nodes|pods [-o wide] [-l app=web]|deploy|rs|svc|hpa|all\nkubectl create deployment NOM --image=OBRAZ [--replicas=N]\nkubectl apply -f deployment.yaml   (pastdagi YAML muharriridan)\nkubectl scale deployment NOM --replicas=N\nkubectl expose deployment NOM --port=80 --type=LoadBalancer|NodePort|ClusterIP\nkubectl set image deployment/NOM nginx=nginx:1.28\nkubectl rollout status|history|undo deployment/NOM\nkubectl delete pod|deployment|svc NOM\nkubectl describe pod NOM | kubectl logs NOM\nkubectl autoscale deployment NOM --min=2 --max=8 --cpu-percent=60');return;}
-      if(tk[0]!=='kubectl'){ out('bash: '+tk[0]+': command not found (Kubernetes buyruqlari kubectl bilan boshlanadi)'); return; }
+      if(s==='help'){out('kubectl get nodes|pods [-o wide] [-l app=web]|deploy|rs|svc|hpa|all\nkubectl create deployment NOM --image=OBRAZ [--replicas=N]\nkubectl apply -f deployment.yaml   （使用下方 YAML 编辑器中的内容）\nkubectl scale deployment NOM --replicas=N\nkubectl expose deployment NOM --port=80 --type=LoadBalancer|NodePort|ClusterIP\nkubectl set image deployment/NOM nginx=nginx:1.28\nkubectl rollout status|history|undo deployment/NOM\nkubectl delete pod|deployment|svc NOM\nkubectl describe pod NOM | kubectl logs NOM\nkubectl autoscale deployment NOM --min=2 --max=8 --cpu-percent=60');return;}
+      if(tk[0]!=='kubectl'){ out('bash: '+tk[0]+': command not found（Kubernetes 命令以 kubectl 开头）'); return; }
       var v=tk[1], a=tk[2], b=tk[3];
       if(v==='version'){out('Client Version: v1.3x (trenajor)\nServer Version: v1.3x');return;}
-      if(v==='cluster-info'){out('Kubernetes control plane is running at https://34.89.0.10 (trenajor)');return;}
+      if(v==='cluster-info'){out('Kubernetes control plane is running at https://34.89.0.10（模拟器）');return;}
       if(v==='get'){
         if(a==='nodes'||a==='node'||a==='no'){ out(pad('NAME',10)+pad('STATUS',11)+pad('ROLES',9)+pad('AGE',6)+'VERSION'); NODES.forEach(function(n){out(pad(n.n,10)+pad(n.up?'Ready':'NotReady',11)+pad('<none>',9)+pad('2d',6)+'v1.3x');}); ok('nodes'); return; }
         if(a==='pods'||a==='pod'||a==='po'){ var wd=s.indexOf('-o wide')>=0, sl=(s.match(/-l app=([\w-]+)/)||[])[1]; getPods(wd,sl); if(wd&&deps.web) ok('wide'); return; }
-        if(a==='deploy'||a==='deployment'||a==='deployments'){ var ks=Object.keys(deps); if(!ks.length){out('在默认命名空间中没有发现资源.');return;} out(pad('NAME',8)+pad('READY',8)+pad('UP-TO-DATE',12)+pad('AVAILABLE',11)+'AGE'); ks.forEach(function(k){var L=live(k), r=L.filter(function(p){return p.st==='Running';}).length; out(pad(k,8)+pad(r+'/'+deps[k].replicas,8)+pad(L.filter(function(p){return p.image===deps[k].image;}).length,12)+pad(r,11)+'5m');}); return; }
-        if(a==='rs'||a==='replicasets'||a==='replicaset'){ var any=false; out(pad('NAME',20)+pad('DESIRED',9)+pad('CURRENT',9)+'READY'); Object.keys(deps).forEach(function(k){ deps[k].hist.forEach(function(im){ any=true; var L=live(k).filter(function(p){return p.image===im;}); var des=im===deps[k].image?deps[k].replicas:0; out(pad(k+'-'+hsh(im),20)+pad(des,9)+pad(L.length,9)+L.filter(function(p){return p.st==='Running';}).length); }); }); if(!any) out('没有找到资源.'); return; }
+        if(a==='deploy'||a==='deployment'||a==='deployments'){ var ks=Object.keys(deps); if(!ks.length){out('No resources found in default namespace.');return;} out(pad('NAME',8)+pad('READY',8)+pad('UP-TO-DATE',12)+pad('AVAILABLE',11)+'AGE'); ks.forEach(function(k){var L=live(k), r=L.filter(function(p){return p.st==='Running';}).length; out(pad(k,8)+pad(r+'/'+deps[k].replicas,8)+pad(L.filter(function(p){return p.image===deps[k].image;}).length,12)+pad(r,11)+'5m');}); return; }
+        if(a==='rs'||a==='replicasets'||a==='replicaset'){ var any=false; out(pad('NAME',20)+pad('DESIRED',9)+pad('CURRENT',9)+'READY'); Object.keys(deps).forEach(function(k){ deps[k].hist.forEach(function(im){ any=true; var L=live(k).filter(function(p){return p.image===im;}); var des=im===deps[k].image?deps[k].replicas:0; out(pad(k+'-'+hsh(im),20)+pad(des,9)+pad(L.length,9)+L.filter(function(p){return p.st==='Running';}).length); }); }); if(!any) out('No resources found.'); return; }
         if(a==='svc'||a==='services'||a==='service'){ out(pad('NAME',12)+pad('TYPE',14)+pad('CLUSTER-IP',13)+pad('EXTERNAL-IP',14)+'PORT(S)'); out(pad('kubernetes',12)+pad('ClusterIP',14)+pad('10.96.0.1',13)+pad('<none>',14)+'443/TCP'); Object.keys(svcs).forEach(function(k){var x=svcs[k]; out(pad(k,12)+pad(x.type,14)+pad('10.96.14.22',13)+pad(x.type==='LoadBalancer'?'34.89.12.7':'<none>',14)+x.port+(x.type!=='ClusterIP'?':3'+(1000+x.port)+'/TCP':'/TCP'));}); return; }
-        if(a==='hpa'){ var D=deps.web; if(!D||!D.hpa){out('在默认命名空间中没有发现资源.');return;} out('NAME  REFERENCE        TARGETS          MINPODS  MAXPODS  REPLICAS\nweb   Deployment/web   cpu: '+q('.a18-cpu').textContent.split(' ')[0]+'/'+D.hpa.t+'%   '+D.hpa.min+'        '+D.hpa.max+'        '+D.replicas); return; }
+        if(a==='hpa'){ var D=deps.web; if(!D||!D.hpa){out('No resources found in default namespace.');return;} out('NAME  REFERENCE        TARGETS          MINPODS  MAXPODS  REPLICAS\nweb   Deployment/web   cpu: '+q('.a18-cpu').textContent.split(' ')[0]+'/'+D.hpa.t+'%   '+D.hpa.min+'        '+D.hpa.max+'        '+D.replicas); return; }
         if(a==='all'){ getPods(false); run('kubectl get svc'); run('kubectl get deploy'); return; }
         out('error: the server doesn\'t have a resource type "'+(a||'')+'"'); return; }
       if(v==='create'&&a==='deployment'){ var nm=b, im=fv(tk,'image'), rp=parseInt(fv(tk,'replicas')||'1',10);
-        if(!nm||!/^[a-z][a-z0-9-]*$/.test(nm)){out('错误： deployment 名字应该是小写，数字和划线');return;}
+        if(!nm||!/^[a-z][a-z0-9-]*$/.test(nm)){out('error: deployment 名称只能由小写字母、数字和连字符组成');return;}
         if(!im){out('error: required flag(s) "image" not set');return;} if(deps[nm]){out('Error from server (AlreadyExists): deployments.apps "'+nm+'" already exists');return;}
-        if(!(rp>=1&&rp<=12)){out('error： --replicas 在 1..12 之间 （训练器限制）');return;}
-        deps[nm]={image:im,replicas:rp,hist:[im],revs:[im],ver:{},cont:im.split(':')[0].split('/').pop()}; deps[nm].ver[im]=1; reconcile(); draw(); out('deployment.apps/'+nm+' created'+(im.indexOf(':')<0||/:latest$/.test(im)?'\n(trenajor) Obrazni aniq teg bilan yozing (nginx:1.27). «latest» qaysi versiya ishlayotganini noaniq qiladi.':'')+(goodImg(im)?'':'\n(trenajor) Bu obraz registrda topilmaydi — podlar ImagePullBackOff holatiga tushadi. get pods bilan ko‘ring.'));
+        if(!(rp>=1&&rp<=12)){out('error: --replicas 须在 1..12 之间（模拟器限制）');return;}
+        deps[nm]={image:im,replicas:rp,hist:[im],revs:[im],ver:{},cont:im.split(':')[0].split('/').pop()}; deps[nm].ver[im]=1; reconcile(); draw(); out('deployment.apps/'+nm+' created'+(im.indexOf(':')<0||/:latest$/.test(im)?'\n（模拟器）请用明确的标签写镜像 (nginx:1.27)。用“latest”无法确定运行的是哪个版本。':'')+(goodImg(im)?'':'\n（模拟器）镜像仓库中没有该镜像——Pod 会进入 ImagePullBackOff 状态。用 get pods 查看。'));
         if(nm==='web'&&goodImg(im)) ok('create'); return; }
-      if(v==='apply'){ var Y=window.a18Yaml; if(!/-f (\S+\.ya?ml)/.test(s)){out('错误：必须指定其中一个 -f 和 -k');return;}
-        if(!Y||!Y.ok){out('error: error validating "deployment.yaml": manifestda xatolar bor — pastdagi YAML muharririda hammasini yashil qiling.');return;}
+      if(v==='apply'){ var Y=window.a18Yaml; if(!/-f (\S+\.ya?ml)/.test(s)){out('error: must specify one of -f and -k');return;}
+        if(!Y||!Y.ok){out('error: error validating "deployment.yaml": 清单中有错误——请在下方 YAML 编辑器中让所有项变绿。');return;}
         if(deps[Y.name]){ var D0=deps[Y.name]; D0.replicas=Y.replicas; if(D0.image!==Y.image){ D0.image=Y.image; if(D0.hist.indexOf(Y.image)<0){D0.hist.push(Y.image); D0.ver[Y.image]=D0.hist.length;} D0.revs=D0.revs.filter(function(x){return x!==Y.image;}); D0.revs.push(Y.image); D0.upd=true; } out('deployment.apps/'+Y.name+' configured'); }
         else { deps[Y.name]={image:Y.image,replicas:Y.replicas,hist:[Y.image],revs:[Y.image],ver:{},cont:'nginx'}; deps[Y.name].ver[Y.image]=1; out('deployment.apps/'+Y.name+' created'); if(Y.name==='web'&&goodImg(Y.image)) ok('create'); }
         reconcile(); draw(); return; }
       if(v==='scale'){ var dn=depName(a,b), r=parseInt(fv(tk,'replicas'),10); if(!dn||!deps[dn]){out('Error from server (NotFound): deployments.apps "'+(dn||a)+'" not found');return;} if(!(r>=0&&r<=20)){out('error: --replicas=N (0..20)');return;}
-        if(deps[dn].hpa) out('(trenajor) Diqqat: HPA yoqilgan — u replikalar sonini o‘zi qayta o‘zgartiradi.');
-        deps[dn].replicas=r; out('deployment.apps/'+dn+' scaled'); if(r>3*CAP) out('(trenajor) Tugunlarda joy yetmasa, ortiqcha podlar Pending holatida qoladi.'); if(dn==='web'&&r===5) ok('scale'); return; }
-      if(v==='expose'){ var dn2=depName(a,b), pt=parseInt(fv(tk,'port'),10), ty=fv(tk,'type')||'ClusterIP'; if(!dn2||!deps[dn2]){out('Error from server (NotFound): deployments.apps "'+(dn2||a)+'" not found');return;} if(!pt){out('error: couldn\'t find port via --port flag or introspection');return;} if(['ClusterIP','NodePort','LoadBalancer'].indexOf(ty)<0){out('error： --type 集群IP，NodePort或负载平衡器');return;}
-        svcs[dn2]={type:ty,port:pt}; out('service/'+dn2+' exposed'+(ty==='LoadBalancer'?'\n(trenajor) Bulutda bu tashqi IP’li balanslagich yaratadi (alohida to‘lov). EXTERNAL-IP bir necha daqiqada paydo bo‘ladi.':'')); if(dn2==='web'&&ty==='LoadBalancer'&&pt===80) ok('expose'); draw(); return; }
-      if(v==='set'&&a==='image'){ var dn3=depName(b,null), asg=tk[4]||''; if(!dn3||!deps[dn3]){out('error: deployment/NOM ko‘rinishida yozing: kubectl set image deployment/web nginx=nginx:1.28');return;} var m=asg.match(/^([\w-]+)=(\S+)$/); if(!m){out('error: KONTEYNER=OBRAZ ko‘rinishida: nginx=nginx:1.28');return;}
-        var D3=deps[dn3]; if(m[1]!==D3.cont){out('错误：无法找到名为 "'+m[1]+'" （本部署中的容器名称： '+D3.cont+')');return;} if(m[2]===D3.image){out('deployment.apps/'+dn3+' image updated （没有更改）');return;}
-        D3.image=m[2]; if(D3.hist.indexOf(m[2])<0){D3.hist.push(m[2]); D3.ver[m[2]]=D3.hist.length;} D3.revs=D3.revs.filter(function(x){return x!==m[2];}); D3.revs.push(m[2]); D3.upd=true; out('deployment.apps/'+dn3+' image updated'+(goodImg(m[2])?'':'\n(trenajor) Bu teg mavjud emas: yangi podlar ImagePullBackOff bo‘ladi, eski podlar esa ishlashda davom etadi (maxUnavailable=0). rollout undo bilan qaytaring.')); return; }
+        if(deps[dn].hpa) out('（模拟器）注意：HPA 已启用——它会自行再次调整副本数。');
+        deps[dn].replicas=r; out('deployment.apps/'+dn+' scaled'); if(r>3*CAP) out('（模拟器）如果节点资源不足，多出的 Pod 会停留在 Pending 状态。'); if(dn==='web'&&r===5) ok('scale'); return; }
+      if(v==='expose'){ var dn2=depName(a,b), pt=parseInt(fv(tk,'port'),10), ty=fv(tk,'type')||'ClusterIP'; if(!dn2||!deps[dn2]){out('Error from server (NotFound): deployments.apps "'+(dn2||a)+'" not found');return;} if(!pt){out('error: couldn\'t find port via --port flag or introspection');return;} if(['ClusterIP','NodePort','LoadBalancer'].indexOf(ty)<0){out('error: --type 应为 ClusterIP、NodePort 或 LoadBalancer');return;}
+        svcs[dn2]={type:ty,port:pt}; out('service/'+dn2+' exposed'+(ty==='LoadBalancer'?'\n（模拟器）在云上这会创建带外部 IP 的负载均衡器（单独收费）。EXTERNAL-IP 几分钟后出现。':'')); if(dn2==='web'&&ty==='LoadBalancer'&&pt===80) ok('expose'); draw(); return; }
+      if(v==='set'&&a==='image'){ var dn3=depName(b,null), asg=tk[4]||''; if(!dn3||!deps[dn3]){out('error: 请写成 deployment/NOM 形式：kubectl set image deployment/web nginx=nginx:1.28');return;} var m=asg.match(/^([\w-]+)=(\S+)$/); if(!m){out('error: 格式应为 容器=镜像：nginx=nginx:1.28');return;}
+        var D3=deps[dn3]; if(m[1]!==D3.cont){out('error: unable to find container named "'+m[1]+'"（该 deployment 中的容器名为： '+D3.cont+')');return;} if(m[2]===D3.image){out('deployment.apps/'+dn3+' image updated（无变化）');return;}
+        D3.image=m[2]; if(D3.hist.indexOf(m[2])<0){D3.hist.push(m[2]); D3.ver[m[2]]=D3.hist.length;} D3.revs=D3.revs.filter(function(x){return x!==m[2];}); D3.revs.push(m[2]); D3.upd=true; out('deployment.apps/'+dn3+' image updated'+(goodImg(m[2])?'':'\n（模拟器）该标签不存在：新 Pod 会处于 ImagePullBackOff，旧 Pod 继续运行 (maxUnavailable=0)。请用 rollout undo 回退。')); return; }
       if(v==='rollout'){ var dn4=depName(b,tk[4]); if(!dn4||!deps[dn4]){out('error: kubectl rollout status|history|undo deployment/NOM');return;} var D4=deps[dn4];
-        if(a==='status'){ var L4=live(dn4), r4=L4.filter(function(p){return p.st==='Running'&&p.image===D4.image;}).length; out(r4===D4.replicas&&L4.length===D4.replicas?'deployment "'+dn4+'" 成功完成':'在等待部署'+dn4+'" 完成的部署： '+r4+' of '+D4.replicas+' 更新的复制品可用...'+(L4.some(function(p){return /ImagePull|ErrImage/.test(p.st);})?'\n(trenajor) Yangi podlar obrazni yuklay olmayapti — rollout to‘xtab qoldi.':'')); return; }
+        if(a==='status'){ var L4=live(dn4), r4=L4.filter(function(p){return p.st==='Running'&&p.image===D4.image;}).length; out(r4===D4.replicas&&L4.length===D4.replicas?'deployment "'+dn4+'" successfully rolled out':'Waiting for deployment "'+dn4+'" rollout to finish: '+r4+' of '+D4.replicas+' updated replicas are available...'+(L4.some(function(p){return /ImagePull|ErrImage/.test(p.st);})?'\n（模拟器）新 Pod 拉取不到镜像——rollout 卡住了。':'')); return; }
         if(a==='history'){ out('deployment.apps/'+dn4+'\nREVISION  CHANGE-CAUSE'); D4.revs.forEach(function(im,i){out(pad(i+1,10)+'image='+im+(im===D4.image?'  (joriy)':''));}); return; }
-        if(a==='undo'){ if(D4.revs.length<2){out('错误：没有部署历史'+dn4+'"');return;} var prev=D4.revs[D4.revs.length-2]; D4.revs=D4.revs.filter(function(x){return x!==prev;}); D4.revs.push(prev); D4.image=prev; D4.upd=true; D4.undo=true; out('deployment.apps/'+dn4+' rolled back (→ '+prev+')'); return; }
+        if(a==='undo'){ if(D4.revs.length<2){out('error: no rollout history found for deployment "'+dn4+'"');return;} var prev=D4.revs[D4.revs.length-2]; D4.revs=D4.revs.filter(function(x){return x!==prev;}); D4.revs.push(prev); D4.image=prev; D4.upd=true; D4.undo=true; out('deployment.apps/'+dn4+' rolled back (→ '+prev+')'); return; }
         out('error: rollout status|history|undo'); return; }
-      if(v==='delete'){ if(a==='pod'||a==='pods'||a==='po'){ var p=pods.filter(function(x){return x.name===b && x.st!=='Terminating';})[0]; if(!p){out('来自服务器的错误 （NotFound）： pods "'+(b||'')+'" not found\n(trenajor: nomni get pods natijasidan to‘liq nusxalang)');return;} p.st='Terminating'; p.tt=Date.now(); out('pod "'+b+'" deleted'); deleted=b; return; }
+      if(v==='delete'){ if(a==='pod'||a==='pods'||a==='po'){ var p=pods.filter(function(x){return x.name===b && x.st!=='Terminating';})[0]; if(!p){out('Error from server (NotFound): pods "'+(b||'')+'" not found\n（模拟器：请从 get pods 的结果中完整复制名称）');return;} p.st='Terminating'; p.tt=Date.now(); out('pod "'+b+'" deleted'); deleted=b; return; }
         var dn5=depName(a,b); if(dn5){ if(!deps[dn5]){out('Error from server (NotFound): deployments.apps "'+dn5+'" not found');return;} delete deps[dn5]; pods.forEach(function(x){ if(x.dep===dn5){x.st='Terminating'; x.tt=Date.now();} }); out('deployment.apps "'+dn5+'" deleted'); return; }
-        if(a==='svc'||a==='service'){ if(!svcs[b]){out('来自服务器的错误 （未找到）： services "'+(b||'')+'" not found');return;} delete svcs[b]; out('service "'+b+'" deleted'); draw(); return; }
+        if(a==='svc'||a==='service'){ if(!svcs[b]){out('Error from server (NotFound): services "'+(b||'')+'" not found');return;} delete svcs[b]; out('service "'+b+'" deleted'); draw(); return; }
         out('error: kubectl delete pod|deployment|svc NOM'); return; }
-      if(v==='describe'&&(a==='pod'||a==='pods')){ var p2=pods.filter(function(x){return x.name===b;})[0]; if(!p2){out('来自服务器的错误 （NotFound）： pods "'+(b||'')+'" not found');return;}
+      if(v==='describe'&&(a==='pod'||a==='pods')){ var p2=pods.filter(function(x){return x.name===b;})[0]; if(!p2){out('Error from server (NotFound): pods "'+(b||'')+'" not found');return;}
         out('Name:         '+p2.name+'\nNode:         '+(p2.node||'<none>')+'\nLabels:       app='+p2.dep+'\nStatus:       '+p2.st+'\nContainers:\n  '+deps[p2.dep].cont+':\n    Image:      '+p2.image+'\nEvents:\n  Normal  Scheduled  default-scheduler  Successfully assigned default/'+p2.name+' to '+(p2.node||'?')+(/ImagePull|ErrImage/.test(p2.st)?'\n  Warning Failed     kubelet  Failed to pull image "'+p2.image+'": not found\n  Normal  BackOff    kubelet  Back-off pulling image':'\n  Normal  Pulled     kubelet  Container image "'+p2.image+'" already present on machine\n  Normal  Started    kubelet  Started container')); return; }
-      if(v==='logs'){ var p3=pods.filter(function(x){return x.name===a;})[0]; if(!p3){out('错误： 请指定一个名字为Pod： kubectl logs NOM');return;} if(p3.st!=='Running'){out('来自服务器的错误 （BadRequest）： 容器正在等待启动： '+p3.st);return;} out('/docker-entrypoint.sh: Configuration complete; ready for start up\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "kube-probe"\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "Mozilla/5.0"'); return; }
-      if(v==='autoscale'){ var dn6=depName(a,b), mn=parseInt(fv(tk,'min'),10), mx=parseInt(fv(tk,'max'),10), cp=parseInt(fv(tk,'cpu-percent'),10); if(!dn6||!deps[dn6]){out('来自服务器的错误 （NotFound）： 无法找到部署');return;} if(!(mx>=1)){out('错误： --max 是强制性的');return;} mn=mn||1; cp=cp||80; if(mn>mx){out('错误： --min 不大于 --max');return;}
-        deps[dn6].hpa={min:mn,max:Math.min(mx,15),t:cp}; out('horizontalpodautoscaler.autoscaling/'+dn6+' autoscaled\n(trenajor) Endi «Trafik» slayderini 2000+ ga suring va kuting.'); return; }
-      out('错误： 未知命令'+s.replace(/^kubectl /,'')+'"对于"kubectl" （帮助）'); }
+      if(v==='logs'){ var p3=pods.filter(function(x){return x.name===a;})[0]; if(!p3){out('error: 请指定 Pod 名称：kubectl logs NOM');return;} if(p3.st!=='Running'){out('Error from server (BadRequest): container is waiting to start: '+p3.st);return;} out('/docker-entrypoint.sh: Configuration complete; ready for start up\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "kube-probe"\n10.244.0.1 - - "GET / HTTP/1.1" 200 615 "-" "Mozilla/5.0"'); return; }
+      if(v==='autoscale'){ var dn6=depName(a,b), mn=parseInt(fv(tk,'min'),10), mx=parseInt(fv(tk,'max'),10), cp=parseInt(fv(tk,'cpu-percent'),10); if(!dn6||!deps[dn6]){out('Error from server (NotFound): 未找到 deployment');return;} if(!(mx>=1)){out('error: 必须指定 --max');return;} mn=mn||1; cp=cp||80; if(mn>mx){out('error: --min 不能大于 --max');return;}
+        deps[dn6].hpa={min:mn,max:Math.min(mx,15),t:cp}; out('horizontalpodautoscaler.autoscaling/'+dn6+' autoscaled\n（模拟器）现在把“流量”滑块拖到 2000+ 并等待。'); return; }
+      out('error: unknown command "'+s.replace(/^kubectl /,'')+'" for "kubectl" (help)'); }
     function go(){ var v2=inp.value; if(v2.trim()){hist.push(v2); hi=hist.length;} run(v2); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1); inp.value=hist[hi]; e.preventDefault();} else if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1); inp.value=hist[hi]||''; e.preventDefault();} });
     q('.a18-run').addEventListener('click',go);
-    q('.a18-fail').addEventListener('click',function(){ if(!NODES[1].up) return; NODES[1].up=false; var lost=pods.filter(function(p){return p.node==='node-2';}); pods=pods.filter(function(p){return p.node!=='node-2';}); out('[klaster] node-2 NotReady. U yerdagi '+lost.length+' 控制器会在其他节点中重建它们.'); failSeen=deps.web?true:false; if(!deps.web) out('(trenajor) Avval web deploymentini yarating, keyin bu tajribani takrorlang.'); });
+    q('.a18-fail').addEventListener('click',function(){ if(!NODES[1].up) return; NODES[1].up=false; var lost=pods.filter(function(p){return p.node==='node-2';}); pods=pods.filter(function(p){return p.node!=='node-2';}); out('[klaster] node-2 NotReady. U yerdagi '+lost.length+' 个 Pod 丢失——控制器会在其他节点上重新创建它们。'); failSeen=deps.web?true:false; if(!deps.web) out('（模拟器）请先创建 web deployment，然后重做本实验。'); });
     q('.a18-heal').addEventListener('click',function(){ if(NODES[1].up) return; NODES[1].up=true; out('[klaster] node-2 yana Ready. Mavjud podlar ko‘chirilmaydi — yangi podlar u yerga joylasha boshlaydi.'); });
     q('.a18-rps').addEventListener('input',function(){ rps=+this.value; q('.a18-rpsv').textContent=rps; });
-    out('集群： 3个节点 （训练器）. 一开始： kubectl get nodes'); tasks(); draw(); setInterval(tick,400);
+    out('集群：3 个节点（模拟器）。开始请输入：kubectl get nodes'); tasks(); draw(); setInterval(tick,400);
   })();
   </script>
 
@@ -918,21 +918,21 @@ spec:
     var ta=w.querySelector('.a18-ta'), ul=w.querySelector('.a18-chk');
     function chk(){ var t=ta.value.replace(/\r/g,''), r=[];
       var tabs=/\t/.test(t), odd=t.split('\n').some(function(l){ var m=l.match(/^( *)\S/); return m && m[1].length%2===1; });
-      r.push([!tabs&&!odd,'延迟：只有空格，超过2个 （没有标签）']);
-      r.push([/^apiVersion:\s*apps\/v1\s*$/m.test(t),'apiVersion： apps/v1 （在 Deployment apps组中使用）']);
+      r.push([!tabs&&!odd,'缩进：只用空格，每级 2 个（不用 Tab）']);
+      r.push([/^apiVersion:\s*apps\/v1\s*$/m.test(t),'apiVersion: apps/v1（Deployment 属于“apps”组）']);
       r.push([/^kind:\s*Deployment\s*$/m.test(t),'kind: Deployment']);
       var nm=(t.match(/^metadata:\s*\n\s+name:\s*([a-z][a-z0-9-]*)\s*$/m)||[])[1];
-      r.push([!!nm,'metadata.name — kichik harfli nom (masalan, web)']);
+      r.push([!!nm,'metadata.name——小写名称（例如 web）']);
       var rp=(t.match(/^\s+replicas:\s*(\S+)\s*$/m)||[])[1]; var rpn=/^\d+$/.test(rp||'')?+rp:NaN;
-      r.push([rpn>=1&&rpn<=12,'spec.replicas — butun son (1–12), masalan 3']);
+      r.push([rpn>=1&&rpn<=12,'spec.replicas——整数（1–12），例如 3']);
       var sel=(t.match(/matchLabels:\s*\n\s+app:\s*([\w-]+)/)||[])[1], lab=(t.match(/template:\s*\n\s+metadata:\s*\n\s+labels:\s*\n\s+app:\s*([\w-]+)/)||[])[1];
-      r.push([!!sel&&sel===lab,'selector.matchLabels.app = template.metadata.labels.app'+(sel&&lab&&sel!==lab?' (hozir: «'+sel+'» va «'+lab+'»)':'')]);
+      r.push([!!sel&&sel===lab,'selector.matchLabels.app = template.metadata.labels.app'+(sel&&lab&&sel!==lab?' （当前：«'+sel+'”和“'+lab+'»)':'')]);
       var im=(t.match(/^\s+image:\s*(\S+)\s*$/m)||[])[1]||'';
-      r.push([/^[\w.\/-]+:[\w.-]+$/.test(im)&&!/:latest$/.test(im),'image — aniq teg bilan (nginx:1.27), «latest» emas']);
-      r.push([/containerPort:\s*\d+/.test(t),'ports.containerPort ko‘rsatilgan']);
-      r.push([/resources:\s*\n\s+requests:\s*\n[\s\S]*?cpu:\s*["']?\d+m?["']?[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t) && /limits:\s*\n[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t),'resources.requests (cpu, memory) va limits.memory — HPA va scheduler uchun shart']);
+      r.push([/^[\w.\/-]+:[\w.-]+$/.test(im)&&!/:latest$/.test(im),'image——带明确标签 (nginx:1.27)，不用“latest”']);
+      r.push([/containerPort:\s*\d+/.test(t),'已指定 ports.containerPort']);
+      r.push([/resources:\s*\n\s+requests:\s*\n[\s\S]*?cpu:\s*["']?\d+m?["']?[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t) && /limits:\s*\n[\s\S]*?memory:\s*["']?\d+(Mi|Gi)["']?/.test(t),'resources.requests (cpu, memory) 和 limits.memory——HPA 和 scheduler 必需']);
       ul.innerHTML=''; var all=true; r.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]?'ok':'bad'; li.textContent=(x[0]?'✓ ':'✗ ')+x[1]; ul.appendChild(li); if(!x[0]) all=false; });
-      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Manifest to‘g‘ri! Endi terminalda: kubectl apply -f deployment.yaml'; ul.appendChild(li); }
+      if(all){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 清单正确！现在在终端执行：kubectl apply -f deployment.yaml'; ul.appendChild(li); }
       window.a18Yaml={ok:all,name:nm||'web',replicas:rpn||1,image:im}; }
     ta.addEventListener('input',chk); ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; chk(); } });
     chk();
@@ -948,10 +948,10 @@ spec:
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"不存在的标签","task":"<p>3 ta nusxali web ishlab turibdi (nginx:1.27). <code>kubectl set image deployment/web nginx=nginx:9.9</code> bajarildi — bunday teg registrda yo‘q. Strategiya: maxSurge 1, maxUnavailable 0.</p>","predict":{"q":"对于用户来说会发生什么？","o":["网站暂停","网站将继续运行：旧的3个插件仍在使用，新的插件将挂在ImagePullBackOff上","自动恢复 Kubernetes 的旧版本 ， 没有消息","所有的 Pod 都是 CrashLoopBackOff"],"a":1},"result":"旧的Pod可以运行，但不会推出","why":"maxUnavailable 0  不能删除旧Pod，直到新Pod可用.","more":"没有自动返回： <code>kubectl rollout undo</code> 试着在模拟器上进行测试！"},
-   {"t":"标签不匹配","task":"<p>Deployment’da <code>selector.matchLabels: app=web</code>, shablonda esa <code>labels: app=veb</code>.</p>","predict":{"q":"如何运用cubectl？","o":["创建并运行部署","API 服务器拒绝声明：选择器不兼容模板标签","将创建Pod，但Service会找到它们","自动修复标签"],"a":1},"result":"Rad etiladi","why":"Deployment o‘zi yaratadigan podlarni selector bo‘yicha topishi kerak; mos bo‘lmasa validatsiya xatosi qaytadi.","more":"服务选择器必须与相同的标签相匹配，否则终点将空白."},
-   {"t":"Joy yetmadi","task":"<p>Har tugunga ko‘pi bilan 6 pod sig‘adi, tugunlar 3 ta. <code>kubectl scale deployment web --replicas=20</code>.</p>","predict":{"q":"有多少种类型的运行？","o":["20","18，剩下的2个 待定","0 命令被拒绝","6"],"a":1},"result":"18 Running, 2 Pending","why":"Scheduler podni faqat resursi yetarli tugunga joylaydi; joy bo‘lmasa pod Pending holatida kutadi.","more":"在云中，Cluster Autoscaler可以在这种情况下添加新的节点."},
-   {"t":"HPA formulasi","task":"<p>HPA：目标CPU60%，减去2，最大10个，现在是3个Pod，平均CPU90%.</p>","predict":{"q":"现在，我们可以选择多个副本？","o":["3","5","9","10"],"a":1},"result":"5","why":"⌈3 × 90 / 60⌉ = ⌈4.5⌉ = 5, bu min va max oralig‘ida.","more":"在第3个独立任务中，你用Python编写这个公式."}]
+  [{"t":"不存在的标签","task":"<p>web 以 3 个副本运行 (nginx:1.27)。执行了 <code>kubectl set image deployment/web nginx=nginx:9.9</code>——仓库中没有这个标签。策略：maxSurge 1，maxUnavailable 0。</p>","predict":{"q":"对用户有什么影响？","o":["网站完全瘫痪","网站继续运行：3 个旧 Pod 保留，新 Pod 卡在 ImagePullBackOff","Kubernetes 自动回退到旧版本且不作提示","所有 Pod 变为 CrashLoopBackOff"],"a":1},"result":"旧 Pod 照常运行，rollout 停滞","why":"maxUnavailable 0——新 Pod 就绪之前不会删除旧 Pod。","more":"没有自动回退：需要你自己执行 <code>kubectl rollout undo</code>。到模拟器里试试吧！"},
+   {"t":"标签不匹配","task":"<p>Deployment 中是 <code>selector.matchLabels: app=web</code>，而模板中是 <code>labels: app=veb</code>。</p>","predict":{"q":"kubectl apply 会怎么做？","o":["Deployment 创建成功并正常运行","API server 拒绝该清单：selector 与模板标签不匹配","Pod 会创建，但由 Service 找到它们","标签会自动修正"],"a":1},"result":"被拒绝","why":"Deployment 必须能按 selector 找到自己创建的 Pod；不匹配则返回校验错误。","more":"Service 的 selector 也要匹配同样的标签，否则 endpoint 为空。"},
+   {"t":"资源不足","task":"<p>每个节点最多容纳 6 个 Pod，共 3 个节点。<code>kubectl scale deployment web --replicas=20</code>。</p>","predict":{"q":"有多少个 Pod 处于 Running？","o":["20","18 个，其余 2 个 Pending","0 个——命令被拒绝","6"],"a":1},"result":"18 个 Running，2 个 Pending","why":"Scheduler 只把 Pod 放到资源足够的节点上；没有空位时 Pod 处于 Pending 状态等待。","more":"在云上，Cluster Autoscaler 可在这种情况下添加新节点。"},
+   {"t":"HPA 公式","task":"<p>HPA：目标 CPU 60%，min 2，max 10。当前 3 个 Pod，平均 CPU 90%。</p>","predict":{"q":"HPA 会选择多少个副本？","o":["3","5","9","10"],"a":1},"result":"5","why":"⌈3 × 90 / 60⌉ = ⌈4.5⌉ = 5，在 min 和 max 范围内。","more":"在自主学习任务 3 中，你将用 Python 写出这个公式。"}]
   </script></div>
 </section>
 
@@ -961,12 +961,12 @@ spec:
 
   <h3>1. 将应用发布到集群的顺序</h3>
   <div class="w-order" data-title="在 Kubernetes 中部署应用的顺序"><script type="application/json">
-  ["编译应用程序容器图像并将其上传到注册表 （docker build， docker push）","检查集群连接 （kubectl get nodes）","编写部署说明书 （图像，复制品，标签和资源）","kubectl apply -f deployment.yaml bilan qo‘llash","检查 kubectl get pods 和 pods 是否正在运行","创建服务 （expose） 并将应用程序打开网络","使用set image或更新的manifesto发布新版本","如果有问题 ，请使用 kubectl rollout undo 恢复"]
+  ["构建应用的容器镜像并推送到镜像仓库 (docker build、docker push)","检查与集群的连接 (kubectl get nodes)","编写 Deployment 清单（镜像、replicas、标签、资源）","用 kubectl apply -f deployment.yaml 应用","用 kubectl get pods 确认 Pod 为 Running","创建 Service (expose)，把应用开放到网络","用 set image 或更新后的清单发布新版本","出现问题时用 kubectl rollout undo 回退"]
   </script></div>
 
   <h3>2. 对象 ↔ 作用</h3>
   <div class="w-match" data-title="将 Kubernetes 对象与其作用连起来"><script type="application/json">
-  [["Pod","一个或多个容器：共享IP和磁盘"],["Deployment","想要的图像和副本数量，更新策略"],["ReplicaSet","确保N个品牌的运行"],["Service (LoadBalancer)","对 Pod 组的常规外部地址"],["HorizontalPodAutoscaler","根据上传量调整副本数"],["ConfigMap / Secret","将设置和隐私数据与图像分开保存"],["Namespace","在集群中将资源分成组 （社区，环境）"]]
+  [["Pod","一个或多个容器：共享 IP 和磁盘"],["Deployment","期望的镜像和副本数、更新策略"],["ReplicaSet","保证恰好 N 个 Pod 在运行"],["Service (LoadBalancer)","一组 Pod 的固定对外地址"],["HorizontalPodAutoscaler","按负载调整副本数"],["ConfigMap / Secret","把配置和机密信息与镜像分开保存"],["Namespace","在集群内把资源分组（团队、环境）"]]
   </script></div>
 
   <h3>3. HPA 公式</h3>
@@ -978,7 +978,7 @@ yuk = float(input())
 maqsad = float(input())
 mn, mx = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5\nAmal: ko‘paytirish"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2\nAmal: kamaytirish"},{"in":"2\n60\n60\n1 5","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8\nAmal: ko‘paytirish","nom":"max chegarasi"},{"in":"2\n10\n70\n2 6","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz","nom":"min chegarasi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5\nAmal: ko‘paytirish"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2\nAmal: kamaytirish"},{"in":"2\n60\n60\n1 5","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8\nAmal: ko‘paytirish","nom":"max 上限"},{"in":"2\n10\n70\n2 6","out":"Kerakli replikalar: 2\nAmal: o‘zgarishsiz","nom":"min 下限"}]</script>
   <script type="text/plain" class="yechim">
 import math
 joriy = int(input())
@@ -1004,7 +1004,7 @@ r = int(input())
 surge = input().strip()
 unav = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n25%\n25%","out":"Eng ko‘p pod: 5\nEng kam tayyor pod: 3","nom":"standart qiymatlar"},{"in":"10\n25%\n25%","out":"Eng ko‘p pod: 13\nEng kam tayyor pod: 8"},{"in":"3\n1\n0","out":"Eng ko‘p pod: 4\nEng kam tayyor pod: 3","nom":"simulyatordagi sozlama"},{"in":"5\n50%\n0","out":"Eng ko‘p pod: 8\nEng kam tayyor pod: 5"},{"in":"1\n25%\n25%","out":"Eng ko‘p pod: 2\nEng kam tayyor pod: 1","nom":"yaxlitlash"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n25%\n25%","out":"Eng ko‘p pod: 5\nEng kam tayyor pod: 3","nom":"默认值"},{"in":"10\n25%\n25%","out":"Eng ko‘p pod: 13\nEng kam tayyor pod: 8"},{"in":"3\n1\n0","out":"Eng ko‘p pod: 4\nEng kam tayyor pod: 3","nom":"模拟器中的设置"},{"in":"5\n50%\n0","out":"Eng ko‘p pod: 8\nEng kam tayyor pod: 5"},{"in":"1\n25%\n25%","out":"Eng ko‘p pod: 2\nEng kam tayyor pod: 1","nom":"四舍五入"}]</script>
   <script type="text/plain" class="yechim">
 import math
 r = int(input())
@@ -1045,7 +1045,7 @@ print(f"Jami qayta ishga tushishlar: {restart}")
 sel = dict(x.split("=") for x in input().split(","))
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db","out":"web-1 web-2"},{"in":"app=web,tier=frontend\n3\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=canary\napi-1 app=api,tier=frontend","out":"web-1","nom":"ikki shart"},{"in":"env=prod\n2\na app=x,env=dev\nb app=y","out":"No resources found"}]</script>
+  <script type="application/json" class="testlar">[{"in":"app=web\n4\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=frontend\napi-1 app=api,tier=backend\ndb-1 app=db","out":"web-1 web-2"},{"in":"app=web,tier=frontend\n3\nweb-1 app=web,tier=frontend\nweb-2 app=web,tier=canary\napi-1 app=api,tier=frontend","out":"web-1","nom":"两个条件"},{"in":"env=prod\n2\na app=x,env=dev\nb app=y","out":"No resources found"}]</script>
   <script type="text/plain" class="yechim">
 sel = dict(x.split("=") for x in input().split(","))
 n = int(input())
@@ -1066,7 +1066,7 @@ def m(s):
     # "250m" -> 250, "1" -> 1000, "1.5" -> 1500
     pass
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n3\n3 250m\n2 500m\n1 1","out":"So‘ralgan: 2750m / 4000m\nRuxsat"},{"in":"2000m\n2\n4 250m\n2 600m","out":"So‘ralgan: 2200m / 2000m\nRad: kvotadan 200m oshdi"},{"in":"1.5\n1\n3 500m","out":"So‘ralgan: 1500m / 1500m\nRuxsat","nom":"aynan kvota"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n3\n3 250m\n2 500m\n1 1","out":"So‘ralgan: 2750m / 4000m\nRuxsat"},{"in":"2000m\n2\n4 250m\n2 600m","out":"So‘ralgan: 2200m / 2000m\nRad: kvotadan 200m oshdi"},{"in":"1.5\n1\n3 500m","out":"So‘ralgan: 1500m / 1500m\nRuxsat","nom":"恰好等于配额"}]</script>
   <script type="text/plain" class="yechim">
 def m(s):
     return int(s[:-1]) if s.endswith("m") else int(float(s) * 1000)
@@ -1082,9 +1082,9 @@ print("Ruxsat" if jami <= kvota else f"Rad: kvotadan {jami - kvota}m oshdi")
 
   <h3>8. 状态 ↔ 原因</h3>
   <div class="w-quiz" data-title="8. Pod 为什么不工作？（诊断）"><script type="application/json">
-  [{"q":"底层状态 <b>图像拉回关</b>最可能的原因是？","o":["错误的表单名称或标签，或者无法访问已关闭的注册表","没有足够的CPU","应用程序启动，但错误地立即退出","Service yaratilmagan"],"a":0,"e":"无法加载贝图像 <code>kubectl describe pod</code> 您可以在\"事件\"中找到特定的消息."},
-   {"q":"底层状态 <b>没有任何问题</b>首先，我们需要做些什么？","o":["在 kubectl logs POD --previous 中读取应用程序错误","修改图片标签","重新加载图片","使用LoadBalancer进行服务"],"a":0,"e":"容器正在运行或崩，原因通常在应用程序日志 （设置，密码，端口） 中."},
-   {"q":"底层状态 <b>待办的</b> 我们在Events上使用了\"Insufficient cpu\".","o":["减少请求或添加节点到集群","重新加载图片","手动移动主题到另一个按","Namespace’ni o‘chirish"],"a":0,"e":"调度器找不到可容纳请求的节点."}]
+  [{"q":"Pod 状态为 <b>ImagePullBackOff</b>。最可能的原因是什么？","o":["镜像名或标签错误，或没有私有仓库的访问权限","节点 CPU 不足","应用启动后立即报错退出","尚未创建 Service"],"a":0,"e":"Kubelet 拉取不到镜像——<code>kubectl describe pod</code> 的 Events 部分有明确信息。"},
+   {"q":"Pod 状态为 <b>CrashLoopBackOff</b>，RESTARTS 不断增加。第一步做什么？","o":["用 kubectl logs POD --previous 查看应用错误","修改镜像标签","重启节点","把 Service 类型改为 LoadBalancer"],"a":0,"e":"容器启动后崩溃——原因通常在应用日志中（配置、密码、端口）。"},
+   {"q":"Pod 状态为 <b>Pending</b>，Events 中显示 “Insufficient cpu”。怎么办？","o":["调低 requests 或给集群添加节点","重新拉取镜像","手动把 Pod 迁到其他节点","删除 namespace"],"a":0,"e":"Scheduler 找不到能容纳该 requests 的节点。"}]
   </script></div>
 </section>
 
@@ -1109,7 +1109,7 @@ kerak = round(joriy * maqsad / yuk)
 kerak = min(mn, max(mx, kerak))
 print(f"Kerakli replikalar: {kerak}")
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8"},{"in":"3\n65\n60\n1 10","out":"Kerakli replikalar: 4","nom":"yuqoriga yaxlitlash"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\n90\n60\n2 10","out":"Kerakli replikalar: 5"},{"in":"4\n20\n60\n2 10","out":"Kerakli replikalar: 2"},{"in":"5\n150\n50\n2 8","out":"Kerakli replikalar: 8"},{"in":"3\n65\n60\n1 10","out":"Kerakli replikalar: 4","nom":"向上取整"}]</script>
   <script type="text/plain" class="yechim">
 import math
 joriy = int(input())
@@ -1140,7 +1140,7 @@ for _ in range(k):
     nom, cpu, mem = input().split()
     tugun.append([nom, int(cpu), int(mem), 0, 0])   # nom, cpu, ram, band_cpu, band_ram
     </script>
-    <script type="application/json" class="testlar">[{"in":"3\nnode-1 2000 4096\nnode-2 2000 4096\nnode-3 1000 2048\n5\nweb-1 500 512\nweb-2 500 512\napi-1 1000 1024\ndb-1 1500 3072\nml-1 2000 2048","out":"web-1 -> node-1\nweb-2 -> node-2\napi-1 -> node-1\ndb-1 -> node-2\nml-1 -> Pending\nnode-1: CPU 1500/2000m, RAM 1536/4096Mi\nnode-2: CPU 2000/2000m, RAM 3584/4096Mi\nnode-3: CPU 0/1000m, RAM 0/2048Mi"},{"in":"2\nn1 1000 1024\nn2 1000 1024\n3\na 600 256\nb 600 256\nc 600 256","out":"a -> n1\nb -> n2\nc -> Pending\nn1: CPU 600/1000m, RAM 256/1024Mi\nn2: CPU 600/1000m, RAM 256/1024Mi"},{"in":"1\nsolo 4000 8192\n2\nbig 3000 9000\nok 3000 8000","out":"big -> Pending\nok -> solo\nsolo: CPU 3000/4000m, RAM 8000/8192Mi","nom":"RAM yetmaydi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nnode-1 2000 4096\nnode-2 2000 4096\nnode-3 1000 2048\n5\nweb-1 500 512\nweb-2 500 512\napi-1 1000 1024\ndb-1 1500 3072\nml-1 2000 2048","out":"web-1 -> node-1\nweb-2 -> node-2\napi-1 -> node-1\ndb-1 -> node-2\nml-1 -> Pending\nnode-1: CPU 1500/2000m, RAM 1536/4096Mi\nnode-2: CPU 2000/2000m, RAM 3584/4096Mi\nnode-3: CPU 0/1000m, RAM 0/2048Mi"},{"in":"2\nn1 1000 1024\nn2 1000 1024\n3\na 600 256\nb 600 256\nc 600 256","out":"a -> n1\nb -> n2\nc -> Pending\nn1: CPU 600/1000m, RAM 256/1024Mi\nn2: CPU 600/1000m, RAM 256/1024Mi"},{"in":"1\nsolo 4000 8192\n2\nbig 3000 9000\nok 3000 8000","out":"big -> Pending\nok -> solo\nsolo: CPU 3000/4000m, RAM 8000/8192Mi","nom":"内存不足"}]</script>
     <script type="text/plain" class="yechim">
 k = int(input())
 tugun = []
@@ -1184,11 +1184,11 @@ for t in tugun:
     <div><span class="e">:ik-qalqon:</span><b>服务器宕机时</b>即使一个节点故障，Kubernetes也会在其他节点上重新拉起Pod。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"部署中的一个子被手动关闭了.怎么回事？","o":["创建一个新的副本集，并恢复复制量","也关闭了部署","服务可能会失效","没有什么了 ，只剩下1个子"],"a":0,"e":"任何状态 （replicas） 不变的控制器将立即弥补差异."},
-   {"q":"服务类型是通过云平衡器将应用程序发送到集群之外的？","o":["LoadBalancer","ClusterIP","Headless","ExternalName"],"a":0,"e":"LoadBalancer provayderning tashqi balanslagichini yaratadi; ClusterIP faqat klaster ichida."},
-   {"q":"新版本出现了错误. 最快的返回命令？","o":["在 kubectl rollout undo deployment/web 中使用","kubectl 删除部署 web","kubectl scale deployment web --replicas=0","kubectl 显示部署web"],"a":0,"e":"undo 将服务恢复到以前的ReplicaSet，不会停止."},
-   {"q":"HPA： 4个子，CPU 30%，目标60%，减去2，最大10分.","o":["2","4","1","8"],"a":0,"e":"⌈4 × 30 / 60⌉ = 2, min chegarasi ham 2."},
-   {"q":"服务端点没有流量. 你首先检查的是什么？","o":["服务选择器是否适用于字体标签","Tugunlar sonini","Obraz hajmini","kubectl versiyasini"],"a":0,"e":"Service podlarni faqat teglar orqali topadi; bitta harf farqi ham hamma narsani uzadi."}]
+  [{"q":"手动删除了 Deployment 中的一个 Pod。会发生什么？","o":["ReplicaSet 新建 Pod，恢复副本数","Deployment 也被删除","Service 停止工作","无事发生——现在少一个 Pod 运行"],"a":0,"e":"期望状态 (replicas) 没有改变——控制器立即补齐差额。"},
+   {"q":"哪种 Service 类型通过云负载均衡器把应用暴露到集群外部？","o":["LoadBalancer","ClusterIP","Headless","ExternalName"],"a":0,"e":"LoadBalancer 会创建云服务商的外部均衡器；ClusterIP 仅限集群内部。"},
+   {"q":"新版本出错了。最快的回退命令是哪条？","o":["kubectl rollout undo deployment/web","kubectl delete deployment web","kubectl scale deployment web --replicas=0","kubectl expose deployment web"],"a":0,"e":"undo 退回上一个 ReplicaSet，服务不中断。"},
+   {"q":"HPA：4 个 Pod，CPU 30%，目标 60%，min 2，max 10。结果是？","o":["2","4","1","8"],"a":0,"e":"⌈4 × 30 / 60⌉ = 2，min 下限也是 2。"},
+   {"q":"Service 的 endpoint 为空（流量到不了 Pod）。首先检查什么？","o":["Service 的 selector 是否与 Pod 标签匹配","节点数量","镜像大小","kubectl 版本"],"a":0,"e":"Service 只靠标签找 Pod；差一个字母就全部断开。"}]
   </script></div>
 </section>
 
@@ -1225,7 +1225,7 @@ for t in tugun:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“基于 Docker 和 Kubernetes 学习容器技术”</b>（6 学时）。针对你所选变体中的应用：1）容器划分方案（哪些服务单独成容器）；2）每个容器的 Dockerfile 思路（基础镜像、端口）；3）Kubernetes 清单：Deployment（replicas、resources、标签）和 Service（类型）；4）扩缩容计划（哪个服务用 HPA、min/max、目标 CPU）；5）更新策略和回滚计划；6）选择本地集群（minikube/kind）还是托管集群（EKS/AKS/GKE）并说明理由。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["电报机器人 + PostgreSQL + Redis （顺序）","在线商店：前端，目录API，订单API，支付服务.","大学LMS：一个Web应用程序，测试服务和文件上传服务.","出租车预订系统：客户API，司机API，地图/路线服务.","新闻门户：网站，评论服务，搜索 （Elasticsearch）.","医院的排队系统：排队API，短信通知服务，管理面板.","在线影院：目录，用户资料，推服务.","餐厅的配送：菜单API，订单和快递服务.","物联网监控：接收服务，分析服务，仪表板.","图书馆：目录，预订和提醒服务.","金融钱包：身份验证，账户和交易服务.","培训平台：视频服务，课程API，证书生成器."]
+  ["Telegram 机器人 + PostgreSQL + Redis（队列）。","网店：前端、目录 API、订单 API、支付服务。","大学 LMS：Web 应用、测验服务、文件上传服务。","打车系统：乘客 API、司机 API、地图/路线服务。","新闻门户：网站、评论服务、搜索 (Elasticsearch)。","医院排号系统：排号 API、短信通知服务、管理后台。","在线影院：片库、用户资料、推荐服务。","餐厅外卖：菜单 API、下单、配送员跟踪。","物联网监控：传感器数据接收服务、分析服务、仪表板。","图书馆：目录、预约借阅、提醒服务。","金融科技钱包：认证、账户、交易服务。","教育平台：视频服务、课程 API、证书生成器。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1423,7 +1423,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1437,7 +1437,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1446,7 +1446,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1569,7 +1569,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -691,14 +691,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before flipping a card, try to recall the definition yourself. These terms are used in all the following lab works.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"The cloud account","d":"A personal or organizational \"container\" on a provider, where all resources, users and payment data are linked."},
-   {"t":"Root user","d":"An account is an unlimited user with access to the email address. Not used for day-to-day work, only locked by MFA and saved for rare tasks."},
-   {"t":"MFA (Multi-Factor Authentication) is used","d":"Multi-step authentication: In addition to the password, a one-time code or hardware key in your phone app protects your account even if it's stolen."},
-   {"t":"Region and zone (Region / Availability Zone)","d":"Region The geographical area where the provider's data centers are located (e.g., Frankfurt). Zone A data center (or group of them) with a separate power and network within the region."},
-   {"t":"Free tier","d":"Free resources or trial credits that a provider gives to new users for a certain period of time, or up to a certain amount."},
-   {"t":"The budget alert","d":"A setting that sends an email or SMS when the expense reaches a certain percentage (e.g., 80%) of the set amount."},
-   {"t":"CLI (Command Line Interface)","d":"Use the following command-line cloud tool: <code>aws</code>, <code>az</code>, <code>gcloud</code>, <code>yc</code>. Suitable for automation of repetitive work ."},
-   {"t":"Access key is used","d":"An identifier + password key pair used to access an application or CLI in the cloud, which is kept secret like a password, not coded, and changed regularly."}
+   {"t":"Cloud account","d":"Your personal or organizational “container” at a provider, to which all resources, users and billing details are linked. An account in AWS, a subscription in Azure and a project in Google Cloud are similar concepts."},
+   {"t":"Root user","d":"The user with unlimited rights who signs in with the email used to open the account. It is not used for daily work: it is locked with MFA and kept only for rare tasks."},
+   {"t":"MFA (Multi-Factor Authentication)","d":"Multi-factor authentication: besides the password, a one-time code from a phone app or a hardware key. It protects the account even if the password is stolen."},
+   {"t":"Region and zone (Region / Availability Zone)","d":"A region is a geographic area where a provider's data centres are located (e.g. Frankfurt). A zone is a data centre (or group of them) within a region with its own power and network."},
+   {"t":"Free tier","d":"Free resources or trial credit that a provider gives new users for a set period or up to a set volume. The terms differ between providers and change over time."},
+   {"t":"Budget alert","d":"A setting that sends an email or SMS when spending reaches a set percentage of a given amount (e.g. 80%). It does not stop spending by itself; it only warns."},
+   {"t":"CLI (Command Line Interface)","d":"A tool for managing the cloud from the command line: <code>aws</code>, <code>az</code>, <code>gcloud</code>, <code>yc</code>. Handy for automating repetitive work."},
+   {"t":"Access key","d":"An identifier + secret key pair that a program or the CLI uses to access the cloud. It is kept secret like a password, never written into code and rotated regularly."}
   ]
   </script></div>
 </section>
@@ -730,10 +730,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">About providers</span><p>Global providers: <b>Amazon Web Services (AWS)</b>, <b>Microsoft Azure</b>, <b>Google Cloud</b>; widespread in the CIS region is <b>Yandex Cloud</b>; Uzbekistan also has data centres and local providers offering cloud services (such as UZCLOUD). Most global providers ask for a bank card at registration. There are also special education programmes for students (for example, Azure for Students and programmes along the lines of AWS Educate); check their current terms on the official website.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"Any action performed on the web console can also be done via a CLI.","a":true,"e":"Ikkalasi ham bir xil provayder API’siga murojaat qiladi; konsol — API ustidagi grafik qobiq."},
-   {"s":"It's safe and convenient to work with a root user every day.","a":false,"e":"Root — cheksiz huquqli. U faqat MFA bilan qulflanadi; kundalik ish uchun alohida administrator foydalanuvchi yaratiladi."},
-   {"s":"A budget alert will automatically shut down servers when the amount is exceeded.","a":false,"e":"A simple budget alert only sends a message. Automated measures need to be configured separately."},
-   {"s":"Choosing a region affects both the cost of service and the latency that users experience.","a":true,"e":"Prices vary by region, and distant regions increase network latency."}]
+  [{"s":"Every action performed in the web console can also be performed with the CLI.","a":true,"e":"Both call the same provider API; the console is a graphical shell over the API."},
+   {"s":"Working with the root user every day is convenient and safe.","a":false,"e":"Root has unlimited rights. It is only locked with MFA; a separate administrator user is created for daily work."},
+   {"s":"A budget alert automatically shuts down servers when the amount is exceeded.","a":false,"e":"An ordinary budget alert only sends a message. Automatic actions have to be configured separately."},
+   {"s":"The choice of region affects both the price of a service and the latency users feel.","a":true,"e":"Prices differ between regions, and a distant region increases network latency."}]
   </script></div>
 </section>
 
@@ -814,41 +814,41 @@ code{color:var(--accent)}
     var w=document.getElementById('a01-con'); if(!w) return;
     function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
     var S={mfa:false,admin:false,bud:0,alert80:false,hours:0,spent:0,vms:[],n:0,code:'',warned:false};
-    var MIS=[['MFA','Enable MFA for the root user'],['ADM','Create and switch to an Administrator user'],['BUD','Set monthly budget and alert'],['VM','Run the cheapest compatible server (nano or micro) as an administrator'],['DAY','Move time by at least 1 day and see the cost'],['DEL','When finished, shut down the server permanently (Terminate)']];
+    var MIS=[['MFA','Enable MFA for the root user'],['ADM','Create an administrator user and switch to it'],['BUD','Set a monthly budget and alert'],['VM','As the administrator, launch the cheapest suitable server (nano or micro)'],['DAY','Move time forward at least 1 day and look at the cost'],['DEL','When you are done, delete the server completely (Terminate)']];
     var done={};
     function log(t){var l=q('.a01-log'); l.textContent+='\n['+S.hours+' soat] '+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=q('.a01-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
-      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Endi hisobotga konsol holatining skrinshotini qo‘shing.'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: All missions completed! Now add a screenshot of the console state to your report.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('Mission accomplished: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function rates(){var r=q('.a01-reg').value.split('|'), t=q('.a01-type').value.split('|'); var img=q('.a01-img').value; var lic=img.indexOf('Windows')>=0?0.02:0; return {reg:r[0],city:r[1],k:+r[2],lat:+r[3],type:t[0],base:+t[1],spec:t[2],img:img,price:(+t[1])*(+r[2])+lic}; }
-    function quote(){var r=rates(); q('.a01-quote').textContent='Narx (shartli): '+r.price.toFixed(4)+' $/soat  ≈ '+(r.price*720).toFixed(2)+' $/oy · '+r.spec+' · Toshkentdan kechikish ~'+r.lat+' ms (shartli)';}
+    function quote(){var r=rates(); q('.a01-quote').textContent='Price (notional): '+r.price.toFixed(4)+' $/hour  ≈ '+(r.price*720).toFixed(2)+' $/oy · '+r.spec+' · latency from Tashkent ~'+r.lat+' ms (notional)';}
     function sec(){ q('.a01-sc').textContent=((S.mfa?1:0)+(S.admin?1:0)+(S.bud?1:0))+' / 3'; }
-    function bill(){ q('.a01-spent').textContent=S.spent.toFixed(2)+' $'; q('.a01-budv').textContent=S.bud?S.bud+' $':'yo‘q';
+    function bill(){ q('.a01-spent').textContent=S.spent.toFixed(2)+' $'; q('.a01-budv').textContent=S.bud?S.bud+' $':'no';
       var p=S.bud?S.spent/S.bud*100:0; q('.a01-pct').textContent=S.bud?p.toFixed(0)+'%':'—'; var i=q('.a01-bar i'); i.style.width=Math.min(100,p)+'%'; i.className=p>=80?'warn':'';
-      if(S.bud && p>=80 && !S.warned){S.warned=true; log('E-MAIL: WARNING! Expenses are included in the budget. '+p.toFixed(0)+'% is reached. Check resources.');}
-      if(!S.bud && S.spent>5 && !S.warned){S.warned=true; log('DIQQAT: xarajat 5 $ dan oshdi, lekin byudjet o‘rnatilmagan — hech kim sizni ogohlantirmadi!');}
-      q('.a01-clock').textContent='vaqt: '+S.hours+' soat'; }
+      if(S.bud && p>=80 && !S.warned){S.warned=true; log('EMAIL: Warning! Spending has reached '+p.toFixed(0)+'% of the budget. Check your resources.');}
+      if(!S.bud && S.spent>5 && !S.warned){S.warned=true; log('WARNING: spending exceeded $5, but no budget was set, so nobody warned you!');}
+      q('.a01-clock').textContent='time: '+S.hours+' soat'; }
     function table(){ var tb=q('.a01-tb'); tb.innerHTML=''; S.vms.forEach(function(v,i){ var tr=document.createElement('tr');
-      var st=v.st==='run'?'<span class="a01-st run">ishlamoqda</span>':v.st==='stop'?'<span class="a01-st stop">to‘xtatilgan</span>':'<span class="a01-st del">o‘chirilgan</span>';
+      var st=v.st==='run'?'<span class="a01-st run">running</span>':v.st==='stop'?'<span class="a01-st stop">stopped</span>':'<span class="a01-st del">deleted</span>';
       var b=v.st==='del'?'':(v.st==='run'?'<button class="btn sm" data-a="stop" data-i="'+i+'" type="button">Stop</button>':'<button class="btn sm" data-a="start" data-i="'+i+'" type="button">Start</button>')+' <button class="btn sm" data-a="del" data-i="'+i+'" type="button">Terminate</button>';
       tr.innerHTML='<td>'+v.name+'</td><td>'+v.reg+'</td><td>'+v.type+'</td><td>'+st+'</td><td>'+v.cost.toFixed(3)+' $</td><td>'+b+'</td>'; tb.appendChild(tr); }); }
     function tick(h){ for(var k=0;k<h;k++){ S.hours++; S.vms.forEach(function(v){ var c=0; if(v.st==='run') c=v.price; else if(v.st==='stop') c=0.0014; v.cost+=c; S.spent+=c; }); }
-      bill(); table(); if(h>=24 && S.vms.some(function(v){return v.st!=='del';})) ok('DAY'); log('Vaqt '+h+' The total cost is: '+S.spent.toFixed(2)+' $'); }
+      bill(); table(); if(h>=24 && S.vms.some(function(v){return v.st!=='del';})) ok('DAY'); log('Time '+h+' hours moved forward. Total cost: '+S.spent.toFixed(2)+' $'); }
     qa('.a01-side button').forEach(function(b){ b.addEventListener('click',function(){ qa('.a01-side button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); qa('.a01-pane>div').forEach(function(d){d.style.display=d.getAttribute('data-q')===b.getAttribute('data-p')?'':'none';}); if(b.getAttribute('data-p')==='mis') mis(); }); });
-    q('.a01-mfa').addEventListener('click',function(){ if(S.mfa){log('MFA is already enabled.');return;} S.code=String(100000+Math.floor(Math.random()*900000)); q('.a01-code').textContent='Ilovada: '+S.code; q('.a01-mfabox').style.display=''; });
-    q('.a01-mfaok').addEventListener('click',function(){ if(q('.a01-mfain').value.trim()===S.code){S.mfa=true; q('.a01-mfabox').style.display='none'; q('.a01-mfa').textContent='MFA yoqilgan ✓'; log('MFA enabled for root.'); sec(); ok('MFA');} else log('The code is incorrect. Enter the exact code in the application.'); });
-    q('.a01-mkuser').addEventListener('click',function(){ var n=q('.a01-user').value.trim(); if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(n)){log('Username: 332 characters, lowercase Latin letters, numbers, dot and dash.');return;} if(!S.mfa){log('Tip: First lock the root with MFA then create a new user.');return;} S.admin=true; q('.a01-who').textContent='kirgan: '+n+' (admin, MFA)'; log('IAM foydalanuvchi «'+n+'created, MFA attached.'); sec(); ok('ADM'); });
-    q('.a01-setbud').addEventListener('click',function(){ var v=parseFloat(q('.a01-bud').value); if(!(v>0)){log('The budget should be a positive number.');return;} S.bud=v; S.warned=S.spent/v>=0.8; log('Byudjet '+v+' $; 50%, 80%, 100% da e-pochta ogohlantirishi yoqildi.'); sec(); bill(); ok('BUD'); });
+    q('.a01-mfa').addEventListener('click',function(){ if(S.mfa){log('MFA is already enabled.');return;} S.code=String(100000+Math.floor(Math.random()*900000)); q('.a01-code').textContent='In the app: '+S.code; q('.a01-mfabox').style.display=''; });
+    q('.a01-mfaok').addEventListener('click',function(){ if(q('.a01-mfain').value.trim()===S.code){S.mfa=true; q('.a01-mfabox').style.display='none'; q('.a01-mfa').textContent='MFA enabled ✓'; log('MFA enabled for root.'); sec(); ok('MFA');} else log('Wrong code. Enter the code from the app exactly.'); });
+    q('.a01-mkuser').addEventListener('click',function(){ var n=q('.a01-user').value.trim(); if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(n)){log('User name: 3–32 characters, lowercase Latin letters, digits, dot, hyphen.');return;} if(!S.mfa){log('Tip: first lock root with MFA, then create a new user.');return;} S.admin=true; q('.a01-who').textContent='signed in: '+n+' (admin, MFA)'; log('IAM user “'+n+'» created, MFA attached. The root session is closed.'); sec(); ok('ADM'); });
+    q('.a01-setbud').addEventListener('click',function(){ var v=parseFloat(q('.a01-bud').value); if(!(v>0)){log('The budget must be a positive number.');return;} S.bud=v; S.warned=S.spent/v>=0.8; log('Byudjet '+v+' $; 50%, 80%, 100% da e-pochta ogohlantirishi yoqildi.'); sec(); bill(); ok('BUD'); });
     ['.a01-reg','.a01-type','.a01-img'].forEach(function(s){ q(s).addEventListener('change',quote); });
-    q('.a01-launch').addEventListener('click',function(){ var r=rates(); if(!S.admin) log('Warning: You are creating a resource with root.');
-      S.n++; S.vms.push({name:'vm-'+S.n,reg:r.reg,type:r.type,price:r.price,st:'run',cost:0}); log('vm-'+S.n+' ishga tushirildi: '+r.reg+', '+r.type+', '+r.img+'. Narx: '+r.price.toFixed(4)+' $/soat.');
-      if(r.type==='gpu'||r.type==='xlarge') log('The question is, does the lab really need a server with that much power?'+(r.price*720).toFixed(0)+' $ (shartli).');
+    q('.a01-launch').addEventListener('click',function(){ var r=rates(); if(!S.admin) log('Warning: you are creating a resource as root. Good practice is to work as the admin user.');
+      S.n++; S.vms.push({name:'vm-'+S.n,reg:r.reg,type:r.type,price:r.price,st:'run',cost:0}); log('vm-'+S.n+' launched: '+r.reg+', '+r.type+', '+r.img+'. Price: '+r.price.toFixed(4)+' $/hour.');
+      if(r.type==='gpu'||r.type==='xlarge') log('Question: do you really need such a powerful server for a lab? A server of this type costs per month about ~'+(r.price*720).toFixed(0)+' $ (notional).');
       if(S.admin && (r.type==='nano'||r.type==='micro')) ok('VM'); table(); });
     q('.a01-h1').addEventListener('click',function(){tick(1);}); q('.a01-h24').addEventListener('click',function(){tick(24);}); q('.a01-h720').addEventListener('click',function(){tick(720);});
     q('.a01-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var v=S.vms[+b.getAttribute('data-i')], a=b.getAttribute('data-a');
-      if(a==='stop'){v.st='stop'; log(v.name+' to‘xtatildi. Diqqat: disk uchun to‘lov davom etadi (shartli 0.0014 $/soat).');}
-      if(a==='start'){v.st='run'; log(v.name+' It was rebooted.');}
-      if(a==='del'){v.st='del'; log(v.name+' The timer stopped.'); if(S.vms.every(function(x){return x.st==='del';}) && done.VM) ok('DEL');}
+      if(a==='stop'){v.st='stop'; log(v.name+' stopped. Note: the disk is still billed (example rate $0.0014/hour).');}
+      if(a==='start'){v.st='run'; log(v.name+' started again.');}
+      if(a==='del'){v.st='del'; log(v.name+' deleted completely. The meter has stopped.'); if(S.vms.every(function(x){return x.st==='del';}) && done.VM) ok('DEL');}
       table(); });
     quote(); sec(); bill(); mis();
   })();
@@ -866,60 +866,60 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a01-cli'); if(!w) return;
     var scr=w.querySelector('.a01-scr'), inp=w.querySelector('.a01-cmd'), ps=w.querySelector('.a01-ps');
-    var T=[['ver','<code>aws --version</code> Check that CLI is installed'],['conf','<code>aws configure</code> Configure key and region'],['who','<code>aws sts get-caller-identity</code> Who am I?'],['list','<code>aws configure list</code> see settings'],['reg','<code>aws ec2 describe-regions --output table</code>'],['gc','<code>gcloud config set compute/region europe-west3</code>'],['gl','<code>gcloud config list</code>'],['az','<code>az account show</code> (previously <code>az login</code>)']];
+    var T=[['ver','<code>aws --version</code>: check that the CLI is installed'],['conf','<code>aws configure</code>: set up the key and region'],['who','<code>aws sts get-caller-identity</code>: “who am I?”'],['list','<code>aws configure list</code>: view the settings'],['reg','<code>aws ec2 describe-regions --output table</code>'],['gc','<code>gcloud config set compute/region europe-west3</code>'],['gl','<code>gcloud config list</code>'],['az','<code>az account show</code> (previously <code>az login</code>)']];
     var done={}, cfg={key:'',sec:'',reg:'',out:''}, wiz=null, azl=false, greg='';
     var REG=['us-east-1','us-east-2','us-west-1','us-west-2','eu-central-1','eu-west-1','eu-west-2','eu-west-3','eu-north-1','ap-south-1','ap-northeast-1','ap-southeast-1','me-central-1'];
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a01-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Hammasi bajarildi — CLI muhitingiz tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a01-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Everything is done — your CLI environment is ready!'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
-    var WQ=[['key','The key ID of AWS Access is [None]: '],['sec','AWS Secret Access Key (None) is assigned by '],['reg','Default region name [ None ]: '],['out','The default output format is [None]: ']];
+    var WQ=[['key','AWS Access Key ID [None]: '],['sec','AWS Secret Access Key [None]: '],['reg','Default region name [None]: '],['out','Default output format [None]: ']];
     function wizard(v){ var f=WQ[wiz][0];
-      if(f==='key' && !/^AKIA[A-Z0-9]{16}$/.test(v)){out('(trenajor) Kalit identifikatori AKIA bilan boshlanib, 20 ta katta harf/raqamdan iborat bo‘ladi. Masalan: AKIAEXAMPLE000000001'); }
-      else if(f==='sec' && v.length<20){out('(trenajor) Maxfiy kalit odatda 40 belgili. Mashq uchun istalgan 20+ belgili matn kiriting.');}
-      else if(f==='reg' && REG.indexOf(v)<0){out('(trenajor) «'+v+'Unknown region code. Example: eu-central-1, us-east-1, eu-north-1.');}
-      else if(f==='out' && ['json','table','text','yaml',''].indexOf(v)<0){out('(trenajor) Format: json, table, text yoki yaml.');}
+      if(f==='key' && !/^AKIA[A-Z0-9]{16}$/.test(v)){out('(simulator) The key ID starts with AKIA and consists of 20 uppercase letters and digits. For example: AKIAEXAMPLE000000001'); }
+      else if(f==='sec' && v.length<20){out('(simulator) A secret key usually has 40 characters. For practice, enter any text of 20+ characters.');}
+      else if(f==='reg' && REG.indexOf(v)<0){out('(simulator) “'+v+'» is an unknown region code. For example: eu-central-1, us-east-1, eu-north-1.');}
+      else if(f==='out' && ['json','table','text','yaml',''].indexOf(v)<0){out('(simulator) Format: json, table, text or yaml.');}
       else { cfg[f]=v||'json'; wiz++; }
-      if(wiz>=WQ.length){wiz=null; ps.textContent='talaba@lab:~$'; out('The settings were written to ~/.aws/credentials and ~/.aws /config files.'); ok('conf'); return;}
+      if(wiz>=WQ.length){wiz=null; ps.textContent='talaba@lab:~$'; out('The settings were written to the ~/.aws/credentials and ~/.aws/config files.'); ok('conf'); return;}
       ps.textContent=WQ[wiz][1]; }
     function run(c){
       var s=c.trim().replace(/\s+/g,' ');
       if(wiz!==null){ out(WQ[wiz][1]+(WQ[wiz][0]==='sec'?'****************':s)); wizard(s); return; }
       out('talaba@lab:~$ '+c); if(!s) return;
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('Mavjud buyruqlar: aws --version | aws configure | aws configure list | aws sts get-caller-identity | aws ec2 describe-regions [--output table] | gcloud --version | gcloud config set compute/region REGION | gcloud config set project ID | gcloud config list | az login | az account show | clear');return;}
+      if(s==='help'){out('Available commands: aws --version | aws configure | aws configure list | aws sts get-caller-identity | aws ec2 describe-regions [--output table] | gcloud --version | gcloud config set compute/region REGION | gcloud config set project ID | gcloud config list | az login | az account show | clear');return;}
       if(s==='aws --version'){out('aws-cli/2.x.x Python/3.x Linux/x86_64 (trenajor)'); ok('ver'); return;}
       if(s==='aws configure'){wiz=0; ps.textContent=WQ[0][1]; return;}
       if(s==='aws configure list'){ if(!cfg.key){out('      Name                    Value             Type    Location\n   profile                <not set>             None    None\naccess_key                <not set>             None    None\n(trenajor) Avval aws configure bajaring.');return;}
-        out('      Name                    Value             Type    Location\n      ----                    -----             ----    --------\n   profile                <not set>             None    None\naccess_key     ****************'+cfg.key.slice(-4)+' shared-credentials-file\nsecret_key     ****************'+cfg.sec.slice(-4)+' shared-credentials-file\n    region             '+cfg.reg+'      config-file ~/.aws/config'); ok('list'); return; }
+        out('      Name                    Value             Type    Location\n      ----                    -----             ----    --------\n   profile                <not set>             None    None\naccess_key     ****************'+cfg.key.slice(-4)+' shared-credentials-file\nsecret_key     ****************'+cfg.sec.slice(-4)+' shared-credentials-file\n    region             '+cfg.reg+'      config-file    ~/.aws/config'); ok('list'); return; }
       if(s==='aws sts get-caller-identity'){ if(!cfg.key){out('Unable to locate credentials. You can configure credentials by running "aws configure".');return;}
         out('{\n    "UserId": "AIDAEXAMPLEUSERID0001",\n    "Account": "123456789012",\n    "Arn": "arn:aws:iam::123456789012:user/talaba-admin"\n}'); ok('who'); return; }
       if(/^aws ec2 describe-regions/.test(s)){ if(!cfg.key){out('Unable to locate credentials. You can configure credentials by running "aws configure".');return;}
-        if(s.indexOf('--output table')>=0){ out('----------------------------------------------------------\n|                    DescribeRegions                     |\n+--------------------------------------------------------+\n||                       Regions                        ||\n|+---------------------------------+--------------------+|\n||  Endpoint                       |  RegionName        ||\n|+---------------------------------+--------------------+|\n||  ec2.eu-central-1.amazonaws.com |  eu-central-1      ||\n||  ec2.eu-north-1.amazonaws.com   |  eu-north-1        ||\n||  ec2.us-east-1.amazonaws.com    |  us-east-1         ||\n||  ec2.ap-south-1.amazonaws.com   |  ap-south-1        ||\n|+---------------------------------+--------------------+|\n(trenajor: ro‘yxat qisqartirilgan)'); ok('reg'); }
-        else out('{\n    "Regions": [\n        {"Endpoint": "ec2.eu-central-1.amazonaws.com", "RegionName": "eu-central-1"},\n        {"Endpoint": "ec2.us-east-1.amazonaws.com", "RegionName": "us-east-1"}\n    ]\n}\n(trenajor) Jadval ko‘rinishi uchun --output table qo‘shing.');
+        if(s.indexOf('--output table')>=0){ out('----------------------------------------------------------\n|                    DescribeRegions                     |\n+--------------------------------------------------------+\n||                       Regions                        ||\n|+---------------------------------+--------------------+|\n||  Endpoint                       |  RegionName        ||\n|+---------------------------------+--------------------+|\n||  ec2.eu-central-1.amazonaws.com |  eu-central-1      ||\n||  ec2.eu-north-1.amazonaws.com   |  eu-north-1        ||\n||  ec2.us-east-1.amazonaws.com    |  us-east-1         ||\n||  ec2.ap-south-1.amazonaws.com   |  ap-south-1        ||\n|+---------------------------------+--------------------+|\n(simulator: the list is shortened)'); ok('reg'); }
+        else out('{\n    "Regions": [\n        {"Endpoint": "ec2.eu-central-1.amazonaws.com", "RegionName": "eu-central-1"},\n        {"Endpoint": "ec2.us-east-1.amazonaws.com", "RegionName": "us-east-1"}\n    ]\n}\n(simulator) Add --output table to get a table view.');
         return; }
       if(s==='gcloud --version'){out('Google Cloud SDK (trenajor)\nbq, core, gsutil, gcloud-crc32c');return;}
       var m=s.match(/^gcloud config set compute\/region ([a-z0-9-]+)$/);
-      if(m){ if(!/^(europe|us|asia|me|africa|australia|northamerica|southamerica)-[a-z]+[0-9]$/.test(m[1])){out('ERROR: (gcloud.config.set) «'+m[1]+'sounds like an incorrect region name. format in the Google Cloud is europe-west3, us-central1, asia-south1.');return;} greg=m[1]; out('Updated property from [compute/region].'); if(greg==='europe-west3') ok('gc'); else out('(trenajor) Topshiriqda europe-west3 (Frankfurt) so‘ralgan.'); return; }
+      if(m){ if(!/^(europe|us|asia|me|africa|australia|northamerica|southamerica)-[a-z]+[0-9]$/.test(m[1])){out('ERROR: (gcloud.config.set) «'+m[1]+'» looks like an invalid region name. Google Cloud format: europe-west3, us-central1, asia-south1.');return;} greg=m[1]; out('Updated property [compute/region].'); if(greg==='europe-west3') ok('gc'); else out('(simulator) The task asks for europe-west3 (Frankfurt).'); return; }
       m=s.match(/^gcloud config set project ([a-z][a-z0-9-]{4,28}[a-z0-9])$/); if(m){out('Updated property [core/project].');return;}
       if(s==='gcloud config list'){ out('[compute]\nregion = '+(greg||'(unset)')+'\n[core]\naccount = talaba@example.com\nproject = adu-bulut-lab'); if(greg) ok('gl'); return; }
       if(s==='az login'){azl=true; out('A web browser has been opened at https://login.microsoftonline.com/... (trenajor)\nYou have logged in.'); return;}
       if(s==='az account show'){ if(!azl){out('Please run \'az login\' to setup account.');return;} out('{\n  "environmentName": "AzureCloud",\n  "isDefault": true,\n  "name": "Azure for Students (namuna)",\n  "state": "Enabled",\n  "user": { "name": "talaba@example.com", "type": "user" }\n}'); ok('az'); return; }
-      if(/^aws configure /.test(s)||/^aws /.test(s)){out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help ni kiriting.');return;}
-      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+      if(/^aws configure /.test(s)||/^aws /.test(s)){out('(simulator) This command is not in the simulator or is mistyped. Type help.');return;}
+      out('bash: '+s.split(' ')[0]+': command not found  (simulator: help)');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a01-run').addEventListener('click',go);
-    out('CLI trainer. Perform the tasks in order. Help: help'); tasks();
+    out('CLI simulator. Do the tasks in order. Help: help'); tasks();
   })();
   </script>
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Kalit sozlanmagan","task":"<p>The CLI is installed on the new computer, but <code>aws configure</code> The student is prompted to do so. <code>aws sts get-caller-identity</code> He wrote:</p>","predict":{"q":"Nima bo‘ladi?","o":["Exporting account data","Unable to locate credentials error","Log in automatically with root user","The CLI will turn off"],"a":1},"result":"<code>Unable to locate credentials</code>","why":"The CLI doesn't know who you are: neither the key nor any other authentication source is configured.","more":"CLI keys are environment variables, <code>~/.aws/credentials</code> search for a file or other source."},
-   {"t":"Stop or Terminate","task":"<p>Server for 10 days <b>Stopped</b> It's got a 30 GB hard drive.</p>","predict":{"q":"Is the ransom paid in those 10 days?","o":["Nothing can be downloaded","Obtained for disk (saving) only","Fully loaded as-is server","Double charged"],"a":1},"result":"For disk only","why":"The computing part of a suspended server is not full, but the disk space attached to it is.","more":"Therefore , unnecessary resources <b>Terminate or Delete</b> And it checks to see if the disk is erased."},
-   {"t":"Region and delay","task":"<p>Users are in Tashkent, and the same server has been deployed in Frankfurt and Northern Virginia.</p>","predict":{"q":"Which one usually gives you a smaller delay?","o":["Frankfurt","Shimoliy Virjiniya","Farqi yo‘q","Delay depends only on server type"],"a":0},"result":"Frankfurt","why":"The closer the distance , the less a signal travels and the fewer nodes it passes through.","more":"But the region also takes into account price, availability of services and legislation."},
-   {"t":"Byudjet ogohlantirishi","task":"<p>Byudjet 10 $, ogohlantirish 80% da. Oyning 20-kunida xarajat 9 $ bo‘ldi.</p>","predict":{"q":"What happens?","o":["Automatically shut down servers","Email will receive an alert, servers will continue to run","Hisob bloklanadi","Nothing will happen"],"a":1},"result":"Receiving only messages","why":"The budget warning is a signaling, not a erasure.","more":"Some providers allow you to automatically link actions to the budget, but this needs to be configured separately."}]
+  [{"t":"Key not configured","task":"<p>The CLI was installed on a new computer, but <code>aws configure</code> was not run. The student immediately typed <code>aws sts get-caller-identity</code>.</p>","predict":{"q":"What happens?","o":["The account details are shown","An “Unable to locate credentials” error","It signs in automatically as the root user","The CLI shuts down"],"a":1},"result":"<code>Unable to locate credentials</code>","why":"The CLI does not know who you are: neither a key nor any other authentication source is configured.","more":"The CLI looks for keys in environment variables, the <code>~/.aws/credentials</code> file or other sources."},
+   {"t":"Stop or Terminate","task":"<p>A server was in the <b>Stopped</b> state for 10 days. A 30 GB disk is attached to it.</p>","predict":{"q":"Is anything charged for these 10 days?","o":["Nothing is charged","Only the disk (storage) is charged","Charged in full, as if the server were running","Charged double"],"a":1},"result":"Only for the disk","why":"The compute part of a stopped server is not billed, but its attached disk still occupies space.","more":"So unneeded resources are <b>Terminate/Delete</b>d, and you check that the disk was deleted too."},
+   {"t":"Region and latency","task":"<p>The users are in Tashkent. The same server was launched in the Frankfurt and Northern Virginia regions.</p>","predict":{"q":"Which one usually gives lower latency?","o":["Frankfurt","North Virginia","It makes no difference","Latency depends only on the server type"],"a":0},"result":"Frankfurt","why":"The distance is shorter: the signal travels less and passes fewer network nodes.","more":"But price, service availability and legislation are also considered when choosing a region."},
+   {"t":"Budget alert","task":"<p>The budget is $10 with an alert at 80%. On day 20 of the month spending reached $9.</p>","predict":{"q":"What happens?","o":["The servers shut down automatically","An alert arrives by email and the servers keep running","The account is locked","Nothing will happen"],"a":1},"result":"Only a message arrives","why":"A budget alert is an “alarm”, not a “switch”.","more":"Some providers let you attach automatic actions to a budget, but this has to be set up separately."}]
   </script></div>
 </section>
 
@@ -929,12 +929,12 @@ code{color:var(--accent)}
 
   <h3>1. The procedure for setting up an account</h3>
   <div class="w-order" data-title="The order of securely setting up a new cloud account"><script type="application/json">
-  ["Sign in to the provider site (root email and strong password)","Enable MFA for the root user","Create an administrator (IAM) user for day-to-day work and attach MFA to it","Log out and sign in as an administrator","Set up monthly budgets and alerts","Select a region and create the first resource","Delete a resource and check the Billing page when it ' s done"]
+  ["Signing up on the provider's website (root email and a strong password)","Enabling MFA for the root user","Creating an administrator (IAM) user for daily work and attaching MFA to it","Signing out of root and signing in as the administrator user","Setting a monthly budget and alerts","Choosing a region and creating the first resource","Deleting the resource when done and checking the Billing page"]
   </script></div>
 
   <h3>2. Access method ↔ task</h3>
   <div class="w-match" data-title="Which access method suits which task best?"><script type="application/json">
-  [["Seeing services for the first time, seeing graphs","Veb-konsol"],["Start 20 servers with scripts every morning","CLI"],["Whether Telegrambot should upload user images to the cloud","SDK (such as boto3)"],["Save the entire infrastructure as a file in Git","IaC (Terraform)"],["The 6-digit one-time code on the phone","MFA"],["E-mail when the cost reaches 80%","Byudjet ogohlantirishi"]]
+  [["Getting to know the services for the first time and viewing charts","Web console"],["Starting 20 servers by script every morning","CLI"],["A Telegram bot uploading users' photos to cloud storage","SDK (e.g. boto3)"],["Keeping the whole infrastructure as files in Git","IaC (Terraform)"],["A 6-digit one-time code on a phone","MFA"],["An email when spending reaches 80%","Budget alert"]]
   </script></div>
 
   <h3>3. SLA → minutes of downtime</h3>
@@ -958,7 +958,7 @@ narx = float(input())
 soat = int(input())
 kun = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.01\n24\n30","out":"Jami: 7.20 $","nom":"micro, butun oy"},{"in":"0.04\n8\n22","out":"Jami: 7.04 $","nom":"faqat ish vaqtida"},{"in":"1.2\n3\n4","out":"Jami: 14.40 $","nom":"GPU, qisqa"},{"in":"0.005\n24\n365","out":"Jami: 43.80 $","nom":"nano, butun yil"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.01\n24\n30","out":"Jami: 7.20 $","nom":"micro, whole month"},{"in":"0.04\n8\n22","out":"Jami: 7.04 $","nom":"only at run time"},{"in":"1.2\n3\n4","out":"Jami: 14.40 $","nom":"GPU, short"},{"in":"0.005\n24\n365","out":"Jami: 43.80 $","nom":"nano, whole year"}]</script>
   <script type="text/plain" class="yechim">
 narx = float(input())
 soat = int(input())
@@ -974,7 +974,7 @@ sarf = float(input())
 kun = int(input())
 oy = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10\n4\n10\n30","out":"Prognoz: 12.00 $\nOgohlantirish: byudjetdan oshadi"},{"in":"10\n2\n10\n30","out":"Prognoz: 6.00 $\nMe’yorda"},{"in":"20\n10\n15\n30","out":"Prognoz: 20.00 $\nMe’yorda","nom":"aynan byudjet"},{"in":"5\n1.5\n7\n31","out":"Prognoz: 6.64 $\nOgohlantirish: byudjetdan oshadi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10\n4\n10\n30","out":"Prognoz: 12.00 $\nOgohlantirish: byudjetdan oshadi"},{"in":"10\n2\n10\n30","out":"Prognoz: 6.00 $\nMe’yorda"},{"in":"20\n10\n15\n30","out":"Prognoz: 20.00 $\nMe’yorda","nom":"exactly the budget"},{"in":"5\n1.5\n7\n31","out":"Prognoz: 6.64 $\nOgohlantirish: byudjetdan oshadi"}]</script>
   <script type="text/plain" class="yechim">
 byudjet = float(input())
 sarf = float(input())
@@ -993,7 +993,7 @@ else:
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\neu-central-1 85\nus-east-1 190\nap-south-1 110","out":"Tanlandi: eu-central-1 (85 ms)"},{"in":"2\nus-east-1 190\neu-north-1 95","out":"Tanlandi: eu-north-1 (95 ms)"},{"in":"3\nme-central-1 70\neu-central-1 70\nus-west-2 260","out":"Tanlandi: me-central-1 (70 ms)","nom":"teng — birinchisi"},{"in":"1\nap-south-1 110","out":"Tanlandi: ap-south-1 (110 ms)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\neu-central-1 85\nus-east-1 190\nap-south-1 110","out":"Tanlandi: eu-central-1 (85 ms)"},{"in":"2\nus-east-1 190\neu-north-1 95","out":"Tanlandi: eu-north-1 (95 ms)"},{"in":"3\nme-central-1 70\neu-central-1 70\nus-west-2 260","out":"Tanlandi: me-central-1 (70 ms)","nom":"tie — the first one"},{"in":"1\nap-south-1 110","out":"Tanlandi: ap-south-1 (110 ms)"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 eng_kod, eng_ms = "", None
@@ -1010,7 +1010,7 @@ print(f"Tanlandi: {eng_kod} ({eng_ms} ms)")
   <script type="text/plain" class="kod">
 k = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"AKIAEXAMPLE000000001","out":"To‘g‘ri format"},{"in":"AKIAexample000000001","out":"Noto‘g‘ri format","nom":"kichik harf"},{"in":"ASIAEXAMPLE000000001","out":"Noto‘g‘ri format","nom":"boshqa prefiks"},{"in":"AKIAEXAMPLE00000001","out":"Noto‘g‘ri format","nom":"19 belgi"},{"in":"AKIAEXAMPLE-00000001","out":"Noto‘g‘ri format","nom":"chiziqcha"},{"in":"AKIA1234567890ABCDEF","out":"To‘g‘ri format"}]</script>
+  <script type="application/json" class="testlar">[{"in":"AKIAEXAMPLE000000001","out":"To‘g‘ri format"},{"in":"AKIAexample000000001","out":"Noto‘g‘ri format","nom":"lowercase"},{"in":"ASIAEXAMPLE000000001","out":"Noto‘g‘ri format","nom":"another prefix"},{"in":"AKIAEXAMPLE00000001","out":"Noto‘g‘ri format","nom":"19 characters"},{"in":"AKIAEXAMPLE-00000001","out":"Noto‘g‘ri format","nom":"hyphen"},{"in":"AKIA1234567890ABCDEF","out":"To‘g‘ri format"}]</script>
   <script type="text/plain" class="yechim">
 k = input().strip()
 ruxsat = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -1026,7 +1026,7 @@ else:
 soni = int(input())
 soat = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"1\n720","out":"Bepul limit ichida: 720/750 soat"},{"in":"2\n720","out":"Ortiqcha: 690 soat"},{"in":"3\n250","out":"Bepul limit ichida: 750/750 soat","nom":"aynan limit"},{"in":"5\n160","out":"Ortiqcha: 50 soat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1\n720","out":"Bepul limit ichida: 720/750 soat"},{"in":"2\n720","out":"Ortiqcha: 690 soat"},{"in":"3\n250","out":"Bepul limit ichida: 750/750 soat","nom":"exactly the limit"},{"in":"5\n160","out":"Ortiqcha: 50 soat"}]</script>
   <script type="text/plain" class="yechim">
 soni = int(input())
 soat = int(input())
@@ -1081,7 +1081,7 @@ print(f"Jami: {jami:.2f} $")
 byudjet = float(input())
 # resurslarni «tamom» kelguncha o‘qing
     </script>
-    <script type="application/json" class="testlar">[{"in":"20\nbot-server 0.01 720\nsayt-db 0.02 720\nzaxira 0.001 720\ntamom","out":"bot-server: 7.20 $\nsayt-db: 14.40 $\nzaxira: 0.72 $\nJami: 22.32 $\nEng qimmat: sayt-db\nHolat: byudjetdan oshdi"},{"in":"30\nbot-server 0.01 720\nsayt-db 0.02 720\nzaxira 0.001 720\ntamom","out":"bot-server: 7.20 $\nsayt-db: 14.40 $\nzaxira: 0.72 $\nJami: 22.32 $\nEng qimmat: sayt-db\nHolat: me’yorda"},{"in":"10\ngpu-test 1.2 7\ntamom","out":"gpu-test: 8.40 $\nJami: 8.40 $\nEng qimmat: gpu-test\nHolat: 80% ogohlantirish"},{"in":"5\na 0.005 100\nb 0.005 100\ntamom","out":"a: 0.50 $\nb: 0.50 $\nJami: 1.00 $\nEng qimmat: a\nHolat: me’yorda","nom":"teng narx"}]</script>
+    <script type="application/json" class="testlar">[{"in":"20\nbot-server 0.01 720\nsayt-db 0.02 720\nzaxira 0.001 720\ntamom","out":"bot-server: 7.20 $\nsayt-db: 14.40 $\nzaxira: 0.72 $\nJami: 22.32 $\nEng qimmat: sayt-db\nHolat: byudjetdan oshdi"},{"in":"30\nbot-server 0.01 720\nsayt-db 0.02 720\nzaxira 0.001 720\ntamom","out":"bot-server: 7.20 $\nsayt-db: 14.40 $\nzaxira: 0.72 $\nJami: 22.32 $\nEng qimmat: sayt-db\nHolat: me’yorda"},{"in":"10\ngpu-test 1.2 7\ntamom","out":"gpu-test: 8.40 $\nJami: 8.40 $\nEng qimmat: gpu-test\nHolat: 80% ogohlantirish"},{"in":"5\na 0.005 100\nb 0.005 100\ntamom","out":"a: 0.50 $\nb: 0.50 $\nJami: 1.00 $\nEng qimmat: a\nHolat: me’yorda","nom":"equal price"}]</script>
     <script type="text/plain" class="yechim">
 byudjet = float(input())
 jami = 0
@@ -1123,11 +1123,11 @@ else:
     <div><span class="e">:ik-globus:</span><b>Uzum Market</b>If the shoppers are in Uzbekistan, placing servers close to them makes pages open faster.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What's the first security measure that a new cloud account will perform?","o":["Enable MFA for the root user","Creating the most powerful server","Send private key to friend","Enable all regions"],"a":0,"e":"Root — cheksiz huquqli; uni darhol ikkinchi omil bilan qulflash kerak."},
-   {"q":"The student is trying to turn on and off 20 servers per day in the script.","o":["CLI or SDK","Faqat veb-konsol","E-pochta","MFA ilovasi"],"a":0,"e":"Repeatable tasks are automated with a command line or code."},
-   {"q":"What do you typically pay for a server that's \"stopped\"?","o":["Attached disk (save)","Hech narsa","Full processor and memory","Faqat MFA"],"a":0,"e":"The count stops, but the disk is saved and filled."},
-   {"q":"<code>aws sts get-caller-identity</code> what does this command reveal?","o":["Which account and user the CLI is working for","List all servers","Oylik xarajatni","Region kechikishini"],"a":0,"e":"This is the fastest way to check that the who am I? command settings are correct."},
-   {"q":"If the SLA is 99.9%, what's the approximate allowable withdrawal in a 30-day month?","o":["43 daqiqa","4 daqiqa","7 soat","1 kun"],"a":0,"e":"43 200 daqiqa × 0,1% = 43,2 daqiqa."}]
+  [{"q":"Which security measure comes first in a new cloud account?","o":["Enabling MFA for the root user","Create the most powerful server","Send the secret key to a friend","Enable all regions"],"a":0,"e":"Root has unlimited rights; it must be locked with a second factor at once."},
+   {"q":"A student wants to start and stop 20 servers every day with a script. The most convenient tool?","o":["CLI or SDK","Only the web console","E-mail","MFA app"],"a":0,"e":"Repetitive work is automated with the command line or code."},
+   {"q":"What is usually billed for a server in the “Stopped” state?","o":["The disk (storage) attached to it","Nothing","The processor and memory in full","Only MFA"],"a":0,"e":"Computing stops, but the disk is kept and billed."},
+   {"q":"What does the <code>aws sts get-caller-identity</code> command show?","o":["Which account and user the CLI is working as","A list of all servers","The monthly spending","Region latency"],"a":0,"e":"It is the “who am I?” command, the fastest way to check that the settings are correct."},
+   {"q":"With a 99.9% SLA, about how much downtime is allowed in a 30-day month?","o":["43 minutes","4 minutes","7 hours","1 day"],"a":0,"e":"43,200 minutes × 0.1% = 43.2 minutes."}]
   </script></div>
 </section>
 
@@ -1164,7 +1164,7 @@ else:
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Key characteristics of cloud computing and how it differs from traditional computing technologies”</b> (6 hours). For the organisation in your variant, prepare the following: 1) what its current (traditional) IT infrastructure might look like; 2) which of NIST’s 5 characteristics bring the greatest benefit when moving to the cloud; 3) a plan for opening a cloud account securely (who is root, who are administrators, what the budget is in $, which region); 4) a monthly cost calculation using notional prices.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Faculty of the university: internal reporting system working with HEMIS data.","A resident of the IT Park a startup with 5 people: accepting orders via Telegram-bot.","City clinic: an online appointment system.","School: a portal where students upload homework.","Online store (small brand with a store in Uzum): own site and warehouse account.","The library: e-book catalog and search.","Farmer's farm: collecting humidity and temperature data from field daisies.","Taxi service (provincial level): driver and customer app.","Mahala citizens' assembly: a system for receiving appeals.","Sports club: membership, schedule and fee calculation.","Publishing: working with manuscripts and reviewers.","Travel agency: Booking site for tours of Samarkand and Bukhara."]
+  ["A university faculty: an internal reporting system working with HEMIS data.","An IT Park resident, a 5-person startup: taking orders through a Telegram bot.","A city clinic: an online appointment queue system.","A school: a portal where pupils upload homework.","An online store (a small brand with a shop on Uzum): its own website and stock records.","A library: an e-book catalogue and search.","A farm: collecting humidity and temperature data from field sensors.","A taxi service (regional scale): apps for drivers and customers.","A mahalla citizens' assembly: a system for receiving appeals.","A sports club: records of memberships, schedules and payments.","A publishing house: working with article manuscripts and reviewers.","A travel agency: a booking website for Samarkand–Bukhara tours."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1385,7 +1385,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1508,7 +1508,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

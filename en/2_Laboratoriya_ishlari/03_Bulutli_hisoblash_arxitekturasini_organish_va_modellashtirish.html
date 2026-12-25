@@ -680,14 +680,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Arxitektura diagrammasi","d":"A schematic representing the components of a system and the flow of information between them, typically divided into layers: client, network, application, data, control."},
-   {"t":"Three-layer architecture (third level)","d":"A classic model where the presentation (front-end), logic (application server) and data (base) layers are separated."},
-   {"t":"Mavjudlik (availability)","d":"Share of system uptime, in percent: 99.9% ~43 minutes downtime per month. multiplied by sequential components, increasing in parallel."},
-   {"t":"Single point of failure (SPOF)","d":"Single Point of Failure A component that has no backup and stops the entire system if it fails."},
-   {"t":"The load balancer","d":"A component that distributes incoming requests across several servers and bypasses a server that is not working. Details in Lecture 7 and Lab 12."},
-   {"t":"Kesh (cache)","d":"A layer that stores frequently requested information in fast memory (e.g., Redis) and reduces database access."},
-   {"t":"RPS and Permeability","d":"Requests Per Second The number of requests per second that the server can process in a single second Its throughput (μ)."},
-   {"t":"PUE (Power Usage Effectiveness)","d":"Data center efficiency: total power consumption divided by the power of IT equipment. The closer it is to 1.0, the more efficient it is."}
+   {"t":"Architecture diagram","d":"A diagram showing the system components and the data flow between them. It is usually split into layers: client, network, application, data, management."},
+   {"t":"Three-tier architecture (3-tier)","d":"The classic model with separate presentation (front-end), logic (application server) and data (database) tiers."},
+   {"t":"Availability","d":"The share of time the system is working, as a percentage: 99.9% means about 43 minutes of downtime a month. It is multiplied for components in series and rises in parallel."},
+   {"t":"Single point of failure (SPOF)","d":"Single Point of Failure: a component with no backup whose failure stops the whole system."},
+   {"t":"Load balancer","d":"A component that distributes incoming requests between several servers and bypasses one that is not working. More in Lecture 7 and Lab 12."},
+   {"t":"Cache","d":"A layer that keeps frequently requested data in fast memory (e.g. Redis) and reduces calls to the database."},
+   {"t":"RPS and throughput","d":"Requests Per Second: the number of requests per second. The maximum a server can process in one second is its throughput (μ)."},
+   {"t":"PUE (Power Usage Effectiveness)","d":"Data centre efficiency: total power consumed ÷ IT equipment power. The closer to 1.0, the more efficient."}
   ]
   </script></div>
 </section>
@@ -731,10 +731,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">What is M/M/1?</span><p>Requests arrive at random (a Poisson stream, on average λ per second), and one server processes them in random time (on average μ per second). This is a simplified model, but it shows an important truth: <b>as the load approaches 100%, response time grows not linearly but sharply.</b> That is why engineers try not to load servers above 60–75%.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The availability of a system with three consecutively connected 99.9% components is greater than 99.9%.","a":false,"e":"Multiply when connected in sequence: 0.9993 ≈ 0.997 , or 99.7%, is less."},
-   {"s":"Two parallel servers provide higher availability than one.","a":true,"e":"The probability of both being fired at the same time is small: 1 − (1 − a) 2."},
-   {"s":"The response time is only twice as fast when the server is 95% full as it would be if it were 50% full.","a":false,"e":"M/M/1 bo‘yicha W = 1/(μ − λ): 50% da 1/(0,5μ), 95% da 1/(0,05μ) — o‘n barobar ko‘p."},
-   {"s":"Monitoring part of the back-end control layer.","a":true,"e":"Monitoring, logs, IAM control and security components are included."}]
+  [{"s":"A system of three 99.9% components in series has availability higher than 99.9%.","a":false,"e":"In series they are multiplied: 0.999³ ≈ 0.997, i.e. 99.7%, which is lower."},
+   {"s":"Two parallel servers give higher availability than one.","a":true,"e":"The chance of both failing at once is small: 1 − (1 − a)²."},
+   {"s":"When a server is 95% busy, response time is only twice as long as at 50% busy.","a":false,"e":"In M/M/1, W = 1/(μ − λ): at 50% it is 1/(0.5μ), at 95% it is 1/(0.05μ), ten times longer."},
+   {"s":"Monitoring is part of the back-end management layer.","a":true,"e":"Monitoring, logs and IAM are management and security components."}]
   </script></div>
 </section>
 
@@ -774,33 +774,33 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a03-arch'); if(!w) return;
     function q(s){return w.querySelector(s);}
-    var C=[['dns','DNS','t',0.9999,1,1],['cdn','CDN','t',0.9999,10,0],['lb','Load balancer','t',0.9999,18,0],['web','Web server','b',0.995,15,0],['app','Application server (API)','b',0.995,20,0],['que','Queue','b',0.9999,2,0],['kesh','Kesh (Redis)','d',0.999,15,0],['db','Database (mainstream or replica)','d',0.999,50,0],['obj','Obyektli saqlash','d',0.9999,3,0],['mon','Monitoring and logs','d',1,5,0]];
+    var C=[['dns','DNS','t',0.9999,1,1],['cdn','CDN','t',0.9999,10,0],['lb','Load balancer','t',0.9999,18,0],['web','Web server','b',0.995,15,0],['app','Application server (API)','b',0.995,20,0],['que','Queue','b',0.9999,2,0],['kesh','Cache (Redis)','d',0.999,15,0],['db','Database (primary/replica)','d',0.999,50,0],['obj','Object storage','d',0.9999,3,0],['mon','Monitoring and logs','d',1,5,0]];
     var N={}; C.forEach(function(c){N[c[0]]=c[5];});
     var SC=[
-      {t:'Fizika-matematika to‘garagi blogi: kuniga ~300 tashrif, maqolalar va bir nechta rasm. Kerak: mavjudlik ≥ 99%, byudjet ≤ 80 $/oy.',min:0.99,bud:80,need:[['web',1],['db',1]],extra:[]},
-      {t:'Universitet portali (baholar, dars jadvali): sessiya davrida cho‘qqi yuklama. Kerak: mavjudlik ≥ 99,9%, yagona nosozlik nuqtasi yo‘q (web ≥ 2, BD ≥ 2, load balancer), monitoring, byudjet ≤ 250 $/oy.',min:0.999,bud:250,need:[['lb',1],['web',2],['db',2],['mon',1]],extra:[]},
-      {t:'Onlayn do‘kon: minglab mahsulot rasmlari, aksiya kunlari yuklama 10 barobar oshadi. Kerak: mavjudlik ≥ 99,9%, rasmlar CDN va obyektli saqlashda, kesh, load balancer, web ≥ 2, BD ≥ 2, monitoring, byudjet ≤ 400 $/oy.',min:0.999,bud:400,need:[['cdn',1],['obj',1],['kesh',1],['lb',1],['web',2],['db',2],['mon',1]],extra:[]}];
+      {t:'A physics and maths circle blog: about 300 visits a day, articles and a few pictures. Needed: availability ≥ 99%, budget ≤ $80/month.',min:0.99,bud:80,need:[['web',1],['db',1]],extra:[]},
+      {t:'University portal (grades, timetable): peak load during exams. Needed: availability ≥ 99.9%, no single point of failure (web ≥ 2, DB ≥ 2, load balancer), monitoring, budget ≤ $250/month.',min:0.999,bud:250,need:[['lb',1],['web',2],['db',2],['mon',1]],extra:[]},
+      {t:'Online store: thousands of product images, load rises 10 times on sale days. Needed: availability ≥ 99.9%, images in CDN and object storage, cache, load balancer, web ≥ 2, DB ≥ 2, monitoring, budget ≤ $400/month.',min:0.999,bud:400,need:[['cdn',1],['obj',1],['kesh',1],['lb',1],['web',2],['db',2],['mon',1]],extra:[]}];
     function sc(){return SC[+q('.a03-s').value];}
     function calc(){ var a=1,co=0,sp=[]; C.forEach(function(c){ var n=N[c[0]]; if(!n) return; co+=n*c[4]; if(c[3]<1) a*=1-Math.pow(1-c[3],n); if(n===1 && ['lb','web','app','db','kesh'].indexOf(c[0])>=0) sp.push(c[1].split(' (')[0]); }); return {a:a,co:co,sp:sp}; }
-    function draw(){ var pal=q('.a03-pal'); pal.innerHTML=''; C.forEach(function(c){ var d=document.createElement('div'); d.innerHTML='<span class="n">'+c[1]+'</span><button type="button" data-m="'+c[0]+'" aria-label="kamaytirish">−</button><b>'+N[c[0]]+'</b><button type="button" data-p="'+c[0]+'" aria-label="qo‘shish">+</button>'; pal.appendChild(d); });
-      ['f','t','b','d'].forEach(function(l){ var ln=w.querySelector('.a03-lane[data-l="'+l+'"]'); var h=ln.querySelector('h5').outerHTML; ln.innerHTML=h; if(l==='f'){ ln.insertAdjacentHTML('beforeend','<span class="a03-chip">Browsing</span><span class="a03-chip">Mobile application / chatbot by phone</span>'); }
+    function draw(){ var pal=q('.a03-pal'); pal.innerHTML=''; C.forEach(function(c){ var d=document.createElement('div'); d.innerHTML='<span class="n">'+c[1]+'</span><button type="button" data-m="'+c[0]+'" aria-label="decrease">−</button><b>'+N[c[0]]+'</b><button type="button" data-p="'+c[0]+'" aria-label="add">+</button>'; pal.appendChild(d); });
+      ['f','t','b','d'].forEach(function(l){ var ln=w.querySelector('.a03-lane[data-l="'+l+'"]'); var h=ln.querySelector('h5').outerHTML; ln.innerHTML=h; if(l==='f'){ ln.insertAdjacentHTML('beforeend','<span class="a03-chip">Browser</span><span class="a03-chip">Mobile app / Telegram bot</span>'); }
         C.forEach(function(c){ if(c[2]===l && N[c[0]]) ln.insertAdjacentHTML('beforeend','<span class="a03-chip'+(l==='d'?' or':'')+'">'+c[1]+(N[c[0]]>1?' ×'+N[c[0]]:'')+'</span>'); }); });
       var r=calc(); var has=C.some(function(c){return N[c[0]]&&c[3]<1&&c[0]!=='dns';});
-      q('.a03-av').textContent=has?(r.a*100).toFixed(3)+'%':'—'; q('.a03-dt').textContent=has?((1-r.a)*43200).toFixed(1)+' daq':'—'; q('.a03-co').textContent=r.co+' $'; q('.a03-sp').textContent=r.sp.length?r.sp.join(', '):'yo‘q';
+      q('.a03-av').textContent=has?(r.a*100).toFixed(3)+'%':'—'; q('.a03-dt').textContent=has?((1-r.a)*43200).toFixed(1)+' daq':'—'; q('.a03-co').textContent=r.co+' $'; q('.a03-sp').textContent=r.sp.length?r.sp.join(', '):'no';
       q('.a03-req').textContent=sc().t; }
     w.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var p=b.getAttribute('data-p'), m=b.getAttribute('data-m'); if(p){N[p]=Math.min(9,N[p]+1); draw();} if(m){N[m]=Math.max(0,N[m]-1); draw();} });
-    q('.a03-s').addEventListener('change',function(){ draw(); q('.a03-res').textContent='The scenario has been changed.'; });
+    q('.a03-s').addEventListener('change',function(){ draw(); q('.a03-res').textContent='The scenario has changed. Build the architecture and check it.'; });
     q('.a03-clr').addEventListener('click',function(){ C.forEach(function(c){N[c[0]]=c[0]==='dns'?1:0;}); draw(); });
     q('.a03-chk').addEventListener('click',function(){ var s=sc(), r=calc(), L=[], all=true;
       function row(ok,t){ L.push('<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✗ ')+t+'</li>'); if(!ok) all=false; }
       var names={}; C.forEach(function(c){names[c[0]]=c[1];});
-      s.need.forEach(function(n){ row(N[n[0]]>=n[1], names[n[0]]+': kamida '+n[1]+' ta (sizda '+N[n[0]]+')'); });
-      row(N.dns>=1,'Existing DNS (for the user to find a location)');
-      row(N.web>1?N.lb>=1:true,'Load balancer in front of if there are multiple web servers');
-      row(r.a>=s.min,'Mavjudlik '+(r.a*100).toFixed(3)+'% ≥ '+(s.min*100).toFixed(1)+'%');
-      row(r.co<=s.bud,'Xarajat '+r.co+' $ ≤ '+s.bud+' $');
-      var over=[]; if(+q('.a03-s').value===0 && (N.lb||N.web>2||N.db>1)) over.push('It might be too much to save for a blog Save the budget');
-      q('.a03-res').innerHTML='<ul style="margin:0;padding-left:18px">'+L.join('')+'</ul>'+(all?'<p style="margin:8px 0 0"><b>:ik-ok: Arxitektura talablarga mos!</b> Endi uni draw.io’da chizib, hisobotga qo‘shing.</p>':'<p style="margin:8px 0 0">Correct the red items.</p>')+(over.length?'<p style="margin:6px 0 0;color:var(--muted)">Maslahat: '+over.join('; ')+'.</p>':''); });
+      s.need.forEach(function(n){ row(N[n[0]]>=n[1], names[n[0]]+': at least '+n[1]+' pcs (you have '+N[n[0]]+')'); });
+      row(N.dns>=1,'DNS is present (so users can find the address)');
+      row(N.web>1?N.lb>=1:true,'With several web servers there is a load balancer in front');
+      row(r.a>=s.min,'Availability '+(r.a*100).toFixed(3)+'% ≥ '+(s.min*100).toFixed(1)+'%');
+      row(r.co<=s.bud,'Cost '+r.co+' $ ≤ '+s.bud+' $');
+      var over=[]; if(+q('.a03-s').value===0 && (N.lb||N.web>2||N.db>1)) over.push('redundancy may be excessive for a blog, so save the budget');
+      q('.a03-res').innerHTML='<ul style="margin:0;padding-left:18px">'+L.join('')+'</ul>'+(all?'<p style="margin:8px 0 0"><b>:ik-ok: The architecture meets the requirements!</b> Now draw it in draw.io and add it to your report.</p>':'<p style="margin:8px 0 0">Fix the red items.</p>')+(over.length?'<p style="margin:6px 0 0;color:var(--muted)">Tip: '+over.join('; ')+'.</p>':''); });
     draw();
   })();
   </script>
@@ -820,8 +820,8 @@ code{color:var(--accent)}
     function upd(){ var L=+r.value, k=+n.value, li=L/k, rho=li/mu; w.querySelector('.a03-l').textContent=L; w.querySelector('.a03-ls').textContent=li.toFixed(1);
       var bar=w.querySelector('.a03-bar i'); bar.style.width=Math.min(100,rho*100)+'%'; bar.style.background=rho<0.7?'#0EA5E9':rho<0.9?'#EA580C':'#DC2626';
       w.querySelector('.a03-rho').textContent=(rho*100).toFixed(0)+'%';
-      if(rho>=1){ w.querySelector('.a03-w').textContent='∞'; w.querySelector('.a03-h').textContent='grows infinitely'; return; }
-      var W=1000/(mu-li); w.querySelector('.a03-w').textContent=W.toFixed(1)+' ms'; w.querySelector('.a03-h').textContent=rho<0.7?'me’yorda':rho<0.9?'xavfli zona':'kritik'; }
+      if(rho>=1){ w.querySelector('.a03-w').textContent='∞'; w.querySelector('.a03-h').textContent='the queue grows without limit'; return; }
+      var W=1000/(mu-li); w.querySelector('.a03-w').textContent=W.toFixed(1)+' ms'; w.querySelector('.a03-h').textContent=rho<0.7?'normal':rho<0.9?'danger zone':'kritik'; }
     r.addEventListener('input',upd); n.addEventListener('change',upd); upd();
   })();
   </script>
@@ -829,10 +829,10 @@ code{color:var(--accent)}
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Ketma-ket zanjir","task":"<p>The query goes through 4 components, each with 99.9% availability.</p>","predict":{"q":"What's the total supply, approximately?","o":["99,9%","99,6%","99,99%","96%"],"a":1},"result":"≈ 99,6%","why":"0.9994 ≈ 0.996 Each additional sequential component decreases the total available.","more":"Therefore, no unnecessary intermediate components are added."},
-   {"t":"Zaxiralash","task":"<p>Instead of a web server with 99% availability , two such servers are placed in parallel (ideal load balancer in front).</p>","predict":{"q":"Availability of the Web layer?","o":["99%","99,5%","99,99%","198%"],"a":2},"result":"99,99%","why":"1 − 0,01² = 0,9999. Ikkalasi bir vaqtda to‘xtash ehtimoli 0,01 × 0,01.","more":"In real life, servers can crash together for a common reason (one zone, one error code) so they are placed in different zones."},
-   {"t":"Javob vaqti","task":"<p>μ = 100 so‘rov/s. Yuklama λ = 80 dan λ = 95 ga oshdi (M/M/1).</p>","predict":{"q":"How does the average response time change?","o":["50 ms to 200 ms","50 ms to 60 ms","O‘zgarmaydi","Kamayadi"],"a":0},"result":"50 ms → 200 ms","why":"W = 1/(100 − 80) = 0,05 s; W = 1/(100 − 95) = 0,2 s.","more":"The upload is only 19% faster, but the response time is four times faster."},
-   {"t":"Kesh ta’siri","task":"<p>80% of queries are answered from cache (2 ms), the rest from database (40 ms).</p>","predict":{"q":"What is the average time to retrieve data?","o":["9,6 ms","21 ms","40 ms","2 ms"],"a":0},"result":"9,6 ms","why":"0,8 × 2 + 0,2 × 40 = 1,6 + 8 = 9,6 ms.","more":"The cache also reduces the database load by a factor of 5."}]
+  [{"t":"Sequential chain","task":"<p>A request passes through 4 components, each with 99.9% availability.</p>","predict":{"q":"About what is the overall availability?","o":["99,9%","99,6%","99,99%","96%"],"a":1},"result":"≈ 99,6%","why":"0.999⁴ ≈ 0.996. Every extra component in series lowers overall availability.","more":"So unnecessary “intermediate” components are not added."},
+   {"t":"Backup","task":"<p>Instead of a web server with 99% availability, two such servers were placed in parallel (with an ideal load balancer in front).</p>","predict":{"q":"Availability of the web layer?","o":["99%","99,5%","99,99%","198%"],"a":2},"result":"99,99%","why":"1 − 0.01² = 0.9999. The chance of both stopping at once is 0.01 × 0.01.","more":"In real life servers can stop together from a common cause (one zone, one code bug), so they are placed in different zones."},
+   {"t":"Response time","task":"<p>μ = 100 requests/s. The load rose from λ = 80 to λ = 95 (M/M/1).</p>","predict":{"q":"How does the average response time change?","o":["From 50 ms to 200 ms","From 50 ms to 60 ms","Does not change","It becomes shorter"],"a":0},"result":"50 ms → 200 ms","why":"W = 1/(100 − 80) = 0,05 s; W = 1/(100 − 95) = 0,2 s.","more":"The load rose only 19%, but the response time four times."},
+   {"t":"Effect of a cache","task":"<p>80% of requests are answered from the cache (2 ms), the rest from the database (40 ms).</p>","predict":{"q":"Average data retrieval time?","o":["9,6 ms","21 ms","40 ms","2 ms"],"a":0},"result":"9,6 ms","why":"0,8 × 2 + 0,2 × 40 = 1,6 + 8 = 9,6 ms.","more":"The cache also cuts the load on the database 5 times."}]
   </script></div>
 </section>
 
@@ -842,12 +842,12 @@ code{color:var(--accent)}
 
   <h3>1. Component ↔ function</h3>
   <div class="w-match" data-title="Architecture components"><script type="application/json">
-  [["DNS","Converts domain name to IP address"],["CDN","Provides static files to the user from a near end"],["Load balancer","Allocates requests between multiple servers"],["Application server (API)","Performs business logic: calculate prices, process orders"],["Kesh (Redis)","Stores frequently requested information in the cache"],["Obyektli saqlash","Stores files such as images, videos and PDFs in buckets"],["Queue","Queues heavy work (messaging, reporting) to be done later"],["Monitoring","Tracks and alerts uploads, errors and response times"]]
+  [["DNS","Turns a domain name into an IP address"],["CDN","Serves static files from a node close to the user"],["Load balancer","Distributes requests between several servers"],["Application server (API)","Runs the business logic: calculating grades, placing an order"],["Cache (Redis)","Keeps frequently requested data in fast memory"],["Object storage","Stores files such as images, video and PDF in buckets"],["Queue","Puts heavy work (sending email, reports) into a queue to be done later"],["Monitoring","Watches load, errors and response time and sends alerts"]]
   </script></div>
 
   <h3>2. Request path</h3>
   <div class="w-order" data-title="A student opened their grades in a HEMIS-like portal: the request path"><script type="application/json">
-  ["Student writes portal address in browser","Convert DNS domain name to load balancer IP address","Load balancer forwards the request to one of the available web servers","The web server forwards the request to the application programming interface (API)","The API first retrieves values from the cache or database","The response (HTML/JSON) is sent back to the browser and page drawn"]
+  ["A student types the portal address in a browser","DNS turns the domain name into the load balancer's IP address","The load balancer routes the request to one of the free web servers","The web server passes the request to the application server (API)","The API gets the grades first from the cache, otherwise from the database","The response (HTML/JSON) returns to the browser by the reverse path and the page is drawn"]
   </script></div>
 
   <h3>3. A chain in series</h3>
@@ -884,7 +884,7 @@ print(f"Mavjudlik: {p * 100:.4f}%")
 lam = float(input())
 mu = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"80\n100","out":"ρ = 0.80, W = 50.0 ms"},{"in":"50\n100","out":"ρ = 0.50, W = 20.0 ms"},{"in":"99\n100","out":"ρ = 0.99, W = 1000.0 ms","nom":"deyarli to‘la"},{"in":"120\n100","out":"Tizim barqaror emas"},{"in":"100\n100","out":"Tizim barqaror emas","nom":"λ = μ"},{"in":"30\n45","out":"ρ = 0.67, W = 66.7 ms"}]</script>
+  <script type="application/json" class="testlar">[{"in":"80\n100","out":"ρ = 0.80, W = 50.0 ms"},{"in":"50\n100","out":"ρ = 0.50, W = 20.0 ms"},{"in":"99\n100","out":"ρ = 0.99, W = 1000.0 ms","nom":"almost full"},{"in":"120\n100","out":"Tizim barqaror emas"},{"in":"100\n100","out":"Tizim barqaror emas","nom":"λ = μ"},{"in":"30\n45","out":"ρ = 0.67, W = 66.7 ms"}]</script>
   <script type="text/plain" class="yechim">
 lam = float(input())
 mu = float(input())
@@ -902,7 +902,7 @@ peak = float(input())
 mu = float(input())
 daraja = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"900\n100\n70","out":"Kerak: 14 ta server (13 + 1 zaxira)"},{"in":"100\n100\n70","out":"Kerak: 3 ta server (2 + 1 zaxira)"},{"in":"70\n100\n70","out":"Kerak: 2 ta server (1 + 1 zaxira)","nom":"aynan 1 server"},{"in":"5000\n250\n60","out":"Kerak: 35 ta server (34 + 1 zaxira)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"900\n100\n70","out":"Kerak: 14 ta server (13 + 1 zaxira)"},{"in":"100\n100\n70","out":"Kerak: 3 ta server (2 + 1 zaxira)"},{"in":"70\n100\n70","out":"Kerak: 2 ta server (1 + 1 zaxira)","nom":"exactly 1 server"},{"in":"5000\n250\n60","out":"Kerak: 35 ta server (34 + 1 zaxira)"}]</script>
   <script type="text/plain" class="yechim">
 import math
 peak = float(input())
@@ -918,7 +918,7 @@ print(f"Kerak: {n + 1} ta server ({n} + 1 zaxira)")
 jami = float(input())
 it = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"1500\n1000","out":"PUE: 1.50\nYaxshi","nom":"chegarada"},{"in":"1100\n1000","out":"PUE: 1.10\nA’lo"},{"in":"2000\n1000","out":"PUE: 2.00\nYaxshilash kerak"},{"in":"1200\n1000","out":"PUE: 1.20\nA’lo","nom":"chegarada"}]</script>
+  <script type="application/json" class="testlar">[{"in":"1500\n1000","out":"PUE: 1.50\nYaxshi","nom":"on the boundary"},{"in":"1100\n1000","out":"PUE: 1.10\nA’lo"},{"in":"2000\n1000","out":"PUE: 2.00\nYaxshilash kerak"},{"in":"1200\n1000","out":"PUE: 1.20\nA’lo","nom":"on the boundary"}]</script>
   <script type="text/plain" class="yechim">
 jami = float(input())
 it = float(input())
@@ -939,7 +939,7 @@ hit = float(input())
 t_kesh = float(input())
 t_bd = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"80\n2\n40","out":"O‘rtacha vaqt: 9.6 ms"},{"in":"0\n2\n40","out":"O‘rtacha vaqt: 40.0 ms","nom":"kesh yo‘q"},{"in":"95\n1\n30","out":"O‘rtacha vaqt: 2.5 ms"},{"in":"50\n5\n25","out":"O‘rtacha vaqt: 15.0 ms"}]</script>
+  <script type="application/json" class="testlar">[{"in":"80\n2\n40","out":"O‘rtacha vaqt: 9.6 ms"},{"in":"0\n2\n40","out":"O‘rtacha vaqt: 40.0 ms","nom":"no cache"},{"in":"95\n1\n30","out":"O‘rtacha vaqt: 2.5 ms"},{"in":"50\n5\n25","out":"O‘rtacha vaqt: 15.0 ms"}]</script>
   <script type="text/plain" class="yechim">
 hit = float(input())
 t_kesh = float(input())
@@ -1042,11 +1042,11 @@ else:
     <div><span class="e">:ik-bino:</span><b>Data centre</b>Power, cooling, network — everything is doubled: if one stops, the other works.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Which component belongs to the front-end layer?","o":["The mobile app interface","Ma’lumotlar bazasi","Load balancer","Queue"],"a":0,"e":"Front-end The part that the user sees and uses."},
-   {"q":"Two 99.9% components connected in sequence.","o":["≈ 99,8%","99,9%","99,9999%","≈ 99,95%"],"a":0,"e":"0,999 × 0,999 ≈ 0,998."},
-   {"q":"μ = 200 so‘rov/s, λ = 150 so‘rov/s (M/M/1). O‘rtacha javob vaqti?","o":["20 ms","5 ms","150 ms","1,33 ms"],"a":0,"e":"W = 1/(200 − 150) = 0,02 s = 20 ms."},
-   {"q":"What is a single point of failure (SPOF) in architecture?","o":["Unified database with no backups","One of three web servers","One of two load balancers","Monitoring grafigi"],"a":0,"e":"When a single BD stops, the whole system stops."},
-   {"q":"Ma’lumotlar markazida PUE = 1,3. Bu nimani bildiradi?","o":["For every 1 kW spent on IT equipment , another 0.3 kW goes to cooling and other needs","Serverlar 30% yuklangan","Mavjudlik 99,3%","The center consumes 1.3 MW"],"a":0,"e":"PUE = jami / IT. 1,3 — qo‘shimcha xarajat 30%."}]
+  [{"q":"Which component belongs to the front-end layer?","o":["Mobile app interface","Database","Load balancer","Queue"],"a":0,"e":"The front-end is the part the user sees and uses."},
+   {"q":"Two 99.9% components are connected in series. Overall availability?","o":["≈ 99,8%","99,9%","99,9999%","≈ 99,95%"],"a":0,"e":"0,999 × 0,999 ≈ 0,998."},
+   {"q":"μ = 200 requests/s, λ = 150 requests/s (M/M/1). Average response time?","o":["20 ms","5 ms","150 ms","1,33 ms"],"a":0,"e":"W = 1/(200 − 150) = 0,02 s = 20 ms."},
+   {"q":"Which is a single point of failure (SPOF) in the architecture?","o":["The only database, with no backup","One of three web servers","One of two load balancers","Monitoring chart"],"a":0,"e":"If the only database stops, the whole system stops."},
+   {"q":"A data centre has PUE = 1.3. What does that mean?","o":["For every 1 kW spent on IT equipment, another 0.3 kW goes to cooling and other needs","Servers are 30% loaded","Availability is 99.3%","The centre consumes 1.3 MW"],"a":0,"e":"PUE = total / IT. 1.3 means 30% overhead."}]
   </script></div>
 </section>
 
@@ -1083,7 +1083,7 @@ else:
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Analysing cloud computing architecture and its main components”</b> (6 hours). For the system in your variant: 1) write the requirements (users, peak load, availability, budget); 2) draw a layered architecture diagram; 3) explain the function of each component; 4) calculate availability and the number of servers; 5) show the single points of failure and ways to eliminate them.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Distance learning platform of the university (video lessons and tests), 8 000 students.","Urban public transport app: real-time location of buses.","A food delivery service operated by a Telegram bot.","Davlat xizmatlari portali uchun ariza qabul qilish moduli (my.gov.uz’ga o‘xshash yuklama).","Online cinema: video streams and subscriptions.","A utility fee module for a payment system (similar to Pay/Click).","Electronic medical card system for regional hospitals.","The online Olympic platform: 20,000 participants take the test at once.","Football club app: ticket sales and game statistics.","Smart home system: Gathering data from 50,000 devices.","News site: several million readings a day, peaking on election days.","The online booking system: Tickets for the Tashkent-Samarqand high-speed train."]
+  ["A university distance learning platform (video lessons and tests), 8,000 students.","A city public transport app: real-time location of buses.","A food delivery service working through a Telegram bot.","An application intake module for a government services portal (load similar to my.gov.uz).","An online cinema: video streaming and subscriptions.","A utility payment module for a payment system (similar to Payme/Click).","An electronic medical record system for a region's hospitals.","An online olympiad platform: 20,000 participants take a test at the same time.","A football club app: ticket sales and match statistics.","A smart home system: collecting sensor data from 50,000 devices.","A news site: several million reads a day, peaking on election days.","An online booking system: tickets for the Tashkent–Samarkand high-speed train."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1304,7 +1304,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1316,7 +1316,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1427,7 +1427,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

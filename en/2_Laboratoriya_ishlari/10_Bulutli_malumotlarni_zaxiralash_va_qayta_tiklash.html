@@ -686,14 +686,14 @@ code{color:var(--accent)}
   <p class="lead-p">First say the definition yourself, then flip the card. These terms appear constantly in today's simulator and terminal.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Backup of the file","d":"A copy of the data that is stored separately from the original system and can be restored if necessary. Sync is not a backup: deleted files are also removed from the synchronous copy."},
-   {"t":"RPO (Recovery Point Objective) is","d":"Ruxsat etilgan eng katta ma’lumot yo‘qotilishi, vaqt bilan o‘lchanadi. RPO = 1 soat — halokatda ko‘pi bilan oxirgi 1 soatlik o‘zgarishlar yo‘qolishi mumkin. Zaxira oralig‘i RPO dan katta bo‘lmasligi kerak."},
-   {"t":"RTO (Recovery time objective)","d":"The maximum time the service needs to recover after a crash depends on recovery speed, chain length and ready plan."},
-   {"t":"Full backup","d":"A full copy of all the data. Recovery is the easiest (single backup), but it's also the most time-consuming."},
-   {"t":"Incremental backup","d":"The last change after any (complete or incremental) backup. Small and fast, but a full + all subsequent incrementals chain is required to recover."},
-   {"t":"Differential backup","d":"It gets bigger every day, but you only need two copies to recover: total + final differential."},
-   {"t":"Snapshot","d":"The state of a disk or virtual machine at any given time. The cloud typically stores it incrementally and creates it quickly, but the snapshot in that account shouldn't be the only backup."},
-   {"t":"Immutable backup of the data","d":"A WORM (Object Lock) copy that no one, not even an administrator, can modify or delete for a set period of time. Basic protection against ransomware."}
+   {"t":"Backup","d":"A copy of data kept separately from the original system that can be restored when needed. Sync is not a backup: a deleted file is deleted from the synced copy too."},
+   {"t":"RPO (Recovery Point Objective)","d":"The largest acceptable data loss, measured in time. RPO = 1 hour means at most the last hour of changes may be lost in a disaster. The backup interval must not exceed the RPO."},
+   {"t":"RTO (Recovery Time Objective)","d":"The longest time within which the service must work again after a disaster. It depends on restore speed, chain length and a prepared plan."},
+   {"t":"Full backup","d":"A full copy of all the data. Restoring is the simplest (one copy), but it takes the most space and time."},
+   {"t":"Incremental backup","d":"The changes since the last backup of any kind (full or incremental). Small and fast, but restoring needs the full copy plus the chain of all later incrementals."},
+   {"t":"Differential backup","d":"All changes since the last full backup. It grows day by day, but restoring needs only two copies: the full one and the latest differential."},
+   {"t":"Snapshot","d":"The state of a disk or virtual machine at a certain moment. In the cloud it is usually stored incrementally and created quickly. But a snapshot kept inside the same account must not be the only backup."},
+   {"t":"Immutable backup","d":"A copy that no one, not even an administrator, can change or delete for a set period (WORM, Object Lock). The main defence against ransomware."}
   ]
   </script></div>
 </section>
@@ -738,10 +738,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">Backup tools in the cloud</span><p>Major providers have centralised backup services: for example, <b>AWS Backup</b>, <b>Azure Backup</b>, and in Google Cloud disk snapshots and the Backup and DR service; Yandex Cloud and local providers also offer disk snapshots and object storage. Open-source tools: <b>restic</b> (encrypted, deduplicated backup), <b>rclone</b> (copying and synchronising with cloud storage), <b>rsync</b> (efficient file copying). In the corporate sector dedicated backup platforms (such as Veeam) are also widespread. Check the exact features and prices in the provider's documentation.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"A folder synced with Google Drive or OneDrive is considered a full-value backup.","a":false,"e":"Synchronization also \"synchronizes\" undoing and encryption. Version history helps, but requires a separate, independent backup."},
-   {"s":"RPO = 4 soat bo‘lsa, zaxira kamida har 4 soatda olinishi kerak.","a":true,"e":"The interval between two reserves is the worst loss in an accident, and it should not exceed RPO."},
-   {"s":"To recover from a differential backup, you need all of the differential copies.","a":false,"e":"All you need is the last complete and last differential copy."},
-   {"s":"Administrator kaliti o‘g‘irlansa, oddiy zaxiralar ham o‘chirilishi mumkin; o‘zgarmas zaxira esa saqlanib qoladi.","a":true,"e":"Object Lock (compliance mode) does not allow anyone to delete until the specified time has expired."}]
+  [{"s":"A folder synced with Google Drive or OneDrive counts as a full-fledged backup.","a":false,"e":"Syncing also “syncs” deletion and encryption. Version history helps, but a separate, independent backup is needed."},
+   {"s":"If RPO = 4 hours, a backup must be taken at least every 4 hours.","a":true,"e":"The interval between two backups is the worst loss in a disaster. It must not exceed the RPO."},
+   {"s":"Restoring from a differential backup needs all the differential copies.","a":false,"e":"Only the last full and the last differential copy are needed. A chain of every link is typical of the incremental method."},
+   {"s":"If the administrator key is stolen, ordinary backups can be deleted too, while an immutable backup survives.","a":true,"e":"Object Lock (compliance mode) lets no one delete until the set period ends."}]
   </script></div>
 </section>
 
@@ -816,13 +816,13 @@ code{color:var(--accent)}
     var w=document.getElementById('a10-sim'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var FULL=200, CH=10, SPEED=400, PRICE=0.02;
-    var MIS=[['m1','Recover data lost in a disk failure for no more than 1 hour'],['m2','Recover data after a ransomware attack'],['m3','Restore service faster than 4 hours after a region outage (RTO ≤ 4 hours)'],['m4','Restore a folder deleted 5 days ago'],['m5','Ransomware’dan tiklaning va oylik narx 20 $ dan oshmasin (shartli)'],['m6','Recover from up to four types of crashes with one setup']];
+    var MIS=[['m1','Recover from a disk failure losing no more than 1 hour of data'],['m2','Restore the data after a ransomware attack'],['m3','Restore the service in under 4 hours during a region outage (RTO ≤ 4 hours)'],['m4','Bring back a folder deleted 5 days ago'],['m5','Recover from ransomware with a monthly cost of no more than $20 (example)'],['m6','Recover from all four disaster types with a single setup']];
     var done={}, cfgWins={};
     function S(){return {sch:q('.a10-sch').value,R:+q('.a10-ret').value,dis:q('.a10-dis').value,xr:q('.a10-xr').checked,im:q('.a10-im').checked,H:+q('.a10-h').value};}
     function last(s,t){ if(t<0) return -1; return s.sch==='hi'?Math.floor(t):Math.floor(t/24)*24; }
     function chain(s,p){ var ws=Math.floor(p/168)*168, d=(p-ws)/24, c=[];
-      if(s.sch==='fd'){ c.push({n:'To‘liq ('+(p/24+1)+'-kun)',gb:FULL,o:0.1}); return c; }
-      c.push({n:'To‘liq ('+(ws/24+1)+'-kun)',gb:FULL,o:0.1});
+      if(s.sch==='fd'){ c.push({n:'Full ('+(p/24+1)+'-kun)',gb:FULL,o:0.1}); return c; }
+      c.push({n:'Full ('+(ws/24+1)+'-kun)',gb:FULL,o:0.1});
       if(s.sch==='wi'){ for(var k=1;k<=d;k++) c.push({n:'Ink '+(ws/24+1+k)+'-kun',gb:CH,o:0.1}); }
       if(s.sch==='wd' && d>0){ c.push({n:'Diff '+(ws/24+1+d)+'-kun ('+(d*CH)+' GB)',gb:d*CH,o:0.1}); }
       if(s.sch==='hi'){ var h=p-ws; for(var j=1;j<=h;j++) c.push({n:'Ink '+j+'-soat',gb:CH/24,o:0.02}); }
@@ -834,7 +834,7 @@ code{color:var(--accent)}
       else if(s.sch==='wd') g=(wk+1)*FULL+wk*210;
       else g=(wk+1)*FULL+s.R*CH+s.R*24*0.05;
       return s.xr?g*2:g; }
-    function cname(c){ if(c.length<=6) return c.map(function(x){return x.n;}).join(' + '); return c[0].n+' + '+(c.length-1)+' ta inkremental ('+c[1].n+' … '+c[c.length-1].n+')'; }
+    function cname(c){ if(c.length<=6) return c.map(function(x){return x.n;}).join(' + '); return c[0].n+' + '+(c.length-1)+' incremental(s) ('+c[1].n+' … '+c[c.length-1].n+')'; }
     function hrs(x){ return x.toFixed(1)+' soat'; }
     function dayname(h){ var D=['dushanba','seshanba','chorshanba','payshanba','juma','shanba','yakshanba']; var d=Math.floor(h/24); return '('+(d+1)+'-kun, '+D[d%7]+', '+(h%24)+':00)'; }
     function marks(s,H,p){ var tl=q('.a10-tl'), hs=''; function pos(t){return (t/336*100).toFixed(2)+'%';}
@@ -843,23 +843,23 @@ code{color:var(--accent)}
       if(p!==null && p>=0) hs+='<i class="p" style="left:'+pos(p)+'"></i>';
       hs+='<i class="x" style="left:'+pos(H)+'"></i>'; tl.innerHTML=hs; }
     function mis(){ var ul=q('.a10-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]]) c++; });
-      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.textContent=':ik-kubok: Barcha missiyalar bajarildi! Yakuniy sozlamani hisobotga yozing.'; ul.appendChild(li);} }
+      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.textContent=':ik-kubok: All missions completed! Write the final setup in your report.'; ul.appendChild(li);} }
     function upd(){ var s=S(); q('.a10-hr').textContent=s.H; q('.a10-day').textContent=dayname(s.H); var g=store(s); q('.a10-gb').textContent=g.toFixed(0)+' GB'; q('.a10-usd').textContent=(g*PRICE).toFixed(2)+' $'; marks(s,s.H,null); }
     function go(){ var s=S(), H=s.H, v=q('.a10-ver'), p=null, loss=null, rto=null, ok=false, txt='';
       var cost=store(s)*PRICE;
       if(s.dis==='disk'){ p=last(s,H); var c=chain(s,p); loss=H-p; rto=rt(c); ok=true;
-        txt=':ik-ok: Disk almashtirildi, ma’lumot zaxiradan tiklandi.\nTiklash nuqtasi: '+p+'The correct chain is: '+cname(c)+' ('+c.length+' ta nusxa).'; }
-      else if(s.dis==='del'){ if(H<121){ v.className='a10-ver bad'; v.textContent='The outage occurred 5 days (120 hours) ago. Set the crash clock to at least 121.'; return; }
+        txt=':ik-ok: The disk was replaced and the data restored from backup.\nRestore point: '+p+'-hour mark. Required chain: '+cname(c)+' ('+c.length+' copies).'; }
+      else if(s.dis==='del'){ if(H<121){ v.className='a10-ver bad'; v.textContent='The deletion happened 5 days (120 hours) ago. Set the disaster hour to at least 121.'; return; }
         p=last(s,H-120); var age=H-p;
-        if(age>s.R*24){ txt=':ik-xato: Kerakli nusxa saqlash muddati tugagani uchun allaqachon o‘chirilgan ('+Math.ceil(age/24)+' I needed a daily copy, retention '+s.R+' kun). Papka butunlay yo‘qoldi.\nSaboq: xatolar ko‘pincha kechikib aniqlanadi — retention shuni qoplashi kerak.'; p=null; }
-        else { var c2=chain(s,p); loss=(H-120)-p; rto=0.3; ok=true; txt=':ik-ok: Papka o‘chirilishidan oldingi holatda ('+p+'-soat) alohida tiklandi.\nZanjir: '+cname(c2)+'. Faqat bitta papka tiklangani uchun vaqt qisqa.'; } }
-      else if(s.dis==='ransom'){ if(!s.im){ txt=':ik-xato: Hujumchi administrator kaliti bilan avval zaxira omborini'+(s.xr?' and in other regions':'')+' o‘chirdi, keyin ma’lumotlarni shifrladi. Tiklash imkonsiz.\nSaboq: boshqa regiondagi nusxa yetarli emas — u o‘zgarmas (immutable) bo‘lishi kerak.'; }
+        if(age>s.R*24){ txt=':ik-xato: The copy needed has already been deleted because its retention period expired ('+Math.ceil(age/24)+' days old copy was needed, retention '+s.R+' days). The folder is lost for good.\nLesson: mistakes are often noticed late, and retention must cover that.'; p=null; }
+        else { var c2=chain(s,p); loss=(H-120)-p; rto=0.3; ok=true; txt=':ik-ok: The folder was returned to its state before deletion ('+p+'h) restored separately.\nChain: '+cname(c2)+'. Since only one folder was restored, it took little time.'; } }
+      else if(s.dis==='ransom'){ if(!s.im){ txt=':ik-xato: With the administrator key the attacker first went after the backup storage'+(s.xr?' and also the copy in another region':'')+' , deleted everything there, then encrypted the data. Recovery is impossible.\nLesson: a copy in another region is not enough; it must be immutable.'; }
         else { p=last(s,H-30);
-          if(p<0){ txt=':ik-xato: Virus kuzatuv boshlanishidan oldin kirgan — toza nusxa yo‘q. Halokat soatini oshiring.'; p=null; }
-          else if(H-p>s.R*24){ txt=':ik-xato: Toza nusxa qulf muddati va retention tugagani uchun o‘chirilgan. Retentionni oshiring.'; p=null; }
-          else { var c3=chain(s,p); loss=H-p; rto=rt(c3)+2; ok=true; txt=':ik-ok: Zaxiralarni o‘chirishga urinish rad etildi (Object Lock). Virus 30 soat yashirin turgani uchun undan oldingi toza nusxa tanlandi: '+p+'-soat.\nZanjir: '+cname(c3)+'. Toza muhit tayyorlash uchun +2 soat qo‘shildi.'; } } }
-      else if(s.dis==='region'){ if(!s.xr){ p=null; rto=36; txt=':ik-xato: Asosiy region uzildi, zaxiralar ham o‘sha regionda. Region qayta ishlashini kutishga to‘g‘ri keladi (shartli 36+ soat). SLA buzildi.\nSaboq: kamida bitta nusxa boshqa regionda bo‘lsin.'; }
-        else { p=last(s,H-1); var c4=chain(s,p); loss=H-p; rto=rt(c4)+1; ok=true; txt=':ik-ok: Ikkinchi regiondagi nusxadan yangi server ko‘tarildi, DNS yangi manzilga yo‘naltirildi (+1 soat).\nNusxalash ~1 soat kechikadi, shuning uchun tiklash nuqtasi: '+p+'-soat. Zanjir: '+cname(c4)+'.'; } }
+          if(p<0){ txt=':ik-xato: The virus got in before monitoring began, so there is no clean copy. Increase the disaster hour.'; p=null; }
+          else if(H-p>s.R*24){ txt=':ik-xato: The clean copy was deleted because the lock period and retention expired. Increase retention.'; p=null; }
+          else { var c3=chain(s,p); loss=H-p; rto=rt(c3)+2; ok=true; txt=':ik-ok: The attempt to delete backups was rejected (Object Lock). Since the virus hid for 30 hours, a clean copy from before that was chosen: '+p+'-soat.\nZanjir: '+cname(c3)+'. +2 hours were added to prepare a clean environment.'; } } }
+      else if(s.dis==='region'){ if(!s.xr){ p=null; rto=36; txt=':ik-xato: The primary region went down and the backups are in the same region. You have to wait for the region to recover (example: 36+ hours). The SLA is breached.\nLesson: keep at least one copy in another region.'; }
+        else { p=last(s,H-1); var c4=chain(s,p); loss=H-p; rto=rt(c4)+1; ok=true; txt=':ik-ok: A new server was brought up from the copy in the second region and DNS was pointed to the new address (+1 hour).\nReplication lags by about 1 hour, so the restore point is: '+p+'h. Chain: '+cname(c4)+'.'; } }
       q('.a10-loss').textContent=loss===null?'—':(loss+' soat'); q('.a10-rto').textContent=rto===null?'—':hrs(rto)+(ok?'':'+');
       v.className='a10-ver '+(ok?'ok':'bad'); v.textContent=txt; marks(s,H,p);
       if(ok){ if(s.dis==='disk' && loss<=1) done.m1=true; if(s.dis==='ransom'){ done.m2=true; if(cost<=20) done.m5=true; } if(s.dis==='region' && rto<=4) done.m3=true; if(s.dis==='del') done.m4=true;
@@ -883,10 +883,10 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a10-cli'); if(!w) return;
     var scr=w.querySelector('.a10-scr'), inp=w.querySelector('.a10-cmd');
-    var T=[['init','<code>restic -r /mnt/zaxira/hemis init</code> Create a repository'],['b1','<code>restic -r … backup /var/lib/hemis</code> first reserve'],['b2','One more time <code>backup</code> see deduplication'],['snap','<code>restic -r … snapshots</code> list of copies'],['rest','<code>restic -r … restore latest --target /tmp/tiklash</code>'],['forget','<code>restic -r … forget --keep-daily 7 --keep-weekly 4 --prune</code>'],['check','<code>restic -r … check</code> storage integrity'],['csnap','<code>aws ec2 create-snapshot --volume-id vol-0a1b2c3d4e5f60718</code>'],['copy','<code>aws ec2 copy-snapshot --source-region eu-central-1 --source-snapshot-id SNAP --region eu-north-1</code>']];
+    var T=[['init','<code>restic -r /mnt/zaxira/hemis init</code> Create a repository'],['b1','<code>restic -r … backup /var/lib/hemis</code>: the first backup'],['b2','<code>backup</code> once more: see deduplication'],['snap','<code>restic -r … snapshots</code>: list of copies'],['rest','<code>restic -r … restore latest --target /tmp/tiklash</code>'],['forget','<code>restic -r … forget --keep-daily 7 --keep-weekly 4 --prune</code>'],['check','<code>restic -r … check</code>: repository integrity'],['csnap','<code>aws ec2 create-snapshot --volume-id vol-0a1b2c3d4e5f60718</code>'],['copy','<code>aws ec2 copy-snapshot --source-region eu-central-1 --source-snapshot-id SNAP --region eu-north-1</code>']];
     var done={}, repo=null, snaps=[], sid=null, n=0;
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a10-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Hammasi bajarildi — zaxira, tiklash va regionlararo nusxa tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a10-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Everything is done: backup, restore and cross-region copy are ready!'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function hex(k){var s='',h='0123456789abcdef'; for(var i=0;i<k;i++) s+=h[Math.floor(Math.random()*16)]; return s;}
     function opt(a,name){var i=a.indexOf(name); return i>=0&&i+1<a.length?a[i+1]:null;}
@@ -897,13 +897,13 @@ code{color:var(--accent)}
       var rest=a.filter(function(x,i){return !(x==='-r'||x==='--repo'||a[i-1]==='-r'||a[i-1]==='--repo');});
       var cmd=rest[1];
       if(cmd==='init'){ if(repo===r){out('Fatal: create repository at '+r+' failed: config file already exists');return;}
-        if(!/^(\/|s3:|rclone:|sftp:|[A-Za-z]:\\)/.test(r)){out('(trenajor) Ombor manzili mutlaq yo‘l (/mnt/…) yoki s3:, rclone:, sftp: bilan boshlansin.');return;}
+        if(!/^(\/|s3:|rclone:|sftp:|[A-Za-z]:\\)/.test(r)){out('(simulator) The repository address must be an absolute path (/mnt/…) or start with s3:, rclone: or sftp:.');return;}
         repo=r; out('created restic repository '+hex(10)+' at '+r+'\n\nPlease note that knowledge of your password is required to access\nthe repository. Losing your password means that your data is\nirrecoverably lost.'); ok('init'); return; }
-      if(repo!==r){out('Fatal: unable to open config file: Stat '+r+'/config: no such file or directory\nIs there a repository at the following location?\n'+r);return;}
+      if(repo!==r){out('Fatal: unable to open config file: Stat: stat '+r+'/config: no such file or directory\nIs there a repository at the following location?\n'+r);return;}
       if(cmd==='backup'){ var p=rest[2]; if(!p||p.charAt(0)!=='/'){out('Fatal: nothing to backup, please specify source files/dirs');return;}
         var id=hex(8); n++;
         if(n===1){out('no parent snapshot found, will read all files\n\nFiles:        1240 new,     0 changed,     0 unmodified\nDirs:           86 new,     0 changed,     0 unmodified\nAdded to the repository: 2.143 GiB (1.507 GiB stored)\n\nprocessed 1240 files, 2.381 GiB in 0:41\nsnapshot '+id+' saved'); ok('b1');}
-        else {out('using parent snapshot '+snaps[snaps.length-1].id+'\n\nFiles:           3 new,    12 changed,  1225 unmodified\nDirs:            0 new,     4 changed,    82 unmodified\nAdded to the repository: 18.412 MiB (9.871 MiB stored)\n\nprocessed 1240 files, 2.390 GiB in 0:03\nsnapshot '+id+' saved\n(trenajor) Diqqat: faqat o‘zgargan qismlar qo‘shildi — bu deduplikatsiya.'); ok('b2');}
+        else {out('using parent snapshot '+snaps[snaps.length-1].id+'\n\nFiles:           3 new,    12 changed,  1225 unmodified\nDirs:            0 new,     4 changed,    82 unmodified\nAdded to the repository: 18.412 MiB (9.871 MiB stored)\n\nprocessed 1240 files, 2.390 GiB in 0:03\nsnapshot '+id+' saved\n(simulator) Note: only the changed parts were added; this is deduplication.'); ok('b2');}
         snaps.push({id:id,t:'2026-11-2'+(Math.min(n,9))+' 0'+(n%10)+':00:00',p:p}); return; }
       if(cmd==='snapshots'){ if(!snaps.length){out('repository '+r+' opened\nNo snapshots found.');return;}
         var s='ID        Time                 Host        Tags        Paths\n---------------------------------------------------------------\n';
@@ -912,51 +912,51 @@ code{color:var(--accent)}
         if(!which){out('Fatal: no snapshot ID specified, specify snapshot ID or use special ID "latest"');return;}
         var f=null; if(which==='latest') f=snaps[snaps.length-1]; else snaps.forEach(function(x){ if(x.id.indexOf(which)===0) f=x; });
         if(!f){out('Fatal: failed to find snapshot: no matching ID found for prefix "'+which+'"');return;}
-        if(!tg){out('Please specify a directory to restore to (--target)');return;}
-        if(tg===f.p){out('(trenajor) To‘xtang! Asl papka ustiga tiklash hozirgi ma’lumotlarni ustidan yozadi. Avval alohida papkaga tiklang, masalan --target /tmp/tiklash.');return;}
-        out('restoring <Snapshot '+f.id+' of ['+f.p+'] at '+f.t+'> to '+tg+'\nSummary: Restored 1326 files/dirs (2.390 GiB) in 0:37\n(trenajor) Endi asl va tiklangan papkani solishtiring: diff -r yoki sha256sum.'); ok('rest'); return; }
+        if(!tg){out('Fatal: Please specify a directory to restore to (--target)');return;}
+        if(tg===f.p){out('(simulator) Stop! Restoring over the original folder overwrites the current data. Restore into a separate folder first, e.g. --target /tmp/tiklash.');return;}
+        out('restoring <Snapshot '+f.id+' of ['+f.p+'] at '+f.t+'> to '+tg+'\nSummary: Restored 1326 files/dirs (2.390 GiB) in 0:37\n(simulator) Now compare the original and restored folders: diff -r or sha256sum.'); ok('rest'); return; }
       if(cmd==='forget'){ var keep=rest.filter(function(x){return /^--keep-(last|hourly|daily|weekly|monthly|yearly)$/.test(x);});
-        if(!keep.length){out('(trenajor) forget uchun saqlash siyosati kerak: --keep-daily 7 --keep-weekly 4 --keep-monthly 12 …');return;}
-        var bad=keep.some(function(k){var v=opt(rest,k); return !v||!/^[0-9]+$/.test(v);}); if(bad){out('Fatal: invalid argument: --keep-* value must be an integer');return;}
-        out('Applying Policy: keep '+keep.map(function(k){return opt(rest,k)+' '+k.replace('--keep-','');}).join(', ')+' snapshots\nkeep '+snaps.length+' snapshots\n'+(rest.indexOf('--prune')>=0?'\n[0:00] 100.00%  pack files checked\nthis removes 0 B of unused data\n':'(trenajor) --prune qo‘shilmasa, keraksiz ma’lumot diskdan o‘chirilmaydi — faqat ro‘yxatdan chiqadi.'));
+        if(!keep.length){out('(simulator) forget needs a retention policy: --keep-daily 7 --keep-weekly 4 --keep-monthly 12 …');return;}
+        var bad=keep.some(function(k){var v=opt(rest,k); return !v||!/^[0-9]+$/.test(v);}); if(bad){out('Fatal: invalid argument: the --keep-* value must be an integer');return;}
+        out('Applying Policy: keep '+keep.map(function(k){return opt(rest,k)+' '+k.replace('--keep-','');}).join(', ')+' snapshots\nkeep '+snaps.length+' snapshots\n'+(rest.indexOf('--prune')>=0?'\n[0:00] 100.00%  pack files checked\nthis removes 0 B of unused data\n':'(simulator) Without --prune, unneeded data is not removed from disk; it is only removed from the list.'));
         if(rest.indexOf('--prune')>=0) ok('forget'); return; }
       if(cmd==='check'){out('using temporary cache\nload indexes\ncheck all packs\ncheck snapshots, trees and blobs\n[0:01] 100.00%  '+snaps.length+' / '+snaps.length+' snapshots\nno errors were found'); ok('check'); return; }
-      out('(trenajor) restic buyrug‘i tanilmadi: init, backup, snapshots, restore, forget, check, version.');
+      out('(simulator) restic command not recognized: init, backup, snapshots, restore, forget, check, version.');
     }
     function aws(a){
-      if(a[1]!=='ec2'){out('(trenajor) Faqat aws ec2 create-snapshot / describe-snapshots / copy-snapshot buyruqlari mavjud.');return;}
+      if(a[1]!=='ec2'){out('(simulator) Only the aws ec2 create-snapshot / describe-snapshots / copy-snapshot commands are available.');return;}
       if(a[2]==='create-snapshot'){ var v=opt(a,'--volume-id'); if(!v){out('aws: error: the following arguments are required: --volume-id');return;}
         if(!/^vol-[0-9a-f]{8,17}$/.test(v)){out('An error occurred (InvalidParameterValue): Value ('+v+') for parameter volumeId is invalid. Expected: \'vol-...\'.');return;}
-        sid='snap-0'+hex(16); out('{\n    "Description": "",\n    "SnapshotId": "'+sid+'",\n    "VolumeId": "'+v+'",\n    "State": "pending",\n    "VolumeSize": 50,\n    "Encrypted": true\n}\n(trenajor) SnapshotId ni nusxalab oling — copy-snapshot uchun kerak.'); ok('csnap'); return; }
+        sid='snap-0'+hex(16); out('{\n    "Description": "",\n    "SnapshotId": "'+sid+'",\n    "VolumeId": "'+v+'",\n    "State": "pending",\n    "VolumeSize": 50,\n    "Encrypted": true\n}\n(simulator) Copy the SnapshotId; you need it for copy-snapshot.'); ok('csnap'); return; }
       if(a[2]==='describe-snapshots'){ if(!sid){out('{\n    "Snapshots": []\n}');return;} out('{\n    "Snapshots": [\n        {\n            "SnapshotId": "'+sid+'",\n            "State": "completed",\n            "Progress": "100%",\n            "VolumeSize": 50,\n            "Encrypted": true\n        }\n    ]\n}'); return; }
       if(a[2]==='copy-snapshot'){ var sr=opt(a,'--source-region'), ss=opt(a,'--source-snapshot-id'), rg=opt(a,'--region');
         if(!sr||!ss){out('aws: error: the following arguments are required: --source-region, --source-snapshot-id');return;}
         if(!sid||ss!==sid){out('An error occurred (InvalidSnapshot.NotFound): The snapshot \''+ss+'\' does not exist.');return;}
-        if(!rg){out('(trenajor) Nusxa qaysi regionga borishini --region bilan ko‘rsating (masalan, eu-north-1).');return;}
-        if(rg===sr){out('(trenajor) Nusxa o‘sha regionga qilinyapti — region uzilishidan himoya bermaydi. Boshqa region tanlang.');return;}
-        out('{\n    "SnapshotId": "snap-0'+hex(16)+'"\n}\n(trenajor) Nusxa '+rg+' Now, we\'ve done the 1 in 3-2-1 and the elsewhere.'); ok('copy'); return; }
-      out('(trenajor) Bu ec2 buyrug‘i trenajorda yo‘q.');
+        if(!rg){out('(simulator) Use --region to say which region the copy goes to (e.g. eu-north-1).');return;}
+        if(rg===sr){out('(simulator) The copy is being made to the same region, which does not protect against a region outage. Choose another region.');return;}
+        out('{\n    "SnapshotId": "snap-0'+hex(16)+'"\n}\n(trenajor) Nusxa '+rg+' region: the copy is being created. The “1 off-site” item of 3-2-1 is now done.'); ok('copy'); return; }
+      out('(simulator) This ec2 command is not in the simulator.');
     }
     function run(c){ out('admin@hemis-db:~$ '+c); var s=c.trim().replace(/\s+/g,' '); if(!s) return;
       var a=s.split(' ').map(function(x){return x.replace(/^["']|["']$/g,'');});
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('restic -r OMBOR init | backup /YO‘L | snapshots | restore latest|ID --target PAPKA | forget --keep-daily N [--keep-weekly N] --prune | check | restic version\naws ec2 create-snapshot --volume-id vol-… | aws ec2 describe-snapshots --owner-ids self | aws ec2 copy-snapshot --source-region R1 --source-snapshot-id snap-… --region R2\nclear');return;}
+      if(s==='help'){out('restic -r REPO init | backup /PATH | snapshots | restore latest|ID --target FOLDER | forget --keep-daily N [--keep-weekly N] --prune | check | restic version\naws ec2 create-snapshot --volume-id vol-… | aws ec2 describe-snapshots --owner-ids self | aws ec2 copy-snapshot --source-region R1 --source-snapshot-id snap-… --region R2\nclear');return;}
       if(a[0]==='restic'){restic(a,s);return;} if(a[0]==='aws'){aws(a);return;}
       if(a[0]==='ls'){out('hemis  backup.log');return;}
-      out('bash: '+a[0]+': command not found  (trenajor: help)'); }
+      out('bash: '+a[0]+': command not found  (simulator: help)'); }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a10-run').addEventListener('click',go);
-    out('Server: hemis-db (conditional). Perform the tasks in order. Help: help'); tasks();
+    out('Backup simulator. Server: hemis-db (example). Do the tasks in order. Help: help'); tasks();
   })();
   </script>
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Synchronize and delete","task":"<p>The student writes his thesis in a folder on the laptop, which is automatically synced to the cloud drive.</p>","predict":{"q":"What about the copy in the cloud?","o":["It's stored in the cloud because it's a backup.","Can also be disabled from the cloud (but may temporarily stay in Savat/version history)","Automatically reject cloud shutdown","Cloud copy is doubled"],"a":1},"result":"Delete synchronous copy as well","why":"Synchronization keeps the two sites in sync Deletion is also moved. Only trash and version history are temporarily saved.","more":"So in addition to synchronization, you need a separate, versioned backup (compare lab 9)."},
-   {"t":"Incremental chain is broken","task":"<p>Sunday full backup, Monday to Saturday incremental. The incremental file in the church is corrupt (unreadable). Friday was a disaster.</p>","predict":{"q":"To what extent can trust be restored?","o":["Juma holatigacha","Seshanba holatigacha","Sunday only status","No state"],"a":1},"result":"Up to the end of Tuesday","why":"Incremental copy chain: If the Wednesday link is missing, Thursday and Friday copies are not supported.","more":"In the differential scheme, Thursday's differential was independent of Wednesday. <code>check</code> And the repair test predicts chain breaks."},
-   {"t":"Snapshot qayerda?","task":"<p>The company takes a disk snapshot every hour, and the snapshots are stored on that cloud account in that region.</p>","predict":{"q":"Snapshotlar xavfsizmi?","o":["Yes, the snapshot cannot be deleted","No, they can also be deleted with administrator privileges","Turn off only the even-hour ones","Snapshots can only be deleted by the service provider"],"a":1},"result":"Xavf ostida","why":"A simple snapshot can be deleted by the account owner (or whoever stole the key).","more":"Solution: copy to a separate backup account, delete protection (such as Object Lock, backup vault lock), MFA and minimum permissions."},
-   {"t":"RPO hisob-kitobi","task":"<p>Payme-ga o‘xshash to‘lov xizmatining hisobot bazasi har 6 soatda zaxiralanadi: 00:00, 06:00, 12:00, 18:00. Server 17:40 da ishdan chiqdi.</p>","predict":{"q":"How long will the data be lost?","o":["40 daqiqa","5 soat 40 daqiqa","6 soat","Hech qancha"],"a":1},"result":"5 soat 40 daqiqa (12:00 dan 17:40 gacha)","why":"Oxirgi zaxira 12:00 da olingan; undan keyingi hamma o‘zgarish yo‘qoladi.","more":"In the worst case, loss is equal to a backup interval (6 hours). This is not acceptable in payment systems where transaction logging and synchronous replication are used."}]
+  [{"t":"Syncing and deletion","task":"<p>A student writes their thesis in a folder on a laptop; the folder syncs to a cloud drive automatically. One day they deleted the whole folder by mistake.</p>","predict":{"q":"What happens to the copy in the cloud?","o":["It stays in the cloud because that is a backup","It is deleted from the cloud too (though it may stay in Trash or version history for a while)","The cloud automatically rejects the deletion","The cloud copy doubles"],"a":1},"result":"The synced copy is deleted too","why":"Syncing keeps two places identical, so deletion is carried over too. Only the trash and version history help temporarily.","more":"So besides syncing you need a separate, versioned backup (compare with Lab 9)."},
+   {"t":"The incremental chain is broken","task":"<p>Sunday: full backup; Monday to Saturday: incremental. Wednesday's incremental file is corrupted (unreadable). A disaster happened on Friday.</p>","predict":{"q":"Up to which state can data be reliably restored?","o":["To Friday’s state","To Tuesday’s state","Only Sunday's state","No state at all"],"a":1},"result":"Up to the state at the end of Tuesday","why":"Incremental copies form a chain: without the Wednesday link, Thursday's and Friday's copies cannot be applied.","more":"In a differential scheme Thursday's differential would not depend on Wednesday. Regular <code>check</code> and restore tests find a broken chain in advance."},
+   {"t":"Where is the snapshot?","task":"<p>A company takes a disk snapshot every hour. The snapshots are kept in the same cloud account and the same region. An attacker stole the administrator key.</p>","predict":{"q":"Are the snapshots safe?","o":["Yes, a snapshot cannot be deleted","No, with administrator rights they can be deleted too","Only those from even hours are deleted","A snapshot is deleted only with the provider's permission"],"a":1},"result":"At risk","why":"An ordinary snapshot can be deleted by the account owner (or whoever stole the key).","more":"Solution: copy to a separate backup account, deletion protection (such as Object Lock or backup vault lock), MFA and least privilege."},
+   {"t":"RPO calculation","task":"<p>The reporting database of a payment service similar to Payme is backed up every 6 hours: 00:00, 06:00, 12:00, 18:00. The server failed at 17:40.</p>","predict":{"q":"How much data, in time, is lost?","o":["40 minutes","5 hours 40 minutes","6 hours","None at all"],"a":1},"result":"5 hours 40 minutes (from 12:00 to 17:40)","why":"The last backup was taken at 12:00; all changes after it are lost.","more":"In the worst case the loss equals the backup interval (6 hours). That is unacceptable in payment systems, which use a transaction log and synchronous replication."}]
   </script></div>
 </section>
 
@@ -966,12 +966,12 @@ code{color:var(--accent)}
 
   <h3>1. Recovery procedure after a disaster</h3>
   <div class="w-order" data-title="The correct recovery sequence after a ransomware attack"><script type="application/json">
-  ["Isolate the infected servers from the network","Override the passwords and keys used by an attacker and create new ones","Determine the time of infection onset and select a clean backup before that","Restore backups on a clean environment (new VM or new account)","Verify integrity and completeness of recovered data","Reopening the service to users and strengthening monitoring","Write an incident report and update the backup plan"]
+  ["Disconnecting infected servers from the network (isolation)","Revoking the keys and passwords the attacker used and creating new ones","Determining when the infection started and choosing a clean backup from before it","Restoring the backup into a clean environment (a new VM or a new account)","Checking the integrity and completeness of the restored data","Reopening the service to users and tightening monitoring","Writing an incident report and updating the backup plan"]
   </script></div>
 
   <h3>2. Term ↔ definition</h3>
   <div class="w-match" data-title="Find the matching pairs"><script type="application/json">
-  [["RPO","How long we agree to lose data"],["RTO","How much time the service needs to restart"],["Inkremental zaxira","Changes since the last backup"],["Differensial zaxira","All changes since the last full backup"],["Object Lock","Cannot delete the copy before it expires"],["GFS aylanishi","Storing daily, weekly and monthly copies for different time periods"],["Snapshot","The current state of the disk or VM"],["restic forget --prune","Delete non-policy copies to free up space"]]
+  [["RPO","How much data loss, in time, we accept"],["RTO","How soon the service must work again"],["Incremental backup","The changes since the last backup of any kind"],["Differential backup","All changes since the last full backup"],["Object Lock","The copy cannot be deleted until the period ends"],["GFS rotation","Keeping daily, weekly and monthly copies for different periods"],["Snapshot","The state of a disk or VM at a certain moment"],["restic forget --prune","Deleting copies outside the policy and freeing space"]]
   </script></div>
 
   <h3>3. Actual loss and RPO</h3>
@@ -981,7 +981,7 @@ n = int(input())
 t = int(input())
 r = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"60\n135\n60","out":"Yo‘qotildi: 15 daqiqa\nEng yomon holat: 60 daqiqa\nRPO bajariladi"},{"in":"360\n1060\n60","out":"Yo‘qotildi: 340 daqiqa\nEng yomon holat: 360 daqiqa\nRPO buzilishi mumkin"},{"in":"30\n90\n60","out":"Yo‘qotildi: 0 daqiqa\nEng yomon holat: 30 daqiqa\nRPO bajariladi","nom":"aynan zaxira paytida"},{"in":"240\n239\n240","out":"Yo‘qotildi: 239 daqiqa\nEng yomon holat: 240 daqiqa\nRPO bajariladi","nom":"chegara N = R"}]</script>
+  <script type="application/json" class="testlar">[{"in":"60\n135\n60","out":"Yo‘qotildi: 15 daqiqa\nEng yomon holat: 60 daqiqa\nRPO bajariladi"},{"in":"360\n1060\n60","out":"Yo‘qotildi: 340 daqiqa\nEng yomon holat: 360 daqiqa\nRPO buzilishi mumkin"},{"in":"30\n90\n60","out":"Yo‘qotildi: 0 daqiqa\nEng yomon holat: 30 daqiqa\nRPO bajariladi","nom":"exactly at backup time"},{"in":"240\n239\n240","out":"Yo‘qotildi: 239 daqiqa\nEng yomon holat: 240 daqiqa\nRPO bajariladi","nom":"boundary N = R"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 t = int(input())
@@ -1001,7 +1001,7 @@ f = int(input())
 c = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n10\n6","out":"Inkremental: 260 GB\nDifferensial: 410 GB"},{"in":"50\n5\n0","out":"Inkremental: 50 GB\nDifferensial: 50 GB","nom":"faqat to‘liq"},{"in":"1000\n20\n29","out":"Inkremental: 1580 GB\nDifferensial: 9700 GB","nom":"oylik zanjir"},{"in":"80\n4\n1","out":"Inkremental: 84 GB\nDifferensial: 84 GB","nom":"1 kun — farq yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n10\n6","out":"Inkremental: 260 GB\nDifferensial: 410 GB"},{"in":"50\n5\n0","out":"Inkremental: 50 GB\nDifferensial: 50 GB","nom":"full only"},{"in":"1000\n20\n29","out":"Inkremental: 1580 GB\nDifferensial: 9700 GB","nom":"monthly chain"},{"in":"80\n4\n1","out":"Inkremental: 84 GB\nDifferensial: 84 GB","nom":"1 day — no difference"}]</script>
   <script type="text/plain" class="yechim">
 f = int(input())
 c = int(input())
@@ -1016,7 +1016,7 @@ print(f"Differensial: {f + c * n * (n + 1) // 2} GB")
 d = int(input())
 tur = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\ninc","out":"Kerak: F, I2, I3, I4\nSoni: 4"},{"in":"4\ndiff","out":"Kerak: F, D4\nSoni: 2"},{"in":"1\ninc","out":"Kerak: F\nSoni: 1","nom":"faqat to‘liq"},{"in":"1\ndiff","out":"Kerak: F\nSoni: 1"},{"in":"7\ninc","out":"Kerak: F, I2, I3, I4, I5, I6, I7\nSoni: 7"},{"in":"2\ndiff","out":"Kerak: F, D2\nSoni: 2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\ninc","out":"Kerak: F, I2, I3, I4\nSoni: 4"},{"in":"4\ndiff","out":"Kerak: F, D4\nSoni: 2"},{"in":"1\ninc","out":"Kerak: F\nSoni: 1","nom":"full only"},{"in":"1\ndiff","out":"Kerak: F\nSoni: 1"},{"in":"7\ninc","out":"Kerak: F, I2, I3, I4, I5, I6, I7\nSoni: 7"},{"in":"2\ndiff","out":"Kerak: F, D2\nSoni: 2"}]</script>
   <script type="text/plain" class="yechim">
 d = int(input())
 tur = input().strip()
@@ -1036,7 +1036,7 @@ print(f"Soni: {len(kerak)}")
   <script type="text/plain" class="kod">
 d, w, m, y = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"7 4 12 0","out":"Jami nuqtalar: 23\nEng eski nuqta: 360 kun"},{"in":"14 0 0 0","out":"Jami nuqtalar: 14\nEng eski nuqta: 14 kun","nom":"faqat kunlik"},{"in":"7 4 0 0","out":"Jami nuqtalar: 11\nEng eski nuqta: 28 kun"},{"in":"7 4 12 3","out":"Jami nuqtalar: 26\nEng eski nuqta: 1095 kun"},{"in":"30 8 6 1","out":"Jami nuqtalar: 45\nEng eski nuqta: 365 kun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7 4 12 0","out":"Jami nuqtalar: 23\nEng eski nuqta: 360 kun"},{"in":"14 0 0 0","out":"Jami nuqtalar: 14\nEng eski nuqta: 14 kun","nom":"daily only"},{"in":"7 4 0 0","out":"Jami nuqtalar: 11\nEng eski nuqta: 28 kun"},{"in":"7 4 12 3","out":"Jami nuqtalar: 26\nEng eski nuqta: 1095 kun"},{"in":"30 8 6 1","out":"Jami nuqtalar: 45\nEng eski nuqta: 365 kun"}]</script>
   <script type="text/plain" class="yechim">
 d, w, m, y = map(int, input().split())
 print(f"Jami nuqtalar: {d + w + m + y}")
@@ -1051,7 +1051,7 @@ hajm = int(input())
 tezlik = int(input())
 rto = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n100\n1","out":"Tiklash vaqti: 0 soat 35 daqiqa\nRTO bajariladi"},{"in":"500\n50\n2","out":"Tiklash vaqti: 2 soat 51 daqiqa\nRTO buziladi"},{"in":"1024\n200\n4","out":"Tiklash vaqti: 1 soat 28 daqiqa\nRTO bajariladi"},{"in":"60\n1024\n1","out":"Tiklash vaqti: 0 soat 1 daqiqa\nRTO bajariladi","nom":"juda tez kanal"},{"in":"450\n128\n1","out":"Tiklash vaqti: 1 soat 0 daqiqa\nRTO bajariladi","nom":"aynan 60 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n100\n1","out":"Tiklash vaqti: 0 soat 35 daqiqa\nRTO bajariladi"},{"in":"500\n50\n2","out":"Tiklash vaqti: 2 soat 51 daqiqa\nRTO buziladi"},{"in":"1024\n200\n4","out":"Tiklash vaqti: 1 soat 28 daqiqa\nRTO bajariladi"},{"in":"60\n1024\n1","out":"Tiklash vaqti: 0 soat 1 daqiqa\nRTO bajariladi","nom":"very fast channel"},{"in":"450\n128\n1","out":"Tiklash vaqti: 1 soat 0 daqiqa\nRTO bajariladi","nom":"exactly 60 minutes"}]</script>
   <script type="text/plain" class="yechim">
 import math
 hajm = int(input())
@@ -1070,7 +1070,7 @@ else:
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nasl ssd lokal\nsnapshot ssd lokal\nbucket obyekt tashqi","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: ha\nNatija: 3-2-1 bajarildi"},{"in":"2\nasl ssd lokal\nnusxa ssd lokal","out":"3 nusxa: yo‘q\n2 xil media: yo‘q\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"bir serverda ikki papka"},{"in":"3\nasl ssd lokal\nusb hdd lokal\nnas hdd lokal","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"hammasi bir binoda"},{"in":"4\nasl ssd tashqi\nb1 ssd tashqi\nb2 ssd tashqi\nb3 ssd tashqi","out":"3 nusxa: ha\n2 xil media: yo‘q\n1 tashqi: ha\nNatija: bajarilmadi","nom":"bir xil media"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nasl ssd lokal\nsnapshot ssd lokal\nbucket obyekt tashqi","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: ha\nNatija: 3-2-1 bajarildi"},{"in":"2\nasl ssd lokal\nnusxa ssd lokal","out":"3 nusxa: yo‘q\n2 xil media: yo‘q\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"two folders on one server"},{"in":"3\nasl ssd lokal\nusb hdd lokal\nnas hdd lokal","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"everything in one building"},{"in":"4\nasl ssd tashqi\nb1 ssd tashqi\nb2 ssd tashqi\nb3 ssd tashqi","out":"3 nusxa: ha\n2 xil media: yo‘q\n1 tashqi: ha\nNatija: bajarilmadi","nom":"the same media"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 medialar = set()
@@ -1112,7 +1112,7 @@ sekund = hajm * 1000 / tezlik
 daqiqa = sekund // 60
 print(f"Tiklash: {daqiqa} daqiqa")
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n100","out":"Tiklash: 35 daqiqa"},{"in":"10\n1024","out":"Tiklash: 1 daqiqa","nom":"10 soniya ham 1 daqiqa"},{"in":"60\n60","out":"Tiklash: 18 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n100","out":"Tiklash: 35 daqiqa"},{"in":"10\n1024","out":"Tiklash: 1 daqiqa","nom":"even 10 seconds is 1 minute"},{"in":"60\n60","out":"Tiklash: 18 daqiqa"}]</script>
   <script type="text/plain" class="yechim">
 import math
 hajm = int(input())
@@ -1138,7 +1138,7 @@ print(f"Tiklash: {daqiqa} daqiqa")
 n = int(input())
 # har bir nusxani o‘qib, 5 ta qoidani tekshiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi ha 0\nnas hdd lokal yoq 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"},{"in":"3\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi yoq 2","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: yo‘q\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"2\nasl ssd lokal yoq 0\npapka ssd lokal yoq 0","out":"3 nusxa: yo‘q\n2 media: yo‘q\n1 tashqi: yo‘q\n1 o‘zgarmas: yo‘q\n0 xato: ha\nBall: 1/5\nXulosa: xavfli","nom":"bir serverda ikki papka"},{"in":"3\nasl ssd tashqi yoq 0\nb1 ssd tashqi ha 0\nb2 ssd tashqi ha 1","out":"3 nusxa: ha\n2 media: yo‘q\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"5\nasl ssd lokal yoq 0\nb1 obyekt tashqi ha 0\nb2 lenta lokal yoq 0\nb3 hdd tashqi yoq 0\nb4 obyekt tashqi ha 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi ha 0\nnas hdd lokal yoq 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"},{"in":"3\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi yoq 2","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: yo‘q\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"2\nasl ssd lokal yoq 0\npapka ssd lokal yoq 0","out":"3 nusxa: yo‘q\n2 media: yo‘q\n1 tashqi: yo‘q\n1 o‘zgarmas: yo‘q\n0 xato: ha\nBall: 1/5\nXulosa: xavfli","nom":"two folders on one server"},{"in":"3\nasl ssd tashqi yoq 0\nb1 ssd tashqi ha 0\nb2 ssd tashqi ha 1","out":"3 nusxa: ha\n2 media: yo‘q\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"5\nasl ssd lokal yoq 0\nb1 obyekt tashqi ha 0\nb2 lenta lokal yoq 0\nb3 hdd tashqi yoq 0\nb4 obyekt tashqi ha 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 medialar = set()
@@ -1185,11 +1185,11 @@ else:
     <div><span class="e">:ik-pul:</span><b>Click and Payme</b>In payment systems not even a single transaction may be lost: besides backups they use replication that writes to several places at once.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"The backup is updated every four hours, so how long can you expect to lose data in the worst case scenario?","o":["Taxminan 4 soat","4 daqiqa","24 soat","Hech qancha"],"a":0,"e":"If the crash happens just before the next backup, almost all of that space is lost."},
-   {"q":"In a weekly full + daily incremental scheme, what do you need to recover Saturday?","o":["Sunday full + all increments from Monday to Saturday","Saturday incremental only","Sunday full + Saturday incremental","Full only on Sundays"],"a":0,"e":"Incremental copies form a chain every link is needed."},
-   {"q":"Ransomware is also trying to delete backups.","o":["Fixed backup (Object Lock / vault lock)","Move the backup to another folder on this server","Rename the backup file","Increase disk size"],"a":0,"e":"Not even an administrator can delete a static copy before it expires."},
-   {"q":"<code>restic forget --keep-daily 7</code> And the reason is, it's not going to work.","o":["--prune qo‘shilmagan","Parol noto‘g‘ri","restic does not deduplicate","Snapshots are not static"],"a":0,"e":"forget registers copies, and prunes unnecessary pieces of data."},
-   {"q":"Why is part of the backup copied to another region?","o":["To recover from a full region outage","For faster backup","To make encryption optional","For reducing retention"],"a":0,"e":"All the copies in a region will disappear together in a regional catastrophe."}]
+  [{"q":"A backup is taken every 4 hours. In the worst case, how much data, in time, can be lost?","o":["About 4 hours","4 minutes","24 hours","None at all"],"a":0,"e":"If the disaster strikes just before the next backup, almost the whole interval is lost."},
+   {"q":"In a weekly full + daily incremental scheme, what is needed to restore on Saturday?","o":["Sunday's full + all incrementals from Monday to Saturday","Only Saturday's incremental","Sunday's full + Saturday's incremental","Only Sunday's full"],"a":0,"e":"Incremental copies form a chain, so every link is needed."},
+   {"q":"Ransomware is trying to delete the backups too. Which measure is most effective?","o":["Immutable backup (Object Lock / vault lock)","Putting the backup in another folder on the same server","Renaming the backup file","Increasing the disk size"],"a":0,"e":"Even an administrator cannot delete an immutable copy until the period ends."},
+   {"q":"Disk space was not freed after <code>restic forget --keep-daily 7</code>. Why?","o":["--prune was not added","The password is wrong","restic does not deduplicate","Snapshots are not immutable"],"a":0,"e":"forget removes copies from the list, while prune deletes the unneeded data chunks."},
+   {"q":"Why is part of the backup copied to another region?","o":["To be able to restore even if the whole region goes down","So that the backup is taken faster","So that encryption is not required","To shorten retention"],"a":0,"e":"All copies in one region are lost together in a regional disaster."}]
   </script></div>
 </section>
 
@@ -1225,7 +1225,7 @@ else:
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Cloud data storage technologies and the use of modern Cloud Storage services”</b> (6 hours). In this lab we go deeper into the backup and recovery part of the topic. Prepare a <b>backup and recovery plan</b> for the organisation in your variant: 1) the list and size of the data to be backed up (illustrative); 2) RPO and RTO with justification; 3) backup type, schedule and GFS retention policy; 4) placement of copies according to 3-2-1-1-0 (which storage type, which region, which copy is immutable); 5) monthly storage cost at illustrative prices; 6) a recovery runbook of 6–10 steps.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["University: Faculty reporting database integrated with HEMIS (intensively written during the session).","IT Park resident startup: the database and image files of a service that receives orders via Telegram-bot.","Private clinic: electronic cards and x-ray images of patients (confidential medical data).","An online store (a brand that also sells in Uzum): its own website, order database and product images.","Small payment aggregator: transaction logs and reports (nearly zero RPO is required).","School: a student e-journal and homework portal.","City library: the electronic book fund (large volume, little changes).","Logistics company: cargo tracking system and GPS data (updated every minute).","A local news site with a database of articles, videos and images.","Accounting firm: customer reports and 1C databases (long-term storage by law).","Farmer's cooperative: field data and crop accounting.","Tourist agency: copy of the reservation system and customer passport (personal data)."]
+  ["A university: a faculty reporting database integrated with HEMIS (written to intensively during exams).","An IT Park resident startup: the database and image files of a service taking orders through a Telegram bot.","A private clinic: patients' electronic records and X-ray images (confidential medical data).","An online store (a brand also selling on Uzum): its own website, order database and product images.","A small payment aggregator: transaction log and reports (almost zero RPO required).","A school: pupils' electronic gradebook and homework portal.","A city library: an e-book collection (large volume, rarely changes).","A logistics company: a cargo tracking system and GPS data (updated every minute).","A local news site: article database, video and image archive.","Accounting firm: client reports and 1C databases (long retention required by law).","Farmers’ cooperative: data from field sensors and harvest records.","Travel agency: booking system and copies of clients’ passports (personal data)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1446,7 +1446,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1569,7 +1569,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

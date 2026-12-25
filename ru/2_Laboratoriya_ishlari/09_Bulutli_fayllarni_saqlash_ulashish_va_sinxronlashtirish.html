@@ -691,14 +691,14 @@ code{color:var(--accent)}
   <p class="lead-p">Прежде чем открыть карточку, попробуйте сами дать определение. Эти термины используются и в лабораторной работе № 10 (резервное копирование).</p>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Сохранение объектов","d":"Служба, которая сохраняет файлы не как дерево папок, а как пару код → объект. Примеры: Amazon S3, Azure Blob Storage, Google Cloud Storage, Yandex Object Storage."},
-   {"t":"Букет (корзина, контейнер)","d":"Obyektlar saqlanadigan eng yuqori «idish». Nomi ko‘pincha butun provayder bo‘yicha noyob bo‘lishi kerak; region va kirish sozlamalari bucket darajasida beriladi. Azure’da bunga «container» mos keladi."},
-   {"t":"Объект и ключ (object, key)","d":"Obyekt — fayl mazmuni + metama’lumot. Kalit — uning bucket ichidagi to‘liq nomi, masalan <code>rasmlar/2026/avatar.png</code>."},
-   {"t":"Prefiks (prefix)","d":"Первоначальная часть ключа (<code>rasmlar/2026/</code>Консоль показывает его как папку, но на самом деле это только часть названия."},
-   {"t":"Временная ссылка (presigned URL, SAS)","d":"Подписанная ссылка на закрытый объект, предоставляющая временное разрешение. Не будет работать после истечения срока действия. Токен SAS в Azure, URL подписанный в Google."},
-   {"t":"Versiyalash (versioning)","d":"Настройка букета: при написании нового файла в том же ключе не удаляется старый, а сохраняется как прежняя версия. Защищает от случайного удаления и перезаписи."},
-   {"t":"Sinxronlash (sync)","d":"Приведение набора файлов в двух местах к одному состоянию: одностороннее (источник → значок) или двустороннее (изменения с обеих сторон переходят друг к другу)."},
-   {"t":"Класс хранения","d":"Уровень хранения по цене и скорости: часто используемый (Standard / Hot), редко используемый (Infrequent / Cool) и архивный (Archive / Glacier)."}
+   {"t":"Объектное хранилище (Object Storage)","d":"Сервис, хранящий файлы не в виде дерева папок, а в виде пар «ключ → объект». Примеры: Amazon S3, Azure Blob Storage, Google Cloud Storage, Yandex Object Storage."},
+   {"t":"Бакет (bucket, контейнер)","d":"Самый верхний «сосуд» для объектов. Имя часто должно быть уникальным во всём провайдере; регион и настройки доступа задаются на уровне bucket. В Azure этому соответствует «container»."},
+   {"t":"Объект и ключ (object, key)","d":"Объект — содержимое файла + метаданные. Ключ — его полное имя внутри bucket, например <code>rasmlar/2026/avatar.png</code>."},
+   {"t":"Префикс (prefix)","d":"Начальная часть ключа (<code>rasmlar/2026/</code>). Консоль показывает её как папку, но на деле это просто часть имени."},
+   {"t":"Временная ссылка (presigned URL, SAS)","d":"Подписанная ссылка, дающая временный доступ к закрытому объекту. После истечения срока не работает. В Azure — SAS token, в Google — signed URL."},
+   {"t":"Версионирование (versioning)","d":"Настройка bucket: при записи нового файла по тому же ключу старый не удаляется, а сохраняется как прежняя версия. Защищает от случайного удаления и перезаписи."},
+   {"t":"Синхронизация (sync)","d":"Приведение двух наборов файлов к одинаковому состоянию. Одностороннее (источник → приёмник) или двустороннее (изменения с обеих сторон передаются друг другу)."},
+   {"t":"Класс хранения (storage class)","d":"Уровень хранения по цене и скорости: часто используемые (Standard / Hot), редко используемые (Infrequent / Cool) и архив (Archive / Glacier). В более дешёвом классе чтение дороже и медленнее."}
   ]
   </script></div>
 </section>
@@ -738,17 +738,17 @@ code{color:var(--accent)}
   <div class="grid c3">
     <div class="card"><h4 style="margin-top:0">:ik-qulf: Закрытый (private)</h4><p>Состояние по умолчанию. Объект может читать только пользователь или сервис, получивший разрешение через IAM. Документы HEMIS, копии паспортов, платёжные чеки — только так.</p></div>
     <div class="card"><h4 style="margin-top:0">:ik-soat: Временная ссылка</h4><p>Подписанная временная ссылка на закрытый объект: «в течение 15 минут можно скачать именно этот файл». Идеально, чтобы Telegram-бот отправил пользователю чек.</p></div>
-    <div class="card"><h4 style="margin-top:0">:ik-globus: Открытый (public-read)</h4><p>Прочитать может любой, кто знает ссылку. Только для действительно общедоступных файлов: логотип сайта, фото товара в Uzum, открытый учебный материал. У многих провайдеров для нового bucket публичный доступ по умолчанию заблокирован.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-globus: Публичный (public-read)</h4><p>Прочитать может любой, кто знает ссылку. Только для действительно общедоступных файлов: логотип сайта, фото товара в Uzum, открытый учебный материал. У многих провайдеров для нового bucket публичный доступ по умолчанию заблокирован.</p></div>
   </div>
   <h3>Синхронизация: односторонняя и двусторонняя</h3>
   <p>При <b>односторонней</b> (one-way) синхронизации «истиной» считается источник: недостающие или изменённые в приёмнике файлы копируются из источника (<code>aws s3 sync ./sayt s3://bucket</code>). Если указан флаг <code>--delete</code>, файлы, которых нет в источнике, удаляются из приёмника — будьте осторожны! При <b>двусторонней</b> (two-way) синхронизации (клиентские программы Google Drive, OneDrive, Dropbox, <code>rclone bisync</code>) изменения с обеих сторон передаются друг другу; если один файл изменён на обеих сторонах, возникает <b>конфликт</b> (conflict), и программа обычно сохраняет вторую копию с именем «conflicted copy».</p>
   <div class="callout info"><span class="ct">Как определяется, что файл изменился?</span><p>Средства синхронизации обычно сравнивают файлы по <b>размеру</b>, <b>времени изменения</b> и/или <b>хешу</b> (контрольной сумме, например MD5 или ETag). Размер и время — это быстро, но они могут обмануть; хеш надёжнее, но для его вычисления нужно прочитать файл целиком.</p></div>
   <div class="w-tf" data-title="Разминка: 5 утверждений"><script type="application/json">
-  [{"s":"Сохранение объекта <code>rasmlar/2026/</code> является настоящей папкой, которую необходимо создать отдельно.","a":false,"e":"Это всего лишь префикс ключа. Консоль выводит его как папку, но когда объект загружается, он автоматически становится \"файлом\"."},
-   {"s":"Временная ссылка позволяет делиться закрытым объектом без открытия букета.","a":true,"e":"Ссылка подписана и временная: букет закрыт, только этот объект временно разрешен."},
-   {"s":"Если версия включена, перезапись файла 10 раз не изменит объем сохранения.","a":false,"e":"Каждая старая версия также будет занимать место и заполняться. Поэтому настраивается жизненный цикл удаления старых версий."},
-   {"s":"<code>aws s3 sync --delete</code> может удалить файлы, отсутствующие в источнике.","a":true,"e":"--delete преобразует значок в точную копию источника. Сначала попробуйте --drun ."},
-   {"s":"Архивный класс - самый дешевый, поэтому он также является лучшим выбором для часто просматриваемых фотографий аватаров.","a":false,"e":"Архивирование дешево, но чтение дорого и медленно (иногда в течение нескольких часов)."}]
+  [{"s":"В объектном хранилище <code>rasmlar/2026/</code> — настоящая папка, которую обязательно создавать отдельно.","a":false,"e":"Это всего лишь префикс ключа. Консоль показывает его как папку, но она «появляется» сама при загрузке объекта."},
+   {"s":"Временная ссылка позволяет поделиться закрытым объектом, не открывая bucket.","a":true,"e":"Ссылка подписана и ограничена по времени: bucket остаётся закрытым, временный доступ даётся только к этому объекту."},
+   {"s":"Если версионирование включено, перезапись файла 10 раз не меняет объём хранения.","a":false,"e":"Каждая старая версия тоже занимает место и оплачивается. Поэтому настраивают правила удаления старых версий (lifecycle)."},
+   {"s":"<code>aws s3 sync --delete</code> может удалить в приёмнике файлы, которых нет в источнике.","a":true,"e":"--delete превращает приёмник в точную копию источника — сначала проверьте с --dryrun."},
+   {"s":"Архивный класс хранения самый дешёвый, поэтому он лучший выбор и для часто открываемых аватарок.","a":false,"e":"Хранить в архиве дёшево, но чтение дорогое и медленное (иногда часы). Часто читаемые файлы — в классе Standard/Hot."}]
   </script></div>
 </section>
 
@@ -790,7 +790,7 @@ code{color:var(--accent)}
         <label>Имя бакета (3–63 символа: a–z, 0–9, дефис)</label>
         <input type="text" class="a09-name" placeholder="например, adu-bt-lab09-aliyev" autocomplete="off" spellcheck="false">
         <label>Регион</label>
-        <select class="a09-reg"><option>eu-central-1 (Frankfurt)</option><option>eu-north-1 (Stokgolm)</option><option>me-central-1 (BAA)</option><option>us-east-1 (Virjiniya)</option></select>
+        <select class="a09-reg"><option>eu-central-1 (Frankfurt)</option><option value="eu-north-1 (Stokgolm)">eu-north-1 (Стокгольм)</option><option>me-central-1 (BAA)</option><option>us-east-1 (Virjiniya)</option></select>
         <div class="row" style="margin-top:8px"><button class="btn sm primary a09-mk" type="button">Создание</button><button class="btn sm a09-ver" type="button">Версионирование: выключено</button></div>
         <h4 style="margin-top:14px">2. Загрузка файла</h4>
         <label>Ключ объекта (с префиксом)</label>
@@ -817,64 +817,64 @@ code{color:var(--accent)}
     var w=document.getElementById('a09-bkt'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var S={b:null,reg:'',ver:false,min:0,obj:{},order:[],links:[]};
-    var MIS=[['NAME','Создать букет с именем , соответствующим правилам'],['PFX','Загрузить как минимум 2 файла в один префикс (например, изображения/...)'],['VER','Включить версирование и перезагрузить один файл (версия 2+)'],['LINK','Создать временную ссылку на закрытый файл и попытаться открыть его'],['EXP','Переместить время и посмотреть, как отклонить просроченную ссылку'],['PUB','Публиковать только один файл с префиксом site/'],['STR','Убедитесь , что закрытый файл не может быть открыт посторонним']];
+    var MIS=[['NAME','Создайте bucket с именем по правилам'],['PFX','Загрузите не менее 2 файлов в один префикс (например, rasmlar/...)'],['VER','Включите версионирование и загрузите один файл повторно (2+ версии)'],['LINK','Создайте временную ссылку на закрытый файл и откройте её'],['EXP','Промотайте время и убедитесь, что просроченная ссылка отклоняется'],['PUB','Сделайте открытым (public) только один файл из префикса sayt/'],['STR','Убедитесь, что посторонний не может открыть закрытый файл']];
     var done={};
     function hhmm(m){var d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return (d?d+' kun ':'')+(h<10?'0':'')+h+':'+(mi<10?'0':'')+mi;}
     function log(t){var l=q('.a09-log'); l.textContent+='\n['+hhmm(S.min)+'] '+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=q('.a09-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
-      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Konsol holatini skrinshot qilib, hisobotga qo‘shing.'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Все миссии выполнены! Сделайте скриншот состояния консоли и добавьте в отчёт.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('Миссия выполнена: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function nameErr(n){
-      if(n.length<3||n.length>63) return 'длина должна быть 363 символа (сейчас '+n.length+')';
-      if(/[A-Z]/.test(n)) return 'не допускается заглавная буква';
-      if(/[^a-z0-9-]/.test(n)) return 'faqat a–z, 0–9 va chiziqcha (-) mumkin; nuqta, pastki chiziq, bo‘sh joy va o‘zbekcha belgilar bu simulyatorda taqiqlangan';
+      if(n.length<3||n.length>63) return 'длина должна быть 3–63 символа (сейчас '+n.length+')';
+      if(/[A-Z]/.test(n)) return 'заглавные буквы недопустимы';
+      if(/[^a-z0-9-]/.test(n)) return 'можно только a–z, 0–9 и дефис (-); точка, подчёркивание, пробел и узбекские символы в этом симуляторе запрещены';
       if(!/^[a-z0-9]/.test(n)||!/[a-z0-9]$/.test(n)) return 'должно начинаться и заканчиваться буквой или цифрой';
-      if(n.indexOf('--')>=0) return 'не рекомендуется две строки подряд';
-      if(['test','bucket','my-bucket','rasmlar','backup'].indexOf(n)>=0) return 'это имя уже занято другим пользователем (имя уникально по всему провайдеру!)';
+      if(n.indexOf('--')>=0) return 'два дефиса подряд не рекомендуются';
+      if(['test','bucket','my-bucket','rasmlar','backup'].indexOf(n)>=0) return 'это имя уже занято другим пользователем (имя уникально во всём провайдере!)';
       return '';
     }
     function totalMB(){var t=0; S.order.forEach(function(k){S.obj[k].v.forEach(function(v){t+=v.mb;});}); return t;}
     function table(){
       var tb=q('.a09-tb'); tb.innerHTML='';
-      if(!S.order.length){tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">Bucket bo‘sh</td></tr>';}
+      if(!S.order.length){tb.innerHTML='<tr><td colspan="4" style="color:var(--muted)">Bucket пуст</td></tr>';}
       S.order.forEach(function(k){ var o=S.obj[k], tr=document.createElement('tr');
         var vs=o.v.map(function(v,i){return (i===o.v.length-1?'<b>v'+v.id+'</b>':'v'+v.id)+' ('+v.mb+' MB)';}).join(', ');
-        tr.innerHTML='<td><code>'+k+'</code></td><td>'+vs+(o.v.length>1?' <span class="a09-tag vr">'+o.v.length+' versiya</span>':'')+'</td><td>'+(o.pub?'<span class="a09-tag pb">ochiq</span>':'<span class="a09-tag pv">yopiq</span>')+'</td>'+
-          '<td><button class="btn sm" type="button" data-a="pub" data-k="'+k+'">'+(o.pub?'Yopish':'Ochiq qilish')+'</button> <button class="btn sm" type="button" data-a="sign" data-k="'+k+'">Muddatli havola</button> <button class="btn sm" type="button" data-a="anon" data-k="'+k+'">Begona odam</button> <button class="btn sm" type="button" data-a="del" data-k="'+k+'">O‘chirish</button></td>';
+        tr.innerHTML='<td><code>'+k+'</code></td><td>'+vs+(o.v.length>1?' <span class="a09-tag vr">'+o.v.length+' версия</span>':'')+'</td><td>'+(o.pub?'<span class="a09-tag pb">открыт</span>':'<span class="a09-tag pv">закрыт</span>')+'</td>'+
+          '<td><button class="btn sm" type="button" data-a="pub" data-k="'+k+'">'+(o.pub?'Yopish':'Открыть доступ')+'</button> <button class="btn sm" type="button" data-a="sign" data-k="'+k+'">Muddatli havola</button> <button class="btn sm" type="button" data-a="anon" data-k="'+k+'">Begona odam</button> <button class="btn sm" type="button" data-a="del" data-k="'+k+'">Удалить</button></td>';
         tb.appendChild(tr); });
-      q('.a09-sum').textContent=S.b?('Jami saqlanmoqda: '+totalMB().toFixed(2)+' MB · oyiga ≈ '+(totalMB()/1024*0.023).toFixed(5)+' $ (shartli 0.023 $/GB)'):'';
+      q('.a09-sum').textContent=S.b?('Всего хранится: '+totalMB().toFixed(2)+' МБ · в месяц ≈ '+(totalMB()/1024*0.023).toFixed(5)+' $ (условно 0,023 $/ГБ)'):'';
     }
     function showLinks(){ var d=q('.a09-link'); if(!S.links.length){d.style.display='none';return;} d.style.display='';
       d.innerHTML=''; S.links.forEach(function(L,i){ var left=L.exp-S.min; var p=document.createElement('div'); p.style.margin='4px 0';
-        p.innerHTML='https://'+S.b+'.storage.example/'+L.key+'?X-Expires='+L.dur*60+'&amp;X-Signature='+L.sig+'... <br><span style="color:'+(left>0?'var(--ok)':'#DC2626')+'">'+(left>0?'действует: '+left+' daqiqa':'muddati tugagan')+'</span> <button class="btn sm" type="button" data-l="'+i+'">Havolani ochish</button>';
+        p.innerHTML='https://'+S.b+'.storage.example/'+L.key+'?X-Expires='+L.dur*60+'&amp;X-Signature='+L.sig+'... <br><span style="color:'+(left>0?'var(--ok)':'#DC2626')+'">'+(left>0?'действует ещё '+left+' мин':'срок истёк')+'</span> <button class="btn sm" type="button" data-l="'+i+'">Открыть ссылку</button>';
         d.appendChild(p); }); }
-    q('.a09-mk').addEventListener('click',function(){ if(S.b){log('В этом симуляторе достаточно одного букета: '+S.b);return;} var n=q('.a09-name').value.trim(), e=nameErr(n);
-      if(e){log('Xato: «'+n+'» — '+e+'.');return;} S.b=n; S.reg=q('.a09-reg').value; q('.a09-bn').textContent='bucket: '+n; log('Bucket «'+n+'» yaratildi, region: '+S.reg+'. Ochiq kirishni bloklash: yoqilgan (sukut bo‘yicha).'); ok('NAME'); table(); });
-    q('.a09-ver').addEventListener('click',function(){ if(!S.b){log('Сначала создайте ведро.');return;} S.ver=!S.ver; this.textContent='Versiyalash: '+(S.ver?'yoqilgan':'o‘chiq'); log(S.ver?'Версирование включено. Теперь файлы, перезаписанные, сохраняются как старые версии.':'Прервана версия (сохранение существующих версий).'); });
-    q('.a09-up').addEventListener('click',function(){ if(!S.b){log('Сначала создайте ведро.');return;}
+    q('.a09-mk').addEventListener('click',function(){ if(S.b){log('В этом симуляторе достаточно одного bucket: '+S.b);return;} var n=q('.a09-name').value.trim(), e=nameErr(n);
+      if(e){log('Ошибка: «'+n+'» — '+e+'.');return;} S.b=n; S.reg=q('.a09-reg').value; q('.a09-bn').textContent='bucket: '+n; log('Bucket «'+n+'» создан, регион: '+S.reg+'. Блокировка публичного доступа: включена (по умолчанию).'); ok('NAME'); table(); });
+    q('.a09-ver').addEventListener('click',function(){ if(!S.b){log('Сначала создайте bucket.');return;} S.ver=!S.ver; this.textContent='Версионирование: '+(S.ver?'yoqilgan':'удалён'); log(S.ver?'Версионирование включено. Теперь перезаписанные файлы сохраняются как старые версии.':'Версионирование приостановлено (существующие версии сохраняются).'); });
+    q('.a09-up').addEventListener('click',function(){ if(!S.b){log('Сначала создайте bucket.');return;}
       var k=q('.a09-key').value.trim(), mb=Math.round(parseFloat(q('.a09-size').value)*100)/100;
-      if(!k){log('Kalitni kiriting.');return;} if(!(mb>0)){log('Объем должен быть положительным.');return;}
-      if(k.charAt(0)==='/'){log('Kalit «/» bilan boshlanmaydi — bu fayl tizimi yo‘li emas. Masalan: hujjatlar/fayl.pdf');return;}
-      if(/\s/.test(k)) log('Предупреждение: преобразуется на 20% в ссылках, которые содержат пустоту в ключе.');
-      if(S.obj[k]){ if(S.ver){ S.obj[k].v.push({id:S.obj[k].v.length+1,mb:mb}); log('PUT '+k+' → yangi versiya v'+S.obj[k].v.length+'. Eski versiyalar saqlandi.'); if(S.obj[k].v.length>=2) ok('VER'); }
-        else { S.obj[k].v=[{id:1,mb:mb}]; log('PUT '+k+' → версия открыта: старый файл НЕВЕРНОПРАВЛЕННО перезаписан!'); } }
-      else { S.obj[k]={v:[{id:1,mb:mb}],pub:false}; S.order.push(k); log('PUT '+k+' ('+mb+' MB) загружен, доступ: закрыт.'); }
+      if(!k){log('Введите ключ.');return;} if(!(mb>0)){log('Размер должен быть положительным.');return;}
+      if(k.charAt(0)==='/'){log('Ключ не начинается с «/» — это не путь файловой системы. Например: hujjatlar/fayl.pdf');return;}
+      if(/\s/.test(k)) log('Предупреждение: в ключе есть пробел — в ссылках он станет %20, будет путаница. Используйте дефис.');
+      if(S.obj[k]){ if(S.ver){ S.obj[k].v.push({id:S.obj[k].v.length+1,mb:mb}); log('PUT '+k+' → новая версия v'+S.obj[k].v.length+'. Старые версии сохранены.'); if(S.obj[k].v.length>=2) ok('VER'); }
+        else { S.obj[k].v=[{id:1,mb:mb}]; log('PUT '+k+' → версионирование выключено: старый файл перезаписан БЕЗВОЗВРАТНО!'); } }
+      else { S.obj[k]={v:[{id:1,mb:mb}],pub:false}; S.order.push(k); log('PUT '+k+' ('+mb+' МБ) — загружен, доступ: закрытый.'); }
       var pf={}; S.order.forEach(function(x){var i=x.lastIndexOf('/'); if(i>0){var p=x.slice(0,i+1); pf[p]=(pf[p]||0)+1;}}); for(var p in pf){ if(pf[p]>=2) ok('PFX'); }
       table(); });
     q('.a09-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var k=b.getAttribute('data-k'), a=b.getAttribute('data-a'), o=S.obj[k]; if(!o) return;
-      if(a==='pub'){ o.pub=!o.pub; if(o.pub){ log('Obyekt «'+k+'открыта: теперь любой, кто знает ссылку, может ее прочитать.'); if(/^(hujjat|shaxsiy|pasport|chek|private)/.test(k)) log('ОПАСНО! Открывается префикс личных документов. В реальной жизни это утечка данных. Немедленно закрывайте и используйте временную ссылку.'); }
-        else log('Obyekt «'+k+'» yopildi.');
+      if(a==='pub'){ o.pub=!o.pub; if(o.pub){ log('Объект «'+k+'» открыт: теперь ЛЮБОЙ, кто знает ссылку, может его прочитать.'); if(/^(hujjat|shaxsiy|pasport|chek|private)/.test(k)) log('ОПАСНОСТЬ! Открыт префикс с личными документами. В реальной жизни это утечка данных. Немедленно закройте и используйте временную ссылку.'); }
+        else log('Объект «'+k+'» закрыт.');
         var pubs=S.order.filter(function(x){return S.obj[x].pub;}); if(pubs.length===1 && pubs[0].indexOf('sayt/')===0) ok('PUB'); }
-      if(a==='sign'){ var d=parseInt(q('.a09-exp').value,10); S.links.push({key:k,exp:S.min+d,dur:d,sig:Math.random().toString(16).slice(2,10)}); log('Создана временная ссылка: '+k+', muddat '+d+' daqiqa (tugaydi: '+hhmm(S.min+d)+').'+(d>=1440?' Совет: для личного файла 1 день и более слишком длинный.':'')); showLinks(); }
-      if(a==='anon'){ if(o.pub) log('Незнакомец: GET '+k+' → 200 OK . Файл открыт (объект открыт).'); else { log('Незнакомец: GET '+k+' 403 AccessDenied. Закрытый объект не может быть открыт без подписи'); ok('STR'); } }
-      if(a==='del'){ if(S.ver){ log('DELETE '+k+' → версирование включено: добавлен маркер удаления , '+o.v.length+' версия все еще хранится и пополняется. (Убрано из списка в тренажере.)'); } else log('DELETE '+k+' → полностью удалена, восстановление невозможно.');
+      if(a==='sign'){ var d=parseInt(q('.a09-exp').value,10); S.links.push({key:k,exp:S.min+d,dur:d,sig:Math.random().toString(16).slice(2,10)}); log('Временная ссылка создана: '+k+', срок '+d+' мин (истекает: '+hhmm(S.min+d)+').'+(d>=1440?' Совет: для личного файла 1 день и больше — слишком долго.':'')); showLinks(); }
+      if(a==='anon'){ if(o.pub) log('Посторонний: GET '+k+' → 200 OK. Файл открылся (объект публичный).'); else { log('Посторонний: GET '+k+' → 403 AccessDenied. Закрытый объект без подписи открыть нельзя.'); ok('STR'); } }
+      if(a==='del'){ if(S.ver){ log('DELETE '+k+' → версионирование включено: поставлена «метка удаления» (delete marker), '+o.v.length+' верс. всё ещё хранится и оплачивается. (В симуляторе убрано из списка.)'); } else log('DELETE '+k+' → удалён полностью, восстановить нельзя.');
         delete S.obj[k]; S.order=S.order.filter(function(x){return x!==k;}); }
       table(); });
     q('.a09-link').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var L=S.links[+b.getAttribute('data-l')];
-      if(!S.obj[L.key]){log('GET (imzoli) '+L.key+' → 404 NoSuchKey: объект удален .');return;}
-      if(S.min<L.exp){ log('GET (imzoli) '+L.key+' → 200 OK. Файл присоединен, а букет закрыт.'); ok('LINK'); }
-      else { log('GET (imzoli) '+L.key+' → 403 AccessDenied: Request has expired . Срок действия ссылки истек '+hhmm(L.exp)+' da tugagan.'); if(done.LINK) ok('EXP'); } });
-    function tick(m){ S.min+=m; q('.a09-clock').textContent='vaqt: '+hhmm(S.min); log('Vaqt '+m+' daqiqaga surildi.'); showLinks(); }
+      if(!S.obj[L.key]){log('GET (с подписью) '+L.key+' → 404 NoSuchKey: объект удалён.');return;}
+      if(S.min<L.exp){ log('GET (с подписью) '+L.key+' → 200 OK. Файл передан, а bucket остался закрытым.'); ok('LINK'); }
+      else { log('GET (с подписью) '+L.key+' → 403 AccessDenied: Request has expired. Срок действия ссылки '+hhmm(L.exp)+' срок истёк.'); if(done.LINK) ok('EXP'); } });
+    function tick(m){ S.min+=m; q('.a09-clock').textContent='время: '+hhmm(S.min); log('Время '+m+' мин вперёд.'); showLinks(); }
     q('.a09-t5').addEventListener('click',function(){tick(5);}); q('.a09-t15').addEventListener('click',function(){tick(15);}); q('.a09-t60').addEventListener('click',function(){tick(60);});
     mis(); table();
   })();
@@ -897,46 +897,46 @@ code{color:var(--accent)}
   <script>
   (function(){
     var w=document.getElementById('a09-sync'); if(!w) return;
-    var N={nb:'Noutbuk',tf:'Telefon'};
+    var N={nb:'Ноутбук',tf:'Телефон'};
     var D={nb:{on:true,base:1,mod:false,txt:'v1'},tf:{on:true,base:1,mod:false,txt:'v1'}};
     var C={v:1,txt:'v1',conf:null}, edits=0, done={};
-    var MIS=[['FLOW','Редактировать на ноутбуке и синхронизировать с ноутбуком → облаком → телефонной цепью'],['CONF','Редактируйте оффлайн на обоих устройствах и создавайте конфликт'],['RES','Разрешить конфликт с помощью ручного объединения'],['LOST','Следить за исчезновением редактирования на телефоне в одностороннем режиме']];
+    var MIS=[['FLOW','Отредактируйте на ноутбуке и синхронизируйте по цепочке ноутбук → облако → телефон'],['CONF','Создайте конфликт: отредактируйте офлайн на обоих устройствах'],['RES','Разрешите конфликт ручным объединением'],['LOST','В одностороннем режиме убедитесь, что правка на телефоне пропадает']];
     function log(t){var l=w.querySelector('.a09-log'); l.textContent+='\n'+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=w.querySelector('.a09-mis'); ul.innerHTML=''; MIS.forEach(function(m){var li=document.createElement('li'); li.style.color=done[m[0]]?'var(--ok)':'var(--text-2)'; li.style.fontWeight=done[m[0]]?'600':'400'; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li);}); }
-    function ok(k){ if(!done[k]){done[k]=true; log('>> Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function ok(k){ if(!done[k]){done[k]=true; log('>> Миссия выполнена: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function mode(){return w.querySelector('.a09-mode').value;}
     function draw(){
       ['nb','tf'].forEach(function(k){ var d=D[k], box=w.querySelector('[data-d="'+k+'"]');
-        box.querySelector('.a09-st').innerHTML='<div class="a09-f">holat: <b>'+(d.on?'onlayn':'oflayn')+'</b></div><div class="a09-f">nusxa: <b>'+d.txt+'</b></div><div class="a09-f">asos versiya: v'+d.base+(d.mod?' · <b>o‘zgartirilgan</b>':' · o‘zgarishsiz')+'</div>';
-        box.querySelector('[data-a="net"]').textContent=d.on?'Перевести в офлайн':'Onlayn qilish'; });
+        box.querySelector('.a09-st').innerHTML='<div class="a09-f">статус: <b>'+(d.on?'onlayn':'oflayn')+'</b></div><div class="a09-f">копия: <b>'+d.txt+'</b></div><div class="a09-f">базовая версия: v'+d.base+(d.mod?' · <b>изменён</b>':' · без изменений')+'</div>';
+        box.querySelector('[data-a="net"]').textContent=d.on?'Перевести в офлайн':'Выйти в сеть'; });
       var cb=w.querySelector('[data-d="cl"]');
-      cb.querySelector('.a09-st').innerHTML='<div class="a09-f">joriy versiya: <b>v'+C.v+'</b></div><div class="a09-f">mazmun: <b>'+C.txt+'</b></div>'+(C.conf?'<div class="a09-f cf">кур-ши (conflicted copy, '+N[C.conf.from]+').docx</div>':'');
+      cb.querySelector('.a09-st').innerHTML='<div class="a09-f">текущая версия: <b>v'+C.v+'</b></div><div class="a09-f">содержимое: <b>'+C.txt+'</b></div>'+(C.conf?'<div class="a09-f cf">kurs-ishi (conflicted copy, '+N[C.conf.from]+').docx</div>':'');
       cb.querySelector('.a09-res').style.display=C.conf?'':'none';
     }
     function sync(k){ var d=D[k], o=k==='nb'?'tf':'nb';
-      if(!d.on){log(N[k]+': oflayn — sinxronlash imkonsiz. O‘zgarishlar navbatda kutadi.');return;}
-      if(C.conf){log(N[k]+': avval bulutdagi ziddiyatni hal qiling.');return;}
+      if(!d.on){log(N[k]+': офлайн — синхронизация невозможна. Изменения ждут в очереди.');return;}
+      if(C.conf){log(N[k]+': сначала разрешите конфликт в облаке.');return;}
       if(mode()==='one'){
-        if(k==='nb'){ if(d.mod){C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log('Ноутбук → облако: загружен (v'+C.v+'В одностороннем режиме ноутбук - единственный источник правды.');} else log('Ноутбук: нет изменений, нет загрузок.'); }
-        else { if(d.mod){ log('Облако → телефон (зеркало): в телефоне'+d.txt+'» o‘chirilib, bulutdagi v'+C.v+' СОЗНАНИЕ ЗАГРАСОВЛЕНО!'); d.txt=C.txt; d.base=C.v; d.mod=false; ok('LOST'); }
-          else if(C.v>d.base){d.txt=C.txt; d.base=C.v; log('Bulut → telefon: v'+C.v+' yuklab olindi.');} else log('Телефон: уже новый.'); }
+        if(k==='nb'){ if(d.mod){C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log('Ноутбук → облако: загружено (v'+C.v+'). В одностороннем режиме ноутбук — единственный «источник истины».');} else log('Ноутбук: изменений нет, загружать нечего.'); }
+        else { if(d.mod){ log('Облако → телефон (зеркало): на телефоне «'+d.txt+'» удалён и заменён облачной v'+C.v+' . ПРАВКА ПОТЕРЯНА!'); d.txt=C.txt; d.base=C.v; d.mod=false; ok('LOST'); }
+          else if(C.v>d.base){d.txt=C.txt; d.base=C.v; log('Облако → телефон: v'+C.v+' скачано.');} else log('Телефон: уже актуален.'); }
         draw(); return; }
-      if(d.mod && C.v===d.base){ C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log(N[k]+' → облако: новая версия v'+C.v+' yuklandi.'); if(k==='nb') done._up=true; }
-      else if(!d.mod && C.v>d.base){ d.txt=C.txt; d.base=C.v; log('Bulut → '+N[k]+': v'+C.v+' yuklab olindi.'); if(k==='tf' && done._up) ok('FLOW'); }
-      else if(d.mod && C.v>d.base){ C.conf={from:k,txt:d.txt}; log('ZIDDIYAT! '+N[k]+' v'+d.base+' но в облаке уже есть'+C.v+' Для сохранения обоих изменений создана conflicted copy.'); d.mod=false; d.txt=C.txt; d.base=C.v; ok('CONF'); }
-      else log(N[k]+': hammasi sinxron, o‘zgarish yo‘q.');
+      if(d.mod && C.v===d.base){ C.v++; C.txt=d.txt; d.base=C.v; d.mod=false; log(N[k]+' → облако: новая версия v'+C.v+' загружен.'); if(k==='nb') done._up=true; }
+      else if(!d.mod && C.v>d.base){ d.txt=C.txt; d.base=C.v; log('Облако → '+N[k]+': v'+C.v+' скачано.'); if(k==='tf' && done._up) ok('FLOW'); }
+      else if(d.mod && C.v>d.base){ C.conf={from:k,txt:d.txt}; log('КОНФЛИКТ! '+N[k]+' v'+d.base+' — на этой версии основана правка, но в облаке уже есть v'+C.v+' . Чтобы сохранились оба изменения, создана «conflicted copy».'); d.mod=false; d.txt=C.txt; d.base=C.v; ok('CONF'); }
+      else log(N[k]+': всё синхронизировано, изменений нет.');
       draw(); }
     w.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
       if(b.hasAttribute('data-r')){ var r=b.getAttribute('data-r'), cf=C.conf; C.v++;
-        if(r==='mg'){ C.txt='v'+C.v+' (birlashtirilgan: '+C.txt+' + '+cf.txt+')'; log('Ручное объединение: сохранены обе редакции → v'+C.v+'. Endi har ikkala qurilmani sinxronlang.'); ok('RES'); }
-        else { var keep=(r===cf.from)?cf.txt:C.txt; C.txt=keep; log(N[r]+' nusxasi tanlandi → v'+C.v+'. Ikkinchi nusxadagi tahrirlar yo‘qoldi (agar ularni qo‘lda ko‘chirmagan bo‘lsangiz).'); }
+        if(r==='mg'){ C.txt='v'+C.v+' (объединено: '+C.txt+' + '+cf.txt+')'; log('Объединено вручную: обе правки сохранены → v'+C.v+'. Теперь синхронизируйте оба устройства.'); ok('RES'); }
+        else { var keep=(r===cf.from)?cf.txt:C.txt; C.txt=keep; log(N[r]+' — выбрана эта копия → v'+C.v+'. Правки из второй копии пропали (если вы не перенесли их вручную).'); }
         C.conf=null; draw(); return; }
       var box=b.closest('[data-d]'); if(!box) return; var k=box.getAttribute('data-d'), a=b.getAttribute('data-a'); if(!D[k]) return; var d=D[k];
-      if(a==='edit'){ edits++; d.mod=true; d.txt='v'+d.base+' + '+N[k].toLowerCase()+' tahriri #'+edits; log(N[k]+': fayl tahrirlandi ('+(d.on?'onlayn':'oflayn')+').'); }
-      if(a==='net'){ d.on=!d.on; log(N[k]+': '+(d.on?'internetga ulandi.':'Интернет отключен (в автобусе, метро...).')); }
+      if(a==='edit'){ edits++; d.mod=true; d.txt='v'+d.base+' + '+N[k].toLowerCase()+' правка №'+edits; log(N[k]+': файл изменён ('+(d.on?'onlayn':'oflayn')+').'); }
+      if(a==='net'){ d.on=!d.on; log(N[k]+': '+(d.on?'подключился к интернету.':'интернет пропал (в автобусе, в метро...).')); }
       if(a==='sync') sync(k);
       draw(); });
-    w.querySelector('.a09-mode').addEventListener('change',function(){ log('Rejim o‘zgardi: '+(mode()==='one'?'одностороннее зеркало (например, aws s3 sync --delete или rclone sync).':'двухсторонний (например, клиент Drive/OneDrive или rclone bisync).')); });
+    w.querySelector('.a09-mode').addEventListener('change',function(){ log('Режим изменён: '+(mode()==='one'?'одностороннее зеркало (например, aws s3 sync --delete или rclone sync).':'двусторонний (например, клиент Drive/OneDrive или rclone bisync).')); });
     draw(); mis();
   })();
   </script>
@@ -953,10 +953,10 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a09-cli'); if(!w) return;
     var scr=w.querySelector('.a09-scr'), inp=w.querySelector('.a09-cmd');
-    var T=[['mb','<code>aws s3 mb s3://adu-lab09</code> создание букета'],['cp','<code>aws s3 cp hisobot.pdf s3://adu-lab09/hujjatlar/</code>'],['ls','<code>aws s3 ls s3://adu-lab09 --recursive</code>'],['dry','<code>aws s3 sync ./sayt s3://adu-lab09/sayt --dryrun</code>'],['sync','<code>aws s3 sync ./sayt s3://adu-lab09/sayt</code>'],['inc','<code>echo "yangilik" &gt;&gt; sayt/index.html</code>, so‘ng sync’ni qayta bajaring — faqat 1 fayl ketadi'],['pre','<code>aws s3 presign s3://adu-lab09/hujjatlar/hisobot.pdf --expires-in 900</code>'],['rc','<code>rclone ls bulut:adu-lab09</code> yoki <code>gcloud storage ls gs://adu-lab09</code>']];
+    var T=[['mb','<code>aws s3 mb s3://adu-lab09</code> — создать bucket'],['cp','<code>aws s3 cp hisobot.pdf s3://adu-lab09/hujjatlar/</code>'],['ls','<code>aws s3 ls s3://adu-lab09 --recursive</code>'],['dry','<code>aws s3 sync ./sayt s3://adu-lab09/sayt --dryrun</code>'],['sync','<code>aws s3 sync ./sayt s3://adu-lab09/sayt</code>'],['inc','<code>echo "yangilik" &gt;&gt; sayt/index.html</code>, затем снова выполните sync — уйдёт только 1 файл'],['pre','<code>aws s3 presign s3://adu-lab09/hujjatlar/hisobot.pdf --expires-in 900</code>'],['rc','<code>rclone ls bulut:adu-lab09</code> или <code>gcloud storage ls gs://adu-lab09</code>']];
     var done={}, B=null, R={}, L={'sayt/index.html':{s:2140,h:1},'sayt/style.css':{s:980,h:1},'sayt/logo.png':{s:15320,h:1},'hisobot.pdf':{s:412000,h:1}}, changed=false;
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a09-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha topshiriqlar bajarildi!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a09-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Все задания выполнены!'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function need(){ if(!B){out('make_bucket failed: An error occurred (NoSuchBucket): The specified bucket does not exist\n(trenajor) Avval aws s3 mb s3://adu-lab09');return true;} return false; }
     function syncPlan(){ var p=[]; Object.keys(L).forEach(function(f){ if(f.indexOf('sayt/')!==0) return; var key='sayt/'+f.slice(5); var r=R[key]; if(!r||r.s!==L[f].s||r.h!==L[f].h) p.push([f,key]); }); return p; }
@@ -966,50 +966,50 @@ code{color:var(--accent)}
       if(s==='help'){out('aws s3 mb s3://NOM | aws s3 cp FAYL s3://NOM/PREFIKS/ | aws s3 ls s3://NOM [--recursive] | aws s3 sync ./sayt s3://NOM/sayt [--dryrun] [--delete] | aws s3 presign s3://NOM/KALIT --expires-in SONIYA | aws s3 rm s3://NOM/KALIT | gcloud storage ls gs://NOM | rclone ls bulut:NOM | ls | echo "matn" >> sayt/index.html | clear');return;}
       if(s==='ls'||s==='ls -l'){out('hisobot.pdf\nsayt/\n  index.html  style.css  logo.png');return;}
       var m=s.match(/^aws s3 mb s3:\/\/([^\s\/]+)$/);
-      if(m){ if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(m[1])){out('make_bucket не удалось: s3://'+m[1]+' An error occurred (InvalidBucketName)\n(trenajor) Nom: 3–63 belgi, kichik harf, raqam, chiziqcha.');return;}
-        if(B){out('make_bucket failed: BucketAlreadyOwnedByYou Не удалось создать букет');return;} B=m[1]; out('make_bucket: '+B); if(B==='adu-lab09') ok('mb'); else out('(trenajor) Topshiriqda adu-lab09 nomi so‘ralgan, lekin bucket yaratildi.'); return; }
+      if(m){ if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(m[1])){out('make_bucket failed: s3://'+m[1]+' An error occurred (InvalidBucketName)\n(тренажёр) Имя: 3–63 символа, строчные буквы, цифры, дефис.');return;}
+        if(B){out('make_bucket failed: BucketAlreadyOwnedByYou');return;} B=m[1]; out('make_bucket: '+B); if(B==='adu-lab09') ok('mb'); else out('(тренажёр) В задании требуется имя adu-lab09, но bucket создан.'); return; }
       m=s.match(/^aws s3 cp (\S+) s3:\/\/([^\/\s]+)\/(\S*)$/);
-      if(m){ if(need()) return; if(m[2]!==B){out('загрузка не удалась: NoSuchBucket');return;} if(!L[m[1]]){out('Путь , предоставленный пользователем '+m[1]+' does not exist.');return;}
+      if(m){ if(need()) return; if(m[2]!==B){out('upload failed: NoSuchBucket');return;} if(!L[m[1]]){out('The user-provided path '+m[1]+' does not exist.');return;}
         var key=m[3]===''||/\/$/.test(m[3])?m[3]+m[1].split('/').pop():m[3]; R[key]={s:L[m[1]].s,h:L[m[1]].h}; out('upload: ./'+m[1]+' to s3://'+B+'/'+key); if(key==='hujjatlar/hisobot.pdf') ok('cp'); return; }
       m=s.match(/^aws s3 ls s3:\/\/([^\/\s]+)\/?( --recursive)?$/);
-      if(m){ if(need()) return; var ks=Object.keys(R).sort(); if(!ks.length){out('(bucket bo‘sh)');return;}
+      if(m){ if(need()) return; var ks=Object.keys(R).sort(); if(!ks.length){out('(bucket пуст)');return;}
         if(m[2]){ ks.forEach(function(k){var sz=String(R[k].s); out('2026-11-28 10:15:0'+(k.length%10)+' '+('          '+sz).slice(-10)+' '+k);}); ok('ls'); }
-        else { var pf={}; ks.forEach(function(k){var i=k.indexOf('/'); if(i>0) pf[k.slice(0,i+1)]=1; else out('2026-11-28 10:15:00 '+R[k].s+' '+k);}); Object.keys(pf).forEach(function(p){out('                           PRE '+p);}); out('(trenajor) Prefikslar «PRE» deb ko‘rsatiladi. Barcha obyektlar uchun --recursive qo‘shing.'); }
+        else { var pf={}; ks.forEach(function(k){var i=k.indexOf('/'); if(i>0) pf[k.slice(0,i+1)]=1; else out('2026-11-28 10:15:00 '+R[k].s+' '+k);}); Object.keys(pf).forEach(function(p){out('                           PRE '+p);}); out('(тренажёр) Префиксы показываются как «PRE». Чтобы увидеть все объекты, добавьте --recursive.'); }
         return; }
       m=s.match(/^aws s3 sync \.?\/?sayt\/? s3:\/\/([^\/\s]+)\/sayt\/?((?: --dryrun| --delete)*)$/);
-      if(m){ if(need()) return; if(m[1]!==B){out('ошибка NoSuchBucket');return;} var dry=m[2].indexOf('--dryrun')>=0, p=syncPlan();
-        if(!p.length){out('(o‘zgarish yo‘q — hech narsa yuklanmadi)');return;}
+      if(m){ if(need()) return; if(m[1]!==B){out('fatal error: NoSuchBucket');return;} var dry=m[2].indexOf('--dryrun')>=0, p=syncPlan();
+        if(!p.length){out('(изменений нет — ничего не загружено)');return;}
         p.forEach(function(x){ out((dry?'(dryrun) ':'')+'upload: '+x[0]+' to s3://'+B+'/'+x[1]); if(!dry) R[x[1]]={s:L[x[0]].s,h:L[x[0]].h}; });
-        if(dry){ok('dry'); out('(trenajor) --dryrun: hech narsa yuklanmadi, faqat reja ko‘rsatildi.');}
+        if(dry){ok('dry'); out('(тренажёр) --dryrun: ничего не загружено, показан только план.');}
         else { if(changed && p.length===1) ok('inc'); else ok('sync'); }
         return; }
       if(/^echo ["'][^"']*["'] >> sayt\/index\.html$/.test(s)){ L['sayt/index.html'].s+=s.split(/["']/)[1].length+1; L['sayt/index.html'].h++; changed=true; out(''); return; }
       m=s.match(/^aws s3 presign s3:\/\/([^\/\s]+)\/(\S+)( --expires-in (\d+))?$/);
-      if(m){ if(need()) return; if(!R[m[2]]){out('(trenajor) Diqqat: bunday obyekt yo‘q, lekin presign baribir havola yasaydi — u ochilganda 404 beradi. Avval faylni yuklang.');return;}
-        var sec=m[4]?parseInt(m[4],10):3600; if(sec>604800){out('Произошла ошибка: Предоставленные URL- адресы не могут быть действительными более 7 дней (604800 секунд).');return;}
+      if(m){ if(need()) return; if(!R[m[2]]){out('(тренажёр) Внимание: такого объекта нет, но presign всё равно создаст ссылку — при открытии она даст 404. Сначала загрузите файл.');return;}
+        var sec=m[4]?parseInt(m[4],10):3600; if(sec>604800){out('An error occurred: Presigned URLs cannot be valid for more than 7 days (604800 seconds).');return;}
         out('https://'+B+'.s3.eu-central-1.amazonaws.com/'+m[2]+'?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE...&X-Amz-Expires='+sec+'&X-Amz-Signature=7c1e...');
-        if(!m[3]) out('(trenajor) --expires-in berilmadi: sukut bo‘yicha 3600 soniya (1 soat).');
+        if(!m[3]) out('(тренажёр) --expires-in не задан: по умолчанию 3600 секунд (1 час).');
         if(sec===900 && m[2]==='hujjatlar/hisobot.pdf') ok('pre'); return; }
-      m=s.match(/^aws s3 rm s3:\/\/([^\/\s]+)\/(\S+)$/); if(m){ if(need()) return; if(R[m[2]]){delete R[m[2]]; out('delete: s3://'+B+'/'+m[2]);} else out('(obyekt topilmadi)'); return; }
+      m=s.match(/^aws s3 rm s3:\/\/([^\/\s]+)\/(\S+)$/); if(m){ if(need()) return; if(R[m[2]]){delete R[m[2]]; out('delete: s3://'+B+'/'+m[2]);} else out('(объект не найден)'); return; }
       m=s.match(/^(gcloud storage ls gs:\/\/|rclone ls bulut:)([a-z0-9-]+)\/?$/);
       if(m){ if(need()) return; var ks2=Object.keys(R).sort(); if(m[1].indexOf('gcloud')===0) ks2.forEach(function(k){out('gs://'+B+'/'+k);}); else ks2.forEach(function(k){out(('         '+R[k].s).slice(-9)+' '+k);});
-        out('(trenajor) Boshqa vosita, boshqa provayder — lekin «bucket + kalit» g‘oyasi bir xil.'); ok('rc'); return; }
-      if(/^(aws|gcloud|rclone)\b/.test(s)){out('(trenajor) Buyruq tanilmadi yoki xato yozilgan. help ni kiriting.');return;}
-      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+        out('(тренажёр) Другой инструмент, другой провайдер — но идея «bucket + ключ» та же.'); ok('rc'); return; }
+      if(/^(aws|gcloud|rclone)\b/.test(s)){out('(тренажёр) Команда не распознана или написана с ошибкой. Введите help.');return;}
+      out('bash: '+s.split(' ')[0]+': command not found  (тренажёр: help)');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a09-run').addEventListener('click',go);
-    out('Тренер CLI для Object Storage . Помощь: help'); tasks();
+    out('CLI-тренажёр Object Storage. Помощь: help'); tasks();
   })();
   </script>
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Временная ссылка и закрытый букет","task":"<p>Ковчег закрыт. Студент <code>aws s3 presign … --expires-in 600</code> Он отправил сообщение другу, который открыл его через 20 минут.</p>","predict":{"q":"Nima bo‘ladi?","o":["Fayl ochiladi","403: ссылка истекла","Букет остается открытым","Файл удалится"],"a":1},"result":"<code>403 AccessDenied — Request has expired</code>","why":"600 soniya = 10 daqiqa. 20 daqiqadan keyin imzo kuchini yo‘qotgan.","more":"Вы должны создать новую ссылку по истечении этого срока, а букет будет закрыт на все это время."},
-   {"t":"Версия и удаление","task":"<p>Versiyalash yoqilgan bucket’dagi <code>hujjatlar/shartnoma.pdf</code> (3 ta versiya, har biri 2 MB) konsolda «Delete» qilindi.</p>","predict":{"q":"Какой будет объем памяти?","o":["0 MB","2 MB","6 МБ (сохранение версий)","Только отмена, 0 МБ"],"a":2},"result":"Оставляет около 6 МБ","why":"Versiyalangan bucket’da oddiy o‘chirish faqat «o‘chirish belgisi» (delete marker) qo‘yadi; eski versiyalar joyida turadi va to‘lanadi.","more":"Для окончательного удаления необходимо удалить конкретные версии или очистить старые после истечения срока службы по правилу lifecycle."},
-   {"t":"sync --delete","task":"<p>Локальный <code>sayt/</code> В папке есть 3 файла. <code>sayt/</code> 5 файлов в префиксе (2 добавлены другим программистом). Студент <code>aws s3 sync ./sayt s3://bucket/sayt --delete</code> И он сделал это.</p>","predict":{"q":"Сколько файлов остается в облаке?","o":["5 ta","3 ta","8 ta","0 ta"],"a":1},"result":"3 ta","why":"--delete превращает значок в точную копию источника: удаляет 2 файла, отсутствующих в источнике.","more":"Поэтому сначала <code>--dryrun</code>: он показывает строки delete: ..., но ничего не удаляет."},
-   {"t":"Двусторонняя синхронизация","task":"<p>Dilnoza oflayn holatda telefonda va noutbukda bitta <code>referat.docx</code> faylini turlicha tahrirladi. Keyin avval noutbuk, so‘ng telefon internetga ulandi.</p>","predict":{"q":"Что обычно происходит?","o":["Телефонная копия отключает ноутбук без звука","Конфликт: вторая копия сохранена как conflicted copy","Автоматически объединить два редактирования","Файл удалится"],"a":1},"result":"Появится conflicted copy","why":"Mijoz dasturi ikkala o‘zgarishni yo‘qotmaslik uchun ikkinchisini alohida fayl qilib saqlaydi; qaysi biri to‘g‘ri ekanini inson hal qiladi.","more":"Онлайн-редакторы, такие как Google Docs, объединяют изменения в режиме реального времени, так что конфликтов практически нет."}]
+  [{"t":"Временная ссылка и закрытый bucket","task":"<p>Bucket закрыт. Студент создал ссылку командой <code>aws s3 presign … --expires-in 600</code> и отправил другу в Telegram. Друг открыл ссылку через 20 минут.</p>","predict":{"q":"Что произойдёт?","o":["Файл откроется","403: срок ссылки истёк","Bucket станет открытым","Файл удалится"],"a":1},"result":"<code>403 AccessDenied — Request has expired</code>","why":"600 секунд = 10 минут. Через 20 минут подпись уже недействительна.","more":"После истечения срока нужно создать новую ссылку. А bucket всё это время остаётся закрытым."},
+   {"t":"Версионирование и удаление","task":"<p>В bucket с включённым версионированием в консоли нажали «Delete» для <code>hujjatlar/shartnoma.pdf</code> (3 версии по 2 МБ).</p>","predict":{"q":"Каким будет объём хранения?","o":["0 MB","2 MB","6 МБ (версии сохраняются)","Только метка удаления, 0 МБ"],"a":2},"result":"Останется около 6 МБ","why":"В версионируемом bucket обычное удаление лишь ставит «метку удаления» (delete marker); старые версии остаются на месте и оплачиваются.","more":"Чтобы удалить полностью, нужно удалить конкретные версии или чистить устаревшие версии правилом lifecycle."},
+   {"t":"sync --delete","task":"<p>В локальной папке <code>sayt/</code> 3 файла. В облачном префиксе <code>sayt/</code> 5 файлов (2 добавил другой разработчик). Студент выполнил <code>aws s3 sync ./sayt s3://bucket/sayt --delete</code>.</p>","predict":{"q":"Сколько файлов останется в облаке?","o":["5 ta","3 ta","8 ta","0 ta"],"a":1},"result":"3 ta","why":"--delete делает приёмник точной копией источника: 2 файла, которых нет в источнике, удаляются.","more":"Поэтому сначала <code>--dryrun</code>: он покажет строки «delete: …», но ничего не удалит."},
+   {"t":"Двусторонняя синхронизация","task":"<p>Дильноза офлайн по-разному отредактировала один файл <code>referat.docx</code> на телефоне и на ноутбуке. Затем в интернет сначала вышел ноутбук, потом телефон.</p>","predict":{"q":"Что обычно происходит?","o":["Копия с телефона молча удаляет копию с ноутбука","Конфликт: вторая копия сохраняется с именем «conflicted copy»","Обе правки объединяются автоматически","Файл удалится"],"a":1},"result":"Появляется «conflicted copy»","why":"Чтобы не потерять ни одно изменение, клиент сохраняет второе отдельным файлом; какое из них верно, решает человек.","more":"А онлайн-редакторы вроде Google Docs объединяют изменения в реальном времени, поэтому такого конфликта почти не бывает."}]
   </script></div>
 </section>
 
@@ -1019,12 +1019,12 @@ code{color:var(--accent)}
 
   <h3>1. Порядок безопасной передачи файла</h3>
   <div class="w-order" data-title="Telegram-бот отправляет пользователю чек об оплате"><script type="application/json">
-  ["Бот создает чек в формате PDF","PDF yopiq bucket’ga cheklar/2026/ID.pdf kaliti bilan yuklanadi","Бот создает 10-минутную временную ссылку на этот объект с разрешения IAM","Ссылка будет отправлена только владельцу чека в Telegram","Пользователь скачает чек по ссылке","Через 10 минут ссылка перестанет работать, а букет будет закрыт навсегда"]
+  ["Бот создаёт чек в виде PDF","PDF загружается в закрытый bucket с ключом cheklar/2026/ID.pdf","С правами IAM бот создаёт для этого объекта временную ссылку на 10 минут","Ссылка отправляется в Telegram только владельцу чека","Пользователь скачивает чек по ссылке","Через 10 минут ссылка перестаёт работать, а bucket всегда остаётся закрытым"]
   </script></div>
 
   <h3>2. Ситуация ↔ правильное решение</h3>
   <div class="w-match" data-title="Какая настройка подходит к какой ситуации?"><script type="application/json">
-  [["Изображения продуктов в магазине Узум должны быть доступны для всех на сайте","Публичное чтение только для этого префикса (public-read)"],["Единовременное направление справки студента , полученной от ВСЕХ","Временная ссылка (presigned URL)"],["Программист ошибочно перезаписал важный файл","Версия Восстановление предыдущей версии"],["Старые видео уроки , которые не открывались два года","Класс хранения архива"],["Переместить файлы сайта из компьютера в облако","Односторонняя синхронизация (aws s3 sync)"],["Результат редактирования одного файла в автономном режиме на двух устройствах","Конфликт conflicted copy"]]
+  [["Фото товаров магазина на Uzum должны быть видны всем на сайте","Публичное чтение (public-read) только для этого префикса"],["Однократная отправка студенту справки, полученной из HEMIS","Временная ссылка (presigned URL)"],["Разработчик по ошибке перезаписал важный файл","Версионирование — восстановить старую версию"],["Старые видеоуроки, которые два года никто не открывал","Архивный класс хранения"],["Точный перенос файлов сайта с компьютера в облако","Односторонняя синхронизация (aws s3 sync)"],["Результат офлайн-редактирования одного файла на двух устройствах","Конфликт — «conflicted copy»"]]
   </script></div>
 
   <h3>3. Расходы по классу хранения</h3>
@@ -1034,7 +1034,7 @@ hajm = float(input())
 sinf = input().strip()
 oqish = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"100\nstandard\n50","out":"Oylik: 2.30 $"},{"in":"100\nia\n50","out":"Oylik: 1.75 $"},{"in":"100\narxiv\n50","out":"Oylik: 1.90 $","nom":"arxivni tez-tez o‘qish qimmat"},{"in":"500\narxiv\n0","out":"Oylik: 2.00 $"},{"in":"20\nia\n30","out":"Oylik: 0.55 $"},{"in":"10\nglacier\n1","out":"Noma’lum sinf"}]</script>
+  <script type="application/json" class="testlar">[{"in":"100\nstandard\n50","out":"Oylik: 2.30 $"},{"in":"100\nia\n50","out":"Oylik: 1.75 $"},{"in":"100\narxiv\n50","out":"Oylik: 1.90 $","nom":"частое чтение архива дорого"},{"in":"500\narxiv\n0","out":"Oylik: 2.00 $"},{"in":"20\nia\n30","out":"Oylik: 0.55 $"},{"in":"10\nglacier\n1","out":"Noma’lum sinf"}]</script>
   <script type="text/plain" class="yechim">
 hajm = float(input())
 sinf = input().strip()
@@ -1052,7 +1052,7 @@ else:
   <script type="text/plain" class="kod">
 nom = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"adu-bt-lab09","out":"To‘g‘ri"},{"in":"Adu-Lab","out":"Noto‘g‘ri","nom":"katta harf"},{"in":"ab","out":"Noto‘g‘ri","nom":"2 belgi"},{"in":"uzum.rasmlar.2026","out":"To‘g‘ri","nom":"nuqtalar"},{"in":"lab..09","out":"Noto‘g‘ri","nom":"ikki nuqta"},{"in":"-lab09","out":"Noto‘g‘ri","nom":"chiziqcha bilan boshlanadi"},{"in":"lab09-","out":"Noto‘g‘ri"},{"in":"my_bucket","out":"Noto‘g‘ri","nom":"pastki chiziq"},{"in":"abc","out":"To‘g‘ri","nom":"aynan 3"}]</script>
+  <script type="application/json" class="testlar">[{"in":"adu-bt-lab09","out":"To‘g‘ri"},{"in":"Adu-Lab","out":"Noto‘g‘ri","nom":"заглавная буква"},{"in":"ab","out":"Noto‘g‘ri","nom":"2 символа"},{"in":"uzum.rasmlar.2026","out":"To‘g‘ri","nom":"точки"},{"in":"lab..09","out":"Noto‘g‘ri","nom":"две точки"},{"in":"-lab09","out":"Noto‘g‘ri","nom":"начинается с дефиса"},{"in":"lab09-","out":"Noto‘g‘ri"},{"in":"my_bucket","out":"Noto‘g‘ri","nom":"подчёркивание"},{"in":"abc","out":"To‘g‘ri","nom":"ровно 3"}]</script>
   <script type="text/plain" class="yechim">
 nom = input().strip()
 ruxsat = "abcdefghijklmnopqrstuvwxyz0123456789-."
@@ -1070,7 +1070,7 @@ else:
 vaqt = input().strip()
 soniya = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10:00\n900","out":"Tugaydi: 10:15"},{"in":"08:30\n3600","out":"Tugaydi: 09:30"},{"in":"23:50\n1200","out":"Tugaydi: 00:10 (+1 kun)","nom":"yarim tundan o‘tadi"},{"in":"09:00\n90","out":"Tugaydi: 09:01","nom":"90 soniya = 1 daqiqa + qoldiq"},{"in":"12:00\n604800","out":"Tugaydi: 12:00 (+7 kun)","nom":"aynan 7 kun"},{"in":"12:00\n700000","out":"Xato: 7 kundan oshmasin"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10:00\n900","out":"Tugaydi: 10:15"},{"in":"08:30\n3600","out":"Tugaydi: 09:30"},{"in":"23:50\n1200","out":"Tugaydi: 00:10 (+1 kun)","nom":"переходит через полночь"},{"in":"09:00\n90","out":"Tugaydi: 09:01","nom":"90 секунд = 1 минута + остаток"},{"in":"12:00\n604800","out":"Tugaydi: 12:00 (+7 kun)","nom":"ровно 7 дней"},{"in":"12:00\n700000","out":"Xato: 7 kundan oshmasin"}]</script>
   <script type="text/plain" class="yechim">
 vaqt = input().strip()
 soniya = int(input())
@@ -1092,7 +1092,7 @@ else:
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\nreferat.docx 2\nlogo.png 1\nreferat.docx 3\nreferat.docx 4","out":"Versiyalash bilan: 10 MB\nVersiyalashsiz: 5 MB"},{"in":"2\na.txt 5\nb.txt 7","out":"Versiyalash bilan: 12 MB\nVersiyalashsiz: 12 MB","nom":"takrorsiz"},{"in":"3\nvideo.mp4 300\nvideo.mp4 300\nvideo.mp4 310","out":"Versiyalash bilan: 910 MB\nVersiyalashsiz: 310 MB"},{"in":"1\nx 0","out":"Versiyalash bilan: 0 MB\nVersiyalashsiz: 0 MB"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\nreferat.docx 2\nlogo.png 1\nreferat.docx 3\nreferat.docx 4","out":"Versiyalash bilan: 10 MB\nVersiyalashsiz: 5 MB"},{"in":"2\na.txt 5\nb.txt 7","out":"Versiyalash bilan: 12 MB\nVersiyalashsiz: 12 MB","nom":"без повторов"},{"in":"3\nvideo.mp4 300\nvideo.mp4 300\nvideo.mp4 310","out":"Versiyalash bilan: 910 MB\nVersiyalashsiz: 310 MB"},{"in":"1\nx 0","out":"Versiyalash bilan: 0 MB\nVersiyalashsiz: 0 MB"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 jami = 0
@@ -1111,7 +1111,7 @@ print(f"Versiyalashsiz: {sum(oxirgi.values())} MB")
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nindex.html a1\nstyle.css b2\nlogo.png c3\n2\nindex.html a1\nstyle.css b0","out":"yangilash: style.css\nyangi: logo.png\nYuklanadi: 2 ta"},{"in":"2\na.txt 11\nb.txt 22\n2\nb.txt 22\na.txt 11","out":"Hammasi sinxron","nom":"tartibi boshqacha, lekin bir xil"},{"in":"2\na.txt 11\nb.txt 22\n0","out":"yangi: a.txt\nyangi: b.txt\nYuklanadi: 2 ta","nom":"bulut bo‘sh"},{"in":"1\nreferat.docx ff\n3\nreferat.docx ff\neski.txt 01\nx.png 02","out":"Hammasi sinxron","nom":"bulutda ortiqcha fayllar (o‘chirilmaydi)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nindex.html a1\nstyle.css b2\nlogo.png c3\n2\nindex.html a1\nstyle.css b0","out":"yangilash: style.css\nyangi: logo.png\nYuklanadi: 2 ta"},{"in":"2\na.txt 11\nb.txt 22\n2\nb.txt 22\na.txt 11","out":"Hammasi sinxron","nom":"порядок другой, но то же самое"},{"in":"2\na.txt 11\nb.txt 22\n0","out":"yangi: a.txt\nyangi: b.txt\nYuklanadi: 2 ta","nom":"облако пустое"},{"in":"1\nreferat.docx ff\n3\nreferat.docx ff\neski.txt 01\nx.png 02","out":"Hammasi sinxron","nom":"лишние файлы в облаке (не удаляются)"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 lokal = []
@@ -1181,7 +1181,7 @@ if tekshir <= tugash:
 else:
     print("403 Expired")
   </script>
-  <script type="application/json" class="testlar">[{"in":"600\n15\n610","out":"200 OK"},{"in":"600\n15\n615","out":"403 Expired","nom":"aynan tugash daqiqasi"},{"in":"600\n15\n700","out":"403 Expired"},{"in":"0\n1440\n1439","out":"200 OK"}]</script>
+  <script type="application/json" class="testlar">[{"in":"600\n15\n610","out":"200 OK"},{"in":"600\n15\n615","out":"403 Expired","nom":"ровно минута окончания"},{"in":"600\n15\n700","out":"403 Expired"},{"in":"0\n1440\n1439","out":"200 OK"}]</script>
   <script type="text/plain" class="yechim">
 yaratildi = int(input())
 muddat = int(input())
@@ -1209,7 +1209,7 @@ else:
 n = int(input())
 # lokal va bulut ro‘yxatlarini lug‘atlarga o‘qing
     </script>
-    <script type="application/json" class="testlar">[{"in":"3\nreja.docx 10 aa\nlogo.png 5 bb\nbudjet.xlsx 7 cc\n3\nreja.docx 12 ax\nlogo.png 5 bb\nshartnoma.pdf 9 dd","out":"yuklash: budjet.xlsx\nyuklab olish: reja.docx\nyuklab olish: shartnoma.pdf\nAmallar: 3"},{"in":"2\na.txt 1 x\nb.txt 2 y\n2\nb.txt 2 y\na.txt 1 x","out":"Sinxron"},{"in":"1\nreferat.docx 20 k1\n1\nreferat.docx 20 k2","out":"ziddiyat: referat.docx\nAmallar: 1","nom":"teng vaqt, turli xesh"},{"in":"2\nz.txt 9 q1\nm.txt 30 w2\n1\nm.txt 25 w1","out":"yuklash: m.txt\nyuklash: z.txt\nAmallar: 2","nom":"lokal yangiroq"},{"in":"0\n2\nb 1 h\na 1 g","out":"yuklab olish: a\nyuklab olish: b\nAmallar: 2","nom":"lokal bo‘sh"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nreja.docx 10 aa\nlogo.png 5 bb\nbudjet.xlsx 7 cc\n3\nreja.docx 12 ax\nlogo.png 5 bb\nshartnoma.pdf 9 dd","out":"yuklash: budjet.xlsx\nyuklab olish: reja.docx\nyuklab olish: shartnoma.pdf\nAmallar: 3"},{"in":"2\na.txt 1 x\nb.txt 2 y\n2\nb.txt 2 y\na.txt 1 x","out":"Sinxron"},{"in":"1\nreferat.docx 20 k1\n1\nreferat.docx 20 k2","out":"ziddiyat: referat.docx\nAmallar: 1","nom":"время равно, хеш разный"},{"in":"2\nz.txt 9 q1\nm.txt 30 w2\n1\nm.txt 25 w1","out":"yuklash: m.txt\nyuklash: z.txt\nAmallar: 2","nom":"локальный новее"},{"in":"0\n2\nb 1 h\na 1 g","out":"yuklab olish: a\nyuklab olish: b\nAmallar: 2","nom":"локально пусто"}]</script>
     <script type="text/plain" class="yechim">
 def oqi():
     k = int(input())
@@ -1259,11 +1259,11 @@ else:
     <div><span class="e">:ik-talaba:</span><b>HEMIS и my.gov.uz</b>Справки и личные документы никогда не лежат по открытой ссылке — только после авторизации или по временному разрешению.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Obyektli saqlashda <code>rasmlar/2026/a.jpg</code> kalitidagi <code>rasmlar/2026/</code> qismi nima?","o":["Kalit prefiksi","Папка , создаваемая отдельно","Bucket nomi","Fayl versiyasi"],"a":0,"e":"Нет действительных папок при сохранении объекта Консоль отображает префикс в виде папки."},
-   {"q":"Какой самый правильный способ разделить личный документ на 10 минут, не открывая ковчег?","o":["Временная ссылка (presigned / SAS)","Публикация букета","Запись файла в электронную почту с паролем","Поделиться именем букета с другом"],"a":0,"e":"Подписанная временная ссылка разрешает доступ только к одному объекту и только на определенный срок."},
-   {"q":"Файл размером 5 МБ перезагружался в букет с поддержкой версий 4 раза (по 5 МБ каждый раз). Сколько места занимает этот файл?","o":["20 MB","5 MB","0 MB","4 MB"],"a":0,"e":"Barcha 4 versiya saqlanadi: 4 × 5 = 20 MB."},
-   {"q":"<code>aws s3 sync ./sayt s3://b/sayt --dryrun</code> Что он делает?","o":["Показывает, что будет перемещено, но ничего не меняет","Удалить все файлы","Переводит файл в архивный класс","Bucket yaratadi"],"a":0,"e":"--дрейф бег по суше: планы есть, действия нет."},
-   {"q":"Какой класс хранения подходит для архивных файлов, которые никто не открывал в течение двух лет, но по закону должны храниться?","o":["Архив (Архив / Ледник)","Standard (Hot)","Диск виртуального сервера","Brauzer keshi"],"a":0,"e":"Saqlash juda arzon; kamdan-kam o‘qilgani uchun o‘qishning qimmatligi muammo emas."}]
+  [{"q":"Что такое часть <code>rasmlar/2026/</code> в ключе <code>rasmlar/2026/a.jpg</code> объектного хранилища?","o":["Префикс ключа","Отдельно создаваемая папка","Имя бакета","Версия файла"],"a":0,"e":"В объектном хранилище нет настоящих папок — консоль показывает префикс как папку."},
+   {"q":"Самый правильный способ поделиться личным документом на 10 минут, не открывая bucket?","o":["Временная ссылка (presigned URL / SAS)","Сделать bucket публичным","Отправить файл по e-mail с паролем","Сообщить другу имя bucket"],"a":0,"e":"Подписанная временная ссылка даёт доступ только к одному объекту и только на заданный срок."},
+   {"q":"В bucket с включённым версионированием файл 5 МБ загрузили 4 раза (каждый раз по 5 МБ). Сколько примерно займёт место?","o":["20 MB","5 MB","0 MB","4 MB"],"a":0,"e":"Сохраняются все 4 версии: 4 × 5 = 20 МБ."},
+   {"q":"<code>aws s3 sync ./sayt s3://b/sayt --dryrun</code> Что он делает?","o":["Показывает, что будет скопировано, но ничего не меняет","Удаляет все файлы","Переводит файл в архивный класс","Создаёт bucket"],"a":0,"e":"--dryrun — «холостой прогон»: выводится план, действия не выполняются."},
+   {"q":"Какой класс хранения подойдёт для архивных файлов, которые два года никто не открывал, но их по закону нужно хранить?","o":["Архивный (Archive / Glacier)","Standard (Hot)","Диск виртуального сервера","Кеш браузера"],"a":0,"e":"Хранить очень дёшево; читают редко, поэтому дороговизна чтения не проблема."}]
   </script></div>
 </section>
 
@@ -1299,7 +1299,7 @@ else:
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Технологии облачного хранения данных и использование современных сервисов Cloud Storage»</b> (6 часов). Составьте план хранения и передачи файлов для организации из вашего варианта: 1) какие файлы хранятся и их примерный объём; 2) имя(имена) бакета(ов) и структура префиксов; 3) какие файлы закрытые, какие публичные, какие передаются по временной ссылке (со сроками); 4) решение по версионированию и классам хранения; 5) схема синхронизации (кто, откуда, в каком направлении); 6) расчёт ежемесячных расходов по условным ценам.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Магазин, принимающий заказы через телеграм-бота: фотографии клиентов и чеки.","Кафедра университета: экспортные отчеты из HEMIS, учебные методические комплексы и видео лекции.","В Uzum Market продается бренд одежды: изображения товаров, ценовые таблицы и контракты с поставщиками.","Частная клиника: рентген, анализы и рассылка результатов пациентам.","IT Park Resident мобильный игровой стартап: предоставление ресурсов игры (графики, звук) и бета-тестерам.","Школа: домашние задания учащихся (рисунок, PDF) и отчеты о оценках для родителей.","Издательство: версии рукописей, дизайн обложки и отправка файлов в типографию.","Нотариальная контора: временное предоставление клиенту сканированных документов и готового документа.","Сайт областных новостей: фотографии статей, видео репортажи и архив.","Строительная компания: синхронизация с чертежами, фотографиями объекта и планшетами инженеров.","Студия для съемок свадьбы: большие объёмы необработанного видео, смонтированный фильм отправляется клиенту.","Студенческая творческая команда: аудиофайлы подкастов, сценарии и иллюстрации для социальных сетей."]
+  ["Цветочный магазин, принимающий заказы через Telegram-бота: фото клиентов и чеки.","Кафедра университета: отчёты, выгруженные из HEMIS, учебно-методические комплексы и видеолекции.","Бренд одежды, продающий на Uzum Market: фото товаров, таблицы цен, договоры с поставщиками.","Частная клиника: рентгеновские снимки, результаты анализов и отправка результатов пациентам.","Резидент IT Park — стартап мобильной игры: игровые ресурсы (графика, звук) и раздача сборок бета-тестерам.","Школа: домашние задания учеников (фото, PDF) и отчёт об оценках для родителей.","Издательство: версии рукописей книг, дизайны обложек и отправка файлов в типографию.","Нотариальная контора: сканы документов и временная передача готового документа клиенту.","Новостной сайт области: фото к статьям, видеорепортажи и архив.","Строительная компания: чертежи (CAD), фото с объекта, синхронизация с планшетами инженеров.","Свадебная видеостудия: объёмные исходные видео, отправка смонтированного фильма клиенту.","Студенческая творческая команда: аудиофайлы подкаста, сценарии и картинки для соцсетей."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1520,7 +1520,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1643,7 +1643,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

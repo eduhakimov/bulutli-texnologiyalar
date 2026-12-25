@@ -690,14 +690,14 @@ code{color:var(--accent)}
   <p class="lead-p">Прежде чем открыть карточку, попробуйте сами дать определение. Эти термины — практическое продолжение 8-й лекции (информационная безопасность).</p>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Шифрование в состоянии покоя (encryption at rest)","d":"Шифрование данных, хранящихся на диске, в ковчеге, базе данных или резервной копии. Невозможно прочитать данные без ключа даже если диск украден или неправильно подключен."},
-   {"t":"Шифрование при передаче","d":"Защита данных при переходе через сеть с помощью протокола TLS (HTTPS). Предотвращает прослушивание и изменение в пути."},
-   {"t":"Симметричное шифрование (AES)","d":"Один ключ используется для шифрования и расшифровки. Быстро, удобно для больших объемов данных. Диски и объекты в облаке обычно зашифрованы AES-256."},
-   {"t":"Асимметричное шифрование (RSA, ECC)","d":"Пара ключей: шифруется открытым (public) ключом, раскрывается закрытым (private) ключом. Используется в обмене ключами, цифровой подписи и сертификатах TLS."},
-   {"t":"Хеш (hash, SHA-256)","d":"Определенная длина отпечатка пальца из любого объема данных. Невозможно сделать одностороннюю обратную связь. Для проверки целостности и сохранения паролей (солью)."},
-   {"t":"Служба управления ключами (KMS)","d":"Услуга управления ключами в облаке: создание, хранение, вращение ключей, права доступа и ведение журнала о каждом их использовании. Мастер-ключ не выходит за пределы CMS."},
-   {"t":"Шифрование конверта (envelope encryption)","d":"Данные шифруются с помощью ключа data key, а data key зашифровывается мастер-ключом в KMS и хранится рядом с данными."},
-   {"t":"Ротация ключа (key rotation)","d":"Регулярно заменяйте ключ на новый. Старые версии хранятся для открытия старых данных, новые данные шифруются новой версией."}
+   {"t":"Шифрование в покое (encryption at rest)","d":"Шифрование данных, хранящихся на диске, в bucket, базе данных или резервной копии. Даже если диск украдут или неверно расшарят, без ключа их не прочитать."},
+   {"t":"Шифрование при передаче (encryption in transit)","d":"Защита передаваемых по сети данных с помощью TLS (HTTPS). Предотвращает прослушивание и изменение в пути."},
+   {"t":"Симметричное шифрование (AES)","d":"Для шифрования и расшифрования используется один ключ. Быстро и удобно для больших объёмов. В облаке диски и объекты обычно шифруются AES-256."},
+   {"t":"Асимметричное шифрование (RSA, ECC)","d":"Пара ключей: шифруют открытым (public) ключом, расшифровывают закрытым (private). Применяется для обмена ключами, цифровой подписи и в TLS-сертификатах."},
+   {"t":"Хеш (hash, SHA-256)","d":"«Отпечаток» фиксированной длины для данных любого объёма. Односторонний — обратно не восстановить. Для проверки целостности и хранения паролей (с солью)."},
+   {"t":"KMS (Key Management Service)","d":"Облачная служба управления ключами: создание, хранение, ротация, права доступа и запись каждого использования в журнал. Мастер-ключ не покидает KMS."},
+   {"t":"Конвертное шифрование (envelope encryption)","d":"Данные шифруются быстрым «ключом данных» (data key), а data key шифруется мастер-ключом в KMS и хранится рядом с данными."},
+   {"t":"Ротация ключей (key rotation)","d":"Регулярная замена ключа на новый. Старые версии хранятся для расшифрования старых данных, новые данные шифруются новой версией."}
   ]
   </script></div>
 </section>
@@ -715,7 +715,7 @@ code{color:var(--accent)}
   <table><thead><tr><th>Инструмент</th><th>Ключ</th><th>Обратимо ли?</th><th>Типичное применение</th></tr></thead><tbody>
     <tr><td>AES (симметричное)</td><td>один общий ключ</td><td>да, с ключом</td><td>диски, файлы, базы, резервные копии</td></tr>
     <tr><td>RSA / ECC (асимметричное)</td><td>пара открытый + закрытый</td><td>да, с закрытым ключом</td><td>согласование ключей в TLS, цифровая подпись, ключи SSH</td></tr>
-    <tr><td>SHA-256 (хеш)</td><td>kalitsiz</td><td>нет</td><td>целостность файла, проверка скачанного образа</td></tr>
+    <tr><td>SHA-256 (хеш)</td><td>без ключа</td><td>нет</td><td>целостность файла, проверка скачанного образа</td></tr>
     <tr><td>PBKDF2 / bcrypt / Argon2</td><td>соль (salt) + много итераций</td><td>нет</td><td>хранение паролей (никогда не в открытом виде!)</td></tr>
   </tbody></table></div>
   <figure class="fig">
@@ -750,11 +750,11 @@ code{color:var(--accent)}
   <div class="callout info"><span class="ct">Кто управляет ключом?</span><p><b>Ключ, управляемый провайдером</b> (например, стандартный SSE для бакета) — самое простое: всё автоматически, но политику ключа вы не контролируете. <b>Ключ, управляемый клиентом</b> (customer-managed key, созданный вами в KMS) — кто им пользуется, ротация, удаление и журнал в ваших руках. <b>Ключ, предоставленный клиентом / внешний</b> (BYOK, HYOK, шифрование на стороне клиента) — максимум контроля, но если ключ потерян, не поможет и провайдер. Названия у провайдеров различаются: AWS KMS, Azure Key Vault, Google Cloud KMS, Yandex Key Management Service.</p></div>
   <div class="callout note"><span class="ct">О законодательстве</span><p>В Узбекистане действует закон о защите персональных данных с его требованиями (в том числе требованиями к месту хранения персональных данных граждан). Работая с клиникой, банком или государственной информационной системой (вроде my.gov.uz, HEMIS), перед началом проекта проверьте действующие требования у юриста или по официальному источнику — этот учебник не является юридической консультацией.</p></div>
   <div class="w-tf" data-title="Разминка: 5 утверждений"><script type="application/json">
-  [{"s":"Можно восстановить исходный текст из хеша SHA-256 с помощью ключа.","a":false,"e":"Шесть - односторонняя функция: в ней нет ни ключа, ни операции \"открыть\"."},
-   {"s":"При шифровании конверта большие файлы не отправляются в KMS KMS работает только с небольшим data key.","a":true,"e":"Вот почему шифрование конвертов быстрее и дешевле: тяжелая работа локальна, KMS просто обертывает ключ."},
-   {"s":"Если букет зашифрован, его можно безопасно разместить публично.","a":false,"e":"Шифрование на стороне сервера автоматически раскрывает данные при запросе разрешения. Публичный букет может быть прочитан кем угодно."},
-   {"s":"TLS защищает данные во время передачи, но не защищает файл на диске.","a":true,"e":"Каждый случай требует своей защиты: in transit TLS, at rest disk/object encryption."},
-   {"s":"В случае удаления мастер-ключа, шифрованные им данные будут восстановлены провайдером.","a":false,"e":"Когда вы удаляете ключ, данные фактически теряются. Поэтому KMS дает время ожидания (от нескольких дней до нескольких недель) перед его удалением."}]
+  [{"s":"Исходный текст можно восстановить из хеша SHA-256 с помощью ключа.","a":false,"e":"Хеш — односторонняя функция: у неё нет ни ключа, ни операции «расшифровать»."},
+   {"s":"При конвертном шифровании большой файл не отправляется в KMS — KMS работает только с маленьким data key.","a":true,"e":"Именно поэтому конвертное шифрование быстрое и дешёвое: тяжёлая работа локальна, KMS лишь оборачивает ключ."},
+   {"s":"Если bucket зашифрован, делать его публичным безопасно.","a":false,"e":"Шифрование на стороне сервера автоматически расшифровывает данные для разрешённого запроса. Публичный bucket может читать кто угодно."},
+   {"s":"TLS защищает данные во время передачи, но не файл на диске.","a":true,"e":"Каждое состояние требует своей защиты: in transit — TLS, at rest — шифрование диска/объекта."},
+   {"s":"Если мастер-ключ удалён (deleted), провайдер восстановит зашифрованные им данные.","a":false,"e":"После удаления ключа данные фактически потеряны. Поэтому KMS даёт перед удалением срок ожидания (от нескольких дней до нескольких недель)."}]
   </script></div>
 </section>
 
@@ -833,38 +833,38 @@ code{color:var(--accent)}
     function enc(t,k){var b=Array.from(new TextEncoder().encode(t)),z=stream(k,b.length);return b.map(function(x,i){return ('0'+(x^z[i]).toString(16)).slice(-2);}).join('');}
     function dec(h,k){var b=[];for(var i=0;i<h.length;i+=2)b.push(parseInt(h.substr(i,2),16));var z=stream(k,b.length);try{return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(b.map(function(x,i){return x^z[i];})));}catch(e){return null;}}
     var K={vers:[{v:1,sec:hex(32)}],enabled:true,deleted:false,days:-1}, OBJ=[], n=0, done={};
-    var MIS=[['ENC','Зашифровать текст и сохранить в букет'],['DEC','Открыть объект с разрешениями'],['DENY','Удалить разрешение и попытаться открыть'],['ROT','После ротации создать новый объект и открыть первый (старый)'],['DIS','Отключить ключ, посмотреть отказ в открытии, затем включить его и снова открыть']];
+    var MIS=[['ENC','Зашифруйте текст и сохраните в bucket'],['DEC','Откройте объект, имея права'],['DENY','Уберите права и попробуйте открыть'],['ROT','После ротации создайте новый объект и откройте также первый (старый)'],['DIS','Отключите ключ, убедитесь в отказе расшифрования, затем включите и откройте снова']];
     function log(t){var l=q('.a14-log');l.textContent+='\n'+new Date().toTimeString().slice(0,8)+'  '+t;l.scrollTop=l.scrollHeight;}
-    function mis(){var ul=q('.a14-mis');ul.innerHTML='';var c=0;MIS.forEach(function(m){var li=document.createElement('li');li.className=done[m[0]]?'ok':'';li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1];ul.appendChild(li);if(done[m[0]])c++;});if(c===MIS.length){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi — hisobotga jurnal skrinshotini qo‘shing.';ul.appendChild(li);}}
-    function ok(k){if(!done[k]){done[k]=true;log('MISSIYA ✓ '+MIS.filter(function(m){return m[0]===k;})[0][1]);}mis();}
+    function mis(){var ul=q('.a14-mis');ul.innerHTML='';var c=0;MIS.forEach(function(m){var li=document.createElement('li');li.className=done[m[0]]?'ok':'';li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1];ul.appendChild(li);if(done[m[0]])c++;});if(c===MIS.length){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Все миссии выполнены — добавьте в отчёт скриншот журнала.';ul.appendChild(li);}}
+    function ok(k){if(!done[k]){done[k]=true;log('МИССИЯ ✓ '+MIS.filter(function(m){return m[0]===k;})[0][1]);}mis();}
     function active(){return K.vers[K.vers.length-1];}
-    function keys(){var d=q('.a14-keys');d.innerHTML='';K.vers.forEach(function(x,i){var s=document.createElement('span');var last=i===K.vers.length-1;s.className='a14-key '+(K.deleted||!K.enabled?'off':(last?'on':'old'));s.textContent='v'+x.v+(last?' (faol)':' (faqat ochish)')+' · '+x.sec.slice(0,6)+'…';d.appendChild(s);});
-      q('.a14-st').textContent='kalit holati: '+(K.deleted?'удален (не может быть возвращен)':K.days>=0?'o‘chirish rejalashtirilgan':K.enabled?'yoqilgan':'o‘chirib qo‘yilgan');
-      q('.a14-dis').textContent=K.enabled?'Отключить (Disable)':'Перезагрузка (Enable)';}
-    function objs(){var d=q('.a14-obj');if(!OBJ.length){d.textContent='пока пусто';return;}d.textContent=OBJ.map(function(o){return o.name+'\n  ciphertext: '+o.ct.slice(0,48)+(o.ct.length>48?'…':'')+'\n  encrypted_data_key: '+o.edk.slice(0,24)+'… (kalit v'+o.v+')';}).join('\n');}
+    function keys(){var d=q('.a14-keys');d.innerHTML='';K.vers.forEach(function(x,i){var s=document.createElement('span');var last=i===K.vers.length-1;s.className='a14-key '+(K.deleted||!K.enabled?'off':(last?'on':'old'));s.textContent='v'+x.v+(last?' (активен)':' (только расшифрование)')+' · '+x.sec.slice(0,6)+'…';d.appendChild(s);});
+      q('.a14-st').textContent='состояние ключа: '+(K.deleted?'удалён (восстановить нельзя)':K.days>=0?'запланировано удаление':K.enabled?'yoqilgan':'отключён');
+      q('.a14-dis').textContent=K.enabled?'Отключить (Disable)':'Включить снова (Enable)';}
+    function objs(){var d=q('.a14-obj');if(!OBJ.length){d.textContent='пока пусто';return;}d.textContent=OBJ.map(function(o){return o.name+'\n  ciphertext: '+o.ct.slice(0,48)+(o.ct.length>48?'…':'')+'\n  encrypted_data_key: '+o.edk.slice(0,24)+'… (ключ v'+o.v+')';}).join('\n');}
     q('.a14-enc').addEventListener('click',function(){
-      if(K.deleted){log('GenerateDataKey → RAD: ключ удален.');return;}
-      if(!K.enabled){log('GenerateDataKey → RAD: ключ не включен.');return;}
-      var t=q('.a14-pt').value; if(!t.trim()){log('Шифрование пустого текста не имеет смысла.');return;}
+      if(K.deleted){log('GenerateDataKey → ОТКАЗ: ключ удалён.');return;}
+      if(!K.enabled){log('GenerateDataKey → ОТКАЗ: ключ не во включённом состоянии.');return;}
+      var t=q('.a14-pt').value; if(!t.trim()){log('Шифровать пустой текст бессмысленно.');return;}
       var a=active(), dek=hex(32); n++;
       var o={name:'obyekt-'+n+'.bin',ct:enc(t,dek),edk:enc(dek,a.sec),v:a.v}; OBJ.push(o);
-      log('GenerateDataKey (kalit v'+a.v+') → открытый DEC + зашифрованный DEC возвращен.');
-      log('Ilova '+t.length+' belgini DEK bilan lokal shifrladi; ochiq DEK xotiradan o‘chirildi. '+o.name+' saqlandi.');
+      log('GenerateDataKey (ключ v'+a.v+') → возвращены открытый DEK + зашифрованный DEK.');
+      log('Приложение '+t.length+' симв. зашифровано локально с помощью DEK; открытый DEK удалён из памяти. '+o.name+' сохранён.');
       objs(); ok('ENC'); if(o.v>1 && done.ROTOLD) ok('ROT'); });
     function open(o){
       q('.a14-out').textContent='—';
-      if(!o){log('Букет пустой сначала шифруйте.');return 0;}
-      if(!q('.a14-perm').checked){log('Decrypt('+o.name+') → AccessDenied: klinika-app roli kms:Decrypt ruxsatiga ega emas.');q('.a14-out').textContent='AccessDenied. Shifrmatnni bucket’dan olish mumkin, lekin kalitsiz u faqat baytlar to‘plami:\n'+o.ct.slice(0,64)+'…';ok('DENY');return 0;}
-      if(K.deleted){log('Decrypt('+o.name+') → ОБОЗДАННЫЙ: мастер-ключ удален. Данные больше никогда не будут открыты.');q('.a14-out').textContent='Утеря данных: ключ удален.';return 0;}
-      if(!K.enabled){log('Decrypt('+o.name+') → DisabledException: ключ отключен.');q('.a14-out').textContent='Невозможно разблокировать закрытый (если вы не сделаете это снова, он будет восстановлен).';if(K.days<0)done.DISSEEN=true;return 0;}
+      if(!o){log('Bucket пуст — сначала зашифруйте.');return 0;}
+      if(!q('.a14-perm').checked){log('Decrypt('+o.name+') → AccessDenied: у роли klinika-app нет права kms:Decrypt.');q('.a14-out').textContent='AccessDenied. Шифртекст из bucket взять можно, но без ключа это лишь набор байтов:\n'+o.ct.slice(0,64)+'…';ok('DENY');return 0;}
+      if(K.deleted){log('Decrypt('+o.name+') → ОТКАЗ: мастер-ключ удалён. Данные больше никогда не расшифровать.');q('.a14-out').textContent='Данные потеряны: ключ удалён.';return 0;}
+      if(!K.enabled){log('Decrypt('+o.name+') → DisabledException: ключ отключён.');q('.a14-out').textContent='Ключ отключён — расшифровать нельзя (включите снова, и доступ восстановится).';if(K.days<0)done.DISSEEN=true;return 0;}
       var ver=K.vers.filter(function(x){return x.v===o.v;})[0], dek=dec(o.edk,ver.sec), t=dek?dec(o.ct,dek):null;
-      log('Decrypt: зашифрованный DEK → KMS (в ключе'+o.v+') → ochiq DEK → '+o.name+' ochildi.');
+      log('Decrypt: зашифрованный DEK → KMS (ключ v'+o.v+') → открытый DEK → '+o.name+' расшифрован.');
       q('.a14-out').textContent=t===null?'(xato)':t; ok('DEC'); if(done.DISSEEN) ok('DIS'); return o.v; }
     q('.a14-dec').addEventListener('click',function(){open(OBJ[OBJ.length-1]);});
     q('.a14-dec1').addEventListener('click',function(){var r=open(OBJ[0]); if(r===1 && K.vers.length>1){done.ROTOLD=true; if(OBJ.some(function(o){return o.v>1;})) ok('ROT'); else log('Старый объект открыт. Теперь создайте новый объект с новой версией.');}});
-    q('.a14-rot').addEventListener('click',function(){if(K.deleted||!K.enabled){log('Ротация выполняется только при включенном ключе.');return;}K.vers.push({v:K.vers.length+1,sec:hex(32)});log('Kalit rotatsiyasi: v'+K.vers.length+' faol. Eski versiyalar eski ma’lumotni ochish uchun saqlanadi; eski obyektlarni qayta shifrlash shart emas.');keys();});
-    q('.a14-dis').addEventListener('click',function(){if(K.deleted){log('Невозможно восстановить удаленный ключ.');return;}if(K.days>=0){K.days=-1;q('.a14-del').textContent='Запланировать удаление (7 дней)';log('CancelKeyDeletion: отмена плана удаления. Ключ остался в состоянии Удалить , нажмите еще раз, чтобы включить его');keys();return;}K.enabled=!K.enabled;log(K.enabled?'EnableKey: ключ снова включен .':'DisableKey: ключ отключен. все запросы на открытие и шифрование будут отвергнуты');keys(); if(K.enabled && done.DISSEEN) log('Теперь попробуйте открыть объект снова.');});
-    q('.a14-del').addEventListener('click',function(){if(K.deleted)return;if(K.days<0){K.days=7;K.enabled=false;log('ScheduleKeyDeletion: Ключ будет полностью удален через 7 дней. Вы можете отменить этот срок (Кнопка восстановления). Если нажать кнопку снова, то пройдет 7 дней.');q('.a14-del').textContent='+7 kun o‘tkazish';}else{K.deleted=true;log('Прошло 7 дней. Ключ и все его версии были удалены. '+OBJ.length+' Это означает, что объект не будет читаться вечно.');q('.a14-del').disabled=true;}keys();});
+    q('.a14-rot').addEventListener('click',function(){if(K.deleted||!K.enabled){log('Ротация выполняется только для включённого ключа.');return;}K.vers.push({v:K.vers.length+1,sec:hex(32)});log('Ротация ключа: v'+K.vers.length+' активна. Старые версии хранятся для расшифрования старых данных; перешифровывать старые объекты не нужно.');keys();});
+    q('.a14-dis').addEventListener('click',function(){if(K.deleted){log('Удалённый ключ нельзя включить.');return;}if(K.days>=0){K.days=-1;q('.a14-del').textContent='Запланировать удаление (7 дней)';log('CancelKeyDeletion: удаление отменено. Ключ остался в состоянии «отключён» — нажмите ещё раз, чтобы включить.');keys();return;}K.enabled=!K.enabled;log(K.enabled?'EnableKey: ключ снова включён.':'DisableKey: ключ отключён. Все запросы на расшифрование и шифрование отклоняются.');keys(); if(K.enabled && done.DISSEEN) log('Теперь попробуйте открыть объект снова.');});
+    q('.a14-del').addEventListener('click',function(){if(K.deleted)return;if(K.days<0){K.days=7;K.enabled=false;log('ScheduleKeyDeletion: через 7 дней ключ будет удалён окончательно. В этот срок можно отменить (кнопка «Включить снова»). Нажмёте кнопку ещё раз — пройдут 7 дней.');q('.a14-del').textContent='Пропустить 7 дней';}else{K.deleted=true;log('Прошло 7 дней. Ключ и все его версии удалены. Зашифрованных им объектов: '+OBJ.length+' — теперь их не прочитать никогда.');q('.a14-del').disabled=true;}keys();});
     keys(); mis();
   })();
   </script>
@@ -883,27 +883,27 @@ code{color:var(--accent)}
     var w=document.getElementById('a14-aud'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var F=[
-      {s:'k',r:'bucket: klinika-arxiv',t:'Открыто для публичного чтения (Block public access disabled)',w:20,o:['Включить все 4 настройки публичного доступа Block','Bucket’ni shifrlash','Переименовать букет'],a:0,why:['','Шифрование не останавливает массовое чтение: сервер открывает данные самостоятельно при разрешённом запросе.','Имя не влияет на безопасность Публичная ссылка будет работать в любом случае.']},
-      {s:'k',r:'sg: web-sg',t:'Kiruvchi qoida: TCP 22 (SSH) ← 0.0.0.0/0',w:18,o:['Изменить порт на 2222','Manbani administrator IP manzili (masalan, 203.0.113.10/32) yoki VPN bilan cheklash','Расширение правила на 80 портов'],a:1,why:['Даже если порт изменится, сканеры его найдут - это "скрытие", а не защита.','','Это добавляет еще одну открытую дверь.']},
-      {s:'k',r:'sg: db-sg',t:'Kiruvchi qoida: TCP 5432 (PostgreSQL) ← 0.0.0.0/0',w:14,o:['Разрешить доступ только из группы безопасности web-sg','Увеличить базовый пароль','Перемещение базы в другой регион'],a:0,why:['','Вам нужен сильный пароль, но база все равно остается открытой для всего Интернета и атаки продолжаются.','Регион не изменяет сетевую политику.']},
-      {s:'y',r:'bucket: hemis-eksport',t:'Стандартное шифрование отключено',w:12,o:['Включить стандартное шифрование клиентским ключом (KMS)','Вставить файлы в папку','Bucket’ni versiyalash'],a:0,why:['','Parolsiz ZIP shifrlash emas; parolli ZIP esa kalitlarni boshqarishni hal qilmaydi.','Версия защищает от случайного удаления, а не конфиденциальность.']},
-      {s:'y',r:'bucket: klinika-arxiv',t:'Не отклонять запросы без TLS (HTTP)',w:12,o:['aws:SecureTransport=false bo‘lsa Deny qiluvchi siyosat qo‘shish','Разрешить всем пользователям','Показывать HTTPS только на страницах сайтов'],a:0,why:['','Это наоборот: доступ расширяется.','Значок не обязательно защищает запросы.']},
-      {s:'y',r:'disk: vol-db-01',t:'Диск базы данных не зашифрован',w:10,o:['Snapshot → shifrlangan nusxa → yangi disk; hisobda standart disk shifrlashni yoqish','Diskni kattalashtirish','Перезагрузить сервер'],a:0,why:['','Размер не имеет отношения к шифрованию.','Перезагрузка не шифрует диск.']},
-      {s:'y',r:'audit',t:'Журнал Audit (CloudTrail или аналог) отключен',w:8,o:['Включить журнал аудита для всех регионов, шифровать букет журнала и защищать его от удаления','Читать только /var/log сервера','Рукопись журнала один раз в неделю'],a:0,why:['','Журнал сервера не отслеживает действия в облачном API (кто удалил ключ, кто открыл букет).','Рукописный журнал не заслуживает доверия.']},
-      {s:'o',r:'kms: псевдоним/клиника',t:'Открыть автоматическое вращение ключа',w:6,o:['Включить автоматическое вращение','Удалить ключ и создать новый','Отключить доступ к ключу'],a:0,why:['','Если вы удалите старый ключ, зашифрованная им информация будет закрыта!','Приложение перестает работать это отказ в обслуживании.']}
+      {s:'k',r:'bucket: klinika-arxiv',t:'Открыто публичное чтение (Block public access выключен)',w:20,o:['Включить все 4 настройки Block public access','Зашифровать bucket','Переименовать bucket'],a:0,why:['','Шифрование не останавливает публичное чтение: сервер сам расшифрует данные для разрешённого запроса.','Имя не влияет на безопасность — публичная ссылка всё равно работает.']},
+      {s:'k',r:'sg: web-sg',t:'Входящее правило: TCP 22 (SSH) ← 0.0.0.0/0',w:18,o:['Сменить порт на 2222','Ограничить источник IP-адресом администратора (например, 203.0.113.10/32) или VPN','Распространить правило и на порт 80'],a:1,why:['Сканеры найдут порт и после смены — это «сокрытие», а не защита.','','Это добавит ещё одну открытую дверь.']},
+      {s:'k',r:'sg: db-sg',t:'Входящее правило: TCP 5432 (PostgreSQL) ← 0.0.0.0/0',w:14,o:['Разрешить доступ только из группы безопасности web-sg','Сделать пароль базы длиннее','Перенести базу в другой регион'],a:0,why:['','Надёжный пароль нужен, но база всё равно открыта всему интернету, и атаки продолжатся.','Регион не меняет сетевое правило.']},
+      {s:'y',r:'bucket: hemis-eksport',t:'Шифрование по умолчанию выключено',w:12,o:['Включить шифрование по умолчанию с клиентским ключом (KMS)','Поместить файлы в ZIP','Включить версионирование bucket'],a:0,why:['','ZIP без пароля — не шифрование; ZIP с паролем не решает вопрос управления ключами.','Версионирование защищает от случайного удаления, но не обеспечивает конфиденциальность.']},
+      {s:'y',r:'bucket: klinika-arxiv',t:'Запросы без TLS (HTTP) не отклоняются',w:12,o:['Добавить политику с Deny при aws:SecureTransport=false','Дать Allow всем пользователям','Только показать значок HTTPS на странице сайта'],a:0,why:['','Это даст обратный эффект: доступ станет ещё шире.','Значок не заставляет защищать запросы.']},
+      {s:'y',r:'disk: vol-db-01',t:'Диск базы данных не зашифрован',w:10,o:['Snapshot → зашифрованная копия → новый диск; включить в аккаунте шифрование дисков по умолчанию','Увеличить диск','Перезагрузить сервер'],a:0,why:['','Объём не имеет отношения к шифрованию.','Перезагрузка не зашифрует диск.']},
+      {s:'y',r:'audit',t:'Журнал аудита (CloudTrail или аналог) выключен',w:8,o:['Включить журнал аудита для всех регионов, зашифровать bucket журналов и защитить от удаления','Только читать /var/log на сервере','Раз в неделю вести журнал вручную'],a:0,why:['','Журнал сервера не показывает действия в облачном API (кто удалил ключ, кто открыл bucket).','Журналу, заполненному вручную, доверять нельзя.']},
+      {s:'o',r:'kms: alias/klinika',t:'Автоматическая ротация ключа выключена',w:6,o:['Включить автоматическую ротацию','Удалить ключ и создать новый','Отключить ключ (Disable), чтобы им никто не пользовался'],a:0,why:['','Если удалить старый ключ, зашифрованные им данные уже не расшифровать!','Приложение перестанет работать — это и есть отказ в обслуживании.']}
     ];
-    var NOM={k:'KRITIK',y:'YUQORI',o:'O‘RTA'}, fixed=F.map(function(){return false;});
+    var NOM={k:'KRITIK',y:'YUQORI',o:'СРЕДНИЙ'}, fixed=F.map(function(){return false;});
     function log(t){var l=q('.a14-log');l.textContent+='\n'+t;l.scrollTop=l.scrollHeight;}
     function score(){var s=0;F.forEach(function(f,i){if(fixed[i])s+=f.w;});return s;}
     function draw(){var tb=q('.a14-tb');tb.innerHTML='';F.forEach(function(f,i){var tr=document.createElement('tr');
-      var sev=fixed[i]?'<span class="a14-sev ok">TUZATILDI</span>':'<span class="a14-sev '+f.s+'">'+NOM[f.s]+'</span>';
+      var sev=fixed[i]?'<span class="a14-sev ok">ИСПРАВЛЕНО</span>':'<span class="a14-sev '+f.s+'">'+NOM[f.s]+'</span>';
       var c=fixed[i]?'<span style="color:var(--ok)">✓ '+f.o[f.a]+'</span>':'<select data-i="'+i+'" style="max-width:300px"><option value="">— tuzatishni tanlang —</option>'+f.o.map(function(o,j){return '<option value="'+j+'">'+o+'</option>';}).join('')+'</select>';
       tr.innerHTML='<td>'+sev+'</td><td><code>'+f.r+'</code></td><td>'+f.t+'</td><td>'+c+'</td>';tb.appendChild(tr);});
       var s=score();q('.a14-score').textContent=s;var b=q('.a14-bar i');b.style.width=s+'%';b.style.background=s>=90?'#059669':s>=60?'#EA580C':'#DC2626';
       var kr=F.every(function(f,i){return f.s!=='k'||fixed[i];});
-      var M=[['Исправлены все КРИТИЧЕСКИЕ ошибки',kr],['Балл превысил 80',s>=80],['100 баллов: учетная запись полностью соответствует политике',s===100]];
+      var M=[['Все КРИТИЧЕСКИЕ находки исправлены',kr],['Балл превысил 80',s>=80],['100 баллов: аккаунт полностью соответствует политике',s===100]];
       var ul=q('.a14-mis');ul.innerHTML='';M.forEach(function(m){var li=document.createElement('li');li.className=m[1]?'ok':'';li.textContent=(m[1]?'✓ ':'○ ')+m[0];ul.appendChild(li);});
-      if(s===100){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Ajoyib! Endi har bir tuzatishni siyosat hujjatidagi qoidaga aylantiring.';ul.appendChild(li);}
+      if(s===100){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Отлично! Теперь превратите каждое исправление в правило документа политики.';ul.appendChild(li);}
     }
     q('.a14-tb').addEventListener('change',function(e){var sel=e.target;if(sel.tagName!=='SELECT'||sel.value==='')return;var i=+sel.getAttribute('data-i'),j=+sel.value,f=F[i];
       if(j===f.a){fixed[i]=true;log('✓ '+f.r+': '+f.o[j]+'. +'+f.w+' ball.');draw();}
@@ -928,47 +928,47 @@ code{color:var(--accent)}
     var T=[['dg','<code>openssl dgst -sha256 hisobot.pdf</code> — fayl xeshi'],['oe','<code>openssl enc -aes-256-cbc -pbkdf2 -in hisobot.pdf -out hisobot.enc</code>'],['ck','<code>aws kms create-key --description "lab14"</code>'],['al','<code>aws kms create-alias --alias-name alias/lab14 --target-key-id KALIT_ID</code>'],['er','<code>aws kms enable-key-rotation --key-id KALIT_ID</code>'],['rs','<code>aws kms get-key-rotation-status --key-id KALIT_ID</code>'],['en','<code>aws kms encrypt --key-id alias/lab14 --plaintext fileb://sir.txt</code>'],['be','<code>aws s3api put-bucket-encryption --bucket lab14-bucket ...</code> (aws:kms)'],['pb','<code>aws s3api put-public-access-block --bucket lab14-bucket ...</code> (четыре true)']];
     var done={};
     function out(t){scr.textContent+=t+'\n';scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a14-tasks');ul.innerHTML='';var c=0;T.forEach(function(t){var li=document.createElement('li');li.className=done[t[0]]?'ok':'';li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1];ul.appendChild(li);if(done[t[0]])c++;});if(c===T.length){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Barcha buyruqlar bajarildi!';ul.appendChild(li);}}
+    function tasks(){var ul=w.querySelector('.a14-tasks');ul.innerHTML='';var c=0;T.forEach(function(t){var li=document.createElement('li');li.className=done[t[0]]?'ok':'';li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1];ul.appendChild(li);if(done[t[0]])c++;});if(c===T.length){var li=document.createElement('li');li.className='ok';li.innerHTML=':ik-kubok: Все команды выполнены!';ul.appendChild(li);}}
     function ok(k){done[k]=true;tasks();}
     function kid(s){var m=s.match(/--(?:target-)?key-id (\S+)/);return m?m[1]:'';}
     function goodKey(k){return (k===KID&&created)||(k==='alias/lab14'&&alias);}
     function run(c){
       var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return;
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('Namunalar:\n  ls\n  openssl dgst -sha256 FAYL\n  openssl enc -aes-256-cbc -pbkdf2 -in FAYL -out FAYL.enc\n  aws kms create-key --description "lab14"\n  aws kms create-alias --alias-name alias/lab14 --target-key-id KALIT_ID\n  aws kms enable-key-rotation --key-id KALIT_ID\n  aws kms get-key-rotation-status --key-id KALIT_ID\n  aws kms encrypt --key-id alias/lab14 --plaintext fileb://sir.txt\n  aws s3api put-bucket-encryption --bucket lab14-bucket --server-side-encryption-configuration \'{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"aws:kms","KMSMasterKeyID":"alias/lab14"}}]}\'\n  aws s3api put-public-access-block --bucket lab14-bucket --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true');return;}
+      if(s==='help'){out('Примеры:\n  ls\n  openssl dgst -sha256 FAYL\n  openssl enc -aes-256-cbc -pbkdf2 -in FAYL -out FAYL.enc\n  aws kms create-key --description "lab14"\n  aws kms create-alias --alias-name alias/lab14 --target-key-id KALIT_ID\n  aws kms enable-key-rotation --key-id KALIT_ID\n  aws kms get-key-rotation-status --key-id KALIT_ID\n  aws kms encrypt --key-id alias/lab14 --plaintext fileb://sir.txt\n  aws s3api put-bucket-encryption --bucket lab14-bucket --server-side-encryption-configuration \'{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"aws:kms","KMSMasterKeyID":"alias/lab14"}}]}\'\n  aws s3api put-public-access-block --bucket lab14-bucket --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true');return;}
       if(s==='ls'){out(Object.keys(files).join('  '));return;}
       var m=s.match(/^openssl dgst -sha256 (\S+)$/);
       if(m){if(!files[m[1]]){out(m[1]+': No such file or directory');return;}out('SHA2-256('+m[1]+')= 9f2c6a1e0b7d44c3a1e5f0d8b2c7e6a4d3f1b0c9e8a7d6c5b4a3f2e1d0c9b8a7  (trenajor: namuna xesh)');if(m[1]==='hisobot.pdf')ok('dg');return;}
       if(/^openssl enc /.test(s)){
-        if(s.indexOf('-aes-256-cbc')<0&&s.indexOf('-aes-256-gcm')<0){out('(trenajor) Algoritmni ko‘rsating: -aes-256-cbc');return;}
-        if(s.indexOf('-pbkdf2')<0){out('*** WARNING : deprecated key derivation used.\nUsing -iter or -pbkdf2 would be better.\n(trenajor) -pbkdf2 qo‘shing: paroldan kalit xavfsizroq hosil qilinadi.');return;}
+        if(s.indexOf('-aes-256-cbc')<0&&s.indexOf('-aes-256-gcm')<0){out('(тренажёр) Укажите алгоритм: -aes-256-cbc');return;}
+        if(s.indexOf('-pbkdf2')<0){out('*** WARNING : deprecated key derivation used.\nUsing -iter or -pbkdf2 would be better.\n(тренажёр) Добавьте -pbkdf2: ключ из пароля получается безопаснее.');return;}
         var mi=s.match(/-in (\S+)/), mo=s.match(/-out (\S+)/);
-        if(!mi||!mo){out('(trenajor) -in va -out fayllarini ko‘rsating.');return;}
+        if(!mi||!mo){out('(тренажёр) Укажите файлы -in и -out.');return;}
         if(!files[mi[1]]){out(mi[1]+': No such file or directory');return;}
-        out('enter AES-256-CBC encryption password: ********\nVerifying - enter AES-256-CBC encryption password: ********');files[mo[1]]=1;out('(trenajor) '+mo[1]+' Если вы забыли пароль, то не сможете открыть файл .');if(mi[1]==='hisobot.pdf')ok('oe');return;}
+        out('enter AES-256-CBC encryption password: ********\nVerifying - enter AES-256-CBC encryption password: ********');files[mo[1]]=1;out('(trenajor) '+mo[1]+' создан. Забудете пароль — файл не открыть.');if(mi[1]==='hisobot.pdf')ok('oe');return;}
       if(/^aws kms create-key/.test(s)){created=true;out('{\n    "KeyMetadata": {\n        "KeyId": "'+KID+'",\n        "Arn": "arn:aws:kms:eu-central-1:123456789012:key/'+KID+'",\n        "KeyState": "Enabled",\n        "KeyUsage": "ENCRYPT_DECRYPT",\n        "KeySpec": "SYMMETRIC_DEFAULT",\n        "KeyManager": "CUSTOMER",\n        "Description": "lab14"\n    }\n}');ok('ck');return;}
-      if(/^aws kms create-alias/.test(s)){var an=s.match(/--alias-name (\S+)/);if(!created){out('Произошла ошибка (NotFoundException): сначала создайте ключ .');return;}if(!an||an[1]!=='alias/lab14'){out('(trenajor) Alias nomi alias/ bilan boshlanadi: --alias-name alias/lab14');return;}if(kid(s)!==KID){out('Произошла ошибка (NotFoundException): Введите KeyId, из которого выделяется create-key в --target-key-id .');return;}alias=true;out('(muvaffaqiyatli — chiqish bo‘sh)');ok('al');return;}
-      if(/^aws kms enable-key-rotation/.test(s)){if(!goodKey(kid(s))){out('Произошла ошибка (NotFoundException): ключ не найден. Проверьте KeyId');return;}rot=true;out('(muvaffaqiyatli — chiqish bo‘sh)');ok('er');return;}
-      if(/^aws kms get-key-rotation-status/.test(s)){if(!goodKey(kid(s))){out('Произошла ошибка (NotFoundException): ключ не найден .');return;}out('{\n    "KeyRotationEnabled": '+(rot?'true':'false')+'\n}');if(rot)ok('rs');else out('(trenajor) Avval enable-key-rotation bajaring.');return;}
-      if(/^aws kms encrypt/.test(s)){if(!goodKey(kid(s))){out('Произошла ошибка (NotFoundException): ключ не найден .');return;}var p=s.match(/--plaintext fileb:\/\/(\S+)/);if(!p){out('(trenajor) Faylni fileb:// bilan bering: --plaintext fileb://sir.txt');return;}if(!files[p[1]]){out('Параметр анализа ошибки: '+p[1]+' topilmadi');return;}out('{\n    "CiphertextBlob": "AQICAHh0ZXN0LWNpcGhlcnRleHQtYmxvYi1uYW11bmEuLi4=",\n    "KeyId": "arn:aws:kms:eu-central-1:123456789012:key/'+KID+'",\n    "EncryptionAlgorithm": "SYMMETRIC_DEFAULT"\n}\n(trenajor) KMS to‘g‘ridan-to‘g‘ri faqat kichik ma’lumotni (bir necha KB gacha) shifrlaydi; katta fayllar — konvert shifrlash bilan.');ok('en');return;}
-      if(/^aws s3api put-bucket-encryption/.test(s)){if(s.indexOf('--bucket lab14-bucket')<0){out('(trenajor) --bucket lab14-bucket ni ko‘rsating.');return;}if(s.indexOf('aws:kms')<0){out('(trenajor) SSEAlgorithm sifatida aws:kms ni tanlang (mijoz kaliti bilan). Namunani help da ko‘ring.');return;}out('(muvaffaqiyatli — chiqish bo‘sh)');ok('be');return;}
-      if(/^aws s3api put-public-access-block/.test(s)){if(s.indexOf('--bucket lab14-bucket')<0){out('(trenajor) --bucket lab14-bucket ni ko‘rsating.');return;}var need=['BlockPublicAcls=true','IgnorePublicAcls=true','BlockPublicPolicy=true','RestrictPublicBuckets=true'],miss=need.filter(function(x){return s.indexOf(x)<0;});if(miss.length){out('(trenajor) Yetishmayapti: '+miss.join(', '));return;}out('(muvaffaqiyatli — chiqish bo‘sh)');ok('pb');return;}
-      if(/^(aws|openssl) /.test(s)){out('(trenajor) Bu buyruq trenajorda yo‘q yoki xato yozilgan. help ni kiriting.');return;}
-      out('bash: '+s.split(' ')[0]+': command not found  (trenajor: help)');
+      if(/^aws kms create-alias/.test(s)){var an=s.match(/--alias-name (\S+)/);if(!created){out('An error occurred (NotFoundException): сначала создайте ключ.');return;}if(!an||an[1]!=='alias/lab14'){out('(тренажёр) Имя алиаса начинается с alias/: --alias-name alias/lab14');return;}if(kid(s)!==KID){out('An error occurred (NotFoundException): в --target-key-id укажите KeyId, выведенный командой create-key.');return;}alias=true;out('(успешно — вывод пуст)');ok('al');return;}
+      if(/^aws kms enable-key-rotation/.test(s)){if(!goodKey(kid(s))){out('An error occurred (NotFoundException): ключ не найден. Проверьте KeyId.');return;}rot=true;out('(успешно — вывод пуст)');ok('er');return;}
+      if(/^aws kms get-key-rotation-status/.test(s)){if(!goodKey(kid(s))){out('An error occurred (NotFoundException): ключ не найден.');return;}out('{\n    "KeyRotationEnabled": '+(rot?'true':'false')+'\n}');if(rot)ok('rs');else out('(тренажёр) Сначала выполните enable-key-rotation.');return;}
+      if(/^aws kms encrypt/.test(s)){if(!goodKey(kid(s))){out('An error occurred (NotFoundException): ключ не найден.');return;}var p=s.match(/--plaintext fileb:\/\/(\S+)/);if(!p){out('(тренажёр) Передайте файл через fileb://: --plaintext fileb://sir.txt');return;}if(!files[p[1]]){out('Error parsing parameter: '+p[1]+' не найден');return;}out('{\n    "CiphertextBlob": "AQICAHh0ZXN0LWNpcGhlcnRleHQtYmxvYi1uYW11bmEuLi4=",\n    "KeyId": "arn:aws:kms:eu-central-1:123456789012:key/'+KID+'",\n    "EncryptionAlgorithm": "SYMMETRIC_DEFAULT"\n}\n(тренажёр) Напрямую KMS шифрует только маленькие данные (до нескольких КБ); большие файлы — конвертным шифрованием.');ok('en');return;}
+      if(/^aws s3api put-bucket-encryption/.test(s)){if(s.indexOf('--bucket lab14-bucket')<0){out('(тренажёр) Укажите --bucket lab14-bucket.');return;}if(s.indexOf('aws:kms')<0){out('(тренажёр) В качестве SSEAlgorithm выберите aws:kms (с клиентским ключом). Пример — в help.');return;}out('(успешно — вывод пуст)');ok('be');return;}
+      if(/^aws s3api put-public-access-block/.test(s)){if(s.indexOf('--bucket lab14-bucket')<0){out('(тренажёр) Укажите --bucket lab14-bucket.');return;}var need=['BlockPublicAcls=true','IgnorePublicAcls=true','BlockPublicPolicy=true','RestrictPublicBuckets=true'],miss=need.filter(function(x){return s.indexOf(x)<0;});if(miss.length){out('(тренажёр) Не хватает: '+miss.join(', '));return;}out('(успешно — вывод пуст)');ok('pb');return;}
+      if(/^(aws|openssl) /.test(s)){out('(тренажёр) Такой команды в тренажёре нет или она написана с ошибкой. Введите help.');return;}
+      out('bash: '+s.split(' ')[0]+': command not found  (тренажёр: help)');
     }
     function go(){run(inp.value);inp.value='';inp.focus();}
     inp.addEventListener('keydown',function(e){if(e.key==='Enter')go();});
     w.querySelector('.a14-run').addEventListener('click',go);
-    out('Shifrlash trenajori. Fayllar: hisobot.pdf, sir.txt. Yordam: help');tasks();
+    out('Тренажёр шифрования. Файлы: hisobot.pdf, sir.txt. Помощь: help');tasks();
   })();
   </script>
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Отличие в одну букву","task":"<p>Эти два файла отличаются друг от друга только одной буквой. Объединение SHA-256 рассчитано как хеширование двух файлов.</p>","predict":{"q":"Какими будут шеши?","o":["Почти то же самое, только отличается последний знак.","Совершенно другой вид","Абсолютно одинаково","Различная длина"],"a":1},"result":"Butunlay boshqacha","why":"Хорошая функция хеша имеет эффект \"перемещения\": если изменить один бит, то будет изменено примерно половина результата.","more":"Поэтому сравнение хеша загруженного изображения ISO с хэшем на официальном сайте сразу же покажет изменение."},
-   {"t":"Зашифрованное, но публичное","task":"<p>Букет зашифрован стандартным ключом, управляемым провайдером (на стороне сервера), но с политикой \"все могут прочитать\" в нем. Что-то открыло ссылку на объект в браузере.</p>","predict":{"q":"U nimani ko‘radi?","o":["Шифровая строка (бессмысленные байты)","Ochiq faylni","403 xatosini","Kalitni"],"a":1},"result":"Ochiq faylni","why":"Шифрование на стороне сервера автоматически открывает файл для разрешенных запросов.","more":"Когда клиент зашифрован ключом KMS, анонимный запрос обычно отклоняется из-за политики ключа но оставлять букет открытым в зависимости от этого - ошибка."},
-   {"t":"Rotatsiyadan keyin","task":"<p>Мастер-ключ автоматически вращается. Bucket содержит 10 000 файлов, зашифрованных в прошлом году.</p>","predict":{"q":"Что происходит со старыми файлами?","o":["Ochilmay qoladi","Открывается Сохраняет старую версию ключа KMS","Avtomatik o‘chiriladi","Их необходимо перешифровать вручную"],"a":1},"result":"Ochiladi","why":"Rotatsiya yangi versiya qo‘shadi; shifrlangan data key qaysi versiya bilan o‘ralganini bildiradi, KMS uni topib ochadi.","more":"Новые файлы теперь защищены новой версией."},
-   {"t":"SSH va 0.0.0.0/0","task":"<p>Talaba sinov serverida 22-portni <code>0.0.0.0/0</code> ga ochdi va parol bilan kirishni yoqib qo‘ydi. Server bir kun ishladi.</p>","predict":{"q":"Что вы, скорее всего, увидите в журнале?","o":["Ничего Сервер неизвестен","Тысячи попыток выбора паролей с различных IP-адресов по всему миру","Только собственные вводы студента","Сервер отключен с предупреждением провайдера"],"a":1},"result":"Тысячи автоматических попыток","why":"Internetdagi botlar barcha IP manzillarni muntazam skanerlaydi; ochiq SSH porti bir necha daqiqada topiladi.","more":"Решение: ограничить источник своим IP-адресом, ключ SSH вместо пароля, bastion или менеджер сеансов провайдера при необходимости."}]
+  [{"t":"Отличие в одну букву","task":"<p>Два файла отличаются всего одной буквой. Для обоих посчитали хеш SHA-256.</p>","predict":{"q":"Какими будут хеши?","o":["Почти одинаковыми, отличается лишь последний символ","Будут выглядеть совершенно по-разному","Точно одинаковыми","Будут разной длины"],"a":1},"result":"Совсем другое","why":"У хорошей хеш-функции есть «лавинный эффект»: изменится один бит — поменяется примерно половина результата. А длина всегда 64 шестнадцатеричных символа.","more":"Поэтому сравнение хеша скачанного ISO-образа с хешем на официальном сайте сразу покажет изменение."},
+   {"t":"Зашифровано, но публично","task":"<p>Bucket зашифрован (на стороне сервера) стандартным ключом, управляемым провайдером, но на нём стоит политика «читать может каждый». Посторонний открыл ссылку на объект в браузере.</p>","predict":{"q":"Что он увидит?","o":["Шифртекст (бессмысленные байты)","Открытый файл","Ошибку 403","Ключ"],"a":1},"result":"Открытый файл","why":"Шифрование на стороне сервера автоматически расшифровывает файл для разрешённого запроса. Публичная политика — это «разрешено всем».","more":"При шифровании клиентским ключом KMS анонимный запрос обычно отклоняется из-за политики ключа, но полагаться на это и оставлять bucket открытым — ошибка. Сначала Block public access."},
+   {"t":"После ротации","task":"<p>Мастер-ключ автоматически ротирован. В bucket лежат 10 000 файлов, зашифрованных в прошлом году.</p>","predict":{"q":"Что будет со старыми файлами?","o":["Перестанут открываться","Открываются — KMS хранит старую версию ключа","Удалятся автоматически","Их обязательно перешифровывать вручную"],"a":1},"result":"Открываются","why":"Ротация добавляет новую версию; зашифрованный data key указывает, какой версией он обёрнут, KMS находит её и расшифровывает.","more":"Новые записанные файлы защищаются уже новой версией."},
+   {"t":"SSH и 0.0.0.0/0","task":"<p>Студент на тестовом сервере открыл порт 22 для <code>0.0.0.0/0</code> и включил вход по паролю. Сервер проработал один день.</p>","predict":{"q":"Что, скорее всего, будет в журнале?","o":["Ничего — о сервере никто не знает","Тысячи попыток подбора пароля с разных IP-адресов мира","Только входы самого студента","Сервер выключен после предупреждения провайдера"],"a":1},"result":"Тысячи автоматических попыток","why":"Боты в интернете постоянно сканируют все IP-адреса; открытый SSH-порт находят за считанные минуты.","more":"Решение: ограничить источник своим IP, вместо пароля использовать SSH-ключ, по возможности — bastion или менеджер сессий провайдера."}]
   </script></div>
 </section>
 
@@ -978,12 +978,12 @@ code{color:var(--accent)}
 
   <h3>1. Последовательность защиты бакета</h3>
   <div class="w-order" data-title="Порядок подготовки нового бакета для конфиденциальных данных"><script type="application/json">
-  ["Классификация информации (конфиденциальная / внутренняя / публичная)","Создание ключа клиента в CMS и включение автоматического вращения","Создать букет и включить все настройки Block public access","Включить стандартное шифрование букета с помощью ключа KMS","TLS’siz so‘rovlarni rad etuvchi (aws:SecureTransport) siyosat qo‘shish","Faqat ilova roliga kerakli ruxsatlarni berish (kms:Decrypt ham)","Включить журнал аудита и запустить автоматическую проверку"]
+  ["Классифицировать данные (конфиденциальные / внутренние / публичные)","Создать клиентский ключ в KMS и включить автоматическую ротацию","Создать bucket и включить все настройки Block public access","Включить для bucket шифрование по умолчанию с ключом KMS","Добавить политику, отклоняющую запросы без TLS (aws:SecureTransport)","Дать нужные права (в том числе kms:Decrypt) только роли приложения","Включить журнал аудита и запустить автоматическую проверку (CSPM)"]
   </script></div>
 
   <h3>2. Инструмент ↔ задача</h3>
   <div class="w-match" data-title="Какой инструмент для какой задачи?"><script type="application/json">
-  [["Проверить , что загруженное изображение Ubuntu не было изменено","SHA-256 xesh"],["Быстро шифровать архив в букете объемом 50 ГБ","AES-256 (simmetrik)"],["Установка защищенного канала между браузером и сайтом","TLS (сертификат, асимметричный + симметричный)"],["Сохранение в базе данных паролей пользователей HEMIS","Медленный хэш соленой формы (PBKDF2, bcrypt, Argon2)"],["Сохранить мастер- ключ и записывать каждое его использование","KMS / Ключевой хранилище"],["Цифровая подпись документа","Асимметричный ключ (подпись закрытым ключом)"]]
+  [["Проверка, что скачанный образ Ubuntu не изменён","Хеш SHA-256"],["Быстрое шифрование архива 50 ГБ в bucket","AES-256 (симметричный)"],["Установка защищённого канала между браузером и сайтом","TLS (сертификат, асимметричное + симметричное)"],["Хранение паролей пользователей HEMIS в базе","Медленный хеш с солью (PBKDF2, bcrypt, Argon2)"],["Хранение мастер-ключа и запись каждого его использования в журнал","KMS / Key Vault"],["Постановка цифровой подписи на документ","Асимметричный ключ (подпись закрытым ключом)"]]
   </script></div>
 
   <h3>3. Отпечаток SHA-256</h3>
@@ -993,7 +993,7 @@ import hashlib
 matn = input()
 # hashlib.sha256(matn.encode()).hexdigest()
   </script>
-  <script type="application/json" class="testlar">[{"in":"salom","out":"038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf\nUzunlik: 64"},{"in":"Salom","out":"441f71d48aacacdc18293201da2bfda40a421c4f93d8e509fcd2d0440b007b46\nUzunlik: 64","nom":"bitta katta harf — butunlay boshqa xesh"},{"in":"hemis-2026","out":"934aa4a1beb81ac4ff2b4c6841ee4642fe7a04ed7236bf868ea7268e5fe96274\nUzunlik: 64"}]</script>
+  <script type="application/json" class="testlar">[{"in":"salom","out":"038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf\nUzunlik: 64"},{"in":"Salom","out":"441f71d48aacacdc18293201da2bfda40a421c4f93d8e509fcd2d0440b007b46\nUzunlik: 64","nom":"одна заглавная буква — совсем другой хеш"},{"in":"hemis-2026","out":"934aa4a1beb81ac4ff2b4c6841ee4642fe7a04ed7236bf868ea7268e5fe96274\nUzunlik: 64"}]</script>
   <script type="text/plain" class="yechim">
 import hashlib
 matn = input()
@@ -1009,7 +1009,7 @@ import hashlib
 mazmun = input()
 rasmiy = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"salom\n038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf","out":"Butun"},{"in":"Salom\n038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf","out":"O‘zgartirilgan","nom":"bitta harf o‘zgargan"},{"in":"hemis-2026\n934AA4A1BEB81AC4FF2B4C6841EE4642FE7A04ED7236BF868EA7268E5FE96274","out":"Butun","nom":"katta harfli xesh"},{"in":"hemis-2026\n  934aa4a1beb81ac4ff2b4c6841ee4642fe7a04ed7236bf868ea7268e5fe96274  ","out":"Butun","nom":"chetida bo‘sh joy"}]</script>
+  <script type="application/json" class="testlar">[{"in":"salom\n038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf","out":"Butun"},{"in":"Salom\n038f270ca678c66f5bf393f958e8eebcf98b049e5a0d32a69cabf46b576cabbf","out":"O‘zgartirilgan","nom":"изменена одна буква"},{"in":"hemis-2026\n934AA4A1BEB81AC4FF2B4C6841EE4642FE7A04ED7236BF868EA7268E5FE96274","out":"Butun","nom":"хеш заглавными буквами"},{"in":"hemis-2026\n  934aa4a1beb81ac4ff2b4c6841ee4642fe7a04ed7236bf868ea7268e5fe96274  ","out":"Butun","nom":"пробелы по краям"}]</script>
   <script type="text/plain" class="yechim">
 import hashlib
 mazmun = input()
@@ -1027,7 +1027,7 @@ rejim = input()
 k = int(input())
 matn = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"sh\n3\nSalom Andijon","out":"Vdorp Dqglmrq"},{"in":"och\n3\nVdorp Dqglmrq","out":"Salom Andijon","nom":"ochish"},{"in":"sh\n1\nxyz XYZ 2026!","out":"yza YZA 2026!","nom":"alifbo aylanadi"},{"in":"och\n13\nUryyb","out":"Hello"},{"in":"sh\n29\nabc","out":"def","nom":"k = 29"}]</script>
+  <script type="application/json" class="testlar">[{"in":"sh\n3\nSalom Andijon","out":"Vdorp Dqglmrq"},{"in":"och\n3\nVdorp Dqglmrq","out":"Salom Andijon","nom":"расшифрование"},{"in":"sh\n1\nxyz XYZ 2026!","out":"yza YZA 2026!","nom":"алфавит замыкается по кругу"},{"in":"och\n13\nUryyb","out":"Hello"},{"in":"sh\n29\nabc","out":"def","nom":"k = 29"}]</script>
   <script type="text/plain" class="yechim">
 rejim = input()
 k = int(input())
@@ -1050,7 +1050,7 @@ print(natija)
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n80 0.0.0.0/0\n22 0.0.0.0/0\n3389 10.0.0.0/16\n443 0.0.0.0/0","out":"XAVFLI: 22 0.0.0.0/0\nTopilmalar: 1"},{"in":"3\n22 203.0.113.10/32\n443 0.0.0.0/0\n80 0.0.0.0/0","out":"Topilmalar: 0","nom":"SSH faqat bitta IP dan"},{"in":"3\n3389 0.0.0.0/0\n22 ::/0\n5432 10.0.1.0/24","out":"XAVFLI: 3389 0.0.0.0/0\nXAVFLI: 22 ::/0\nTopilmalar: 2","nom":"RDP va IPv6"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n80 0.0.0.0/0\n22 0.0.0.0/0\n3389 10.0.0.0/16\n443 0.0.0.0/0","out":"XAVFLI: 22 0.0.0.0/0\nTopilmalar: 1"},{"in":"3\n22 203.0.113.10/32\n443 0.0.0.0/0\n80 0.0.0.0/0","out":"Topilmalar: 0","nom":"SSH только с одного IP"},{"in":"3\n3389 0.0.0.0/0\n22 ::/0\n5432 10.0.1.0/24","out":"XAVFLI: 3389 0.0.0.0/0\nXAVFLI: 22 ::/0\nTopilmalar: 2","nom":"RDP va IPv6"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 soni = 0
@@ -1067,7 +1067,7 @@ print("Topilmalar:", soni)
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nhemis-db 400 off\nklinika 900 on\nbot-token 120 off","out":"Almashtirish kerak: hemis-db"},{"in":"2\na 365 off\nb 10 off","out":"Hammasi joyida","nom":"aynan 365 kun"},{"in":"3\npayme-int 366 off\nzaxira 700 off\nlogs 2000 on","out":"Almashtirish kerak: payme-int\nAlmashtirish kerak: zaxira"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nhemis-db 400 off\nklinika 900 on\nbot-token 120 off","out":"Almashtirish kerak: hemis-db"},{"in":"2\na 365 off\nb 10 off","out":"Hammasi joyida","nom":"ровно 365 дней"},{"in":"3\npayme-int 366 off\nzaxira 700 off\nlogs 2000 on","out":"Almashtirish kerak: payme-int\nAlmashtirish kerak: zaxira"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 bor = False
@@ -1088,7 +1088,7 @@ parol = input()
 tuz = input()
 bazada = input()
   </script>
-  <script type="application/json" class="testlar">[{"in":"Andijon2026!\nadu\nb597af7264dcc4c9070481fde04eabc8d080c6adc663c21ea51fab0a8030c7a1","out":"Parol to‘g‘ri"},{"in":"andijon2026!\nadu\nb597af7264dcc4c9070481fde04eabc8d080c6adc663c21ea51fab0a8030c7a1","out":"Parol noto‘g‘ri","nom":"kichik harf"},{"in":"parol123\nx9\nbc11948a512123d1e1bff94ab5aa3d298c178b56c908022c8535ec7452d96424","out":"Parol to‘g‘ri"},{"in":"Qwerty!2026\nboshqa\n7fbdddd57d4f4a2e27d64cf4bf263213c02b38e56da2a43245e7a133bd90ebb0","out":"Parol noto‘g‘ri","nom":"tuz boshqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Andijon2026!\nadu\nb597af7264dcc4c9070481fde04eabc8d080c6adc663c21ea51fab0a8030c7a1","out":"Parol to‘g‘ri"},{"in":"andijon2026!\nadu\nb597af7264dcc4c9070481fde04eabc8d080c6adc663c21ea51fab0a8030c7a1","out":"Parol noto‘g‘ri","nom":"нижний регистр"},{"in":"parol123\nx9\nbc11948a512123d1e1bff94ab5aa3d298c178b56c908022c8535ec7452d96424","out":"Parol to‘g‘ri"},{"in":"Qwerty!2026\nboshqa\n7fbdddd57d4f4a2e27d64cf4bf263213c02b38e56da2a43245e7a133bd90ebb0","out":"Parol noto‘g‘ri","nom":"соль другая"}]</script>
   <script type="text/plain" class="yechim">
 import hashlib
 parol = input()
@@ -1109,7 +1109,7 @@ deny_tls = input()
 allow = input().split(",")
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"ha\nklinika-app,admin\n3\nklinika-app https\nadmin http\nmehmon https","out":"klinika-app: RUXSAT\nadmin: RAD\nmehmon: RAD"},{"in":"yo‘q\nklinika-app,admin\n2\nadmin http\nklinika-app https","out":"admin: RUXSAT\nklinika-app: RUXSAT","nom":"Deny qoidasi yo‘q — http o‘tib ketadi"},{"in":"ha\nbot\n2\nbot http\nbot https","out":"bot: RAD\nbot: RUXSAT"}]</script>
+  <script type="application/json" class="testlar">[{"in":"ha\nklinika-app,admin\n3\nklinika-app https\nadmin http\nmehmon https","out":"klinika-app: RUXSAT\nadmin: RAD\nmehmon: RAD"},{"in":"yo‘q\nklinika-app,admin\n2\nadmin http\nklinika-app https","out":"admin: RUXSAT\nklinika-app: RUXSAT","nom":"нет правила Deny — http проходит"},{"in":"ha\nbot\n2\nbot http\nbot https","out":"bot: RAD\nbot: RUXSAT"}]</script>
   <script type="text/plain" class="yechim">
 deny_tls = input()
 allow = input().split(",")
@@ -1148,7 +1148,7 @@ if len(p) > 12 or katta and kichik and raqam:
 else:
     print("Kuchsiz")
   </script>
-  <script type="application/json" class="testlar">[{"in":"Andijon2026xx","out":"Kuchli"},{"in":"Andijon2026x","out":"Kuchli","nom":"aynan 12 belgi"},{"in":"andijon2026xx","out":"Kuchsiz","nom":"katta harf yo‘q"},{"in":"ANDIJONUNIVERSITETI1","out":"Kuchsiz","nom":"kichik harf yo‘q"},{"in":"AndijonUniversiteti","out":"Kuchsiz","nom":"raqam yo‘q"},{"in":"Ab1","out":"Kuchsiz","nom":"juda qisqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"Andijon2026xx","out":"Kuchli"},{"in":"Andijon2026x","out":"Kuchli","nom":"ровно 12 символов"},{"in":"andijon2026xx","out":"Kuchsiz","nom":"нет заглавной буквы"},{"in":"ANDIJONUNIVERSITETI1","out":"Kuchsiz","nom":"нет строчной буквы"},{"in":"AndijonUniversiteti","out":"Kuchsiz","nom":"нет цифры"},{"in":"Ab1","out":"Kuchsiz","nom":"слишком короткий"}]</script>
   <script type="text/plain" class="yechim">
 p = input()
 katta = any(c.isupper() for c in p)
@@ -1182,7 +1182,7 @@ else:
 jarima = 0
 # «tamom» kelguncha qatorlarni o‘qing
     </script>
-    <script type="application/json" class="testlar">[{"in":"bucket klinika-arxiv ha ha\nbucket hemis-eksport yoq yoq\nsg web-sg 443 0.0.0.0/0\nsg web-sg 22 0.0.0.0/0\nkalit alias-klinika 400 off\ntamom","out":"KRITIK: klinika-arxiv — ommaviy kirish\nYUQORI: hemis-eksport — shifrlanmagan\nKRITIK: web-sg — 22 internetga ochiq\nORTA: alias-klinika — rotatsiya kerak\nBall: 45\nHolat: xavfli"},{"in":"bucket a ha yoq\nsg b 22 10.0.0.0/16\nkalit c 100 off\ntamom","out":"Topilma yo‘q\nBall: 100\nHolat: yaxshi"},{"in":"bucket a yoq ha\nsg db 5432 0.0.0.0/0\ntamom","out":"KRITIK: a — ommaviy kirish\nYUQORI: a — shifrlanmagan\nYUQORI: db — 5432 internetga ochiq\nBall: 60\nHolat: qoniqarli","nom":"bitta bucket — ikki topilma"},{"in":"sg x 22 0.0.0.0/0\nsg y 3389 0.0.0.0/0\nsg z 22 0.0.0.0/0\nbucket p ha ha\nbucket q yoq ha\nsg w 8080 0.0.0.0/0\ntamom","out":"KRITIK: x — 22 internetga ochiq\nKRITIK: y — 3389 internetga ochiq\nKRITIK: z — 22 internetga ochiq\nKRITIK: p — ommaviy kirish\nKRITIK: q — ommaviy kirish\nYUQORI: q — shifrlanmagan\nYUQORI: w — 8080 internetga ochiq\nBall: 0\nHolat: xavfli","nom":"ball 0 dan tushmaydi"},{"in":"kalit k1 366 off\nkalit k2 900 on\ntamom","out":"ORTA: k1 — rotatsiya kerak\nBall: 95\nHolat: yaxshi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"bucket klinika-arxiv ha ha\nbucket hemis-eksport yoq yoq\nsg web-sg 443 0.0.0.0/0\nsg web-sg 22 0.0.0.0/0\nkalit alias-klinika 400 off\ntamom","out":"KRITIK: klinika-arxiv — ommaviy kirish\nYUQORI: hemis-eksport — shifrlanmagan\nKRITIK: web-sg — 22 internetga ochiq\nORTA: alias-klinika — rotatsiya kerak\nBall: 45\nHolat: xavfli"},{"in":"bucket a ha yoq\nsg b 22 10.0.0.0/16\nkalit c 100 off\ntamom","out":"Topilma yo‘q\nBall: 100\nHolat: yaxshi"},{"in":"bucket a yoq ha\nsg db 5432 0.0.0.0/0\ntamom","out":"KRITIK: a — ommaviy kirish\nYUQORI: a — shifrlanmagan\nYUQORI: db — 5432 internetga ochiq\nBall: 60\nHolat: qoniqarli","nom":"один bucket — две находки"},{"in":"sg x 22 0.0.0.0/0\nsg y 3389 0.0.0.0/0\nsg z 22 0.0.0.0/0\nbucket p ha ha\nbucket q yoq ha\nsg w 8080 0.0.0.0/0\ntamom","out":"KRITIK: x — 22 internetga ochiq\nKRITIK: y — 3389 internetga ochiq\nKRITIK: z — 22 internetga ochiq\nKRITIK: p — ommaviy kirish\nKRITIK: q — ommaviy kirish\nYUQORI: q — shifrlanmagan\nYUQORI: w — 8080 internetga ochiq\nBall: 0\nHolat: xavfli","nom":"балл не опускается ниже 0"},{"in":"kalit k1 366 off\nkalit k2 900 on\ntamom","out":"ORTA: k1 — rotatsiya kerak\nBall: 95\nHolat: yaxshi"}]</script>
     <script type="text/plain" class="yechim">
 jarima = 0
 topilmalar = []
@@ -1244,11 +1244,11 @@ else:
     <div><span class="e">:ik-chat:</span><b>Telegram</b>В «секретных чатах» есть сквозное (end-to-end) шифрование — живой пример шифрования на стороне клиента: текст не видит даже сервер.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Что хранится в букете вместе с объектом при шифровании конверта?","o":["Мастер- ключ с шифрованием data key","Открыть ключ данных","Сам мастер- ключ","Foydalanuvchi paroli"],"a":0,"e":"Ochiq data key ishlatilgach o‘chiriladi; uni faqat KMS ochishi mumkin bo‘lgan shifrlangan ko‘rinishda saqlaymiz."},
-   {"q":"Какой правильный способ сохранения паролей пользователей?","o":["Хеш PBKDF2/bcrypt/Argon2 с солью для каждого","Шифрование AES и хранение ключа в базе","Tuzsiz SHA-256","Открытый текст, но с шифрованием базы данных."],"a":0,"e":"Parolni qaytarish kerak emas — faqat solishtirish; tuz va sekinlik lug‘at hujumlarini qiyinlashtiradi."},
-   {"q":"Bucket siyosatida <code>aws:SecureTransport</code> = <code>false</code> uchun <b>Deny</b> nimani beradi?","o":["Отклонить все запросы HTTP , пришедшие через нешифрованный протокол","Bucket shifrlanadi","Букет общедоступный","Переключение ключа"],"a":0,"e":"Bu uzatishda shifrlashni majburiy qiladi; Deny har qanday Allow dan ustun."},
-   {"q":"После вращения мастер-ключа, ранее зашифрованные файлы...","o":["...откроется как обычно, потому что сохранит старую версию","…ochilmaydi","…avtomatik o‘chiriladi","... становится массовым"],"a":0,"e":"KMS сохраняет версии ключа и выбирает нужную версию."},
-   {"q":"Какое правило в группе безопасности является самым опасным?","o":["TCP 22 ← 0.0.0.0/0","TCP 443 ← 0.0.0.0/0","TCP 5432 ← web-sg","TCP 22 ← 203.0.113.10/32"],"a":0,"e":"Порт управления открыт для всего Интернета шлюз для атак с выбором пароля."}]
+  [{"q":"Что при конвертном шифровании хранится в bucket вместе с объектом?","o":["Data key, зашифрованный мастер-ключом","Открытый data key","Сам мастер-ключ","Пароль пользователя"],"a":0,"e":"Открытый data key после использования удаляется; хранится только зашифрованный вид, открыть который может лишь KMS."},
+   {"q":"Как правильно хранить пароли пользователей?","o":["Хеш PBKDF2/bcrypt/Argon2 с солью для каждого","Шифровать AES и хранить ключ в базе","SHA-256 без соли","Открытым текстом, но зашифровав базу"],"a":0,"e":"Пароль восстанавливать не нужно — только сравнивать; соль и медленность затрудняют атаки по словарю."},
+   {"q":"Что даёт <b>Deny</b> для <code>aws:SecureTransport</code> = <code>false</code> в политике bucket?","o":["Отклоняются все запросы по незашифрованному HTTP","Bucket шифруется","Bucket становится публичным","Ключ ротируется"],"a":0,"e":"Это делает шифрование при передаче обязательным; Deny важнее любого Allow."},
+   {"q":"После ротации мастер-ключа ранее зашифрованные файлы…","o":["…открываются как обычно, так как старая версия сохраняется","…не открывается","…автоматически удаляются","…становятся публичными"],"a":0,"e":"KMS хранит версии ключа и сам выбирает нужную."},
+   {"q":"Какое правило в группе безопасности самое опасное?","o":["TCP 22 ← 0.0.0.0/0","TCP 443 ← 0.0.0.0/0","TCP 5432 ← web-sg","TCP 22 ← 203.0.113.10/32"],"a":0,"e":"Порт управления, открытый всему интернету, — дверь для атак подбора пароля."}]
   </script></div>
 </section>
 
@@ -1285,7 +1285,7 @@ else:
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Информационная безопасность в облачных вычислениях и использование современных механизмов защиты»</b> (6 часов). Для организации из вашего варианта подготовьте <b>политику безопасности</b> на 2–3 страницы: 1) таблица классификации данных (конфиденциальные / внутренние / публичные, с примером для каждых); 2) правила шифрования для каждой категории (at rest, in transit, кто управляет ключом, срок ротации); 3) правила сети и доступа (какие порты, от кого); 4) порядок аудита и реагирования на инциденты (что делать при утечке ключа); 5) превратите не менее 6 правил в автоматические проверки (можно расширить скрипт босс-уровня) и рассчитайте оценку для примерного аккаунта.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Городская поликлиника: архив электронных медицинских карт и лабораторных результатов.","Университет: Экспорт оценки и персональных данных студентов из HEMIS.","Резидент IT-парка финтех стартап: платежная система ( Pay/Click интеграция) и журналы транзакций.","Интернет-магазин (бренд в Узуме): адреса клиентов, заказы и возврат.","Нотариальная контора: сканированные копии договоров и паспортов.","Услуги такси: водительские документы, GPS-треки и телефонные номера клиентов.","Школа: оценки учеников, контакты родителей, файлы домашних заданий.","Служба доставки, работающая через телеграм-бот: заказы и бот-токены.","Филиал банка: кредитные заявления и результаты скоринга (высокая конфиденциальность).","Davlat xizmatlari markazi: my.gov.uz orqali keladigan arizalar ilovalari.","Спортивный клуб: данные о членах, платежи и записи видеонаблюдения.","Научная лаборатория: результаты экспериментов, неопубликованные статьи и обмен с коллегами."]
+  ["Городская поликлиника: архив электронных медкарт и результатов анализов.","Университет: оценки и персональные данные студентов, выгружаемые из HEMIS.","Резидент IT Park — финтех-стартап: платёжная система (интеграция Payme/Click) и журналы транзакций.","Интернет-магазин (бренд на Uzum): адреса клиентов, заказы и возвраты.","Нотариальная контора: отсканированные договоры и копии паспортов.","Служба такси: документы водителей, GPS-треки и телефоны клиентов.","Школа: оценки учеников, контакты родителей, файлы домашних заданий.","Служба доставки, работающая через Telegram-бота: заказы и токены бота.","Филиал банка: заявки на кредит и результаты скоринга (высокая конфиденциальность).","Центр государственных услуг: приложения к заявлениям, поступающим через my.gov.uz.","Спортклуб: данные членов, платежи и записи видеонаблюдения.","Научная лаборатория: результаты экспериментов, неопубликованные статьи и обмен с партнёрами."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1506,7 +1506,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1629,7 +1629,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -681,14 +681,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Gipervizor (hypervisor)","d":"Bitta jismoniy kompyuterda bir nechta virtual mashinani ishga tushiruvchi va resurslarni ular o‘rtasida taqsimlovchi dastur. 1-tur (bare-metal): VMware ESXi, Hyper-V, KVM. 2-tur (hosted): VirtualBox, VMware Workstation."},
-   {"t":"Host va guest","d":"Host — gipervizor o‘rnatilgan haqiqiy kompyuter va uning OT’si. Guest (mehmon) — virtual mashina ichida ishlaydigan OT."},
-   {"t":"vCPU","d":"Virtual protsessor yadrosi. VM’ga beriladigan vCPU soni hostdagi mantiqiy protsessorlar (oqimlar) sonidan oshmasligi kerak."},
-   {"t":"VDI, VMDK, VHD","d":"Virtual disk fayl formatlari: VDI — VirtualBox’ning o‘z formati, VMDK — VMware, VHD/VHDX — Microsoft Hyper-V."},
-   {"t":"Dinamik va qat’iy disk","d":"Dinamik (dynamically allocated) disk fayli yozilgan ma’lumot hajmicha o‘sadi; qat’iy (fixed size) disk darhol to‘liq hajmda yaratiladi va biroz tezroq ishlaydi."},
-   {"t":"Snapshot","d":"VM holatining (disk, ixtiyoriy ravishda xotira) ma’lum lahzadagi «surati». Keyinroq shu holatga qaytish mumkin. Zaxira nusxa o‘rnini bosmaydi."},
-   {"t":"Klon (to‘liq va bog‘langan)","d":"VM nusxasi. To‘liq klon — mustaqil disk nusxasi; bog‘langan (linked) klon — asl diskka tayanib, faqat farqlarni saqlaydi, joy tejaydi."},
-   {"t":"Apparat virtualizatsiyasi (VT-x / AMD-V)","d":"Protsessorning virtualizatsiyani tezlashtiruvchi imkoniyati. BIOS/UEFI sozlamalarida yoqilgan bo‘lishi kerak, aks holda 64-bitli mehmon OT ishga tushmaydi."}
+   {"t":"Гипервизор (hypervisor)","d":"Программа, запускающая на одном физическом компьютере несколько виртуальных машин и распределяющая между ними ресурсы. Тип 1 (bare-metal): VMware ESXi, Hyper-V, KVM. Тип 2 (hosted): VirtualBox, VMware Workstation."},
+   {"t":"Host и guest","d":"Host — настоящий компьютер с установленным гипервизором и его ОС. Guest (гость) — ОС, работающая внутри виртуальной машины."},
+   {"t":"vCPU","d":"Виртуальное ядро процессора. Число vCPU, выделяемых VM, не должно превышать число логических процессоров (потоков) на host."},
+   {"t":"VDI, VMDK, VHD","d":"Форматы файлов виртуальных дисков: VDI — собственный формат VirtualBox, VMDK — VMware, VHD/VHDX — Microsoft Hyper-V."},
+   {"t":"Динамический и фиксированный диск","d":"Файл динамического (dynamically allocated) диска растёт по мере записи данных; фиксированный (fixed size) диск сразу создаётся в полном объёме и работает чуть быстрее."},
+   {"t":"Снимок (Snapshot)","d":"«Снимок» состояния VM (диска и при желании памяти) в определённый момент. К нему можно вернуться позже. Не заменяет резервную копию."},
+   {"t":"Клон (полный и связанный)","d":"Копия VM. Полный клон — независимая копия диска; связанный (linked) клон опирается на исходный диск и хранит только различия, экономя место."},
+   {"t":"Аппаратная виртуализация (VT-x / AMD-V)","d":"Возможность процессора, ускоряющая виртуализацию. Должна быть включена в настройках BIOS/UEFI, иначе 64-битная гостевая ОС не запустится."}
   ]
   </script></div>
 </section>
@@ -716,10 +716,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout info"><span class="ct">Сколько ресурсов выделять?</span><p>Золотое правило: оставьте хосту минимум 4 ГБ RAM и 1–2 ядра. Для Ubuntu Server достаточно 1–2 ГБ RAM и 1–2 vCPU; для Ubuntu Desktop с графическим интерфейсом удобно 4 ГБ и 2 vCPU. Диск — динамический, 20–25 ГБ. Число vCPU не должно превышать число логических процессоров хоста.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"VirtualBox — 2-tur (hosted) gipervizor.","a":true,"e":"U host OT ustida oddiy dastur sifatida ishlaydi."},
-   {"s":"Dinamik disk yaratilganda darhol butun hajmni (masalan, 50 GB) egallaydi.","a":false,"e":"Dinamik disk fayli ma’lumot yozilgan sari o‘sadi; qat’iy disk esa darhol to‘liq hajmni oladi."},
-   {"s":"NAT rejimida lokal tarmoqdagi boshqa kompyuter VM’ga to‘g‘ridan-to‘g‘ri ulana oladi.","a":false,"e":"NAT’da VM tashqaridan ko‘rinmaydi; buning uchun Bridged rejim yoki port yo‘naltirish kerak."},
-   {"s":"Snapshot olingan VM’ni keyinroq o‘sha holatga qaytarish mumkin.","a":true,"e":"Snapshot aynan shu uchun: xavfli o‘zgarishdan oldin olinadi."}]
+  [{"s":"VirtualBox — гипервизор 2-го типа (hosted).","a":true,"e":"Он работает поверх хостовой ОС как обычная программа."},
+   {"s":"Динамический диск сразу при создании занимает весь объём (например, 50 ГБ).","a":false,"e":"Файл динамического диска растёт по мере записи данных, а фиксированный сразу занимает весь объём."},
+   {"s":"В режиме NAT другой компьютер локальной сети может подключиться к VM напрямую.","a":false,"e":"При NAT VM не видна снаружи; для этого нужен режим Bridged или проброс портов."},
+   {"s":"VM, для которой сделан snapshot, можно позже вернуть в то состояние.","a":true,"e":"Snapshot нужен именно для этого: его делают перед рискованным изменением."}]
   </script></div>
 </section>
 
@@ -775,48 +775,48 @@ code{color:var(--accent)}
     var w=document.getElementById('a06-vm'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var HR=16384, HC=8, HD=200, V=[], done={};
-    var MIS=[['NEW','Ubuntu VM yarating: RAM 2048–4096 MB, 2 vCPU, disk ≥ 20 GB, dinamik'],['RUN','VM’ni ishga tushiring (kerak bo‘lsa BIOS’da VT-x ni yoqing)'],['PAU','Pauza qiling va davom ettiring'],['SAV','Holatni saqlang (Save state), keyin qayta ishga tushiring'],['SNP','Snapshot oling'],['OFF','VM’ni ACPI signali bilan to‘g‘ri o‘chiring'],['CLN','VM’ni klonlang'],['BIG','Host xotirasi yetmaydigan VM’ni ishga tushirib ko‘ring va ogohlantirishni o‘qing']];
+    var MIS=[['NEW','Создайте ВМ с Ubuntu: ОЗУ 2048–4096 МБ, 2 vCPU, диск ≥ 20 ГБ, динамический'],['RUN','Запустите VM (при необходимости включите VT-x в BIOS)'],['PAU','Поставьте на паузу и продолжите'],['SAV','Сохраните состояние (Save state), затем снова запустите'],['SNP','Сделайте снимок'],['OFF','Корректно выключите VM сигналом ACPI'],['CLN','Клонируйте VM'],['BIG','Попробуйте запустить VM, которой не хватает памяти host, и прочитайте предупреждение']];
     function log(t){var l=q('.a06-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
-    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
-    function mis(){ var ul=q('.a06-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++; }); if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi!'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('Миссия выполнена: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+    function mis(){ var ul=q('.a06-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++; }); if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Все миссии выполнены!'; ul.appendChild(li);} }
     function used(){ var r=4096,c=0,d=0; V.forEach(function(v){ if(v.st==='Running'||v.st==='Paused'){r+=v.ram;c+=v.cpu;} d+=v.dt==='fix'?v.dsk:v.use; }); return {r:r,c:c,d:d}; }
     function host(){ var u=used(); q('.a06-hr').textContent=u.r+' / '+HR+' MB'; q('.a06-hc').textContent=u.c+' / '+HC; q('.a06-hd').textContent=u.d.toFixed(1)+' / '+HD+' GB';
       function bar(s,x,m){ var b=q(s); b.style.width=Math.min(100,x/m*100)+'%'; b.className=(x/m>0.85?'hot':'')+' '+s.slice(1); } bar('.a06-hrb',u.r,HR); bar('.a06-hcb',u.c,HC); bar('.a06-hdb',u.d,HD); }
     function row(v,i){ var b=function(a,t){return '<button class="btn sm" type="button" data-a="'+a+'" data-i="'+i+'">'+t+'</button>';};
-      var acts=''; if(v.st==='PoweredOff') acts=b('start','Start')+b('snap','Snapshot')+(v.snaps.length?b('restore','Tiklash'):'')+b('clone','Klon')+b('del','O‘chirish');
-      else if(v.st==='Running') acts=b('pause','Пауза')+b('save','Save state')+b('acpi','ACPI o‘chirish')+b('off','Majburiy o‘chirish')+b('snap','Snapshot');
-      else if(v.st==='Paused') acts=b('resume','Davom')+b('off','Majburiy o‘chirish');
-      else if(v.st==='Saved') acts=b('start','Start')+b('discard','Holatni bekor qilish');
-      return '<td><b>'+v.n+'</b><br><small>'+v.os+'</small></td><td><small>'+v.ram+' MB · '+v.cpu+' vCPU · '+v.dsk+' GB '+(v.dt==='fix'?'qat’iy':'dinamik ('+v.use.toFixed(1)+' GB band)')+' · '+v.net+'</small></td><td><span class="a06-st '+v.st+'">'+v.st+'</span></td><td><small>'+(v.snaps.length?v.snaps.join(', '):'—')+'</small></td><td>'+acts+'</td>'; }
+      var acts=''; if(v.st==='PoweredOff') acts=b('start','Start')+b('snap','Snapshot')+(v.snaps.length?b('restore','Восстановить'):'')+b('clone','Klon')+b('del','Удаление');
+      else if(v.st==='Running') acts=b('pause','Пауза')+b('save','Save state')+b('acpi','Выключение по ACPI')+b('off','Принудительное выключение')+b('snap','Snapshot');
+      else if(v.st==='Paused') acts=b('resume','Продолжить')+b('off','Принудительное выключение');
+      else if(v.st==='Saved') acts=b('start','Start')+b('discard','Сбросить состояние');
+      return '<td><b>'+v.n+'</b><br><small>'+v.os+'</small></td><td><small>'+v.ram+' MB · '+v.cpu+' vCPU · '+v.dsk+' GB '+(v.dt==='fix'?'фиксированный':'динамический ('+v.use.toFixed(1)+' ГБ занято)')+' · '+v.net+'</small></td><td><span class="a06-st '+v.st+'">'+v.st+'</span></td><td><small>'+(v.snaps.length?v.snaps.join(', '):'—')+'</small></td><td>'+acts+'</td>'; }
     function draw(){ var tb=q('.a06-tb'); tb.innerHTML=''; V.forEach(function(v,i){ var tr=document.createElement('tr'); tr.innerHTML=row(v,i); tb.appendChild(tr); }); host(); }
     q('.a06-new').addEventListener('click',function(){ var n=q('.a06-n').value.trim(), os=q('.a06-os').value, ram=parseInt(q('.a06-ram').value,10), cpu=parseInt(q('.a06-cpu').value,10), dsk=parseInt(q('.a06-dsk').value,10), dt=q('.a06-dt').value, net=q('.a06-net').value;
-      if(!/^[A-Za-z0-9._-]{2,40}$/.test(n)){ log('Nom: 2–40 belgi, lotin harflari, raqam, nuqta, chiziqcha.'); return; }
-      if(V.some(function(v){return v.n===n;})){ log('Bunday nomli VM allaqachon bor.'); return; }
-      if(!(ram>=256)||!(cpu>=1)||!(dsk>=1)){ log('RAM, vCPU va disk musbat bo‘lishi kerak.'); return; }
-      if(cpu>HC){ log('XATO: '+cpu+' vCPU berib bo‘lmaydi — hostda faqat '+HC+' ta mantiqiy protsessor bor.'); return; }
-      var u=used(), need=dt==='fix'?dsk:0.5; if(u.d+need>HD){ log('XATO: SSD’da joy yetmaydi.'); return; }
-      if(ram>HR/2) log('Ogohlantirish: '+ram+' MB — host RAM ning yarmidan ko‘p. Slayderning qizil zonasi!');
-      if(cpu>HC/2) log('Ogohlantirish: vCPU soni host protsessorlarining yarmidan ko‘p — host sekinlashishi mumkin.');
-      if(/32-bit/.test(os)&&ram>3072) log('Eslatma: 32-bitli OT odatda 4 GB dan ko‘p xotirani ishlata olmaydi.');
+      if(!/^[A-Za-z0-9._-]{2,40}$/.test(n)){ log('Имя: 2–40 символов, латинские буквы, цифры, точка, дефис.'); return; }
+      if(V.some(function(v){return v.n===n;})){ log('ВМ с таким именем уже есть.'); return; }
+      if(!(ram>=256)||!(cpu>=1)||!(dsk>=1)){ log('RAM, vCPU и диск должны быть положительными.'); return; }
+      if(cpu>HC){ log('ОШИБКА: '+cpu+' vCPU выделить нельзя — на host всего лишь '+HC+' лог. процессоров.'); return; }
+      var u=used(), need=dt==='fix'?dsk:0.5; if(u.d+need>HD){ log('ОШИБКА: на SSD не хватает места.'); return; }
+      if(ram>HR/2) log('Предупреждение: '+ram+' МБ — больше половины RAM host. Красная зона ползунка!');
+      if(cpu>HC/2) log('Предупреждение: vCPU больше половины процессоров host — host может замедлиться.');
+      if(/32-bit/.test(os)&&ram>3072) log('Примечание: 32-битная ОС обычно не может использовать больше 4 ГБ памяти.');
       V.push({n:n,os:os,ram:ram,cpu:cpu,dsk:dsk,dt:dt,net:net,st:'PoweredOff',snaps:[],use:dt==='fix'?dsk:0.5});
-      log('VM «'+n+'» yaratildi. Disk: '+n+'.vdi ('+(dt==='fix'?dsk+' GB darhol ajratildi':'dinamik, hozir ~0.5 GB')+').');
+      log('VM «'+n+'» создана. Диск: '+n+'.vdi ('+(dt==='fix'?dsk+' ГБ выделено сразу':'динамический, сейчас ~0,5 ГБ')+').');
       if(/Ubuntu/.test(os)&&ram>=2048&&ram<=4096&&cpu===2&&dsk>=20&&dt==='dyn') ok('NEW'); draw(); });
     q('.a06-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var i=+b.getAttribute('data-i'), a=b.getAttribute('data-a'), v=V[i]; if(!v) return;
-      if(a==='start'){ if(q('.a06-vtx').value!=='1' && !/32-bit/.test(v.os)){ log('XATO: VT-x/AMD-V is disabled in the BIOS. 64-bitli mehmon OT ishga tushmaydi. BIOS sozlamasini yoqing.'); return; }
-        var u=used(); if(u.r+v.ram>HR){ log('XATO: host xotirasi yetmaydi: kerak '+v.ram+' MB, bo‘sh '+(HR-u.r)+' MB. Boshqa VM’ni o‘chiring yoki RAM ni kamaytiring.'); ok('BIG'); return; }
-        var was=v.st; v.st='Running'; v.use=Math.min(v.dsk,v.use+(v.dt==='dyn'?1.8:0)); log(v.n+(was==='Saved'?' saqlangan holatdan tiklandi — dasturlar aynan qolgan joyidan davom etadi.':' ishga tushdi.')); ok('RUN'); if(was==='Saved'&&done.SAVX) ok('SAV'); }
-      if(a==='pause'){ v.st='Paused'; v.pz=true; log(v.n+' pauzada: protsessor to‘xtadi, lekin RAM band.'); }
-      if(a==='resume'){ v.st='Running'; log(v.n+' davom etmoqda.'); if(v.pz) ok('PAU'); }
-      if(a==='save'){ v.st='Saved'; done.SAVX=true; log(v.n+': xotira holati diskka yozildi, VM yopildi. RAM bo‘shadi.'); }
-      if(a==='discard'){ v.st='PoweredOff'; log(v.n+': saqlangan holat bekor qilindi (keyingi start — noldan yuklanish).'); }
-      if(a==='acpi'){ v.st='PoweredOff'; log(v.n+': ACPI signali yuborildi — mehmon OT to‘g‘ri yopildi.'); ok('OFF'); }
-      if(a==='off'){ v.st='PoweredOff'; log(v.n+': majburiy o‘chirildi (elektr vilkasini sug‘urgandek). Saqlanmagan ma’lumotlar yo‘qolishi mumkin!'); }
-      if(a==='snap'){ var sn='snapshot-'+(v.snaps.length+1); v.snaps.push(sn); v.snapRam=v.ram; v.use+=v.dt==='dyn'?0.3:0.3; log(v.n+': «'+sn+'» olindi'+(v.st==='Running'?' (ishlab turgan holatda — xotira ham saqlandi)':'')+'.'); ok('SNP'); }
-      if(a==='restore'){ log(v.n+': «'+v.snaps[v.snaps.length-1]+'» holatiga qaytildi. Snapshotdan keyingi o‘zgarishlar bekor qilindi.'); if(v.snapRam) v.ram=v.snapRam; }
-      if(a==='clone'){ var cn=v.n+'-klon'; if(V.some(function(x){return x.n===cn;})){log(cn+' allaqachon bor.');return;} V.push({n:cn,os:v.os,ram:v.ram,cpu:v.cpu,dsk:v.dsk,dt:v.dt,net:v.net,st:'PoweredOff',snaps:[],use:0.2}); log(cn+' yaratildi (bog‘langan klon: faqat farqlar saqlanadi, ~0.2 GB). Diqqat: klon tarmoq kartasiga yangi MAC manzil bering!'); ok('CLN'); }
-      if(a==='del'){ log(v.n+' va uning disk fayllari o‘chirildi.'); V.splice(i,1); }
+      if(a==='start'){ if(q('.a06-vtx').value!=='1' && !/32-bit/.test(v.os)){ log('ОШИБКА: VT-x/AMD-V is disabled in the BIOS. 64-битная гостевая ОС не запустится. Включите настройку в BIOS.'); return; }
+        var u=used(); if(u.r+v.ram>HR){ log('ОШИБКА: не хватает памяти host: нужно '+v.ram+' МБ, свободно '+(HR-u.r)+' МБ. Выключите другую VM или уменьшите RAM.'); ok('BIG'); return; }
+        var was=v.st; v.st='Running'; v.use=Math.min(v.dsk,v.use+(v.dt==='dyn'?1.8:0)); log(v.n+(was==='Saved'?' восстановлена из сохранённого состояния — программы продолжают с того же места.':' запущена.')); ok('RUN'); if(was==='Saved'&&done.SAVX) ok('SAV'); }
+      if(a==='pause'){ v.st='Paused'; v.pz=true; log(v.n+' на паузе: процессор остановлен, но RAM занята.'); }
+      if(a==='resume'){ v.st='Running'; log(v.n+' продолжает работу.'); if(v.pz) ok('PAU'); }
+      if(a==='save'){ v.st='Saved'; done.SAVX=true; log(v.n+': состояние памяти записано на диск, VM закрыта. RAM освободилась.'); }
+      if(a==='discard'){ v.st='PoweredOff'; log(v.n+': сохранённое состояние сброшено (следующий запуск — загрузка с нуля).'); }
+      if(a==='acpi'){ v.st='PoweredOff'; log(v.n+': отправлен сигнал ACPI — гостевая ОС корректно завершила работу.'); ok('OFF'); }
+      if(a==='off'){ v.st='PoweredOff'; log(v.n+': принудительно выключена (как выдернуть вилку из розетки). Несохранённые данные могут пропасть!'); }
+      if(a==='snap'){ var sn='snapshot-'+(v.snaps.length+1); v.snaps.push(sn); v.snapRam=v.ram; v.use+=v.dt==='dyn'?0.3:0.3; log(v.n+': «'+sn+'» снят'+(v.st==='Running'?' (на работающей машине — память тоже сохранена)':'')+'.'); ok('SNP'); }
+      if(a==='restore'){ log(v.n+': «'+v.snaps[v.snaps.length-1]+'» — состояние восстановлено. Изменения после snapshot отменены.'); if(v.snapRam) v.ram=v.snapRam; }
+      if(a==='clone'){ var cn=v.n+'-klon'; if(V.some(function(x){return x.n===cn;})){log(cn+' уже есть.');return;} V.push({n:cn,os:v.os,ram:v.ram,cpu:v.cpu,dsk:v.dsk,dt:v.dt,net:v.net,st:'PoweredOff',snaps:[],use:0.2}); log(cn+' создан (связанный клон: хранятся только различия, ~0.2 ГБ). Внимание: дайте сетевой карте клона новый MAC-адрес!'); ok('CLN'); }
+      if(a==='del'){ log(v.n+' и её файлы дисков удалены.'); V.splice(i,1); }
       draw(); });
-    q('.a06-vtx').addEventListener('change',function(){ log('BIOS: VT-x '+(this.value==='1'?'yoqildi':'o‘chirildi')+'. (Haqiqiy kompyuterda bu qayta yuklashni talab qiladi.)'); });
+    q('.a06-vtx').addEventListener('change',function(){ log('BIOS: VT-x '+(this.value==='1'?'yoqildi':'удалено')+'. (На настоящем компьютере для этого нужна перезагрузка.)'); });
     draw(); mis();
   })();
   </script>
@@ -832,68 +832,68 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a06-cli'); if(!w) return;
     var scr=w.querySelector('.a06-scr'), inp=w.querySelector('.a06-cmd');
-    var T=[['cr','<code>createvm --name srv1 --ostype Ubuntu_64 --register</code>'],['mo','<code>modifyvm srv1 --memory 2048 --cpus 2</code>'],['md','<code>createmedium disk --filename srv1.vdi --size 20480</code>'],['sc','<code>storagectl srv1 --name SATA --add sata</code>'],['sa','<code>storageattach srv1 --storagectl SATA --port 0 --device 0 --type hdd --medium srv1.vdi</code>'],['pf','<code>modifyvm srv1 --natpf1 "ssh,tcp,,2222,,22"</code>'],['st','<code>startvm srv1 --type headless</code>'],['rv','<code>list runningvms</code>'],['sn','<code>snapshot srv1 take toza</code>'],['of','<code>controlvm srv1 acpipowerbutton</code> yoki <code>poweroff</code>']];
+    var T=[['cr','<code>createvm --name srv1 --ostype Ubuntu_64 --register</code>'],['mo','<code>modifyvm srv1 --memory 2048 --cpus 2</code>'],['md','<code>createmedium disk --filename srv1.vdi --size 20480</code>'],['sc','<code>storagectl srv1 --name SATA --add sata</code>'],['sa','<code>storageattach srv1 --storagectl SATA --port 0 --device 0 --type hdd --medium srv1.vdi</code>'],['pf','<code>modifyvm srv1 --natpf1 "ssh,tcp,,2222,,22"</code>'],['st','<code>startvm srv1 --type headless</code>'],['rv','<code>list runningvms</code>'],['sn','<code>snapshot srv1 take toza</code>'],['of','<code>controlvm srv1 acpipowerbutton</code> или <code>poweroff</code>']];
     var done={}, VM={}, DISK={};
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){ var ul=w.querySelector('.a06-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+'VBoxManage '+t[1]; ul.appendChild(li); if(done[t[0]])c++; }); if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Siz VM’ni to‘liq buyruq satridan yaratib, boshqardingiz!'; ul.appendChild(li);} }
+    function tasks(){ var ul=w.querySelector('.a06-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){ var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+'VBoxManage '+t[1]; ul.appendChild(li); if(done[t[0]])c++; }); if(c===T.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Вы полностью создали VM из командной строки и управляли ею!'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function uid(){ var h='0123456789abcdef', s=''; for(var i=0;i<32;i++) s+=h[Math.floor(Math.random()*16)]; return s.slice(0,8)+'-'+s.slice(8,12)+'-'+s.slice(12,16)+'-'+s.slice(16,20)+'-'+s.slice(20); }
     function arg(a,k){ var i=a.indexOf(k); return i>=0?a[i+1]:null; }
     function need(n){ if(!VM[n]){ out('VBoxManage: error: Could not find a registered machine named \''+n+'\''); return null;} return VM[n]; }
     function run(c){
       out('PS C:\\lab> '+c); var s=c.trim(); if(!s) return; if(s==='clear'||s==='cls'){scr.textContent='';return;}
-      if(s==='help'){ out('Namuna: VBoxManage list vms | VBoxManage showvminfo srv1 | VBoxManage controlvm srv1 pause|resume|savestate|poweroff|acpipowerbutton | VBoxManage snapshot srv1 list | VBoxManage --version'); return; }
+      if(s==='help'){ out('Примеры: VBoxManage list vms | VBoxManage showvminfo srv1 | VBoxManage controlvm srv1 pause|resume|savestate|poweroff|acpipowerbutton | VBoxManage snapshot srv1 list | VBoxManage --version'); return; }
       var a=s.match(/"[^"]*"|\S+/g).map(function(x){return x.replace(/^"|"$/g,'');});
-      if(!/^vboxmanage(\.exe)?$/i.test(a[0])){ out(a[0]+' : The term \''+a[0]+'\' is not recognized as a cmdlet or program. (trenajor: buyruq VBoxManage bilan boshlanadi)'); return; }
+      if(!/^vboxmanage(\.exe)?$/i.test(a[0])){ out(a[0]+' : The term \''+a[0]+'\' is not recognized as a cmdlet or program. (тренажёр: команда начинается с VBoxManage)'); return; }
       var cmd=a[1];
       if(cmd==='--version'){ out('7.x.x (trenajor)'); return; }
-      if(cmd==='list'){ if(a[2]==='vms'){ var k=Object.keys(VM); out(k.length?k.map(function(n){return '"'+n+'" {'+VM[n].id+'}';}).join('\n'):'(bo‘sh)'); return; }
+      if(cmd==='list'){ if(a[2]==='vms'){ var k=Object.keys(VM); out(k.length?k.map(function(n){return '"'+n+'" {'+VM[n].id+'}';}).join('\n'):'(пусто)'); return; }
         if(a[2]==='runningvms'){ var r=Object.keys(VM).filter(function(n){return VM[n].st==='running';}); out(r.length?r.map(function(n){return '"'+n+'" {'+VM[n].id+'}';}).join('\n'):''); if(r.indexOf('srv1')>=0) ok('rv'); return; }
-        if(a[2]==='ostypes'){ out('ID: Ubuntu_64   Description: Ubuntu (64-bit)\nID: Debian_64   Description: Debian (64-bit)\nID: Windows10_64 Description: Windows 10 (64-bit)\n... (qisqartirilgan)'); return; } }
-      if(cmd==='createvm'){ var n=arg(a,'--name'), os=arg(a,'--ostype'); if(!n){out('VBoxManage: error: --name talab qilinadi');return;} if(VM[n]){out('VBoxManage: error: Machine settings file already exists');return;}
-        if(a.indexOf('--register')<0) out('(trenajor) --register qo‘shilmadi: VM fayli yaratildi, lekin ro‘yxatga olinmadi. Odatda --register yoziladi.');
-        else { VM[n]={id:uid(),os:os||'Other',mem:128,cpus:1,st:'poweroff',ctl:{},hdd:null,pf:[],snaps:[]}; out('Virtual machine \''+n+'\' is created and registered.\nUUID: '+VM[n].id+'\nSettings file: \'C:\\Users\\talaba\\VirtualBox VMs\\'+n+'\\'+n+'.vbox\''); if(n==='srv1'&&os==='Ubuntu_64') ok('cr'); else if(n==='srv1') out('(trenajor) --ostype Ubuntu_64 bo‘lishi kerak edi.'); }
+        if(a[2]==='ostypes'){ out('ID: Ubuntu_64   Description: Ubuntu (64-bit)\nID: Debian_64   Description: Debian (64-bit)\nID: Windows10_64 Description: Windows 10 (64-bit)\n... (сокращено)'); return; } }
+      if(cmd==='createvm'){ var n=arg(a,'--name'), os=arg(a,'--ostype'); if(!n){out('VBoxManage: error: требуется --name');return;} if(VM[n]){out('VBoxManage: error: Machine settings file already exists');return;}
+        if(a.indexOf('--register')<0) out('(тренажёр) --register не добавлен: файл VM создан, но не зарегистрирован. Обычно пишут --register.');
+        else { VM[n]={id:uid(),os:os||'Other',mem:128,cpus:1,st:'poweroff',ctl:{},hdd:null,pf:[],snaps:[]}; out('Virtual machine \''+n+'\' is created and registered.\nUUID: '+VM[n].id+'\nSettings file: \'C:\\Users\\talaba\\VirtualBox VMs\\'+n+'\\'+n+'.vbox\''); if(n==='srv1'&&os==='Ubuntu_64') ok('cr'); else if(n==='srv1') out('(тренажёр) Нужно было --ostype Ubuntu_64.'); }
         return; }
-      if(cmd==='modifyvm'){ var v=need(a[2]); if(!v) return; if(v.st==='running'){ out('VBoxManage: error: The machine \''+a[2]+'\' is already locked for a session (or being unlocked)\n(trenajor) Ishlab turgan VM sozlamasini o‘zgartirib bo‘lmaydi — avval o‘chiring.'); return; }
+      if(cmd==='modifyvm'){ var v=need(a[2]); if(!v) return; if(v.st==='running'){ out('VBoxManage: error: The machine \''+a[2]+'\' is already locked for a session (or being unlocked)\n(тренажёр) Настройки работающей VM менять нельзя — сначала выключите её.'); return; }
         var m=arg(a,'--memory'), cp=arg(a,'--cpus'), pf=arg(a,'--natpf1'), ch=false;
-        if(m){ if(!/^\d+$/.test(m)){out('VBoxManage: error: --memory MB da butun son');return;} v.mem=+m; ch=true; }
-        if(cp){ if(!/^\d+$/.test(cp)||+cp<1){out('VBoxManage: error: --cpus musbat butun son');return;} v.cpus=+cp; ch=true; }
-        if(pf){ var p=pf.split(','); if(p.length!==6||['tcp','udp'].indexOf(p[1])<0){ out('VBoxManage: error: format: "nom,tcp,hostIP,hostPort,guestIP,guestPort", masalan "ssh,tcp,,2222,,22"'); return; } v.pf.push(pf); ch=true; if(p[1]==='tcp'&&p[3]==='2222'&&p[5]==='22') ok('pf'); }
-        if(!ch){ out('(trenajor) Hech narsa o‘zgarmadi. --memory, --cpus yoki --natpf1 kalitlaridan foydalaning.'); return; }
+        if(m){ if(!/^\d+$/.test(m)){out('VBoxManage: error: --memory — целое число в МБ');return;} v.mem=+m; ch=true; }
+        if(cp){ if(!/^\d+$/.test(cp)||+cp<1){out('VBoxManage: error: --cpus — целое положительное число');return;} v.cpus=+cp; ch=true; }
+        if(pf){ var p=pf.split(','); if(p.length!==6||['tcp','udp'].indexOf(p[1])<0){ out('VBoxManage: error: формат: "nom,tcp,hostIP,hostPort,guestIP,guestPort", например "ssh,tcp,,2222,,22"'); return; } v.pf.push(pf); ch=true; if(p[1]==='tcp'&&p[3]==='2222'&&p[5]==='22') ok('pf'); }
+        if(!ch){ out('(тренажёр) Ничего не изменилось. Используйте ключи --memory, --cpus или --natpf1.'); return; }
         if(a[2]==='srv1'&&v.mem===2048&&v.cpus===2) ok('mo'); return; }
-      if(cmd==='createmedium'||cmd==='createhd'){ var f=arg(a,'--filename'), sz=arg(a,'--size'); if(!f||!sz){out('VBoxManage: error: --filename va --size (MB) talab qilinadi');return;} if(!/^\d+$/.test(sz)){out('VBoxManage: error: --size MB da butun son');return;}
-        DISK[f]=+sz; out('0%...10%...20%...30%...40%...50%...60%...70%...80%...90%...100%\nMedium created. UUID: '+uid()); if(+sz<1024) out('(trenajor) Diqqat: --size megabaytda! '+sz+' MB juda kichik.'); if(f==='srv1.vdi'&&+sz===20480) ok('md'); return; }
-      if(cmd==='storagectl'){ var v2=need(a[2]); if(!v2) return; var nm=arg(a,'--name'), ad=arg(a,'--add'); if(!nm||!ad){out('VBoxManage: error: --name va --add talab qilinadi');return;} v2.ctl[nm]=ad; if(a[2]==='srv1'&&ad==='sata') ok('sc'); return; }
+      if(cmd==='createmedium'||cmd==='createhd'){ var f=arg(a,'--filename'), sz=arg(a,'--size'); if(!f||!sz){out('VBoxManage: error: требуются --filename и --size (МБ)');return;} if(!/^\d+$/.test(sz)){out('VBoxManage: error: --size — целое число в МБ');return;}
+        DISK[f]=+sz; out('0%...10%...20%...30%...40%...50%...60%...70%...80%...90%...100%\nMedium created. UUID: '+uid()); if(+sz<1024) out('(тренажёр) Внимание: --size задаётся в мегабайтах! '+sz+' МБ — слишком мало.'); if(f==='srv1.vdi'&&+sz===20480) ok('md'); return; }
+      if(cmd==='storagectl'){ var v2=need(a[2]); if(!v2) return; var nm=arg(a,'--name'), ad=arg(a,'--add'); if(!nm||!ad){out('VBoxManage: error: требуются --name и --add');return;} v2.ctl[nm]=ad; if(a[2]==='srv1'&&ad==='sata') ok('sc'); return; }
       if(cmd==='storageattach'){ var v3=need(a[2]); if(!v3) return; var ct=arg(a,'--storagectl'), md=arg(a,'--medium'), ty=arg(a,'--type'); if(!v3.ctl[ct]){ out('VBoxManage: error: Could not find a controller named \''+ct+'\''); return; } if(md && DISK[md]===undefined){ out('VBoxManage: error: Could not find file for the medium \''+md+'\''); return; }
         if(ty==='hdd'){ v3.hdd=md; if(a[2]==='srv1') ok('sa'); } return; }
       if(cmd==='startvm'){ var v4=need(a[2]); if(!v4) return; if(v4.st==='running'){out('VBoxManage: error: The machine \''+a[2]+'\' is already locked by a session');return;} var ty2=arg(a,'--type')||'gui';
-        out('Waiting for VM "'+a[2]+'" to power on...\nVM "'+a[2]+'" has been successfully started.'); if(!v4.hdd) out('(trenajor) VM’da disk yo‘q — mehmon OT yuklanmaydi, faqat «No bootable medium» ko‘rinadi.'); v4.st='running'; if(a[2]==='srv1'&&ty2==='headless') ok('st'); else if(a[2]==='srv1') out('(trenajor) Serverlar odatda --type headless (oynasiz) ishga tushiriladi.'); return; }
+        out('Waiting for VM "'+a[2]+'" to power on...\nVM "'+a[2]+'" has been successfully started.'); if(!v4.hdd) out('(тренажёр) В VM нет диска — гостевая ОС не загрузится, будет только «No bootable medium».'); v4.st='running'; if(a[2]==='srv1'&&ty2==='headless') ok('st'); else if(a[2]==='srv1') out('(тренажёр) Серверы обычно запускают с --type headless (без окна).'); return; }
       if(cmd==='controlvm'){ var v5=need(a[2]); if(!v5) return; var op=a[3];
         if(v5.st==='poweroff'||v5.st==='saved'){ out('VBoxManage: error: Machine \''+a[2]+'\' is not currently running'); return; }
         if(op==='pause'){v5.st='paused'; return;} if(op==='resume'){ if(v5.st!=='paused'){out('VBoxManage: error: VM is not paused');return;} v5.st='running'; return;}
         if(op==='savestate'){v5.st='saved'; out('0%...100%'); return;} if(op==='poweroff'||op==='acpipowerbutton'){ v5.st='poweroff'; if(op==='poweroff') out('0%...100%'); if(a[2]==='srv1') ok('of'); return; }
-        out('VBoxManage: error: noma’lum amal. pause | resume | savestate | poweroff | acpipowerbutton'); return; }
+        out('VBoxManage: error: неизвестное действие. pause | resume | savestate | poweroff | acpipowerbutton'); return; }
       if(cmd==='snapshot'){ var v6=need(a[2]); if(!v6) return; var sop=a[3];
-        if(sop==='take'){ if(!a[4]){out('VBoxManage: error: snapshot nomi kerak');return;} v6.snaps.push(a[4]); out('0%...10%...20%...30%...40%...50%...60%...70%...80%...90%...100%\nSnapshot taken. UUID: '+uid()); if(a[2]==='srv1'&&a[4]==='toza') ok('sn'); return; }
+        if(sop==='take'){ if(!a[4]){out('VBoxManage: error: требуется имя snapshot');return;} v6.snaps.push(a[4]); out('0%...10%...20%...30%...40%...50%...60%...70%...80%...90%...100%\nSnapshot taken. UUID: '+uid()); if(a[2]==='srv1'&&a[4]==='toza') ok('sn'); return; }
         if(sop==='list'){ out(v6.snaps.length?v6.snaps.map(function(x,i){return '   Name: '+x+(i===v6.snaps.length-1?' *':'');}).join('\n'):'This machine does not have any snapshots'); return; }
         if(sop==='restore'){ if(v6.st==='running'){out('VBoxManage: error: Cannot restore a snapshot while the machine is running');return;} if(v6.snaps.indexOf(a[4])<0){out('VBoxManage: error: Could not find a snapshot named \''+a[4]+'\'');return;} out('Restoring snapshot \''+a[4]+'\'\n0%...100%'); return; } }
       if(cmd==='showvminfo'){ var v7=need(a[2]); if(!v7) return; out('Name:            '+a[2]+'\nGuest OS:        '+v7.os+'\nUUID:            '+v7.id+'\nMemory size:     '+v7.mem+'MB\nNumber of CPUs:  '+v7.cpus+'\nState:           '+({running:'running',poweroff:'powered off',paused:'paused',saved:'saved'})[v7.st]+'\nStorage Controllers: '+(Object.keys(v7.ctl).join(', ')||'—')+'\nHDD:             '+(v7.hdd||'—')+'\nNIC 1 Rule(s):   '+(v7.pf.join('; ')||'—')+'\nSnapshots:       '+(v7.snaps.join(', ')||'—')); return; }
-      if(cmd==='unregistervm'){ var v8=need(a[2]); if(!v8) return; if(v8.st==='running'){out('VBoxManage: error: Cannot unregister the machine \''+a[2]+'\' while it is locked');return;} delete VM[a[2]]; out(a.indexOf('--delete')>=0?'0%...100% (VM va fayllari o‘chirildi)':'VM ro‘yxatdan chiqarildi (fayllar diskda qoldi)'); return; }
+      if(cmd==='unregistervm'){ var v8=need(a[2]); if(!v8) return; if(v8.st==='running'){out('VBoxManage: error: Cannot unregister the machine \''+a[2]+'\' while it is locked');return;} delete VM[a[2]]; out(a.indexOf('--delete')>=0?'0%...100% (VM и её файлы удалены)':'VM снята с регистрации (файлы остались на диске)'); return; }
       out('VBoxManage: error: Unknown command \''+(cmd||'')+'\' (trenajor: help)');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a06-run').addEventListener('click',go);
-    out('Windows PowerShell (trenajor). VirtualBox papkasi PATH’ga qo‘shilgan.'); tasks();
+    out('Windows PowerShell (тренажёр). Папка VirtualBox добавлена в PATH.'); tasks();
   })();
   </script>
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Dinamik disk","task":"<p>Dinamik 50 GB disk yaratildi va unga 7 GB hajmli OT o‘rnatildi.</p>","predict":{"q":"Host SSD’da disk fayli taxminan qancha joy egallaydi?","o":["≈ 7 GB","50 GB","0 GB","100 GB"],"a":0},"result":"≈ 7 GB (biroz ko‘proq)","why":"Dinamik disk faqat yozilgan ma’lumot hajmicha o‘sadi.","more":"Lekin fayl o‘chirilsa ham disk fayli avtomatik kichraymaydi — buning uchun alohida siqish (compact) amali bor."},
-   {"t":"Ishlab turgan VM sozlamasi","task":"<p>VM ishlab turganida <code>VBoxManage modifyvm srv1 --memory 4096</code> bajarildi.</p>","predict":{"q":"Nima bo‘ladi?","o":["RAM darhol 4 GB bo‘ladi","Xato: mashina sessiya bilan band (locked)","VM qayta yuklanadi","Disk kattalashadi"],"a":1},"result":"Xato — VM band","why":"Ko‘pchilik apparat sozlamalari faqat o‘chiq VM’da o‘zgartiriladi.","more":"Ishlab turgan VM uchun <code>controlvm</code> buyrug‘i bilan faqat ayrim narsalarni o‘zgartirish mumkin."},
-   {"t":"Save state","task":"<p>Talaba VM’da matn yozayotib, faylni saqlamasdan «Save state» bilan yopdi. Ertasi kuni VM’ni yoqdi.</p>","predict":{"q":"Matn bilan nima bo‘ladi?","o":["Yo‘qolgan","Aynan qolgan joyida, ochiq oynada turadi","Faqat sarlavha qoladi","VM qayta o‘rnatiladi"],"a":1},"result":"Hammasi joyida","why":"Save state butun xotira holatini diskka yozadi — xuddi noutbukni «uxlatish» kabi.","more":"Majburiy o‘chirishda (Power off) esa saqlanmagan matn yo‘qolardi."},
-   {"t":"Klon va tarmoq","task":"<p>Bridged rejimdagi VM to‘liq klonlandi, lekin «MAC manzillarni yangilash» tanlanmadi. Ikkala VM bir vaqtda yoqildi.</p>","predict":{"q":"Ehtimoliy muammo?","o":["Hech qanday","Ikki qurilma bir xil MAC bilan — tarmoqda IP to‘qnashuvi va uzilishlar","Klon ishga tushmaydi","Disk o‘chadi"],"a":1},"result":"MAC/IP to‘qnashuvi","why":"Bir tarmoqda bir xil MAC manzil ikki qurilmada bo‘lmasligi kerak.","more":"Klonlashda «Barcha tarmoq adapterlari uchun yangi MAC manzil» variantini tanlang."}]
+  [{"t":"Динамический диск","task":"<p>Создали динамический диск на 50 ГБ и установили на него ОС объёмом 7 ГБ.</p>","predict":{"q":"Примерно сколько места займёт файл диска на SSD host?","o":["≈ 7 GB","50 GB","0 GB","100 GB"],"a":0},"result":"≈ 7 ГБ (чуть больше)","why":"Динамический диск растёт только по объёму записанных данных.","more":"Но при удалении файлов файл диска сам не уменьшается — для этого есть отдельная операция сжатия (compact)."},
+   {"t":"Настройка работающей ВМ","task":"<p>Во время работы ВМ выполнили <code>VBoxManage modifyvm srv1 --memory 4096</code>.</p>","predict":{"q":"Что произойдёт?","o":["RAM сразу станет 4 ГБ","Ошибка: машина занята сессией (locked)","VM перезагрузится","Диск увеличится"],"a":1},"result":"Ошибка — ВМ занята","why":"Большинство аппаратных настроек меняются только у выключенной VM.","more":"У работающей VM командой <code>controlvm</code> можно изменить лишь некоторые вещи."},
+   {"t":"Save state","task":"<p>Студент набирал текст в VM и, не сохранив файл, закрыл её через «Save state». На следующий день он включил VM.</p>","predict":{"q":"Что будет с текстом?","o":["Он пропал","Остался на месте, в открытом окне","Останется только заголовок","VM переустановится"],"a":1},"result":"Всё в порядке","why":"Save state записывает всё состояние памяти на диск — как «сон» у ноутбука.","more":"А при принудительном выключении (Power off) несохранённый текст пропал бы."},
+   {"t":"Клон и сеть","task":"<p>VM в режиме Bridged полностью клонировали, но «обновить MAC-адреса» не выбрали. Обе VM запустили одновременно.</p>","predict":{"q":"Возможная проблема?","o":["Никакой","Два устройства с одним MAC — конфликт IP и обрывы в сети","Клон не запускается","Диск сотрётся"],"a":1},"result":"Конфликт MAC/IP","why":"В одной сети не должно быть двух устройств с одинаковым MAC-адресом.","more":"При клонировании выберите «Новые MAC-адреса для всех сетевых адаптеров»."}]
   </script></div>
 </section>
 
@@ -903,12 +903,12 @@ code{color:var(--accent)}
 
   <h3>1. Сетевой режим ↔ назначение</h3>
   <div class="w-match" data-title="Сетевые режимы VirtualBox"><script type="application/json">
-  [["NAT","VM internetga chiqadi, tashqaridan esa faqat port yo‘naltirish orqali ko‘rinadi"],["Bridged","VM lokal tarmoqda alohida kompyuterdek o‘z IP manziliga ega"],["Host-only","Faqat host va VM’lar o‘zaro bog‘lanadi, internet yo‘q"],["Internal","Faqat bir xil ichki tarmoqdagi VM’lar o‘zaro bog‘lanadi"],["Port forwarding 2222 → 22","Host’ning 2222-portiga ulanish VM’dagi SSH’ga yo‘naltiriladi"],["NAT Network","Bir nechta VM umumiy NAT tarmog‘ida bir-birini ko‘radi va internetga chiqadi"]]
+  [["NAT","VM выходит в интернет, а снаружи видна только через проброс портов"],["Bridged","VM имеет в локальной сети свой IP-адрес, как отдельный компьютер"],["Host-only","Связаны только host и VM, интернета нет"],["Internal","Связаны только VM из одной внутренней сети"],["Port forwarding 2222 → 22","Подключение к порту 2222 host перенаправляется на SSH в VM"],["NAT Network","Несколько VM видят друг друга в общей NAT-сети и выходят в интернет"]]
   </script></div>
 
   <h3>2. Порядок создания ВМ</h3>
   <div class="w-order" data-title="Создание новой ВМ в VirtualBox"><script type="application/json">
-  ["BIOS/UEFI’da apparat virtualizatsiyasi yoqilganini tekshirish","VirtualBox’da «Yaratish»: nom, papka, OT turi va versiyasi","RAM va vCPU miqdorini tanlash","Virtual disk yaratish: VDI, dinamik, hajmi","Saqlash bo‘limida optik diskka OT ISO obrazini ulash","Tarmoq adapteri rejimini (NAT) va kerak bo‘lsa port yo‘naltirishni sozlash","VM’ni ishga tushirib, o‘rnatish menyusi ochilganini tekshirish","Toza holat uchun snapshot olish"]
+  ["Проверить, что в BIOS/UEFI включена аппаратная виртуализация","«Создать» в VirtualBox: имя, папка, тип и версия ОС","Выбрать объём RAM и количество vCPU","Создать виртуальный диск: VDI, динамический, размер","В разделе «Носители» подключить ISO-образ ОС к оптическому диску","Настроить режим сетевого адаптера (NAT) и при необходимости проброс портов","Запустить VM и проверить, что открылось меню установки","Сделать snapshot чистого состояния"]
   </script></div>
 
   <h3>3. Хватит ли памяти хоста?</h3>
@@ -917,7 +917,7 @@ code{color:var(--accent)}
 host = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"16384\n3\nubuntu 2048\nwin 4096\ndebian 1024","out":"VM’lar uchun: 7168 MB / 12288 MB\nHammasi sig‘adi"},{"in":"8192\n2\na 4096\nb 2048","out":"VM’lar uchun: 6144 MB / 4096 MB\nYetmaydi: 2048 MB ortiqcha"},{"in":"8192\n1\nx 4096","out":"VM’lar uchun: 4096 MB / 4096 MB\nHammasi sig‘adi","nom":"aynan chegara"}]</script>
+  <script type="application/json" class="testlar">[{"in":"16384\n3\nubuntu 2048\nwin 4096\ndebian 1024","out":"VM’lar uchun: 7168 MB / 12288 MB\nHammasi sig‘adi"},{"in":"8192\n2\na 4096\nb 2048","out":"VM’lar uchun: 6144 MB / 4096 MB\nYetmaydi: 2048 MB ortiqcha"},{"in":"8192\n1\nx 4096","out":"VM’lar uchun: 4096 MB / 4096 MB\nHammasi sig‘adi","nom":"ровно граница"}]</script>
   <script type="text/plain" class="yechim">
 host = int(input())
 n = int(input())
@@ -939,7 +939,7 @@ else:
 hajm = float(input())
 yozilgan = float(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"50\n7.5","out":"Qat’iy: 50.0 GB\nDinamik: 7.5 GB\nTejaldi: 42.5 GB"},{"in":"20\n20","out":"Qat’iy: 20.0 GB\nDinamik: 20.0 GB\nTejaldi: 0.0 GB"},{"in":"25\n0.8","out":"Qat’iy: 25.0 GB\nDinamik: 0.8 GB\nTejaldi: 24.2 GB"},{"in":"10\n12","out":"Qat’iy: 10.0 GB\nDinamik: 10.0 GB\nTejaldi: 0.0 GB","nom":"hajmdan oshmaydi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"50\n7.5","out":"Qat’iy: 50.0 GB\nDinamik: 7.5 GB\nTejaldi: 42.5 GB"},{"in":"20\n20","out":"Qat’iy: 20.0 GB\nDinamik: 20.0 GB\nTejaldi: 0.0 GB"},{"in":"25\n0.8","out":"Qat’iy: 25.0 GB\nDinamik: 0.8 GB\nTejaldi: 24.2 GB"},{"in":"10\n12","out":"Qat’iy: 10.0 GB\nDinamik: 10.0 GB\nTejaldi: 0.0 GB","nom":"не превышает объём"}]</script>
   <script type="text/plain" class="yechim">
 hajm = float(input())
 yozilgan = float(input())
@@ -955,7 +955,7 @@ print(f"Tejaldi: {hajm - dinamik:.1f} GB")
 baza = float(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10\n3\n1.5\n0.8\n2.2","out":"Jami disk: 14.5 GB\nSnapshotlar ulushi: 31.0%"},{"in":"20\n0","out":"Jami disk: 20.0 GB\nSnapshotlar ulushi: 0.0%","nom":"snapshot yo‘q"},{"in":"8\n2\n2\n2","out":"Jami disk: 12.0 GB\nSnapshotlar ulushi: 33.3%"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10\n3\n1.5\n0.8\n2.2","out":"Jami disk: 14.5 GB\nSnapshotlar ulushi: 31.0%"},{"in":"20\n0","out":"Jami disk: 20.0 GB\nSnapshotlar ulushi: 0.0%","nom":"снимков нет"},{"in":"8\n2\n2\n2","out":"Jami disk: 12.0 GB\nSnapshotlar ulushi: 33.3%"}]</script>
   <script type="text/plain" class="yechim">
 baza = float(input())
 n = int(input())
@@ -1038,7 +1038,7 @@ else:
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
     <tr><td>VT-x/AMD-V отключена</td><td>Можно выбрать только 32-битную ОС или ВМ не запускается</td><td>Включить виртуализацию в BIOS/UEFI</td></tr>
     <tr><td>Отдать ВМ большую часть RAM хоста</td><td>И хост, и ВМ тормозят, «зависают»</td><td>Оставлять хосту не менее 4 ГБ; держаться зелёной зоны ползунка</td></tr>
-    <tr><td>Указать размер диска в ГБ вместо МБ (<code>--size 20</code>)</td><td>«Диск» на 20 МБ — ОС не установится</td><td><code>--size 20480</code> (МБ)</td></tr>
+    <tr><td>Указать размер диска в ГБ вместо МБ (<code>--size 20</code>)</td><td>«Диск» на 20 МБ — ОС не установится</td><td><code>--size 20480</code> (MB)</td></tr>
     <tr><td>Всегда закрывать ВМ «Принудительным выключением»</td><td>Повреждение файловой системы, потеря несохранённых данных</td><td>Выключать изнутри гостевой ОС или сигналом ACPI</td></tr>
     <tr><td>Считать snapshot резервной копией</td><td>Если основной диск повреждён или удалён, snapshot тоже непригодны</td><td>Экспортировать важную ВМ в <code>.ova</code> или скопировать на отдельный диск</td></tr>
     <tr><td>Бесконечно накапливать snapshot</td><td>Заканчивается место на диске, ВМ замедляется</td><td>Удалять (объединять) ненужные snapshot</td></tr>
@@ -1077,7 +1077,7 @@ print(f"VBoxManage modifyvm {nom} --memory {mb} --cpus {cpu}")
 host = int(input())
 oqim = int(input())
     </script>
-    <script type="application/json" class="testlar">[{"in":"16384\n8\nweb 2048 2\ndb 4096 2\ntest 1024 1\ntamom","out":"web: OK\ndb: OK\ntest: OK\nJami RAM (OK): 7168 MB / 12288 MB\nHammasi bir vaqtda ishlay oladi"},{"in":"8192\n4\nwin 4096 2\nubuntu 2048 2\nbig 8192 2\nmonster 1024 8\ntamom","out":"win: OK\nubuntu: OK\nbig: XATO — RAM hostga sig‘maydi\nmonster: XATO — vCPU hostdagidan ko‘p\nJami RAM (OK): 6144 MB / 4096 MB\nBir vaqtda ishlatib bo‘lmaydi: 2048 MB ortiqcha"},{"in":"16384\n4\na 4096 2\nb 4096 2\nc 4096 2\ntamom","out":"a: OK\nb: OK\nc: OK\nJami RAM (OK): 12288 MB / 12288 MB\nHammasi bir vaqtda ishlay oladi\nDiqqat: jami 6 vCPU — 4 ta oqimdan ko‘p","nom":"vCPU ortiqcha band"},{"in":"8192\n8\ntamom","out":"Jami RAM (OK): 0 MB / 4096 MB\nHammasi bir vaqtda ishlay oladi","nom":"bo‘sh ro‘yxat"}]</script>
+    <script type="application/json" class="testlar">[{"in":"16384\n8\nweb 2048 2\ndb 4096 2\ntest 1024 1\ntamom","out":"web: OK\ndb: OK\ntest: OK\nJami RAM (OK): 7168 MB / 12288 MB\nHammasi bir vaqtda ishlay oladi"},{"in":"8192\n4\nwin 4096 2\nubuntu 2048 2\nbig 8192 2\nmonster 1024 8\ntamom","out":"win: OK\nubuntu: OK\nbig: XATO — RAM hostga sig‘maydi\nmonster: XATO — vCPU hostdagidan ko‘p\nJami RAM (OK): 6144 MB / 4096 MB\nBir vaqtda ishlatib bo‘lmaydi: 2048 MB ortiqcha"},{"in":"16384\n4\na 4096 2\nb 4096 2\nc 4096 2\ntamom","out":"a: OK\nb: OK\nc: OK\nJami RAM (OK): 12288 MB / 12288 MB\nHammasi bir vaqtda ishlay oladi\nDiqqat: jami 6 vCPU — 4 ta oqimdan ko‘p","nom":"vCPU заняты с избытком"},{"in":"8192\n8\ntamom","out":"Jami RAM (OK): 0 MB / 4096 MB\nHammasi bir vaqtda ishlay oladi","nom":"пустой список"}]</script>
     <script type="text/plain" class="yechim">
 host = int(input())
 oqim = int(input())
@@ -1124,11 +1124,11 @@ if cpu_ok > oqim:
     <div><span class="e">:ik-talaba:</span><b>Курсовая работа</b>Запускать Linux, Windows и тестовый сервер бок о бок на одном ноутбуке — без покупки дополнительного компьютера.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"VirtualBox qaysi turdagi gipervizor?","o":["2-tur (hosted)","1-tur (bare-metal)","Konteyner dvigateli","Emulyator emas, OT"],"a":0,"e":"U host OT ustida dastur sifatida ishlaydi."},
-   {"q":"VM’ni lokal tarmoqdagi boshqa kompyuterlar alohida qurilma sifatida ko‘rishi uchun qaysi rejim kerak?","o":["Bridged","NAT","Internal","Host-only"],"a":0,"e":"Bridged rejimda VM router’dan o‘z IP manzilini oladi."},
-   {"q":"«Save state» va «Power off» farqi?","o":["Save state xotira holatini saqlaydi, Power off esa majburiy o‘chiradi","Hech qanday farq yo‘q","Power off snapshot oladi","Save state VM’ni o‘chirib yuboradi"],"a":0,"e":"Save state — uxlatish, Power off — vilkani sug‘urish."},
-   {"q":"<code>VBoxManage createmedium disk --filename a.vdi --size 30720</code> qanday disk yaratadi?","o":["30 GB","30 MB","30 TB","3 GB"],"a":0,"e":"--size megabaytda: 30720 / 1024 = 30 GB."},
-   {"q":"Snapshot haqida qaysi fikr to‘g‘ri?","o":["Tez qaytish uchun qulay, lekin zaxira nusxa o‘rnini bosmaydi","U asosiy diskdan mustaqil zaxira","Faqat ishlab turgan VM’da olinadi","Disk joyini bo‘shatadi"],"a":0,"e":"Snapshot asosiy diskka bog‘liq; to‘liq zaxira — eksport yoki alohida nusxa."}]
+  [{"q":"Гипервизор какого типа VirtualBox?","o":["2-й тип (hosted)","1-й тип (bare-metal)","Движок контейнеров","Не эмулятор, а ОС"],"a":0,"e":"Он работает поверх хостовой ОС как программа."},
+   {"q":"Какой режим нужен, чтобы другие компьютеры локальной сети видели VM как отдельное устройство?","o":["Bridged","NAT","Internal","Host-only"],"a":0,"e":"В режиме Bridged VM получает собственный IP-адрес от роутера."},
+   {"q":"Чем отличаются «Save state» и «Power off»?","o":["Save state сохраняет состояние памяти, а Power off выключает принудительно","Никакой разницы нет","Power off делает snapshot","Save state удаляет VM"],"a":0,"e":"Save state — усыпить, Power off — выдернуть вилку."},
+   {"q":"Какой диск создаёт <code>VBoxManage createmedium disk --filename a.vdi --size 30720</code>?","o":["30 GB","30 MB","30 TB","3 GB"],"a":0,"e":"--size в мегабайтах: 30720 / 1024 = 30 ГБ."},
+   {"q":"Какое утверждение о snapshot верно?","o":["Удобен для быстрого возврата, но не заменяет резервную копию","Это резервная копия, независимая от основного диска","Делается только на работающей VM","Освобождает место на диске"],"a":0,"e":"Snapshot зависит от основного диска; полная резервная копия — это экспорт или отдельная копия."}]
   </script></div>
 </section>
 
@@ -1164,7 +1164,7 @@ if cpu_ok > oqim:
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Технологии виртуализации: сравнение виртуальных машин, гипервизоров и контейнеров»</b> (6 часов). Для задачи из своего варианта: 1) выберите подходящий гипервизор (1-го или 2-го типа) и обоснуйте выбор; 2) приведите в таблице конфигурацию ВМ (ОС, RAM, vCPU, диск, сетевой режим); 3) напишите последовательность команд VBoxManage (или CLI выбранного гипервизора); 4) можно ли выполнить ту же задачу в контейнере — сравните ВМ и контейнер по 5 критериям.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Kafedra uchun Moodle o‘quv platformasining sinov serveri.","Kiberxavfsizlik mashg‘uloti: hujumchi (Kali) va nishon (Ubuntu) VM’lari yopiq tarmoqda.","Windows uchun eski hisob-kitob dasturini zamonaviy kompyuterda ishlatish.","Talabalar uchun bir xil «toza» Python muhitli VM shablonini tarqatish.","Kichik ofis uchun fayl serveri (Samba) va printer serveri.","Veb-dasturchi uchun LAMP (Linux, Apache, MySQL, PHP) muhiti.","Ikki VM: web server va ma’lumotlar bazasi, faqat ular o‘zaro ko‘rinadi.","Telegram-bot backend’ini 24/7 ishlatuvchi kichik server (uyda).","Tarmoq kursi uchun router vazifasini bajaruvchi Linux VM.","Ma’lumotlar tahlili uchun Jupyter Notebook o‘rnatilgan VM.","Yangi OT versiyasini asosiy tizimga o‘rnatishdan oldin sinab ko‘rish.","Dasturiy ta’minotni bir nechta OT’da (Windows, Ubuntu, Debian) test qilish stendi."]
+  ["Тестовый сервер учебной платформы Moodle для кафедры.","Занятие по кибербезопасности: VM «атакующий» (Kali) и «цель» (Ubuntu) в закрытой сети.","Запуск старой бухгалтерской программы для Windows на современном компьютере.","Раздача студентам одинакового шаблона VM с «чистой» средой Python.","Файловый сервер (Samba) и сервер печати для небольшого офиса.","Среда LAMP (Linux, Apache, MySQL, PHP) для веб-разработчика.","Две VM: web-сервер и база данных, видят только друг друга.","Небольшой сервер (дома), круглосуточно держащий backend Telegram-бота.","Linux VM в роли маршрутизатора для курса по сетям.","VM с установленным Jupyter Notebook для анализа данных.","Опробовать новую версию ОС до установки на основную систему.","Стенд для тестирования ПО на нескольких ОС (Windows, Ubuntu, Debian)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1385,7 +1385,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1508,7 +1508,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

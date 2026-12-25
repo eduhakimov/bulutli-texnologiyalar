@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/1_Maruza_darslari/12_Serverless_Computing_va_Function_as_a_Service.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "bulut", "title": "Serverless Computing 与 Function as a Service", "lead": "你的Telegram机器人平时一天被调用200次，考试日每分钟5 000次。到了夜里——一次都没有。为此非得租一台24小时运行的服务器吗？采用<b>serverless</b>方式，你只需编写<b>函数</b>，何时运行、运行几个副本、在哪里运行由云决定，只按函数运行的毫秒数付费。本课你将借助模拟器学习FaaS模型、冷启动、事件驱动应用以及serverless的优缺点。", "duration": "2 个学时（80 分钟）", "goals": ["解释无服务器计算（serverless computing）的概念，说明它不是指“没有服务器”，而是指“服务器不由你管理”", "在示意图中标出无服务器架构的组成部分（API Gateway、函数、BaaS服务、事件源）", "解释FaaS模型中函数的生命周期：触发器、冷启动与热启动、缩容到零", "编写并测试handler(event, context)形式的简单HTTP函数", "在事件驱动方法中设计事件源及其对应的函数", "论证无服务器的优势、局限和经济性临界点（与常驻服务器相比）"], "plan": ["Serverless Computing的概念与架构", "Function as a Service（FaaS）模型", "Event-driven computing与无服务器应用", "无服务器技术的优势、局限与应用"], "file": "12_Serverless_Computing_va_Function_as_a_Service.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "bulut", "title": "Serverless Computing 与 Function as a Service", "lead": "你的Telegram机器人平时一天被调用200次，考试日每分钟5 000次。到了夜里——一次都没有。为此非得租一台24小时运行的服务器吗？采用<b>serverless</b>方式，你只需编写<b>函数</b>，何时运行、运行几个副本、在哪里运行由云决定，只按函数运行的毫秒数付费。本课你将借助模拟器学习FaaS模型、冷启动、事件驱动应用以及serverless的优缺点。", "duration": "2课时（80分钟）", "goals": ["解释无服务器计算（serverless computing）的概念，说明它不是指“没有服务器”，而是指“服务器不由你管理”", "在示意图中标出无服务器架构的组成部分（API Gateway、函数、BaaS服务、事件源）", "解释FaaS模型中函数的生命周期：触发器、冷启动与热启动、缩容到零", "编写并测试handler(event, context)形式的简单HTTP函数", "在事件驱动方法中设计事件源及其对应的函数", "论证无服务器的优势、局限和经济性临界点（与常驻服务器相比）"], "plan": ["Serverless Computing的概念与架构", "Function as a Service（FaaS）模型", "Event-driven computing与无服务器应用", "无服务器技术的优势、局限与应用"], "file": "12_Serverless_Computing_va_Function_as_a_Service.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -679,16 +679,16 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回想这个术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Serverless computing","d":"云计算模式，服务器的开发者无法看到或控制：资源配置，扩展和补丁由提供商负责，只为实际使用付费."},
-   {"t":"服务函数 （FaaS）","d":"服务可以下载代码以小函数的形式，并根据事件运行它们：AWS Lambda，Azure Functions，Google Cloud Run functions，Yandex Cloud Functions."},
-   {"t":"服务后台 （Backend as a Service）","d":"现有管理后端服务：身份验证，数据库，文件存储，推送消息 （例如 Firebase）."},
-   {"t":"触发器 （启动）","d":"调用函数的事件源： HTTP 请求，文件上传到仓库，下一个消息，定时器，数据库变更."},
-   {"t":"Handler","d":"Platforma chaqiradigan kirish funksiyasi. Python’da odatda: <code>def handler(event, context):</code> — event ichida voqea ma’lumoti keladi."},
-   {"t":"冷启动 （cold start）","d":"当一个新版本的函数从头开始时，它会增加延迟：分离环境，加载运行时间和代码，执行代码."},
-   {"t":"热启动","d":"请求会被传输到已经存在的副本中， 延迟很小."},
-   {"t":"缩放到零 （scale to zero）","d":"如果没有请求，函数的副本将被完全删除，并且不会被填充."},
-   {"t":"Stateless (holatsiz)","d":"Funksiya chaqiruvlar orasida o‘z xotirasida ma’lumot saqlashga tayanmaydi; holat tashqi bazada yoki omborda saqlanadi."},
-   {"t":"GB-soniya","d":"FaaS 的单位是：分配的内存 （GB） × 运行时间 （秒）. 512 MB 是 2 秒运行的函数，即 1 GB-秒."}
+   {"t":"无服务器计算（Serverless computing）","d":"开发者看不到也不管理服务器的云模型：资源分配、伸缩、打补丁由服务商负责，只按实际使用付费。"},
+   {"t":"FaaS（函数即服务）","d":"把代码以小函数形式上传并按事件触发运行的服务：AWS Lambda、Azure Functions、Google Cloud Run functions、Yandex Cloud Functions。"},
+   {"t":"BaaS（后端即服务）","d":"现成的托管后端服务：身份认证、数据库、文件存储、推送通知（例如 Firebase）。"},
+   {"t":"触发器（trigger）","d":"调用函数的事件源：HTTP 请求、文件上传到存储、队列消息、定时器、数据库变更。"},
+   {"t":"处理函数（Handler）","d":"平台调用的入口函数。Python 中通常是：<code>def handler(event, context):</code>——事件数据放在 event 中。"},
+   {"t":"冷启动（cold start）","d":"函数新实例从零启动时增加的延迟：分配环境、加载运行时和代码、执行初始化代码。"},
+   {"t":"热启动（warm start）","d":"请求落到已就绪的实例上——延迟很小。"},
+   {"t":"缩容到零（scale to zero）","d":"没有请求时函数实例完全关闭，不产生任何费用。"},
+   {"t":"无状态（stateless）","d":"函数不依赖在调用之间用自身内存保存数据；状态存放在外部数据库或存储中。"},
+   {"t":"GB·秒","d":"FaaS 计费单位：分配内存（GB）× 运行时间（秒）。512 MB 函数运行 2 秒即 1 GB·秒。"}
   ]
   </script></div>
 </section>
@@ -721,7 +721,7 @@ code{color:var(--accent)}
         <rect x="290" y="190" width="140" height="46" rx="10" fill="#fff" stroke="#EA580C" stroke-width="2"/><text x="360" y="210" font-weight="700" fill="#7C2D12">λ kunlik_hisobot()</text><text x="360" y="226" fill="#7C2D12" font-size="10.5">定时器（cron）</text>
         <rect x="480" y="20" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="40" fill="#334155" font-weight="700">NoSQL 数据库</text><text x="535" y="56" fill="#334155" font-size="10.5">BaaS</text>
         <rect x="480" y="105" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="125" fill="#334155" font-weight="700">对象存储</text><text x="535" y="141" fill="#334155" font-size="10.5">图片</text>
-        <rect x="480" y="190" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="210" fill="#334155" font-weight="700">消息队列</text><text x="535" y="226" fill="#334155" font-size="10.5">voqealar</text>
+        <rect x="480" y="190" width="110" height="46" rx="10" fill="#F1F5F9" stroke="#64748B"/><text x="535" y="210" fill="#334155" font-weight="700">消息队列</text><text x="535" y="226" fill="#334155" font-size="10.5">事件</text>
         <rect x="620" y="100" width="92" height="56" rx="12" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/><text x="666" y="124" font-weight="700" fill="#4C1D95">认证</text><text x="666" y="142" fill="#4C1D95" font-size="10.5">BaaS</text>
       </g>
       <g stroke="#64748B" stroke-width="1.7" fill="none">
@@ -746,10 +746,10 @@ code{color:var(--accent)}
   <div class="callout info"><span class="ct">你知道吗？</span><p>现代 FaaS 的开端通常追溯到 2014 年发布的 <b>AWS Lambda</b>。后来又出现了 Microsoft Azure Functions 和 Google Cloud Functions（现已并入 Cloud Run）。也有开源替代方案，例如运行在 Kubernetes 之上的 <b>Knative</b> 和 <b>OpenFaaS</b>：借助它们，你在自己的机房里也能搭建 serverless。</p></div>
 
   <div class="w-tf" data-title="快速检测：主题 12.1"><script type="application/json">
-  [{"s":"无服务器的应用程序完全不能在任何计算机上运行.","a":false,"e":"服务器是供应商管理的，你看不到它们."},
-   {"s":"无服务器可以被分为两部分： FaaS （功能） 和 BaaS （现有后端服务）.","a":true,"e":"例如，Lambda+DynamoDB或云功能+Firestore."},
-   {"s":"在 Serverless 中，程序员必须编写扩展规则 （添加多个服务器）.","a":false,"e":"自动扩展：平台将为每个并行请求提供一个副本 （在限制范围内）."},
-   {"s":"在无服务器的情况下，客户端对应用程序代码和数据安全负责.","a":true,"e":"你仍然拥有代码，权限和数据的共享责任模式."}]
+  [{"s":"无服务器应用完全没有服务器，也就是说不在任何计算机上运行。","a":false,"e":"服务器是有的，只是由服务商管理，你看不到。"},
+   {"s":"无服务器通常分为两部分：FaaS（函数）和 BaaS（现成后端服务）。","a":true,"e":"例如 Lambda + DynamoDB 或 Cloud Functions + Firestore。"},
+   {"s":"无服务器中开发者必须自己编写伸缩规则（添加多少服务器）。","a":false,"e":"伸缩是自动的：平台为每个并发请求分配实例（在限额内）。"},
+   {"s":"无服务器下，应用代码和数据安全仍由客户负责。","a":true,"e":"责任共担模型依然适用：代码、权限、数据归你。"}]
   </script></div>
 </section>
 
@@ -838,15 +838,15 @@ app = func.FunctionApp()
     var w=document.getElementById('m12-faas'); if(!w) return;
     var DUR={128:380,512:110,1024:70}, COLD=900, WARM=20, IDLE=10, P_REQ=0.20/1e6, P_GBS=0.0000167;
     var st;
-    function reset(){ st={T:0,I:[],n:0,cold:0,lat:0,gbs:0,seq:0,M:{}}; w.querySelector('.m12-log').textContent='$ faas deploy buyurtma --runtime python3.12\n✓ Funksiya joylandi. Nusxalar: 0 (so‘rov kutilmoqda)'; [].forEach.call(w.querySelectorAll('.m12-mis li'),function(li){ li.classList.remove('ok'); li.textContent=li.textContent.replace('✓','○'); }); draw(); }
+    function reset(){ st={T:0,I:[],n:0,cold:0,lat:0,gbs:0,seq:0,M:{}}; w.querySelector('.m12-log').textContent='$ faas deploy buyurtma --runtime python3.12\n✓ 函数已部署。实例数：0（等待请求）'; [].forEach.call(w.querySelectorAll('.m12-mis li'),function(li){ li.classList.remove('ok'); li.textContent=li.textContent.replace('✓','○'); }); draw(); }
     function log(s){ var l=w.querySelector('.m12-log'); l.textContent+='\n'+s; l.scrollTop=l.scrollHeight; }
     function mis(k){ if(st.M[k]) return; st.M[k]=1; var li=w.querySelector('.m12-mis li[data-m="'+k+'"]'); li.classList.add('ok'); li.textContent=li.textContent.replace('○','✓'); }
     function hm(t){ var h=Math.floor(t/60)%24, m=t%60; return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
     function draw(){
       var pool=w.querySelector('.m12-pool'); pool.innerHTML='';
-      if(!st.I.length){ var z=document.createElement('span'); z.className='m12-zero'; z.textContent='复制： 0 函数正在，没有任何填写'; pool.appendChild(z); }
-      st.I.forEach(function(x){ var d=document.createElement('div'); d.className='m12-inst'+(x.fresh?' cold':''); d.textContent='nusxa #'+x.id; var s=document.createElement('small'); s.textContent=(x.fresh?'新 （冷启动）':'iliq')+' · bo‘sh: '+(st.T-x.last)+' daq'; d.appendChild(s); pool.appendChild(d); });
-      w.querySelector('.m12-clock').textContent='Vaqt: '+hm(st.T);
+      if(!st.I.length){ var z=document.createElement('span'); z.className='m12-zero'; z.textContent='实例数：0——函数在“休眠”，不产生费用'; pool.appendChild(z); }
+      st.I.forEach(function(x){ var d=document.createElement('div'); d.className='m12-inst'+(x.fresh?' cold':''); d.textContent='实例 #'+x.id; var s=document.createElement('small'); s.textContent=(x.fresh?'新实例（冷启动）':'iliq')+' · 空闲： '+(st.T-x.last)+' daq'; d.appendChild(s); pool.appendChild(d); });
+      w.querySelector('.m12-clock').textContent='时间： '+hm(st.T);
       w.querySelector('.m12-k1').textContent=st.n; w.querySelector('.m12-k2').textContent=st.cold;
       w.querySelector('.m12-k3').textContent=st.n?Math.round(st.lat/st.n)+' ms':'—';
       w.querySelector('.m12-k4').textContent=st.gbs.toFixed(3);
@@ -862,9 +862,9 @@ app = func.FunctionApp()
         inst.last=st.T; used++;
         var lat=(cold?COLD:WARM)+d; st.n++; st.lat+=lat; if(cold) st.cold++;
         st.gbs+=(mem/1024)*(d/1000);
-        if(n===1) line.push('→ '+t+': nusxa #'+inst.id+' · '+(cold?'SOVUQ start':'iliq start')+' · javob '+lat+' ms');
+        if(n===1) line.push('→ '+t+'：实例 #'+inst.id+' · '+(cold?'冷启动':'热启动')+' · 响应 '+lat+' ms');
       }
-      if(n>1) line.push('→ '+n+' ta parallel '+t+' so‘rov: '+colds+' 每个新副本打开一次 （每一个副本同时查询1次），总数为： '+st.I.length);
+      if(n>1) line.push('→ '+n+' 个并发 '+t+' 请求： '+colds+' 个新实例已启动（每个实例同时处理 1 个请求），实例总数： '+st.I.length);
       log(line.join('\n'));
       if(n===1&&colds===1) mis(1);
       if(n===1&&colds===0&&st.M[1]) mis(2);
@@ -875,7 +875,7 @@ app = func.FunctionApp()
       st.T+=m; var before=st.I.length;
       st.I=st.I.filter(function(x){ x.fresh=false; return st.T-x.last<IDLE; });
       var off=before-st.I.length;
-      log('… '+m+' daqiqa o‘tdi'+(off?': '+off+' 删除所有空的副本 （scale to zero）':'' ));
+      log('… '+m+' 分钟过去'+(off?': '+off+' 个空闲实例已删除（scale to zero）':'' ));
       if(before>0&&st.I.length===0) mis(4);
       draw();
     }
@@ -921,7 +921,7 @@ event = json.loads(input())
 javob = handler(event)
 print(javob["statusCode"], javob["body"])
     </script>
-    <script type="application/json" class="testlar">[{"in":"{\"queryStringParameters\": {\"ball\": \"86\"}}","out":"200 Baho: 5 (a’lo)","nom":"86 ball"},{"in":"{\"queryStringParameters\": {\"ball\": \"71\"}}","out":"200 Baho: 4 (yaxshi)","nom":"71 ball (chegara)"},{"in":"{\"queryStringParameters\": {\"ball\": \"60\"}}","out":"200 Baho: 3 (qoniqarli)","nom":"60 ball"},{"in":"{\"queryStringParameters\": {\"ball\": \"12\"}}","out":"200 Baho: 2 (qoniqarsiz)","nom":"12 ball"},{"in":"{\"queryStringParameters\": null}","out":"400 ball parametri kerak","nom":"parametrsiz so‘rov"},{"in":"{\"queryStringParameters\": {\"ball\": \"120\"}}","out":"400 ball 0..100 oralig‘ida bo‘lsin","nom":"120 ball"}]</script>
+    <script type="application/json" class="testlar">[{"in":"{\"queryStringParameters\": {\"ball\": \"86\"}}","out":"200 Baho: 5 (a’lo)","nom":"86 分"},{"in":"{\"queryStringParameters\": {\"ball\": \"71\"}}","out":"200 Baho: 4 (yaxshi)","nom":"71 分（边界值）"},{"in":"{\"queryStringParameters\": {\"ball\": \"60\"}}","out":"200 Baho: 3 (qoniqarli)","nom":"60 分"},{"in":"{\"queryStringParameters\": {\"ball\": \"12\"}}","out":"200 Baho: 2 (qoniqarsiz)","nom":"12 分"},{"in":"{\"queryStringParameters\": null}","out":"400 ball parametri kerak","nom":"无参数请求"},{"in":"{\"queryStringParameters\": {\"ball\": \"120\"}}","out":"400 ball 0..100 oralig‘ida bo‘lsin","nom":"120 分"}]</script>
     <script type="text/plain" class="yechim">
 import json
 
@@ -991,7 +991,7 @@ print(javob["statusCode"], javob["body"])
   <div class="callout warn"><span class="ct">幂等性——必须养成的习惯</span><p>事件系统通常采用“<b>至少一次</b>”（at-least-once）投递：网络中断时，同一事件可能到达两次。如果函数发了两次短信，或从库存中扣减了两次，就出问题了。因此函数必须是<b>幂等的</b>：重复处理同一事件不应改变结果（例如在数据库中记录事件 ID）。</p></div>
 
   <div class="w-match" data-title="事件与对应的函数"><script type="application/json">
-  [["学生将课程PDF文件上传到HEMIS","存储触发：检查文件并确定页数"],["Har kuni soat 02:00","计时器： 每日备份和报告"],["一位Telegram用户给机器人写了 /start","HTTP 触发器 （webhook）：返回一个欢迎消息"],["Navbatga «order.paid» xabari tushdi","排队触发： 向客户发送短信"],["温室传感器显示38°C","物联网触发： 警告农民"]]
+  [["学生向 HEMIS 上传了课程论文 PDF","存储触发器：检查文件并统计页数"],["每天 02:00","定时器：每日备份和报告"],["Telegram 用户向机器人发送了 /start","HTTP 触发器（webhook）：返回欢迎消息"],["队列收到了“order.paid”消息","队列触发器：给买家发短信"],["温室传感器发来 38 °C","IoT 触发器：向农户发出预警"]]
   </script></div>
 
   <h3>实践：Telegram 机器人的 webhook 函数</h3>
@@ -1020,9 +1020,9 @@ document.getElementById("yubor").onclick = function () {
 };
   </script>
   <script type="application/json" class="talablar">[
-    {"js":"var r=window.handler({body:JSON.stringify({text:'/start'})}); return r.statusCode===200 && r.body==='Salom! Men UzShop botiman'","nom":"/start → salomlashish"},
-    {"js":"var r=window.handler({body:JSON.stringify({text:'/narx'})}); return r.statusCode===200 && r.body.indexOf('Narxlar')===0","nom":"/narx → narxlar ro‘yxati"},
-    {"js":"var r=window.handler({body:JSON.stringify({text:'salom bot'})}); return r.statusCode===200 && r.body==='Buyruq tushunilmadi'","nom":"不明文本 → 未理解命令"}
+    {"js":"var r=window.handler({body:JSON.stringify({text:'/start'})}); return r.statusCode===200 && r.body==='Salom! Men UzShop botiman'","nom":"/start → 问候"},
+    {"js":"var r=window.handler({body:JSON.stringify({text:'/narx'})}); return r.statusCode===200 && r.body.indexOf('Narxlar')===0","nom":"/narx → 价格表"},
+    {"js":"var r=window.handler({body:JSON.stringify({text:'salom bot'})}); return r.statusCode===200 && r.body==='Buyruq tushunilmadi'","nom":"无法识别的文本 → “Buyruq tushunilmadi”"}
   ]</script>
   <script type="text/plain" class="yechim-js">
 // Serverless funksiya: Telegram webhook so‘rovini qayta ishlaydi
@@ -1044,7 +1044,7 @@ document.getElementById("yubor").onclick = function () {
   <div class="callout note"><span class="ct">在实际项目中</span><p>在真正的机器人中，函数通过 Telegram Bot API 的 <code>sendMessage</code> 方法发送回复，机器人令牌不写在代码里，而是存为<b>机密变量</b>（secret）。在实验课 19 中，你将在云端或本地模拟器中运行这样的函数。</p></div>
 
   <div class="w-order" data-title="图片上传流水线：事件顺序"><script type="application/json">
-  ["卖方将产品照片上传到附件","将文件写入对象存储中的原始文件","启动存储事件","rasm_kichrayt() funksiyasi uyg‘onadi va 3 ta o‘lchamda nusxa yaratadi","副本将存储在图文件中，并创建数据库链接","函数终止，副本将在一个时间后缩放到0"]
+  ["卖家把商品照片上传到应用","文件写入对象存储的“originals”文件夹","存储发出“文件已创建”事件","rasm_kichrayt() 函数被唤醒，生成 3 种尺寸的副本","副本保存到“thumbnails”文件夹，链接写入数据库","函数执行完毕，一段时间后实例缩容到零"]
   </script></div>
   <div class="callout warn"><span class="ct">无限循环陷阱</span><p>如果 <code>rasm_kichrayt()</code> 把结果写进<b>它自己正在监听的文件夹</b>，新文件又会产生事件，函数再次运行……几个小时内费用就会急剧上涨。请为输入和输出使用不同的文件夹（或存储）。</p></div>
 </section>
@@ -1092,7 +1092,7 @@ document.getElementById("yubor").onclick = function () {
   (function(){
     var w=document.getElementById('m12-cost'); if(!w) return;
     var P_REQ=0.20/1e6, P_GBS=0.0000167, VM=25, CAP=1.6, PEAK=1.3, SEC=2592000;
-    function fmt(n){ if(n>=1e9) return (n/1e9).toFixed(1)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; if(n>=1e3) return (n/1e3).toFixed(0)+' ming'; return Math.round(n)+''; }
+    function fmt(n){ if(n>=1e9) return (n/1e9).toFixed(1)+' mlrd'; if(n>=1e6) return (n/1e6).toFixed(1)+' mln'; if(n>=1e3) return (n/1e3).toFixed(0)+' 千'; return Math.round(n)+''; }
     function upd(){
       var r=Math.pow(10,+w.querySelector('.m12-r').value), d=+w.querySelector('.m12-d').value, m=+w.querySelector('.m12-m').value, free=w.querySelector('.m12-free').checked;
       w.querySelector('.m12-vr').textContent=fmt(r); w.querySelector('.m12-vd').textContent=d+' ms'; w.querySelector('.m12-vm').textContent=m+' MB';
@@ -1104,9 +1104,9 @@ document.getElementById("yubor").onclick = function () {
       w.querySelector('.m12-b1').style.width=(faas/mx*100)+'%'; w.querySelector('.m12-b2').style.width=(vm/mx*100)+'%';
       w.querySelector('.m12-c1').textContent='$'+faas.toFixed(2); w.querySelector('.m12-c2').textContent='$'+vm.toFixed(0)+' ('+vms+' VM)';
       var t;
-      if(faas<vm*0.5) t='无服务器更便宜：负载较小或不均，常用服务器基本上是空的. '+conc.toFixed(2)+'.';
-      else if(faas<=vm) t='价格已经接近了.现在的决定取决于其他因素：冷启动，限额，团队经验，锁定.';
-      else t='常规服务器更便宜：负载较高且稳定 功能几乎始终忙碌 （平均 '+conc.toFixed(1)+' 在这种情况下，VM，容器或预留资源更有用.';
+      if(faas<vm*0.5) t='无服务器便宜得多：负载小或不均匀，常驻服务器大部分时间会闲置。平均并发忙碌实例数： '+conc.toFixed(2)+'.';
+      else if(faas<=vm) t='两者价格接近。决定要看其他因素：冷启动、限额、团队经验、供应商锁定。';
+      else t='常驻服务器更便宜：负载高且稳定，函数几乎一直忙碌（平均 '+conc.toFixed(1)+' 个并发实例）。这种情况下虚拟机、容器或预留资源更划算。';
       w.querySelector('.m12-ver').textContent=t;
     }
     [].forEach.call(w.querySelectorAll('input'),function(i){ i.addEventListener('input',upd); i.addEventListener('change',upd); });
@@ -1170,30 +1170,30 @@ print(f"Bu o‘rtacha ~{chegara/2_592_000:.0f} so‘rov/soniya degani")
     <li><b>经济性：</b>负载小且不均时便宜；持续大负载时服务器/容器可能更划算。</li>
   </ol></div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"一个新的函数从头开始时，就会发生冷启动.","a":true,"e":"增加了环境分离，运行时间和代码加载时间."},
-   {"s":"无服务器函数会在调用之间始终保存全球变量中存储的数据.","a":false,"e":"热副本有时会保存，但没有保证：下一个请求可能会被另一个副本删除."},
-   {"s":"在没有需求的时间里，通常不会收取 FaaS 函数的费用.","a":true,"e":"缩放到零是其中一个主要优势 （除了预热的副本）."},
-   {"s":"一个事件系统从来没有两次提供相同的故事.","a":false,"e":"大多数系统都会提供至少一次保证，因此需要权限."},
-   {"s":"对于几个小时的视频编码任务，最好的选择是简单的 FaaS 功能.","a":false,"e":"Vaqt limitlari sabab mos emas; konteyner, VM yoki maxsus batch xizmatlari ishlatiladi."}]
+  [{"s":"当函数新实例从零启动时发生冷启动。","a":true,"e":"会增加分配环境、加载运行时和代码的时间。"},
+   {"s":"无服务器函数总能在调用之间保留全局变量中的数据。","a":false,"e":"热实例有时会保留，但没有保证：下一个请求可能落到别的实例，实例也可能被删除。"},
+   {"s":"没有请求时，FaaS 函数通常不收计算费用。","a":true,"e":"缩容到零是主要优势之一（预热实例除外）。"},
+   {"s":"事件系统绝不会把同一事件投递两次。","a":false,"e":"很多系统只保证“至少一次”——因此需要幂等性。"},
+   {"s":"对持续数小时的视频编码任务，普通 FaaS 函数是最佳选择。","a":false,"e":"因时间限制不适合；应使用容器、虚拟机或专门的批处理服务。"}]
   </script></div>
   <div class="w-match" data-title="概念与定义"><script type="application/json">
-  [["FaaS","事件启动功能服务"],["BaaS","预备好的管理后台： auth，库，仓储"],["Trigger","调用函数的事件源"],["扩展到零","如果没有请求 ，则会永久删除副本"],["Idempotentlik","处理事件不会改变结果"]]
+  [["FaaS","按事件触发运行函数的服务"],["BaaS","现成的托管后端：认证、数据库、存储"],["触发器","调用函数的事件源"],["Scale to zero","没有请求时实例完全关闭"],["幂等律","重复处理同一事件不改变结果"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 12 结业测试"><script type="application/json">
-  [{"q":"什么是\"无服务器\"？","o":["我们有服务器，但不是程序员管理的","应用程序完全没有服务器，只能在浏览器中运行","仅在本地计算机上运行的应用","系统无法连接到互联网"],"a":0,"e":"服务器的管理将完全转移到提供商."},
-   {"q":"什么是大流行中的常规计算？","o":["呼叫次数和GB秒","服务器月租金","Dasturchilar soni","代码行数"],"a":0,"e":"存储时间 × 数量请求."},
-   {"q":"什么时候冷启动会发生？","o":["函数没有已备份的副本 ，并且要重新启动","当函数发生错误时","如果函数运行太快","Faqat qishda"],"a":0,"e":"环境，运行时间和代码将被加载到新的副本中."},
-   {"q":"这个 512 MB 的函数运行了 2 秒.有多少 GB？","o":["1","2","0,5","1024"],"a":0,"e":"0,5 GB × 2 s = 1 GB-soniya."},
-   {"q":"哪一个是BaaS的例子？","o":["管理身份验证和数据库服务","您安装的 Linux 服务器","Noutbukdagi Docker","Wi-Fi router"],"a":0,"e":"这些服务包括 Firebase Auth，Firestore 和 DynamoDB."},
-   {"q":"在事件驱动的架构中，制作人知道什么？","o":["Faqat voqeani chiqarishni; kim qayta ishlashini bilmaydi","查看所有用户列表","Consumer’larning parollarini","Hech narsani"],"a":0,"e":"生产者和消费者是松散的 ."},
-   {"q":"如果一个函数把结果写到它运行的存储文件，有什么危险？","o":["无限呼叫周期和大账户","文件将被加密","Funksiya tezlashadi","没有任何风险"],"a":0,"e":"每一个新文件都会再次触发."},
-   {"q":"为什么无服务器函数必须是idempotent？","o":["一个事件可以重复发生","函数只能运行一次","失能使价格变为零","只有在Java中需要此功能"],"a":0,"e":"至少一次的传递 重复事件的可能性."},
-   {"q":"哪个任务最不适合无服务器？","o":["持续数小时的视频编码","电报机器人网络","图像加载时缩小","Tungi hisobot"],"a":0,"e":"由于时间限制和持续的负载."},
-   {"q":"如何减少冷启动的影响？","o":["在处理器之外创建重物体并使用预热副本","在每个查询中重置所有库","缩小代码，减少内存","手动关闭每秒一个函数"],"a":0,"e":"热复制有助于重用和调配/最小化."}]
+  [{"q":"“Serverless”（无服务器）一词的正确含义是什么？","o":["服务器存在，但开发者不管理它们","应用完全没有服务器，只在浏览器中运行","只在本地电脑上运行的程序","不连接互联网的系统"],"a":0,"e":"服务器管理完全交给服务商。"},
+   {"q":"FaaS 通常按什么计费？","o":["调用次数和 GB·秒","服务器月租","开发人员数量","代码行数"],"a":0,"e":"按内存×时间以及请求次数计费。"},
+   {"q":"什么时候发生冷启动？","o":["没有就绪实例，需要从零启动新实例时","函数出错时","函数运行得很快时","只在冬天"],"a":0,"e":"要为新实例加载环境、运行时和代码。"},
+   {"q":"内存 512 MB 的函数运行了 2 秒，是多少 GB·秒？","o":["1","2","0,5","1024"],"a":0,"e":"0.5 GB × 2 s = 1 GB·秒。"},
+   {"q":"下列哪个是 BaaS 的例子？","o":["托管的身份认证和数据库服务","你自己安装的 Linux 服务器","笔记本电脑上的 Docker","Wi-Fi router"],"a":0,"e":"如 Firebase Auth、Firestore、DynamoDB 等服务。"},
+   {"q":"事件驱动架构中，生产者（producer）知道什么？","o":["只负责发出事件，不知道由谁处理","所有消费者的名单","消费者的密码","什么都不用"],"a":0,"e":"生产者和消费者是松耦合的（loosely coupled）。"},
+   {"q":"如果函数把结果写入触发它的存储文件夹，有什么风险？","o":["无限调用循环和巨额账单","文件会被加密","函数变快","没有任何风险"],"a":0,"e":"每个新文件又会触发函数。"},
+   {"q":"为什么无服务器函数应该是幂等的？","o":["同一事件可能被投递多次","函数只运行一次","幂等性能把费用降到零","只有 Java 中才要求"],"a":0,"e":"至少一次投递意味着事件可能重复。"},
+   {"q":"哪个任务最不适合无服务器？","o":["持续数小时的不间断视频编码","Telegram 机器人的 webhook","上传图片时缩小尺寸","夜间报表"],"a":0,"e":"原因是时间限制和持续负载。"},
+   {"q":"减轻冷启动影响的正确方法是什么？","o":["在 handler 外创建重对象并使用预热实例","每次请求都重新安装所有库","内存设到最小，同时把代码变大","每秒手动关闭一次函数"],"a":0,"e":"在热实例中复用以及预置/最小实例会有帮助。"}]
   </script></div>
 </section>
 
@@ -1224,7 +1224,7 @@ print(f"Bu o‘rtacha ~{chegara/2_592_000:.0f} so‘rov/soniya degani")
     <li>写出你的场景中至少 3 个风险（冷启动、幂等性、无限循环、厂商锁定、密钥）及应对措施。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["大学课程表 电报机器人 （HTTP webhook + 基础）","自动缩小 Marketpleys 产品图像 （存储触发器）","学生接受课程工作：检查PDF并计数页面","发送每日通行报告以PDF形式到院长办公室 （taymer）","在线商店：支付后发送短信和支票 （队列，粉丝）","温室温度传感器数据接收和预警 （IoT）","城市公共汽车可以通过GPS数据来计算到达下一个站的时间","图书馆：在收回书籍的最后期限临近时发送提醒","预订餐桌的 API","连接到图像 OCR 服务的功能","每小时汇率的总和","在宣布考试结果时向学生发送通知 （顶级加载）"]
+  ["大学课表 Telegram 机器人（HTTP webhook + 数据库）","电商平台商品照片自动缩放（存储触发器）","接收学生课程论文：检查 PDF 并统计页数","把每日考勤报告生成 PDF 发给教务处（定时器）","网店：支付后发送短信和收据（队列、fan-out）","接收温室温度传感器数据并报警（IoT）","接收城市公交 GPS 数据并计算到下一站的时间","图书馆：还书期限临近时发送提醒","餐厅订桌 API","接入图片文字识别（OCR）服务的函数","每小时采集汇率并在机器人中显示","考试成绩公布时通知学生（峰值负载）"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1423,7 +1423,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1437,7 +1437,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1446,7 +1446,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1569,7 +1569,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

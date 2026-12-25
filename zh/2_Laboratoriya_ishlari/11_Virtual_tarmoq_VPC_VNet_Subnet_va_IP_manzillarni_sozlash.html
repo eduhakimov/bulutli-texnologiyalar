@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "laboratoriya", "num": 11, "prog": "bulut", "title": "配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址", "lead": "云中的每台服务器都“住”在某个地方——那就是它的<b>虚拟网络</b>。今天你将为网店设计自己的VPC：计算CIDR地址块，划分公有和私有子网，连接Internet Gateway、NAT和路由表。在网络搭建模拟器中组建一个数据库对互联网隐藏但仍能下载更新的网络，并在练习器中练习AWS CLI / gcloud命令。", "duration": "2 个学时（80 分钟）", "goals": ["读懂CIDR表示法（10.0.1.0/24），并计算网络地址、广播地址、掩码和主机数", "从RFC 1918私有地址范围中为VPC/VNet选择合适的地址块", "按可用区把VPC划分为互不重叠的公有子网和私有子网", "配置Internet Gateway、NAT网关和路由表，并说明流量路径", "用AWS CLI和gcloud命令创建VPC、子网和路由", "编写处理IP地址和子网的Python程序（ipaddress模块）"], "plan": ["配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址"], "file": "11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A11", "kind": "laboratoriya", "num": 11, "prog": "bulut", "title": "配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址", "lead": "云中的每台服务器都“住”在某个地方——那就是它的<b>虚拟网络</b>。今天你将为网店设计自己的VPC：计算CIDR地址块，划分公有和私有子网，连接Internet Gateway、NAT和路由表。在网络搭建模拟器中组建一个数据库对互联网隐藏但仍能下载更新的网络，并在练习器中练习AWS CLI / gcloud命令。", "duration": "2课时（80分钟）", "goals": ["读懂CIDR表示法（10.0.1.0/24），并计算网络地址、广播地址、掩码和主机数", "从RFC 1918私有地址范围中为VPC/VNet选择合适的地址块", "按可用区把VPC划分为互不重叠的公有子网和私有子网", "配置Internet Gateway、NAT网关和路由表，并说明流量路径", "用AWS CLI和gcloud命令创建VPC、子网和路由", "编写处理IP地址和子网的Python程序（ipaddress模块）"], "plan": ["配置虚拟网络（VPC/VNet）、Subnet 和 IP 地址"], "file": "11_Virtual_tarmoq_VPC_VNet_Subnet_va_IP_manzillarni_sozlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -702,14 +702,14 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回忆定义，再点击卡片。这些术语在实验课 12（Load Balancer）中也会用到。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"VPC / VNet (Virtual Private Cloud / Virtual Network)","d":"Provayder bulutida sizga ajratilgan, boshqa mijozlardan mantiqan ajratilgan virtual tarmoq. AWS va Google Cloud’da — VPC, Azure’da — Virtual Network (VNet)."},
-   {"t":"CIDR (Classless Inter-Domain Routing)","d":"IP manzil blokini «manzil/prefiks» ko‘rinishida yozish: <code>10.0.0.0/16</code> — birinchi 16 bit tarmoqni, qolgan 16 bit xostlarni bildiradi (65 536 ta manzil)."},
-   {"t":"Subnet (quyi tarmoq)","d":"VPC manzil blokining bir qismi. AWS’da har bir subnet bitta mavjudlik zonasida (AZ) joylashadi; Google Cloud’da subnet regionga tegishli."},
-   {"t":"Ommaviy va xususiy subnet (public / private)","d":"Ommaviy subnetning marshrut jadvalida <code>0.0.0.0/0 → Internet Gateway</code> bor. Xususiy subnetda bunday marshrut yo‘q — internetga faqat NAT orqali, bir tomonlama chiqiladi."},
-   {"t":"Marshrut jadvali (route table)","d":"Paketlar qaysi manzilga qaysi «eshik» orqali yuborilishini belgilovchi qoidalar. Har bir VPC’da <code>local</code> marshrut bor: VPC ichidagi barcha subnetlar o‘zaro ko‘rinadi."},
-   {"t":"Internet Gateway (IGW)","d":"VPC’ni internetga ulovchi, provayder tomonidan boshqariladigan gorizontal kengayuvchi shlyuz. Ommaviy IP’ga ega resurslar u orqali ikki tomonlama aloqa qiladi."},
-   {"t":"NAT gateway","d":"Xususiy subnetdagi serverlarga internetga <b>chiqish</b> imkonini beradi, lekin tashqaridan ularga <b>kirish</b>ga yo‘l qo‘ymaydi. O‘zi ommaviy subnetda turadi."},
-   {"t":"RFC 1918 xususiy diapazonlari","d":"Internetda marshrutlanmaydigan manzillar: <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>. VPC uchun aynan shulardan foydalaniladi."}
+   {"t":"虚拟私有云 / 虚拟网络（VPC / VNet，Virtual Private Cloud / Virtual Network）","d":"在云服务商的云中分配给你、与其他客户逻辑隔离的虚拟网络。在 AWS 和 Google Cloud 中叫 VPC，在 Azure 中叫 Virtual Network (VNet)。"},
+   {"t":"无类别域间路由（CIDR，Classless Inter-Domain Routing）","d":"以“地址/前缀”形式书写 IP 地址块：在 <code>10.0.0.0/16</code> 中，前 16 位表示网络，其余 16 位表示主机（共 65 536 个地址）。"},
+   {"t":"子网（subnet）","d":"VPC 地址块的一部分。在 AWS 中，每个子网位于一个可用区 (AZ) 内；在 Google Cloud 中，子网属于某个区域。"},
+   {"t":"公有子网与私有子网 (public / private)","d":"公有子网的路由表中有 <code>0.0.0.0/0 → Internet Gateway</code>。私有子网没有这样的路由，只能通过 NAT 单向访问互联网。"},
+   {"t":"路由表（route table）","d":"决定发往某个地址的数据包从哪个“门”出去的规则。每个 VPC 都有一条 <code>local</code> 路由：VPC 内的所有子网彼此可见。"},
+   {"t":"互联网网关（Internet Gateway，IGW）","d":"由云服务商管理、可横向扩展的网关，用于把 VPC 连接到互联网。拥有公网 IP 的资源通过它进行双向通信。"},
+   {"t":"NAT gateway","d":"让私有子网中的服务器能够<b>访问</b>互联网，但不允许从外部<b>访问</b>它们。它本身位于公有子网中。"},
+   {"t":"RFC 1918 私有地址范围","d":"在互联网上不可路由的地址：<code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code>。VPC 用的正是这些地址。"}
   ]
   </script></div>
 </section>
@@ -718,7 +718,7 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p>第7讲中我们看到，云网络是“画”在物理线缆之上的软件网络。今天实验的基础是<b>正确计算地址</b>。IPv4 地址由 32 位组成。CIDR 前缀说明其中有多少位属于网络部分，其余位用于主机。</p>
   <div class="table-wrap"><div class="cap">表 11.1　常用前缀（AWS 子网允许范围：/16 到 /28）</div>
-  <table><thead><tr><th>前缀</th><th>Niqob (mask)</th><th>地址总数</th><th>传统网络中的主机数</th><th>AWS/Azure 子网中可用数</th><th>常见用途</th></tr></thead><tbody>
+  <table><thead><tr><th>前缀</th><th>掩码（mask）</th><th>地址总数</th><th>传统网络中的主机数</th><th>AWS/Azure 子网中可用数</th><th>常见用途</th></tr></thead><tbody>
     <tr><td><code>/16</code></td><td>255.255.0.0</td><td>65 536</td><td>65 534</td><td>65 531</td><td>整个 VPC</td></tr>
     <tr><td><code>/20</code></td><td>255.255.240.0</td><td>4 096</td><td>4 094</td><td>4 091</td><td>大型子网（容器集群）</td></tr>
     <tr><td><code>/24</code></td><td>255.255.255.0</td><td>256</td><td>254</td><td>251</td><td>标准子网</td></tr>
@@ -756,11 +756,11 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout note"><span class="ct">Security Group 与 Network ACL——简要说明</span><p>路由表回答的是“数据包<b>走哪条路</b>？”。防火墙规则回答的是“<b>能否放行</b>这个数据包？”。在 AWS 中，Security Group 工作在服务器（网络接口）层面并记住状态（stateful）：只要允许了入站请求，响应就会自动放行。Network ACL 则工作在子网边界且无状态（stateless）。详见实验课 13 和 14。</p></div>
   <div class="w-tf" data-title="热身：5 个想法"><script type="application/json">
-  [{"s":"<code>10.0.0.0/16</code> blokida 65 536 ta manzil bor.","a":true,"e":"32 − 16 = 16 bit xost uchun; 2<sup>16</sup> = 65 536."},
-   {"s":"VPC uchun istalgan ommaviy manzil blokini (masalan, 8.8.0.0/16) tanlash yaxshi amaliyot.","a":false,"e":"Ommaviy blok internetdagi haqiqiy manzillar bilan to‘qnashadi. RFC 1918 xususiy diapazonlaridan foydalaniladi."},
-   {"s":"Xususiy subnetdagi server NAT gateway orqali internetdan yangilanish yuklab olishi mumkin.","a":true,"e":"NAT chiquvchi ulanishlarni ruxsat etadi, tashqaridan boshlangan ulanishlarni esa o‘tkazmaydi."},
-   {"s":"Subnetni «ommaviy» qiladigan narsa — uning nomidagi «public» so‘zi.","a":false,"e":"Nom hech narsani hal qilmaydi. Marshrut jadvalida <code>0.0.0.0/0 → IGW</code> bo‘lishi subnetni ommaviy qiladi."},
-   {"s":"Ikki VPC’ni peering bilan ulash uchun ularning CIDR bloklari kesishmasligi kerak.","a":true,"e":"Manzillar bir xil bo‘lsa, marshrutizator paketni qaysi tarmoqqa yuborishni bila olmaydi."}]
+  [{"s":"<code>10.0.0.0/16</code> 地址块中有 65 536 个地址。","a":true,"e":"主机位为 32 − 16 = 16 位；2<sup>16</sup> = 65 536。"},
+   {"s":"为 VPC 任意选一个公网地址块（例如 8.8.0.0/16）是一种好做法。","a":false,"e":"公网地址块会与互联网上的真实地址冲突。应使用 RFC 1918 私有地址段。"},
+   {"s":"私有子网中的服务器可以通过 NAT gateway 从互联网下载更新。","a":true,"e":"NAT 允许出站连接，不放行从外部发起的连接。"},
+   {"s":"让子网成为“公有”子网的是它名称里的“public”一词。","a":false,"e":"名称不起任何作用。路由表中有 <code>0.0.0.0/0 → IGW</code> 才使子网成为公有子网。"},
+   {"s":"要通过 peering 连接两个 VPC，它们的 CIDR 块不能重叠。","a":true,"e":"如果地址相同，路由器就无法知道应把数据包发往哪个网络。"}]
   </script></div>
 </section>
 <section class="sec" data-toc="实验课" data-sub="实验课 11">
@@ -832,26 +832,26 @@ code{color:var(--accent)}
     function pc(s){var m=/^\s*([\d.]+)\/(\d{1,2})\s*$/.exec(s||''); if(!m) return null; var a=ip2n(m[1]), p=+m[2]; if(a===null||p>32) return null; var size=Math.pow(2,32-p), net=Math.floor(a/size)*size; return {ip:a,p:p,net:net,size:size,end:net+size-1,ok:net===a,s:n2ip(net)+'/'+p};}
     function priv(c){ return (c.net>=167772160&&c.end<=184549375)||(c.net>=2886729728&&c.end<=2887778303)||(c.net>=3232235520&&c.end<=3232301055); }
     var S={vpc:null,subs:[],igw:false,nat:null,web:null,db:null,webPub:true,dbPub:false};
-    var MIS=[['V','VPC’ni RFC 1918 xususiy diapazonidan yarating'],['P','Kamida bitta ommaviy subnet (0.0.0.0/0 → IGW)'],['R','Kamida bitta xususiy subnet (NAT yoki faqat local)'],['Z','Subnetlarni ikki xil zonaga taqsimlang'],['G','IGW’ni ulang va NAT’ni ommaviy subnetga joylang'],['T','To‘rtala ulanish sinovidan muvaffaqiyatli o‘ting']];
+    var MIS=[['V','用 RFC 1918 私有地址段创建 VPC'],['P','至少一个公有子网 (0.0.0.0/0 → IGW)'],['R','至少一个私有子网（使用 NAT 或仅 local）'],['Z','将子网分布在两个不同的可用区'],['G','挂接 IGW，并把 NAT 放在公有子网中'],['T','通过全部四项连通性测试']];
     var done={};
     function log(t){var l=q('.a11-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
-    function ok(k){ if(!done[k]){done[k]=true; log('Missiya bajarildi: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('任务完成： '+MIS.filter(function(m){return m[0]===k;})[0][1]);} }
     function mis(){ var ul=q('.a11-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]]) c++; });
-      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Tarmoq tayyor! Sxemaning skrinshotini hisobotga qo‘shing.'; ul.appendChild(li);} }
+      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 网络搭建完成！请把拓扑图截图放进报告。'; ul.appendChild(li);} }
     function find(n){ for(var i=0;i<S.subs.length;i++) if(S.subs[i].name===n) return S.subs[i]; return null; }
     function opts(sel,cur){ sel.innerHTML=''; S.subs.forEach(function(s){ var o=document.createElement('option'); o.value=s.name; o.textContent=s.name+' ('+s.c.s+')'; if(s.name===cur) o.selected=true; sel.appendChild(o); }); }
     function render(){
-      q('.a11-st').textContent=S.vpc?('VPC: uzum-lab · '+S.vpc.s):'VPC: yo‘q';
-      q('.a11-vname').textContent=S.vpc?('VPC uzum-lab · '+S.vpc.s+(priv(S.vpc)?' · xususiy':' · OMMAVIY DIAPAZON!')):'VPC hali yaratilmagan';
+      q('.a11-st').textContent=S.vpc?('VPC: uzum-lab · '+S.vpc.s):'VPC：无';
+      q('.a11-vname').textContent=S.vpc?('VPC uzum-lab · '+S.vpc.s+(priv(S.vpc)?' · 私有':' · 公网地址段！')):'VPC 尚未创建';
       var used=0; S.subs.forEach(function(s){used+=s.c.size;});
       q('.a11-vfree').textContent=S.vpc?('band: '+used+' / '+S.vpc.size+' IP'):'';
       ['a','b'].forEach(function(z){ var box=w.querySelector('.a11-az[data-az="'+z+'"]'); box.querySelectorAll('.a11-sn').forEach(function(e){e.remove();});
         S.subs.filter(function(s){return s.az===z;}).forEach(function(s){ var d=document.createElement('div'); d.className='a11-sn '+(s.rt==='igw'?'pub':'pri');
           var tags=(s.rt==='igw'?'ommaviy':'xususiy'); var ex='';
-          if(S.nat===s.name) ex+='<span class="a11-tag">NAT</span>'; if(S.web===s.name) ex+='<span class="a11-tag">veb'+(S.webPub?' + ommaviy IP':'')+'</span>'; if(S.db===s.name) ex+='<span class="a11-tag">baza'+(S.dbPub?' + ommaviy IP':'')+'</span>';
-          d.innerHTML='<button class="a11-del" type="button" data-n="'+s.name+'" aria-label="O‘chirish">✕</button><b>'+s.name+'</b> · '+s.c.s+'<br><small>'+tags+' · AWS: '+(s.c.size-5)+' ta IP</small><br><select data-n="'+s.name+'" style="margin-top:4px;font-size:.75rem"><option value="igw"'+(s.rt==='igw'?' selected':'')+'>0.0.0.0/0 → IGW</option><option value="nat"'+(s.rt==='nat'?' selected':'')+'>0.0.0.0/0 → NAT</option><option value="local"'+(s.rt==='local'?' selected':'')+'>faqat local</option></select><br>'+ex;
+          if(S.nat===s.name) ex+='<span class="a11-tag">NAT</span>'; if(S.web===s.name) ex+='<span class="a11-tag">veb'+(S.webPub?' + 公网 IP':'')+'</span>'; if(S.db===s.name) ex+='<span class="a11-tag">数据库'+(S.dbPub?' + 公网 IP':'')+'</span>';
+          d.innerHTML='<button class="a11-del" type="button" data-n="'+s.name+'" aria-label="删除">✕</button><b>'+s.name+'</b> · '+s.c.s+'<br><small>'+tags+' · AWS: '+(s.c.size-5)+' 个 IP</small><br><select data-n="'+s.name+'" style="margin-top:4px;font-size:.75rem"><option value="igw"'+(s.rt==='igw'?' selected':'')+'>0.0.0.0/0 → IGW</option><option value="nat"'+(s.rt==='nat'?' selected':'')+'>0.0.0.0/0 → NAT</option><option value="local"'+(s.rt==='local'?' selected':'')+'>仅 local</option></select><br>'+ex;
           box.appendChild(d); }); });
-      var gi=q('.a11-gigw'), gn=q('.a11-gnat'); gi.textContent='IGW: '+(S.igw?'ulangan':'yo‘q'); gi.className='a11-gigw'+(S.igw?' on':''); gn.textContent='NAT: '+(S.nat?S.nat:'yo‘q'); gn.className='a11-gnat'+(S.nat?' on':'');
+      var gi=q('.a11-gigw'), gn=q('.a11-gnat'); gi.textContent='IGW: '+(S.igw?'ulangan':'否'); gi.className='a11-gigw'+(S.igw?' on':''); gn.textContent='NAT: '+(S.nat?S.nat:'否'); gn.className='a11-gnat'+(S.nat?' on':'');
       opts(q('.a11-natsn'),S.nat); opts(q('.a11-websn'),S.web); opts(q('.a11-dbsn'),S.db);
       if(S.vpc&&priv(S.vpc)) ok('V');
       if(S.subs.some(function(s){return s.rt==='igw';})) ok('P');
@@ -861,48 +861,48 @@ code{color:var(--accent)}
       mis();
     }
     q('.a11-mkvpc').addEventListener('click',function(){ var c=pc(q('.a11-vcidr').value); S={vpc:c,subs:[],igw:false,nat:null,web:null,db:null,webPub:q('.a11-webpub').checked,dbPub:q('.a11-dbpub').checked}; done={};
-      log('VPC yaratildi: '+c.s+' ('+c.size+' ta manzil).'); if(!priv(c)) log('DIQQAT: '+c.s+' — ommaviy (internetdagi) manzillar! Ular haqiqiy saytlar manzillari bilan to‘qnashadi. RFC 1918 diapazonini tanlang.');
-      if(c.p>=24) log('Eslatma: '+c.s+' juda kichik — bir nechta subnet va kelajakdagi kengayish uchun joy kam. Odatda VPC uchun /16 olinadi.');
+      log('VPC 已创建： '+c.s+' ('+c.size+' 个地址）。'); if(!priv(c)) log('注意： '+c.s+' 是公网（互联网）地址！会与真实网站的地址冲突。请选择 RFC 1918 地址段。');
+      if(c.p>=24) log('提示： '+c.s+' 太小：容纳多个子网和将来扩展的空间不足。VPC 通常使用 /16。');
       var b=n2ip(c.net).split('.'); q('.a11-scidr').value=c.p>=24?(b[0]+'.'+b[1]+'.'+b[2]+'.0/26'):(b[0]+'.'+b[1]+'.1.0/24'); render(); });
     q('.a11-addsn').addEventListener('click',function(){
-      if(!S.vpc){log('Avval VPC yarating.');return;}
+      if(!S.vpc){log('请先创建 VPC。');return;}
       var n=q('.a11-sname').value.trim(), c=pc(q('.a11-scidr').value);
-      if(!/^[a-z0-9][a-z0-9-]{1,30}$/.test(n)){log('Nom: 2–31 belgi, kichik lotin harflari, raqam va chiziqcha.');return;}
-      if(find(n)){log('«'+n+'» nomli subnet allaqachon bor.');return;}
-      if(!c){log('CIDR formati noto‘g‘ri. Namuna: 10.0.1.0/24');return;}
-      if(!c.ok){log('Xato: '+q('.a11-scidr').value.trim()+' — tarmoq manzili emas. Bu prefiks uchun to‘g‘ri yozuv: '+c.s);return;}
-      if(c.p<16||c.p>28){log('Xato (InvalidSubnet.Range): AWS’da subnet prefiksi /16 … /28 oralig‘ida bo‘lishi kerak.');return;}
-      if(c.net<S.vpc.net||c.end>S.vpc.end){log('Xato (InvalidSubnet.Range): '+c.s+' VPC '+S.vpc.s+' ichida emas.');return;}
-      for(var i=0;i<S.subs.length;i++){ var o=S.subs[i].c; if(c.net<=o.end&&o.net<=c.end){log('Xato (InvalidSubnet.Conflict): '+c.s+' «'+S.subs[i].name+'» ('+o.s+') bilan kesishadi.');return;} }
-      if(S.subs.length>=6){log('Simulyatorda ko‘pi bilan 6 ta subnet.');return;}
+      if(!/^[a-z0-9][a-z0-9-]{1,30}$/.test(n)){log('名称：2–31 个字符，小写拉丁字母、数字和连字符。');return;}
+      if(find(n)){log('«'+n+'» 子网已经存在。');return;}
+      if(!c){log('CIDR 格式错误。示例：10.0.1.0/24');return;}
+      if(!c.ok){log('错误： '+q('.a11-scidr').value.trim()+' 不是网络地址。该前缀的正确写法是： '+c.s);return;}
+      if(c.p<16||c.p>28){log('错误 (InvalidSubnet.Range)：在 AWS 中，子网前缀必须在 /16 … /28 之间。');return;}
+      if(c.net<S.vpc.net||c.end>S.vpc.end){log('错误（InvalidSubnet.Range）： '+c.s+' VPC '+S.vpc.s+' 范围内。');return;}
+      for(var i=0;i<S.subs.length;i++){ var o=S.subs[i].c; if(c.net<=o.end&&o.net<=c.end){log('错误（InvalidSubnet.Conflict）： '+c.s+' «'+S.subs[i].name+'» ('+o.s+'）重叠。');return;} }
+      if(S.subs.length>=6){log('模拟器中最多 6 个子网。');return;}
       S.subs.push({name:n,c:c,az:q('.a11-saz').value,rt:q('.a11-srt').value});
-      log('Subnet '+n+' yaratildi: '+c.s+', zona '+q('.a11-saz').value+'. Jami '+c.size+' manzil, AWS’da foydalanish mumkin: '+(c.size-5)+' (5 tasi band: tarmoq, marshrutizator, DNS, zaxira, broadcast).');
-      if(q('.a11-srt').value==='igw'&&!S.igw) log('Eslatma: marshrut IGW’ga ko‘rsatilgan, lekin IGW hali ulanmagan — marshrut «blackhole» holatida.');
+      log('Subnet '+n+' 已创建： '+c.s+'，可用区 '+q('.a11-saz').value+'. Jami '+c.size+' 个地址，AWS 中可用： '+(c.size-5)+' （5 个被占用：网络地址、路由器、DNS、保留、广播）。');
+      if(q('.a11-srt').value==='igw'&&!S.igw) log('注意：路由指向 IGW，但 IGW 尚未挂接——该路由处于“blackhole”状态。');
       render(); });
-    q('.a11-igw').addEventListener('click',function(){ if(!S.vpc){log('Avval VPC yarating.');return;} if(S.igw){log('IGW allaqachon ulangan. Bitta VPC’ga bitta IGW ulanadi.');return;} S.igw=true; log('igw-0a11c0de yaratildi va uzum-lab VPC’ga ulandi (attach).'); render(); });
-    q('.a11-nat').addEventListener('click',function(){ var n=q('.a11-natsn').value, s=find(n); if(!s){log('Avval subnet yarating.');return;} S.nat=n;
-      if(s.rt!=='igw') log('DIQQAT: NAT xususiy subnetga ('+n+') joylandi. NAT’ning o‘zi internetga IGW orqali chiqishi kerak — uni ommaviy subnetga joylang!');
-      else log('NAT gateway '+n+' subnetiga joylandi, unga ommaviy IP ajratildi (shartli narx: soatbay to‘lanadi).'); render(); });
-    q('.a11-place').addEventListener('click',function(){ var a=q('.a11-websn').value, b=q('.a11-dbsn').value; if(!a||!b){log('Avval subnetlar yarating.');return;} S.web=a; S.db=b; S.webPub=q('.a11-webpub').checked; S.dbPub=q('.a11-dbpub').checked;
-      log('Veb-server → '+a+(S.webPub?' (ommaviy IP bilan)':'')+'; baza → '+b+(S.dbPub?' (ommaviy IP bilan!)':'')+'.'); render(); });
-    w.addEventListener('change',function(e){ var t=e.target; if(t.tagName==='SELECT'&&t.getAttribute('data-n')){ var s=find(t.getAttribute('data-n')); s.rt=t.value; log(s.name+' marshruti: 0.0.0.0/0 → '+(t.value==='local'?'(yo‘q, faqat local)':t.value.toUpperCase())); render(); } });
-    w.addEventListener('click',function(e){ var b=e.target.closest('.a11-del'); if(!b) return; var n=b.getAttribute('data-n'); S.subs=S.subs.filter(function(s){return s.name!==n;}); if(S.nat===n)S.nat=null; if(S.web===n)S.web=null; if(S.db===n)S.db=null; log('Subnet '+n+' o‘chirildi.'); render(); });
+    q('.a11-igw').addEventListener('click',function(){ if(!S.vpc){log('请先创建 VPC。');return;} if(S.igw){log('IGW 已经挂接。一个 VPC 只能挂接一个 IGW。');return;} S.igw=true; log('igw-0a11c0de 已创建并挂接 (attach) 到 uzum-lab VPC。'); render(); });
+    q('.a11-nat').addEventListener('click',function(){ var n=q('.a11-natsn').value, s=find(n); if(!s){log('请先创建子网。');return;} S.nat=n;
+      if(s.rt!=='igw') log('注意：NAT 位于私有子网 ('+n+'）。NAT 本身需要通过 IGW 访问互联网——请把它放到公有子网中！');
+      else log('NAT gateway '+n+' 子网中，并分配了公网 IP（注意：按小时计费）。'); render(); });
+    q('.a11-place').addEventListener('click',function(){ var a=q('.a11-websn').value, b=q('.a11-dbsn').value; if(!a||!b){log('请先创建子网。');return;} S.web=a; S.db=b; S.webPub=q('.a11-webpub').checked; S.dbPub=q('.a11-dbpub').checked;
+      log('Veb-server → '+a+(S.webPub?' （带公网 IP）':'')+'; baza → '+b+(S.dbPub?' （带公网 IP！）':'')+'.'); render(); });
+    w.addEventListener('change',function(e){ var t=e.target; if(t.tagName==='SELECT'&&t.getAttribute('data-n')){ var s=find(t.getAttribute('data-n')); s.rt=t.value; log(s.name+' 路由：0.0.0.0/0 → '+(t.value==='local'?'（无，仅 local）':t.value.toUpperCase())); render(); } });
+    w.addEventListener('click',function(e){ var b=e.target.closest('.a11-del'); if(!b) return; var n=b.getAttribute('data-n'); S.subs=S.subs.filter(function(s){return s.name!==n;}); if(S.nat===n)S.nat=null; if(S.web===n)S.web=null; if(S.db===n)S.db=null; log('Subnet '+n+' 已删除。'); render(); });
     q('.a11-test').addEventListener('click',function(){
       var ul=q('.a11-res'); ul.innerHTML=''; var pass=0;
       function res(good,t){ var li=document.createElement('li'); li.className=good?'ok':'bad'; li.textContent=(good?'✓ ':'✗ ')+t; ul.appendChild(li); if(good) pass++; }
-      if(!S.web||!S.db){ res(false,'Avval veb-server va bazani joylang (4-bo‘lim).'); return; }
+      if(!S.web||!S.db){ res(false,'请先部署 Web 服务器和数据库（第 4 节）。'); return; }
       var ws=find(S.web), ds=find(S.db), ns=S.nat?find(S.nat):null;
-      if(ws.rt==='igw'&&S.igw&&S.webPub) res(true,'Internet → veb-server: sahifa ochildi (IGW + ommaviy IP + marshrut).');
-      else res(false,'Internet → veb-server: ulanib bo‘lmadi. Sabab: '+(!S.igw?'IGW ulanmagan':ws.rt!=='igw'?'veb subnetida 0.0.0.0/0 → IGW marshruti yo‘q':'veb-serverda ommaviy IP yo‘q')+'.');
+      if(ws.rt==='igw'&&S.igw&&S.webPub) res(true,'互联网 → Web 服务器：页面已打开（IGW + 公网 IP + 路由）。');
+      else res(false,'互联网 → Web 服务器：连接失败。原因： '+(!S.igw?'IGW ulanmagan':ws.rt!=='igw'?'Web 子网中没有 0.0.0.0/0 → IGW 路由':'Web 服务器没有公网 IP')+'.');
       var open=ds.rt==='igw'&&S.igw&&S.dbPub;
-      if(!open) res(true,'Internet → baza: bloklangan (to‘g‘ri!). Bazaga tashqaridan yo‘l yo‘q.');
-      else res(false,'Internet → baza: ULANDI! Ma’lumotlar bazasi internetga ochiq — bu jiddiy xavfsizlik xatosi.');
-      if(ds.rt==='nat'&&ns&&ns.rt==='igw'&&S.igw) res(true,'Baza → internet (apt update): NAT orqali chiqdi, javob qaytdi.');
-      else if(open) res(false,'Baza → internet: ishladi, lekin to‘g‘ridan-to‘g‘ri IGW orqali — baza ochiq qolgan. NAT ishlating.');
-      else res(false,'Baza → internet: yangilanish yuklanmadi. Sabab: '+(ds.rt!=='nat'?'baza subnetida 0.0.0.0/0 → NAT marshruti yo‘q':!ns?'NAT gateway yo‘q':ns.rt!=='igw'?'NAT ommaviy subnetda emas':'IGW ulanmagan')+'.');
-      if(S.web===S.db) res(false,'Veb → baza: ulanadi, lekin ikkalasi bitta subnetda — qatlamlar ajratilmagan.');
-      else res(true,'Veb → baza (port 5432): local marshrut orqali ulandi ('+ws.c.s+' → '+ds.c.s+').');
-      log('Sinov: '+pass+' / 4 muvaffaqiyatli.'); if(pass===4) ok('T'); render(); });
+      if(!open) res(true,'互联网 → 数据库：已阻止（正确！）。从外部无法访问数据库。');
+      else res(false,'互联网 → 数据库：已连通！数据库暴露在互联网上，这是严重的安全错误。');
+      if(ds.rt==='nat'&&ns&&ns.rt==='igw'&&S.igw) res(true,'数据库 → 互联网（apt update）：经 NAT 出网，响应已返回。');
+      else if(open) res(false,'数据库 → 互联网：可以访问，但直接经由 IGW——数据库仍处于暴露状态。请使用 NAT。');
+      else res(false,'数据库 → 互联网：更新下载失败。原因： '+(ds.rt!=='nat'?'数据库子网中没有 0.0.0.0/0 → NAT 路由':!ns?'没有 NAT gateway':ns.rt!=='igw'?'NAT 不在公有子网中':'IGW ulanmagan')+'.');
+      if(S.web===S.db) res(false,'Web → 数据库：可以连接，但两者在同一子网中——层级没有隔离。');
+      else res(true,'Web → 数据库（port 5432）：经 local 路由连接成功 ('+ws.c.s+' → '+ds.c.s+').');
+      log('测试： '+pass+' / 4 成功。'); if(pass===4) ok('T'); render(); });
     render();
   })();
   </script>
@@ -913,7 +913,7 @@ code{color:var(--accent)}
   <div class="card" id="a11-calc">
     <div class="grid c2">
       <div><label style="font-size:.8rem;color:var(--muted)">IP 地址</label><input type="text" class="a11-ip" value="10.0.11.77" style="width:100%;font-family:var(--f-mono)"></div>
-      <div><label style="font-size:.8rem;color:var(--muted)">前缀：<b class="a11-pv" style="font-family:var(--f-mono)">/24</b></label><input type="range" class="a11-pr" min="8" max="30" value="24" aria-label="prefiks"></div>
+      <div><label style="font-size:.8rem;color:var(--muted)">前缀：<b class="a11-pv" style="font-family:var(--f-mono)">/24</b></label><input type="range" class="a11-pr" min="8" max="30" value="24" aria-label="前缀"></div>
     </div>
     <div class="a11-bits"></div>
     <div class="a11-out"></div>
@@ -928,14 +928,14 @@ code{color:var(--accent)}
     function upd(){
       var p=+w.querySelector('.a11-pr').value, a=ip2n(w.querySelector('.a11-ip').value); w.querySelector('.a11-pv').textContent='/'+p;
       var out=w.querySelector('.a11-out'), msg=w.querySelector('.a11-msg'), bits=w.querySelector('.a11-bits');
-      if(a===null){ out.innerHTML=''; bits.innerHTML=''; msg.textContent='IP manzil formati noto‘g‘ri: to‘rtta 0–255 oralig‘idagi son, nuqta bilan ajratilgan.'; return; }
+      if(a===null){ out.innerHTML=''; bits.innerHTML=''; msg.textContent='IP 地址格式错误：应为四个 0–255 之间的数字，用点分隔。'; return; }
       var size=Math.pow(2,32-p), net=Math.floor(a/size)*size, br=net+size-1, mask=4294967296-size;
       var b=''; for(var i=31;i>=0;i--){ var bit=Math.floor(a/Math.pow(2,i))%2; b+='<i class="'+((31-i)<p?'n':'h')+'">'+bit+'</i>'; if(i%8===0&&i>0) b+=' . '; }
       bits.innerHTML=b;
       var aws=(p>=16&&p<=28)?(size-5)+' ta':'— (AWS subnetida /16…/28)';
       var pr=(net>=167772160&&br<=184549375)||(net>=2886729728&&br<=2887778303)||(net>=3232235520&&br<=3232301055);
-      out.innerHTML=box('Tarmoq manzili',n2ip(net)+'/'+p)+box('Niqob (mask)',n2ip(mask))+box('Broadcast',n2ip(br))+box('Birinchi xost',n2ip(net+1))+box('Oxirgi xost',n2ip(br-1))+box('Jami manzillar',size.toLocaleString('ru-RU'))+box('An’anaviy xostlar',(size-2).toLocaleString('ru-RU'))+box('AWS’da foydalanish mumkin',aws)+box('AWS band qiladi',n2ip(net)+' … '+n2ip(net+3)+' va '+n2ip(br));
-      msg.innerHTML=(pr?':ik-qulf: Bu xususiy (RFC 1918) manzil — VPC uchun yaroqli.':':ik-globus: Bu ommaviy diapazon — VPC uchun tanlamang.')+(a!==net?' Kiritilgan manzil xost manzili; u '+n2ip(net)+'/'+p+' tarmog‘iga tegishli.':'');
+      out.innerHTML=box('网络地址',n2ip(net)+'/'+p)+box('掩码（mask）',n2ip(mask))+box('Broadcast',n2ip(br))+box('首个主机地址',n2ip(net+1))+box('末个主机地址',n2ip(br-1))+box('地址总数',size.toLocaleString('ru-RU'))+box('传统主机数',(size-2).toLocaleString('ru-RU'))+box('AWS 中可用',aws)+box('AWS 保留',n2ip(net)+' … '+n2ip(net+3)+' va '+n2ip(br));
+      msg.innerHTML=(pr?':ik-qulf: 这是私有 (RFC 1918) 地址，适用于 VPC。':':ik-globus: 这是公网地址段，请勿用于 VPC。')+(a!==net?' 你输入的是主机地址；它属于 '+n2ip(net)+'/'+p+' 网络。':'');
     }
     w.querySelector('.a11-pr').addEventListener('input',upd); w.querySelector('.a11-ip').addEventListener('input',upd); upd();
   })();
@@ -952,14 +952,14 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a11-cli'); if(!w) return;
     var scr=w.querySelector('.a11-scr'), inp=w.querySelector('.a11-cmd'), hist=[], hi=0;
-    var T=[['vpc','<code>aws ec2 create-vpc --cidr-block 10.0.0.0/16</code>'],['sub','<code>aws ec2 create-subnet --vpc-id … --cidr-block 10.0.1.0/24 --availability-zone eu-central-1a</code>'],['sub2','ikkinchi subnet boshqa zonada (masalan, 10.0.11.0/24, eu-central-1b)'],['igw','<code>aws ec2 create-internet-gateway</code>'],['att','<code>aws ec2 attach-internet-gateway --internet-gateway-id … --vpc-id …</code>'],['rtb','<code>aws ec2 create-route-table --vpc-id …</code>'],['rt','<code>aws ec2 create-route --route-table-id … --destination-cidr-block 0.0.0.0/0 --gateway-id …</code>'],['asc','<code>aws ec2 associate-route-table --route-table-id … --subnet-id …</code>'],['ds','<code>aws ec2 describe-subnets</code> — natijani ko‘ring'],['gn','<code>gcloud compute networks create talaba-net --subnet-mode=custom</code>'],['gs','<code>gcloud compute networks subnets create web-sub --network=talaba-net --region=europe-west3 --range=10.10.1.0/24</code>']];
+    var T=[['vpc','<code>aws ec2 create-vpc --cidr-block 10.0.0.0/16</code>'],['sub','<code>aws ec2 create-subnet --vpc-id … --cidr-block 10.0.1.0/24 --availability-zone eu-central-1a</code>'],['sub2','在另一个可用区创建第二个子网（例如 10.0.11.0/24，eu-central-1b）'],['igw','<code>aws ec2 create-internet-gateway</code>'],['att','<code>aws ec2 attach-internet-gateway --internet-gateway-id … --vpc-id …</code>'],['rtb','<code>aws ec2 create-route-table --vpc-id …</code>'],['rt','<code>aws ec2 create-route --route-table-id … --destination-cidr-block 0.0.0.0/0 --gateway-id …</code>'],['asc','<code>aws ec2 associate-route-table --route-table-id … --subnet-id …</code>'],['ds','<code>aws ec2 describe-subnets</code>——查看结果'],['gn','<code>gcloud compute networks create talaba-net --subnet-mode=custom</code>'],['gs','<code>gcloud compute networks subnets create web-sub --network=talaba-net --region=europe-west3 --range=10.10.1.0/24</code>']];
     var done={}, V=null, subs=[], igw=null, att=false, rtb=null, route=false, nets={}, gsubs=[], sc=0;
     function ip2n(s){var p=String(s).split('.'); if(p.length!==4) return null; var n=0; for(var i=0;i<4;i++){ if(!/^\d{1,3}$/.test(p[i])) return null; var v=+p[i]; if(v>255) return null; n=n*256+v; } return n;}
     function n2ip(n){return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.');}
     function pc(s){var m=/^([\d.]+)\/(\d{1,2})$/.exec(s||''); if(!m) return null; var a=ip2n(m[1]), p=+m[2]; if(a===null||p>32) return null; var size=Math.pow(2,32-p), net=Math.floor(a/size)*size; return {p:p,net:net,end:net+size-1,size:size,ok:net===a,s:n2ip(net)+'/'+p};}
     function priv(c){ return (c.net>=167772160&&c.end<=184549375)||(c.net>=2886729728&&c.end<=2887778303)||(c.net>=3232235520&&c.end<=3232301055); }
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a11-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha buyruqlar bajarildi — siz tarmoqni koddan qura olasiz!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a11-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 所有命令都已完成——你已经能用代码搭建网络了！'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function opt(tok){ var o={}; for(var i=0;i<tok.length;i++){ var t=tok[i]; if(t.indexOf('--')===0){ var e=t.indexOf('='); if(e>0){o[t.slice(2,e)]=t.slice(e+1);} else { var v=(i+1<tok.length&&tok[i+1].indexOf('--')!==0)?tok[++i]:true; o[t.slice(2)]=v; } } } return o; }
     function err(code,op,m){ out('An error occurred ('+code+') when calling the '+op+' operation: '+m); }
@@ -968,62 +968,62 @@ code{color:var(--accent)}
       if(s==='clear'){scr.textContent='';return;}
       if(s==='help'){out('aws ec2 create-vpc --cidr-block CIDR\naws ec2 create-subnet --vpc-id ID --cidr-block CIDR [--availability-zone AZ]\naws ec2 create-internet-gateway\naws ec2 attach-internet-gateway --internet-gateway-id ID --vpc-id ID\naws ec2 create-route-table --vpc-id ID\naws ec2 create-route --route-table-id ID --destination-cidr-block 0.0.0.0/0 --gateway-id ID\naws ec2 associate-route-table --route-table-id ID --subnet-id ID\naws ec2 describe-vpcs | aws ec2 describe-subnets\ngcloud compute networks create NOM --subnet-mode=custom\ngcloud compute networks subnets create NOM --network=TARMOQ --region=REGION --range=CIDR\nclear');return;}
       var tok=s.split(' '), o=opt(tok), head=tok.slice(0,3).join(' ');
-      if(head==='aws ec2 create-vpc'){ var c1=pc(o['cidr-block']); if(!c1){out('aws: error: --cidr-block parametri kerak (masalan, 10.0.0.0/16)');return;}
-        if(!c1.ok){err('InvalidVpc.Range','CreateVpc','The CIDR \''+o['cidr-block']+'\' is invalid. (trenajor: tarmoq manzili '+c1.s+' bo‘lishi kerak)');return;}
-        if(c1.p<16||c1.p>28){err('InvalidVpc.Range','CreateVpc','The CIDR \''+c1.s+'\' is invalid. (trenajor: VPC prefiksi /16 … /28)');return;}
-        V={id:'vpc-0a11f00d1',c:c1}; subs=[]; out('{\n    "Vpc": {\n        "CidrBlock": "'+c1.s+'",\n        "State": "pending",\n        "VpcId": "vpc-0a11f00d1",\n        "IsDefault": false\n    }\n}'); if(!priv(c1)) out('(trenajor) DIQQAT: bu RFC 1918 diapazoni emas!'); else ok('vpc'); return; }
+      if(head==='aws ec2 create-vpc'){ var c1=pc(o['cidr-block']); if(!c1){out('aws: error: 需要参数 --cidr-block（例如 10.0.0.0/16）');return;}
+        if(!c1.ok){err('InvalidVpc.Range','CreateVpc','The CIDR \''+o['cidr-block']+'\' is invalid. (模拟器：网络地址为 '+c1.s+' ）');return;}
+        if(c1.p<16||c1.p>28){err('InvalidVpc.Range','CreateVpc','The CIDR \''+c1.s+'\' is invalid.（模拟器：VPC 前缀 /16 … /28）');return;}
+        V={id:'vpc-0a11f00d1',c:c1}; subs=[]; out('{\n    "Vpc": {\n        "CidrBlock": "'+c1.s+'",\n        "State": "pending",\n        "VpcId": "vpc-0a11f00d1",\n        "IsDefault": false\n    }\n}'); if(!priv(c1)) out('（模拟器）注意：这不是 RFC 1918 地址段！'); else ok('vpc'); return; }
       if(head==='aws ec2 create-subnet'){ if(!V||o['vpc-id']!==V.id){err('InvalidVpcID.NotFound','CreateSubnet','The vpc ID \''+(o['vpc-id']||'')+'\' does not exist');return;}
         var c2=pc(o['cidr-block']); if(!c2||!c2.ok){err('InvalidParameterValue','CreateSubnet','Value ('+(o['cidr-block']||'')+') for parameter cidrBlock is invalid. This is not a valid CIDR block.');return;}
-        if(c2.net<V.c.net||c2.end>V.c.end||c2.p>28){err('InvalidSubnet.Range','CreateSubnet','The CIDR \''+c2.s+'\' is invalid.'+(c2.p>28?' (trenajor: eng kichik subnet /28)':' (trenajor: VPC '+V.c.s+' ichida emas)'));return;}
+        if(c2.net<V.c.net||c2.end>V.c.end||c2.p>28){err('InvalidSubnet.Range','CreateSubnet','The CIDR \''+c2.s+'\' is invalid.'+(c2.p>28?' （模拟器：最小子网为 /28）':' （模拟器：VPC '+V.c.s+' 未包含该网段）'));return;}
         for(var i=0;i<subs.length;i++){ if(c2.net<=subs[i].c.end&&subs[i].c.net<=c2.end){err('InvalidSubnet.Conflict','CreateSubnet','The CIDR \''+c2.s+'\' conflicts with another subnet');return;} }
-        var az=o['availability-zone']||'eu-central-1a'; if(!/^eu-central-1[abc]$/.test(az)){out('(trenajor) Region eu-central-1 zonalari: eu-central-1a, eu-central-1b, eu-central-1c');return;}
+        var az=o['availability-zone']||'eu-central-1a'; if(!/^eu-central-1[abc]$/.test(az)){out('（模拟器）eu-central-1 区域的可用区：eu-central-1a、eu-central-1b、eu-central-1c');return;}
         sc++; var id='subnet-0a11s00'+sc; subs.push({id:id,c:c2,az:az});
         out('{\n    "Subnet": {\n        "AvailabilityZone": "'+az+'",\n        "AvailableIpAddressCount": '+(c2.size-5)+',\n        "CidrBlock": "'+c2.s+'",\n        "State": "available",\n        "SubnetId": "'+id+'",\n        "VpcId": "'+V.id+'"\n    }\n}');
         ok('sub'); var zs={}; subs.forEach(function(x){zs[x.az]=1;}); if(Object.keys(zs).length>=2) ok('sub2'); return; }
       if(s==='aws ec2 create-internet-gateway'){ igw='igw-0a11c0de'; att=false; out('{\n    "InternetGateway": {\n        "Attachments": [],\n        "InternetGatewayId": "igw-0a11c0de"\n    }\n}'); ok('igw'); return; }
       if(head==='aws ec2 attach-internet-gateway'){ if(!igw||o['internet-gateway-id']!==igw){err('InvalidInternetGatewayID.NotFound','AttachInternetGateway','The internetGateway ID \''+(o['internet-gateway-id']||'')+'\' does not exist');return;}
         if(!V||o['vpc-id']!==V.id){err('InvalidVpcID.NotFound','AttachInternetGateway','The vpc ID \''+(o['vpc-id']||'')+'\' does not exist');return;}
-        att=true; out('(chiqish yo‘q — muvaffaqiyatli bajarildi)'); ok('att'); return; }
+        att=true; out('（无输出——执行成功）'); ok('att'); return; }
       if(head==='aws ec2 create-route-table'){ if(!V||o['vpc-id']!==V.id){err('InvalidVpcID.NotFound','CreateRouteTable','The vpc ID \''+(o['vpc-id']||'')+'\' does not exist');return;}
         rtb='rtb-0a11r0071'; route=false; out('{\n    "RouteTable": {\n        "RouteTableId": "rtb-0a11r0071",\n        "Routes": [\n            {"DestinationCidrBlock": "'+V.c.s+'", "GatewayId": "local", "State": "active"}\n        ],\n        "VpcId": "'+V.id+'"\n    }\n}'); ok('rtb'); return; }
       if(head==='aws ec2 create-route'){ if(!rtb||o['route-table-id']!==rtb){err('InvalidRouteTableID.NotFound','CreateRoute','The routeTable ID \''+(o['route-table-id']||'')+'\' does not exist');return;}
-        if(o['destination-cidr-block']!=='0.0.0.0/0'){out('(trenajor) Internetga chiqish uchun maqsad: 0.0.0.0/0 (barcha manzillar).');return;}
+        if(o['destination-cidr-block']!=='0.0.0.0/0'){out('（模拟器）访问互联网的目标应为 0.0.0.0/0（所有地址）。');return;}
         if(!igw||o['gateway-id']!==igw){err('InvalidGatewayID.NotFound','CreateRoute','The gateway ID \''+(o['gateway-id']||'')+'\' does not exist');return;}
-        if(!att){err('InvalidParameterValue','CreateRoute','route table '+rtb+' and network gateway '+igw+' belong to different networks (trenajor: avval IGW’ni VPC’ga ulang)');return;}
+        if(!att){err('InvalidParameterValue','CreateRoute','route table '+rtb+' and network gateway '+igw+' belong to different networks（模拟器：请先把 IGW 挂接到 VPC）');return;}
         route=true; out('{\n    "Return": true\n}'); ok('rt'); return; }
       if(head==='aws ec2 associate-route-table'){ if(!rtb||o['route-table-id']!==rtb){err('InvalidRouteTableID.NotFound','AssociateRouteTable','The routeTable ID \''+(o['route-table-id']||'')+'\' does not exist');return;}
         var sn=null; subs.forEach(function(x){ if(x.id===o['subnet-id']) sn=x; }); if(!sn){err('InvalidSubnetID.NotFound','AssociateRouteTable','The subnet ID \''+(o['subnet-id']||'')+'\' does not exist');return;}
-        sn.pub=route; out('{\n    "AssociationId": "rtbassoc-0a11a00'+sc+'",\n    "AssociationState": {"State": "associated"}\n}'); if(!route) out('(trenajor) Jadvalda hali 0.0.0.0/0 marshruti yo‘q — subnet ommaviy bo‘lmadi.'); else { out('(trenajor) '+sn.id+' endi ommaviy subnet.'); ok('asc'); } return; }
+        sn.pub=route; out('{\n    "AssociationId": "rtbassoc-0a11a00'+sc+'",\n    "AssociationState": {"State": "associated"}\n}'); if(!route) out('（模拟器）路由表中还没有 0.0.0.0/0 路由——子网尚未成为公有子网。'); else { out('(trenajor) '+sn.id+' 现在是公有子网。'); ok('asc'); } return; }
       if(s.indexOf('aws ec2 describe-vpcs')===0){ out(V?'{\n    "Vpcs": [\n        {"CidrBlock": "'+V.c.s+'", "State": "available", "VpcId": "'+V.id+'"}\n    ]\n}':'{\n    "Vpcs": []\n}'); return; }
       if(s.indexOf('aws ec2 describe-subnets')===0){ if(!subs.length){out('{\n    "Subnets": []\n}');return;}
         var t='-------------------------------------------------------------------------\n|  SubnetId           |  CidrBlock      |  AZ             |  Bo‘sh IP |  Tur      |\n-------------------------------------------------------------------------\n';
         subs.forEach(function(x){ t+='|  '+(x.id+'          ').slice(0,18)+' |  '+(x.c.s+'               ').slice(0,14)+' |  '+(x.az+'               ').slice(0,14)+' |  '+((x.c.size-5)+'        ').slice(0,8)+' |  '+(x.pub?'ommaviy ':'xususiy ')+' |\n'; });
-        out(t+'-------------------------------------------------------------------------\n(trenajor: jadval soddalashtirilgan)'); ok('ds'); return; }
+        out(t+'-------------------------------------------------------------------------\n（模拟器：表格已简化）'); ok('ds'); return; }
       var m=/^gcloud compute networks create ([a-z][a-z0-9-]{1,61}[a-z0-9])( --subnet-mode=(custom|auto))?$/.exec(s);
-      if(m){ if(m[3]!=='custom'){ out('(trenajor) --subnet-mode=custom qo‘shing: auto rejimda har bir regionda avtomatik subnetlar yaratiladi, biz esa manzillarni o‘zimiz rejalashtiramiz.'); return; }
+      if(m){ if(m[3]!=='custom'){ out('（模拟器）请添加 --subnet-mode=custom：auto 模式会在每个区域自动创建子网，而我们要自己规划地址。'); return; }
         nets[m[1]]=true; out('Created [https://www.googleapis.com/compute/v1/projects/adu-bulut-lab/global/networks/'+m[1]+'].\nNAME          SUBNET_MODE  BGP_ROUTING_MODE\n'+m[1]+'   CUSTOM       REGIONAL'); if(m[1]==='talaba-net') ok('gn'); return; }
-      if(s.indexOf('gcloud compute networks subnets create ')===0){ var nm=tok[5]; if(!nm||nm.indexOf('--')===0){out('ERROR: (gcloud.compute.networks.subnets.create) subnet nomi ko‘rsatilmagan.');return;}
+      if(s.indexOf('gcloud compute networks subnets create ')===0){ var nm=tok[5]; if(!nm||nm.indexOf('--')===0){out('ERROR: (gcloud.compute.networks.subnets.create) 未指定子网名称。');return;}
         if(!nets[o.network]){out('ERROR: (gcloud.compute.networks.subnets.create) Could not fetch resource:\n - The resource \'projects/adu-bulut-lab/global/networks/'+(o.network||'')+'\' was not found');return;}
-        if(!/^(europe|us|asia|me|africa|australia|northamerica|southamerica)-[a-z]+[0-9]$/.test(o.region||'')){out('ERROR: --region noto‘g‘ri yoki yo‘q. Masalan: europe-west3');return;}
-        var c3=pc(o.range); if(!c3||!c3.ok||!priv(c3)){out('ERROR: --range xususiy CIDR blok bo‘lishi kerak, masalan 10.10.1.0/24');return;}
+        if(!/^(europe|us|asia|me|africa|australia|northamerica|southamerica)-[a-z]+[0-9]$/.test(o.region||'')){out('ERROR: --region 错误或缺失。例如：europe-west3');return;}
+        var c3=pc(o.range); if(!c3||!c3.ok||!priv(c3)){out('ERROR: --range 必须是私有 CIDR 块，例如 10.10.1.0/24');return;}
         for(var j=0;j<gsubs.length;j++){ if(c3.net<=gsubs[j].end&&gsubs[j].net<=c3.end){out('ERROR: Requested CIDR '+c3.s+' overlaps with an existing subnet.');return;} }
-        gsubs.push(c3); out('Created [https://www.googleapis.com/compute/v1/projects/adu-bulut-lab/regions/'+o.region+'/subnetworks/'+nm+'].\nNAME     REGION        NETWORK     RANGE\n'+nm+'  '+o.region+'  '+o.network+'  '+c3.s+'\n(trenajor) Google Cloud’da tarmoq global, subnet esa regionga tegishli.'); ok('gs'); return; }
-      if(/^(aws|gcloud) /.test(s)){out('(trenajor) Buyruq tanilmadi yoki parametr yetishmaydi. help ni kiriting.');return;}
-      out('bash: '+tok[0]+': command not found  (trenajor: help)');
+        gsubs.push(c3); out('Created [https://www.googleapis.com/compute/v1/projects/adu-bulut-lab/regions/'+o.region+'/subnetworks/'+nm+'].\nNAME     REGION        NETWORK     RANGE\n'+nm+'  '+o.region+'  '+o.network+'  '+c3.s+'\n（模拟器）在 Google Cloud 中，网络是全局的，子网属于某个区域。'); ok('gs'); return; }
+      if(/^(aws|gcloud) /.test(s)){out('（模拟器）无法识别命令或缺少参数。请输入 help。');return;}
+      out('bash: '+tok[0]+': command not found  （模拟器：help）');
     }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hi>0){hi--; inp.value=hist[hi]; e.preventDefault();} else if(e.key==='ArrowDown'&&hi<hist.length){hi++; inp.value=hist[hi]||'';} });
     w.querySelector('.a11-run').addEventListener('click',go);
-    out('VPC CLI trenajori. Region: eu-central-1. Yordam: help'); tasks();
+    out('VPC CLI 模拟器。区域：eu-central-1。帮助：help'); tasks();
   })();
   </script>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Subnet VPC’dan tashqarida","task":"<p>VPC: <code>10.0.0.0/16</code>. Talaba <code>aws ec2 create-subnet --cidr-block 10.1.0.0/24</code> buyrug‘ini berdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Subnet yaratiladi","InvalidSubnet.Range xatosi","VPC avtomatik kengayadi","Subnet boshqa VPC’da yaratiladi"],"a":1},"result":"<code>InvalidSubnet.Range</code>","why":"10.1.0.0/24 manzillari 10.0.0.0–10.0.255.255 oralig‘iga kirmaydi.","more":"Subnet har doim o‘z VPC’sining CIDR bloki ichida bo‘ladi. VPC’ga qo‘shimcha (secondary) CIDR blok qo‘shish mumkin, lekin bu alohida amal."},
-   {"t":"IGW bor, marshrut yo‘q","task":"<p>IGW yaratildi va VPC’ga ulandi. Veb-server ommaviy IP oldi. Lekin subnetning marshrut jadvalida faqat <code>10.0.0.0/16 → local</code> bor.</p>","predict":{"q":"Internetdan sayt ochiladimi?","o":["Ha, IGW ulangani yetarli","Yo‘q — 0.0.0.0/0 → IGW marshruti kerak","Faqat HTTPS ishlaydi","Faqat ping ishlaydi"],"a":1},"result":"Sayt ochilmaydi","why":"Javob paketlari internet manziliga ketishi kerak, lekin jadvalda bunday manzil uchun yo‘l yo‘q.","more":"Uch shart birgalikda: IGW ulangan + 0.0.0.0/0 → IGW marshruti + ommaviy IP (va firewall ruxsati)."},
-   {"t":"/27 subnet","task":"<p>Hemis’ning kichik hisobot xizmati uchun <code>10.0.5.32/27</code> subnet yaratildi (AWS).</p>","predict":{"q":"Nechta IP manzilni serverlarga berish mumkin?","o":["32","30","27","5"],"a":2},"result":"27 ta","why":"/27 → 2<sup>5</sup> = 32 manzil; AWS 5 tasini band qiladi: 32 − 5 = 27.","more":"An’anaviy tarmoqda 30 ta bo‘lardi (tarmoq va broadcast manzili ayiriladi)."},
-   {"t":"NAT xususiy subnetda","task":"<p>NAT gateway <code>private-a</code> subnetiga joylandi. <code>private-a</code> ning marshruti: <code>0.0.0.0/0 → NAT</code>.</p>","predict":{"q":"Baza serveri apt update qila oladimi?","o":["Ha","Yo‘q — NAT’ning o‘zi internetga chiqa olmaydi","Faqat kechasi","Ha, lekin sekin"],"a":1},"result":"Yo‘q","why":"NAT trafikni IGW’ga uzatishi kerak; buning uchun u marshrutida 0.0.0.0/0 → IGW bo‘lgan ommaviy subnetda turishi shart. Bu yerda trafik o‘ziga qaytadi.","more":"Qoida: NAT — ommaviy subnetda, NAT’ga yo‘naltiruvchi marshrut — xususiy subnetlarda."}]
+  [{"t":"VPC 之外的子网","task":"<p>VPC：<code>10.0.0.0/16</code>。一名学生执行了命令 <code>aws ec2 create-subnet --cidr-block 10.1.0.0/24</code>。</p>","predict":{"q":"会发生什么？","o":["子网创建成功","InvalidSubnet.Range 错误","VPC 自动扩展","子网建到另一个 VPC 中"],"a":1},"result":"<code>InvalidSubnet.Range</code>","why":"10.1.0.0/24 的地址不在 10.0.0.0–10.0.255.255 范围内。","more":"子网始终位于所属 VPC 的 CIDR 块之内。可以给 VPC 添加辅助 (secondary) CIDR 块，但那是单独的操作。"},
+   {"t":"有 IGW，没有路由","task":"<p>IGW 已创建并挂接到 VPC。Web 服务器获得了公网 IP。但子网的路由表中只有 <code>10.0.0.0/16 → local</code>。</p>","predict":{"q":"从互联网能打开网站吗？","o":["是的，挂载 IGW 就够了","不能——需要 0.0.0.0/0 → IGW 路由","只有 HTTPS 可用","只有 ping 可用"],"a":1},"result":"网站打不开","why":"响应数据包需要发往互联网地址，但路由表中没有通往这类地址的路径。","more":"三个条件缺一不可：已挂接 IGW + 0.0.0.0/0 → IGW 路由 + 公网 IP（以及防火墙放行）。"},
+   {"t":"/27 subnet","task":"<p>为 Hemis 的一个小型报表服务创建了 <code>10.0.5.32/27</code> 子网（AWS）。</p>","predict":{"q":"有多少个 IP 地址可以分配给服务器？","o":["32","30","27","5"],"a":2},"result":"27 ta","why":"/27 → 2<sup>5</sup> = 32 个地址；AWS 保留其中 5 个：32 − 5 = 27。","more":"在传统网络中应为 30 个（减去网络地址和广播地址）。"},
+   {"t":"NAT 位于私有子网","task":"<p>NAT gateway 被放置在 <code>private-a</code> 子网中。<code>private-a</code> 的路由为 <code>0.0.0.0/0 → NAT</code>。</p>","predict":{"q":"数据库服务器能执行 apt update 吗？","o":["Ha","不能——NAT 自身无法访问互联网","只有夜里可以","能，但很慢"],"a":1},"result":"否","why":"NAT 必须把流量转给 IGW，因此它应位于路由中有 0.0.0.0/0 → IGW 的公有子网。而这里流量又绕回了它自己。","more":"规则：NAT 放在公有子网，指向 NAT 的路由配在私有子网。"}]
   </script></div>
 </section>
 
@@ -1033,12 +1033,12 @@ code{color:var(--accent)}
 
   <h3>1. 搭建 VPC 的步骤</h3>
   <div class="w-order" data-title="搭建带公有和私有子网的 VPC 的顺序"><script type="application/json">
-  ["Manzil rejasini tuzish (RFC 1918 blok, kesishmaydigan subnetlar)","VPC’ni CIDR blok bilan yaratish","Zonalar bo‘yicha ommaviy va xususiy subnetlarni yaratish","Internet Gateway yaratish va VPC’ga ulash","Ommaviy marshrut jadvaliga 0.0.0.0/0 → IGW qo‘shib, ommaviy subnetlarni bog‘lash","NAT gateway’ni ommaviy subnetga joylash","Xususiy marshrut jadvaliga 0.0.0.0/0 → NAT qo‘shib, xususiy subnetlarni bog‘lash","Serverlarni joylash va ulanishni sinash"]
+  ["制定地址规划（RFC 1918 地址块、互不重叠的子网）","用 CIDR 块创建 VPC","按可用区创建公有和私有子网","创建 Internet Gateway 并挂接到 VPC","在公有路由表中添加 0.0.0.0/0 → IGW 并关联公有子网","在公有子网中部署 NAT gateway","在私有路由表中添加 0.0.0.0/0 → NAT 并关联私有子网","部署服务器并测试连通性"]
   </script></div>
 
   <h3>2. 组件 ↔ 功能</h3>
   <div class="w-match" data-title="将网络组件与其功能配对"><script type="application/json">
-  [["Internet Gateway","VPC va internet o‘rtasida ikki tomonlama aloqa"],["NAT gateway","Xususiy serverlarga faqat chiquvchi internet ulanishi"],["Marshrut jadvali","Paket qaysi «eshik» orqali ketishini belgilaydi"],["local marshrut","VPC ichidagi barcha subnetlarni o‘zaro bog‘laydi"],["Security Group","Server darajasidagi holatni eslovchi firewall"],["Network ACL","Subnet chegarasidagi holatsiz filtr"],["VPC Peering","Ikki VPC’ni xususiy manzillar orqali ulash"]]
+  [["Internet Gateway","VPC 与互联网之间的双向通信"],["NAT gateway","仅让私有服务器主动访问互联网"],["路由表","决定数据包从哪个“门”出去"],["local 路由","让 VPC 内的所有子网互通"],["安全组（Security Group）","服务器级别的有状态防火墙"],["Network ACL","位于子网边界的无状态过滤器"],["VPC Peering","通过私有地址连接两个 VPC"]]
   </script></div>
 
   <h3>3. 前缀 → 地址数量</h3>
@@ -1046,7 +1046,7 @@ code{color:var(--accent)}
   <script type="text/plain" class="kod">
 p = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"24","out":"Jami manzillar: 256\nAWS: 251"},{"in":"28","out":"Jami manzillar: 16\nAWS: 11","nom":"eng kichik"},{"in":"16","out":"Jami manzillar: 65536\nAWS: 65531"},{"in":"20","out":"Jami manzillar: 4096\nAWS: 4091"},{"in":"27","out":"Jami manzillar: 32\nAWS: 27"}]</script>
+  <script type="application/json" class="testlar">[{"in":"24","out":"Jami manzillar: 256\nAWS: 251"},{"in":"28","out":"Jami manzillar: 16\nAWS: 11","nom":"最小"},{"in":"16","out":"Jami manzillar: 65536\nAWS: 65531"},{"in":"20","out":"Jami manzillar: 4096\nAWS: 4091"},{"in":"27","out":"Jami manzillar: 32\nAWS: 27"}]</script>
   <script type="text/plain" class="yechim">
 p = int(input())
 jami = 2 ** (32 - p)
@@ -1060,7 +1060,7 @@ print(f"AWS: {jami - 5}")
 p = int(input())
 # maslahat: "1" * p + "0" * (32 - p) — 32 bitli satr
   </script>
-  <script type="application/json" class="testlar">[{"in":"24","out":"255.255.255.0"},{"in":"16","out":"255.255.0.0"},{"in":"20","out":"255.255.240.0"},{"in":"26","out":"255.255.255.192"},{"in":"28","out":"255.255.255.240"},{"in":"8","out":"255.0.0.0"},{"in":"0","out":"0.0.0.0","nom":"standart marshrut"}]</script>
+  <script type="application/json" class="testlar">[{"in":"24","out":"255.255.255.0"},{"in":"16","out":"255.255.0.0"},{"in":"20","out":"255.255.240.0"},{"in":"26","out":"255.255.255.192"},{"in":"28","out":"255.255.255.240"},{"in":"8","out":"255.0.0.0"},{"in":"0","out":"0.0.0.0","nom":"默认路由"}]</script>
   <script type="text/plain" class="yechim">
 p = int(input())
 bitlar = "1" * p + "0" * (32 - p)
@@ -1074,7 +1074,7 @@ print(".".join(oktetlar))
 import ipaddress
 s = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"10.0.1.77/24","out":"Tarmoq: 10.0.1.0/24"},{"in":"172.16.37.200/20","out":"Tarmoq: 172.16.32.0/20"},{"in":"192.168.5.130/26","out":"Tarmoq: 192.168.5.128/26"},{"in":"10.20.30.40/8","out":"Tarmoq: 10.0.0.0/8"},{"in":"10.0.0.0/16","out":"Tarmoq: 10.0.0.0/16","nom":"allaqachon tarmoq"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10.0.1.77/24","out":"Tarmoq: 10.0.1.0/24"},{"in":"172.16.37.200/20","out":"Tarmoq: 172.16.32.0/20"},{"in":"192.168.5.130/26","out":"Tarmoq: 192.168.5.128/26"},{"in":"10.20.30.40/8","out":"Tarmoq: 10.0.0.0/8"},{"in":"10.0.0.0/16","out":"Tarmoq: 10.0.0.0/16","nom":"本身已是网络地址"}]</script>
   <script type="text/plain" class="yechim">
 import ipaddress
 s = input().strip()
@@ -1089,7 +1089,7 @@ import ipaddress
 subnet = input().strip()
 ip = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"10.0.11.0/24\n10.0.11.200","out":"Ichida"},{"in":"10.0.11.0/24\n10.0.12.5","out":"Tashqarida"},{"in":"172.16.0.0/12\n172.31.255.255","out":"Ichida","nom":"oxirgi manzil"},{"in":"172.16.0.0/12\n172.32.0.1","out":"Tashqarida"},{"in":"192.168.1.64/26\n192.168.1.128","out":"Tashqarida","nom":"chegaradan keyin"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10.0.11.0/24\n10.0.11.200","out":"Ichida"},{"in":"10.0.11.0/24\n10.0.12.5","out":"Tashqarida"},{"in":"172.16.0.0/12\n172.31.255.255","out":"Ichida","nom":"最后一个地址"},{"in":"172.16.0.0/12\n172.32.0.1","out":"Tashqarida"},{"in":"192.168.1.64/26\n192.168.1.128","out":"Tashqarida","nom":"边界之后"}]</script>
   <script type="text/plain" class="yechim">
 import ipaddress
 subnet = input().strip()
@@ -1106,7 +1106,7 @@ else:
 a = input().strip()
 b = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"10.0.0.0/16\n10.0.5.0/24","out":"Kesishadi — peering mumkin emas","nom":"ichma-ich"},{"in":"10.0.0.0/16\n10.1.0.0/16","out":"Kesishmaydi — peering mumkin"},{"in":"192.168.0.0/24\n192.168.0.128/25","out":"Kesishadi — peering mumkin emas"},{"in":"172.16.0.0/12\n172.32.0.0/16","out":"Kesishmaydi — peering mumkin","nom":"chegara yonida"},{"in":"10.0.0.0/8\n10.200.0.0/16","out":"Kesishadi — peering mumkin emas"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10.0.0.0/16\n10.0.5.0/24","out":"Kesishadi — peering mumkin emas","nom":"嵌套"},{"in":"10.0.0.0/16\n10.1.0.0/16","out":"Kesishmaydi — peering mumkin"},{"in":"192.168.0.0/24\n192.168.0.128/25","out":"Kesishadi — peering mumkin emas"},{"in":"172.16.0.0/12\n172.32.0.0/16","out":"Kesishmaydi — peering mumkin","nom":"靠近边界"},{"in":"10.0.0.0/8\n10.200.0.0/16","out":"Kesishadi — peering mumkin emas"}]</script>
   <script type="text/plain" class="yechim">
 import ipaddress
 a = ipaddress.ip_network(input().strip())
@@ -1205,7 +1205,7 @@ print("AWS:", aws)
 vpc = input().strip()
 # subnetlarni «tamom» kelguncha o‘qing va ajrating
     </script>
-    <script type="application/json" class="testlar">[{"in":"10.0.0.0/16\nweb-a 24\nweb-b 24\ndb-a 23\ntamom","out":"VPC: 10.0.0.0/16 (xususiy)\nweb-a: 10.0.0.0/24, AWS: 251 IP\nweb-b: 10.0.1.0/24, AWS: 251 IP\ndb-a: 10.0.2.0/23, AWS: 507 IP\nAjratildi: 1024 / 65536 IP"},{"in":"10.0.0.0/24\na 26\nb 28\nc 26\ntamom","out":"VPC: 10.0.0.0/24 (xususiy)\na: 10.0.0.0/26, AWS: 59 IP\nb: 10.0.0.64/28, AWS: 11 IP\nc: 10.0.0.128/26, AWS: 59 IP\nAjratildi: 144 / 256 IP","nom":"tekislash"},{"in":"192.168.1.0/24\nbig 23\nx 25\ny 25\nz 28\ntamom","out":"VPC: 192.168.1.0/24 (xususiy)\nbig: joy yetmadi\nx: 192.168.1.0/25, AWS: 123 IP\ny: 192.168.1.128/25, AWS: 123 IP\nz: joy yetmadi\nAjratildi: 256 / 256 IP","nom":"joy yetmadi"},{"in":"8.8.0.0/16\napi 24\ntamom","out":"VPC: 8.8.0.0/16 (xususiy emas!)\napi: 8.8.0.0/24, AWS: 251 IP\nAjratildi: 256 / 65536 IP","nom":"ommaviy blok"},{"in":"172.20.0.0/16\npub 28\npriv 20\ntamom","out":"VPC: 172.20.0.0/16 (xususiy)\npub: 172.20.0.0/28, AWS: 11 IP\npriv: 172.20.16.0/20, AWS: 4091 IP\nAjratildi: 4112 / 65536 IP","nom":"katta tekislash"}]</script>
+    <script type="application/json" class="testlar">[{"in":"10.0.0.0/16\nweb-a 24\nweb-b 24\ndb-a 23\ntamom","out":"VPC: 10.0.0.0/16 (xususiy)\nweb-a: 10.0.0.0/24, AWS: 251 IP\nweb-b: 10.0.1.0/24, AWS: 251 IP\ndb-a: 10.0.2.0/23, AWS: 507 IP\nAjratildi: 1024 / 65536 IP"},{"in":"10.0.0.0/24\na 26\nb 28\nc 26\ntamom","out":"VPC: 10.0.0.0/24 (xususiy)\na: 10.0.0.0/26, AWS: 59 IP\nb: 10.0.0.64/28, AWS: 11 IP\nc: 10.0.0.128/26, AWS: 59 IP\nAjratildi: 144 / 256 IP","nom":"对齐"},{"in":"192.168.1.0/24\nbig 23\nx 25\ny 25\nz 28\ntamom","out":"VPC: 192.168.1.0/24 (xususiy)\nbig: joy yetmadi\nx: 192.168.1.0/25, AWS: 123 IP\ny: 192.168.1.128/25, AWS: 123 IP\nz: joy yetmadi\nAjratildi: 256 / 256 IP","nom":"空间不足"},{"in":"8.8.0.0/16\napi 24\ntamom","out":"VPC: 8.8.0.0/16 (xususiy emas!)\napi: 8.8.0.0/24, AWS: 251 IP\nAjratildi: 256 / 65536 IP","nom":"公有地址块"},{"in":"172.20.0.0/16\npub 28\npriv 20\ntamom","out":"VPC: 172.20.0.0/16 (xususiy)\npub: 172.20.0.0/28, AWS: 11 IP\npriv: 172.20.16.0/20, AWS: 4091 IP\nAjratildi: 4112 / 65536 IP","nom":"大跨度对齐"}]</script>
     <script type="text/plain" class="yechim">
 def ip2n(s):
     n = 0
@@ -1269,11 +1269,11 @@ print(f"Ajratildi: {band} / {hajm} IP")
     <div><span class="e">:ik-talaba:</span><b>HEMIS</b>大学内部网络要通过VPN连接云上的VPC，两者的地址块不能重叠。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"<code>10.0.4.0/22</code> blokida nechta manzil bor?","o":["1024","512","4096","22"],"a":0,"e":"32 − 22 = 10 bit; 2<sup>10</sup> = 1024."},
-   {"q":"Subnetni ommaviy qiladigan narsa nima?","o":["Marshrut jadvalida 0.0.0.0/0 → Internet Gateway borligi","Nomida «public» so‘zi","Kattaligi /24 bo‘lishi","Unda NAT yo‘qligi"],"a":0,"e":"Faqat marshrut belgilaydi. Nom — shunchaki yorliq."},
-   {"q":"Qaysi blok VPC uchun yaroqli xususiy diapazon?","o":["172.20.0.0/16","172.40.0.0/16","8.8.0.0/16","11.0.0.0/16"],"a":0,"e":"172.16.0.0/12 diapazoni 172.16.0.0 dan 172.31.255.255 gacha."},
-   {"q":"Xususiy subnetdagi server internetdan yangilanish yuklashi uchun nima kerak?","o":["Ommaviy subnetdagi NAT gateway va 0.0.0.0/0 → NAT marshruti","Serverga ommaviy IP","Ikkinchi Internet Gateway","VPC Peering"],"a":0,"e":"NAT chiquvchi trafikni o‘z ommaviy IP’si orqali IGW’ga uzatadi."},
-   {"q":"Google Cloud VPC tarmog‘ining AWS VPC’dan asosiy farqi?","o":["Tarmoq global, subnetlar regional","Subnetlar yo‘q","Faqat IPv6 ishlaydi","Marshrut jadvallari yo‘q"],"a":0,"e":"Google Cloud’da bitta VPC tarmog‘i barcha regionlarni qamraydi, subnetlar esa regionlarga tegishli."}]
+  [{"q":"<code>10.0.4.0/22</code> 地址块中有多少个地址？","o":["1024","512","4096","22"],"a":0,"e":"32 − 22 = 10 bit; 2<sup>10</sup> = 1024."},
+   {"q":"是什么让子网成为公有子网？","o":["路由表中存在 0.0.0.0/0 → Internet Gateway 条目","名称中的“public”一词","它的大小是 /24","它里面没有 NAT"],"a":0,"e":"只由路由决定。名称只是一个标签。"},
+   {"q":"哪个地址块是适合 VPC 的私有地址段？","o":["172.20.0.0/16","172.40.0.0/16","8.8.0.0/16","11.0.0.0/16"],"a":0,"e":"172.16.0.0/12 地址段从 172.16.0.0 到 172.31.255.255。"},
+   {"q":"私有子网中的服务器要从互联网下载更新，需要什么？","o":["公有子网中的 NAT gateway 和 0.0.0.0/0 → NAT 路由","服务器的公网 IP","第二个 Internet Gateway","VPC Peering"],"a":0,"e":"NAT 用自己的公网 IP 把出站流量转发给 IGW。"},
+   {"q":"Google Cloud VPC 网络与 AWS VPC 的主要区别是什么？","o":["网络是全局的，子网是区域级的","没有子网","只支持 IPv6","没有路由表"],"a":0,"e":"在 Google Cloud 中，一个 VPC 网络覆盖所有区域，而子网属于各个区域。"}]
   </script></div>
 </section>
 
@@ -1309,7 +1309,7 @@ print(f"Ajratildi: {band} / {hajm} IP")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“云网络基础设施：VPC、子网、路由与负载均衡”</b>（6 学时）。本实验完成该题目中 VPC、子网和路由部分（负载均衡在实验课 12 中）。针对你所分配变体中的组织：1）选择 VPC 地址块并说明理由；2）制定至少 2 个可用区 × 2 层（公有/私有）的子网规划，并计算每个子网在 AWS 中的可用 IP 数；3）写出路由表；4）绘制拓扑图；5）按假设价格估算 NAT gateway 和公网 IP 的月费用。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Onlayn do‘kon (Uzum’dagi sotuvchi brendi): veb-sayt, buyurtmalar bazasi, rasm-kesh serveri. Universitet tarmog‘i 10.0.0.0/16 bilan VPN ulanishi rejalashtirilgan.","HEMIS bilan integratsiyalashgan fakultet hisobot tizimi: veb-panel, hisobot generatori, PostgreSQL bazasi.","To‘lov xizmati (Payme/Click’ga o‘xshash startap): API shlyuzi, tranzaksiya xizmati, ikki zonali baza replikasi.","Telegram-bot orqali taksi chaqirish xizmati: webhook serveri, navbat (queue) xizmati, baza.","Shahar poliklinikasi: navbatga onlayn yozilish sayti va bemorlar ma’lumotlari bazasi (maxfiylik yuqori).","IT Park startapi: mobil ilova backend’i, 3 ta mikroxizmat, kesh (Redis) va baza.","my.gov.uz’ga o‘xshash murojaatlar portali: ommaviy forma, ichki ko‘rib chiqish paneli, hujjatlar arxivi.","Masofaviy ta’lim platformasi (LMS): video striming serveri, test tizimi, baza; kelajakda 10 baravar o‘sish kutilmoqda.","Fermer xo‘jaligi IoT tizimi: datchiklardan ma’lumot qabul qiluvchi server, tahlil serveri, baza (internetga faqat chiqish).","Bank filiali uchun ichki tizim: faqat VPN orqali kiriladigan ilova, ommaviy subnetsiz arxitektura.","Onlayn kinoteatr: veb-front, tavsiya xizmati, foydalanuvchilar bazasi; ikki regionda VPC (peering uchun kesishmaydigan bloklar).","Sport klubi a’zolik tizimi: sayt, to‘lov integratsiyasi, kichik baza; minimal xarajat talab qilinadi (/24 VPC)."]
+  ["网店（Uzum 上的卖家品牌）：网站、订单数据库、图片缓存服务器。计划与大学网络 10.0.0.0/16 建立 VPN 连接。","与 HEMIS 集成的院系报表系统：Web 面板、报表生成器、PostgreSQL 数据库。","支付服务（类似 Payme/Click 的初创公司）：API 网关、交易服务、双可用区数据库副本。","通过 Telegram 机器人叫车的服务：webhook 服务器、队列 (queue) 服务、数据库。","市级门诊部：在线挂号网站和患者数据库（保密要求高）。","IT Park 初创公司：移动应用后端、3 个微服务、缓存 (Redis) 和数据库。","类似 my.gov.uz 的诉求受理门户：公开表单、内部审核面板、文档档案库。","远程教育平台 (LMS)：视频流服务器、测试系统、数据库；预计将来增长 10 倍。","农场物联网系统：接收传感器数据的服务器、分析服务器、数据库（仅允许出站访问互联网）。","银行分行内部系统：仅能通过 VPN 访问的应用，不含公有子网的架构。","在线影院：Web 前端、推荐服务、用户数据库；两个区域的 VPC（为 peering 使用互不重叠的地址块）。","体育俱乐部会员系统：网站、支付集成、小型数据库；要求成本最低（/24 VPC）。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1507,7 +1507,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1521,7 +1521,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1530,7 +1530,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1542,7 +1542,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1653,7 +1653,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

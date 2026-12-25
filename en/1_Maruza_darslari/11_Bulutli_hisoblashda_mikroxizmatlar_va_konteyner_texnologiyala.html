@@ -683,16 +683,16 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check. In Lecture 5 we talked briefly about containers; today we go deeper.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Monolit (monolith)","d":"It's an application that has all of its functions bundled together in a single code base, as one process."},
-   {"t":"Mikroxizmat (microservice)","d":"A small service that performs a single business task, is hosted independently and communicates with other services via an API."},
-   {"t":"API Gateway","d":"It's a \"gateway\" that receives customer requests and directs them to the appropriate microservice: authentication, limitation, routing."},
-   {"t":"Konteyner (container)","d":"A method of putting an application and all its dependencies (libraries, settings) into a single isolated package so that they can run the same anywhere."},
-   {"t":"Docker image is used","d":"A read-only template for creating a container: it consists of layers. Image Recipe and products, container cooked food."},
-   {"t":"Dockerfile","d":"A text file with step-by-step instructions on how to assemble an image: FROM, WORKDIR, COPY, RUN, EXPOSE, CMD."},
-   {"t":"Registr (registry)","d":"The repository where the images are stored: Docker Hub, Amazon ECR, Azure Container Registry, Google Artifact Registry or a private registry."},
-   {"t":"Kubernetes (K8s)","d":"An open-source orchestration system for automatically locating, scaling and recovering containers across multiple servers."},
-   {"t":"Pod","d":"The smallest storage unit in Kubernetes: one or more containers, with a shared IP address and memory."},
-   {"t":"Deployment","d":"The Kubernetes object, which expresses the wish that \"N pods of this image should always be running\", controls scaling and incremental updates."}
+   {"t":"Monolith","d":"An application in which all functions are in one codebase, built as one process and deployed together."},
+   {"t":"Microservice","d":"A small service that performs one business task, is deployed independently and talks to other services over the network (API)."},
+   {"t":"API Gateway","d":"The “front door” that accepts client requests and routes them to the right microservice: authentication, rate limits and routing happen here."},
+   {"t":"Container","d":"A way of packing an application and all its dependencies (libraries, settings) into one isolated package that runs the same anywhere. Containers share the host OS kernel."},
+   {"t":"Docker image","d":"A read-only template for creating containers, made of layers. The image is the “recipe and ingredients”, the container is the “cooked dish”."},
+   {"t":"Dockerfile","d":"A text file describing step by step how to build an image: FROM, WORKDIR, COPY, RUN, EXPOSE, CMD."},
+   {"t":"Registry","d":"A store for images: Docker Hub, Amazon ECR, Azure Container Registry, Google Artifact Registry or a private registry."},
+   {"t":"Kubernetes (K8s)","d":"An open-source orchestration system for automatically deploying, scaling and recovering containers across many servers."},
+   {"t":"Pod","d":"The smallest deployment unit in Kubernetes: one or more containers with a shared IP address and memory."},
+   {"t":"Deployment","d":"A Kubernetes object expressing the wish “always keep N pods of this image running”: it manages scaling and rolling updates."}
   ]
   </script></div>
 </section>
@@ -755,10 +755,10 @@ code{color:var(--accent)}
   <div class="callout info"><span class="ct">Supporting components</span><p>A microservice system also has components that act as the “glue”: <b>API Gateway</b> (the entrance door), <b>service discovery</b> (finding where a service is running), a <b>configuration server</b>, <b>centralised logs and monitoring</b>, a <b>circuit breaker</b> (a “fuse” that temporarily stops sending requests to a failing service). Cloud providers offer most of them as ready managed services.</p></div>
 
   <div class="w-tf" data-title="Quick check: Topic 11.1"><script type="application/json">
-  [{"s":"In a microservice architecture, it is recommended that each service sends an SQL query directly to the database table of another service.","a":false,"e":"On the contrary: database per service accesses other service data only through its API."},
-   {"s":"Microservices can communicate with each other in both synchronous (REST, gRPC) and asynchronous (message queuing) ways.","a":true,"e":"It's synchronous if you want an immediate response, and it's asynchronous if all you need to do is report the event."},
-   {"s":"Each of the microservices must be written in a different programming language.","a":false,"e":"It's not a requirement -- it's an opportunity, not an obligation."},
-   {"s":"The API Gateway receives client requests and routes them to the appropriate internal service.","a":true,"e":"It's a single entry point: authentication, request limitation and routing are all pretty much there."}]
+  [{"s":"In a microservice architecture each service is advised to send SQL queries directly to another service’s database table.","a":false,"e":"The opposite: under the “database per service” principle another service’s data is accessed only through its API."},
+   {"s":"Microservices can communicate both synchronously (REST, gRPC) and asynchronously (message queue).","a":true,"e":"Synchronous if an answer is needed at once; asynchronous if announcing an event is enough."},
+   {"s":"Each microservice must necessarily be written in a different programming language.","a":false,"e":"Not required: it is an option, not an obligation. Many companies stick to one or two languages."},
+   {"s":"An API Gateway accepts client requests and routes them to the right internal service.","a":true,"e":"It is the single entry point: authentication, rate limiting and routing are often done here."}]
   </script></div>
 </section>
 
@@ -804,17 +804,17 @@ code{color:var(--accent)}
   <script>
   (function(){
     var w=document.getElementById('m11-arx'); if(!w) return;
-    var S=[{k:'kat',n:'Katalog',c:'#0369A1'},{k:'sav',n:'Savat',c:'#EA580C'},{k:'tol',n:'To‘lov',c:'#059669'},{k:'bil',n:'Bildirishnoma',c:'#7C3AED'}];
+    var S=[{k:'kat',n:'Catalogue',c:'#0369A1'},{k:'sav',n:'Cart',c:'#EA580C'},{k:'tol',n:'Payment',c:'#059669'},{k:'bil',n:'Notification',c:'#7C3AED'}];
     var SC={oddiy:{L:{kat:100,sav:40,tol:20,bil:30}},aksiya:{L:{kat:1500,sav:150,tol:60,bil:60}},xato:{L:{kat:100,sav:40,tol:20,bil:30},fail:'tol'},reliz:{L:{kat:100,sav:40,tol:20,bil:30},rel:'sav'}};
     var MSG={
-      'mono-oddiy':'In a typical day, monolithic consumes: one 4 vCPU copy carries everything, easy to manage, no network latency.',
-      'micro-oddiy':'Microservices are a little bit more expensive in the normal day: you need at least one copy for each service, plus gateway, monitoring, queuing.',
-      'mono-aksiya':'Even if only the directory is occupied, the monolith must be copied in its entirety: both payment and notification code take up unnecessary memory on each copy.',
-      'micro-aksiya':'The only thing that\'s been scaled up is the Catalog, and pretty much everything else has stayed the same.',
-      'mono-xato':'The memory leak in the payload crashed the entire process: neither the directory nor the basket worked.',
-      'micro-xato':'Only the Payment Service is down. Customers can view the catalog, add to cart and receive a message Payment temporarily down (graceful degradation).',
-      'mono-reliz':'A small change in the basket would require rebuilding the entire application and restarting all of its copies 100% code repurposed, even more risky.',
-      'micro-reliz':'Only the Savat service has been updated (about 25% of code). The rest of the services are not down, so if something goes wrong you just need to roll Savat back.'
+      'mono-oddiy':'On an ordinary day the monolith wins: one 4 vCPU instance handles everything, management is easy and there is no network latency. Microservices add needless complexity here.',
+      'micro-oddiy':'Microservices are a bit more expensive on an ordinary day: each service needs at least one instance, plus gateway, monitoring and queue. At low load this “tax” does not pay off.',
+      'mono-aksiya':'Even if only the catalog is busy, the whole monolith must be copied: payment and notification code take up memory in every copy for nothing.',
+      'micro-aksiya':'Only the Catalog was scaled; the others hardly changed. Under uneven load microservices save resources and scale faster.',
+      'mono-xato':'A memory leak in the payment module brought down the whole process: neither catalog nor cart works. To the user the entire site is “down”.',
+      'micro-xato':'Only the Payment service is down. Shoppers can browse the catalog and add to the cart; a “Payment is temporarily unavailable” message appears (graceful degradation).',
+      'mono-reliz':'For a small change in the cart the whole application must be rebuilt and every instance restarted: 100% of the code is redeployed and the risk is higher.',
+      'micro-reliz':'Only the Cart service was updated (about 25% of the code). The other services did not stop, and if a bug appears it is enough to roll back the Cart alone.'
     };
     var mode='mono', sc='oddiy';
     function render(){
@@ -829,7 +829,7 @@ code{color:var(--accent)}
         S.forEach(function(x){ var col=document.createElement('div'); col.className='m11-col'; var h=document.createElement('b'); h.textContent=x.n; col.appendChild(h);
           var k=Math.ceil(L[x.k]/60); n+=k; cpu+=k;
           for(var i=0;i<k;i++){ var b=document.createElement('i'); b.style.background=x.c; if(s.fail===x.k) b.className='down'; else if(s.rel===x.k) b.className='rel'; col.appendChild(b); }
-          var sm=document.createElement('small'); sm.textContent=k+' ta nusxa · '+L[x.k]+' birlik'; col.appendChild(sm); vis.appendChild(col); });
+          var sm=document.createElement('small'); sm.textContent=k+' instance(s) · '+L[x.k]+' units'; col.appendChild(sm); vis.appendChild(col); });
       }
       var ok=4; if(s.fail) ok=(mode==='mono')?0:3;
       w.querySelector('.m11-n').textContent=n;
@@ -863,7 +863,7 @@ for n in [1, 3, 5, 10, 20]:
   <div class="callout note"><span class="ct">Conway’s law</span><p>In 1967 Melvin Conway made this observation: <i>organisations that design systems produce systems that copy their own communication structure</i>. In other words, a company with 4 teams often builds a system of 4 parts. Moving to microservices often requires reorganising the teams too.</p></div>
 
   <div class="w-match" data-title="The situation and the right architecture"><script type="application/json">
-  [["A team of 3 students writes a small additional module for HEMIS in one month","Monolith simple and fast"],["In a large marketplace, catalog uploads increase 20-fold in shares, and there are 15 teams.","Microservices Scaling independently"],["The first MVP version of the IT Park startup , whose requirements are not yet clear","Modular monolith, to be divided later"],["Bank: Payment part requires strict audit, other parts are updated frequently","Allocation of the fee for a specific service"]]
+  [["A team of 3 students writes a small add-on module for HEMIS within a month","Monolith: simple and fast"],["At a large marketplace the catalog load grows 20-fold during sales; 15 teams work on it","Microservices: independent scaling"],["The first MVP of an IT Park startup whose requirements are not yet clear","A modular monolith, split later"],["Bank: the payment part needs strict audit, the other parts are updated often","Move payment into a separate service"]]
   </script></div>
 
   <div class="callout warn"><span class="ct">The “distributed monolith” trap</span><p>If services share one database, and updating one requires deploying the others together with it, you do not have microservices but a <b>distributed monolith</b>: the drawbacks of both worlds in one place. Before moving to microservices, define the boundaries (bounded context) correctly.</p></div>
@@ -895,13 +895,13 @@ for n in [1, 3, 5, 10, 20]:
 
   <h3>Sample Dockerfile: the “Catalog” microservice</h3>
   <p>Suppose the catalog service is written in Python with the FastAPI framework. To put it in a container, the following file is created in the project root:</p>
-  <pre class="code"><span class="code-cap">Dockerfile is</span><span class="tb">FROM</span> python:3.12-slim is not supported              <span class="tc"># 1 base image: lightweight Python</span>
-<span class="tb">WORKDIR</span> / app                        <span class="tc"># 2 , working folder</span>
-<span class="tb">COPY</span> Requirements.txt is not supported .             <span class="tc"># 3 . First list of links only</span>
-<span class="tb">RUN</span> pip install --no-cache-dir -r requirements.txt is installed   <span class="tc"># 4. libraries (foldable layer)</span>
-<span class="tb">COPY</span> . .                            <span class="tc"># 5. then the attachment code</span>
-<span class="tb">EXPOSE</span> 80                           <span class="tc"># 6 . Port to which the container is listening (document)</span>
-<span class="tb">CMD</span> [<span class="ts">"uvicorn"</span>, <span class="ts">"app:app"</span>, <span class="ts">"--host"</span>, <span class="ts">"0.0.0.0"</span>, <span class="ts">"--port"</span>, <span class="ts">"80"</span>]   <span class="tc"># 7 Launch command</span></pre>
+  <pre class="code"><span class="code-cap">Dockerfile</span><span class="tb">FROM</span> python:3.12-slim              <span class="tc"># 1. asos obraz: yengil Python</span>
+<span class="tb">WORKDIR</span> /app                        <span class="tc"># 2. ishchi papka</span>
+<span class="tb">COPY</span> requirements.txt .             <span class="tc"># 3. avval faqat bog‘liqliklar ro‘yxati</span>
+<span class="tb">RUN</span> pip install --no-cache-dir -r requirements.txt   <span class="tc"># 4. kutubxonalar (keshlanadigan qatlam)</span>
+<span class="tb">COPY</span> . .                            <span class="tc"># 5. so‘ng ilova kodi</span>
+<span class="tb">EXPOSE</span> 80                           <span class="tc"># 6. konteyner tinglaydigan port (hujjat)</span>
+<span class="tb">CMD</span> [<span class="ts">"uvicorn"</span>, <span class="ts">"app:app"</span>, <span class="ts">"--host"</span>, <span class="ts">"0.0.0.0"</span>, <span class="ts">"--port"</span>, <span class="ts">"80"</span>]   <span class="tc"># 7. ishga tushirish buyrug‘i</span></pre>
 
   <div class="callout tip"><span class="ct">Why is requirements.txt copied separately?</span><p>Docker <b>caches</b> every layer. If only the application code changes, steps 3–4 come from the cache and the libraries are not reinstalled, so the build finishes in seconds. If you write <code>COPY . .</code> first, everything is reinstalled after every single comma you change.</p></div>
 
@@ -918,15 +918,15 @@ for n in [1, 3, 5, 10, 20]:
   </tbody></table></div>
 
   <div class="w-order" data-title="From code to a running container: put the stages in order"><script type="application/json">
-  ["Ilova kodi va requirements.txt tayyorlanadi","Dockerfile is written (FROM, COPY, RUN, CMD)","image assembled with docker build","test the container locally with docker run","image is loaded to the docker registry by push","A cloud server or cluster pulls an image and launches it"]
+  ["Application code and requirements.txt are prepared","A Dockerfile is written (FROM, COPY, RUN, CMD)","An image is built with docker build","A container is tested locally with docker run","The image is uploaded to a registry with docker push","A cloud server or cluster pulls the image and runs it"]
   </script></div>
 
   <div class="callout info"><span class="ct">Several containers: Docker Compose</span><p>To bring up “catalog + PostgreSQL + Redis” together on a local computer, you use <b>Docker Compose</b>: all services are described in a single <code>compose.yaml</code> file and started at once with <code>docker compose up</code>. This is convenient for a development environment. To manage hundreds of containers across many servers in production, however, you need an orchestrator: Kubernetes.</p></div>
 
   <div class="w-quiz" data-title="Questions on the Dockerfile"><script type="application/json">
-  [{"q":"<code>docker run -p 8080:80 katalog:1.0</code> buyrug‘ida 8080 nimani bildiradi?","o":["Host port","Port inside the container","Konteynerlar soni","Obraz versiyasi"],"a":0,"e":"Format: <code>HOST_PORT:KONTEYNER_PORT</code>. Brauzerda localhost:8080 ochilsa, so‘rov konteynerning 80-portiga boradi."},
-   {"q":"What's the relationship between an image and a container?","o":["Image template, container working copy created from it","The container template, the image copy","They are the same thing","The image works only on Windows"],"a":0,"e":"In OOP, the character is a class and the container is an object."},
-   {"q":"What's the main reason why a container runs faster than a virtual machine?","o":["It shares the host OS kernel, does not load a separate OS","U GPU’da ishlaydi","It only works with text","U internetga ulanmaydi"],"a":0,"e":"Container is an isolated process, no need to load a guest OS."}]
+  [{"q":"What does 8080 mean in the command <code>docker run -p 8080:80 katalog:1.0</code>?","o":["The host (computer) port","The port inside the container","The number of containers","Image version"],"a":0,"e":"Format: <code>HOST_PORT:CONTAINER_PORT</code>. Opening localhost:8080 in a browser sends the request to the container’s port 80."},
+   {"q":"What is the relationship between an image and a container?","o":["An image is a template, a container is a running instance made from it","A container is a template, an image is an instance","They are the same thing","An image works only on Windows"],"a":0,"e":"In OOP terms: the image is a class, the container an object."},
+   {"q":"What is the main reason a container starts faster than a virtual machine?","o":["It shares the host OS kernel and does not boot a separate OS","It runs on a GPU","It works only with text","It does not connect to the internet"],"a":0,"e":"A container is an isolated process; there is no guest OS to boot."}]
   </script></div>
 </section>
 
@@ -963,7 +963,7 @@ for n in [1, 3, 5, 10, 20]:
 
   <div class="table-wrap"><div class="cap">Table 11.5. The main Kubernetes objects</div>
   <table><thead><tr><th>Object</th><th>Purpose</th><th>Real-life analogy</th></tr></thead><tbody>
-    <tr><td><b>Subtitles</b></td><td>One or more containers; a shared IP and volume</td><td>A single workstation</td></tr>
+    <tr><td><b>Pod</b></td><td>One or more containers; a shared IP and volume</td><td>A single workstation</td></tr>
     <tr><td><b>ReplicaSet</b></td><td>Ensures that the required number of identical pods is always running</td><td>“There should always be 3 cashiers at the checkout”</td></tr>
     <tr><td><b>Deployment</b></td><td>Manages ReplicaSets: scaling, rolling updates, rollbacks</td><td>Shift supervisor</td></tr>
     <tr><td><b>Service</b></td><td>Gives a group of pods a permanent name and IP and distributes traffic among them (ClusterIP, NodePort, LoadBalancer)</td><td>The store’s permanent phone number</td></tr>
@@ -1039,64 +1039,64 @@ spec:
       var nodes=w.querySelectorAll('.m11-node .m11-pods');
       for(var i=0;i<nodes.length;i++){ var box=nodes[i]; box.innerHTML='';
         st.pods.forEach(function(pd){ if(pd.node!==i) return; var s=document.createElement('span'); s.className='m11-pod'+(pd.ready?'':' new'); s.textContent=pd.n.slice(-5)+(pd.ready?'':' …'); s.title=pd.n; box.appendChild(s); });
-        if(!box.children.length){ var e=document.createElement('small'); e.style.color='var(--muted)'; e.textContent='pod yo‘q'; box.appendChild(e); } }
+        if(!box.children.length){ var e=document.createElement('small'); e.style.color='var(--muted)'; e.textContent='no pods'; box.appendChild(e); } }
     }
     function newPod(){ var cnt=[0,0,0]; st.pods.forEach(function(x){ cnt[x.node]++; }); var pod={n:'katalog-6f9c7d8b5-'+rnd(5),node:cnt.indexOf(Math.min.apply(null,cnt)),ready:false,t:Date.now()}; st.pods.push(pod); setTimeout(function(){ pod.ready=true; draw(); },1300); return pod; }
-    function reset(){ st={img:{},ctr:[],dep:false,pods:[],M:{}}; out.textContent='UzShop DevOps terminali (o‘quv simulyatori). Klaster: 3 tugun, Kubernetes.\nYordam uchun: help\n'; [].forEach.call(w.querySelectorAll('.m11-mis li'),function(li){ li.classList.remove('ok'); li.innerHTML=li.innerHTML.replace('✓','○'); }); draw(); }
+    function reset(){ st={img:{},ctr:[],dep:false,pods:[],M:{}}; out.textContent='UzShop DevOps terminal (training simulator). Cluster: 3 nodes, Kubernetes.\nFor help: help\n'; [].forEach.call(w.querySelectorAll('.m11-mis li'),function(li){ li.classList.remove('ok'); li.innerHTML=li.innerHTML.replace('✓','○'); }); draw(); }
     function age(t){ var s=Math.round((Date.now()-t)/1000); return s<60?s+'s':Math.floor(s/60)+'m'; }
     function run(line){
       var c=line.trim().replace(/\s+/g,' '); if(!c) return; p('$ '+c);
       var m;
-      if(c==='help'){ p('Mavjud buyruqlar:\n  ls | cat Dockerfile | cat deployment.yaml | clear\n  docker build -t NOM:TEG .   docker images   docker run [-d] [-p H:K] [--name N] OBRAZ\n  docker ps   docker logs ID   docker stop ID   curl localhost:PORT\n  kubectl apply -f deployment.yaml   kubectl get pods|deployments|services|nodes\n  kubectl scale deployment katalog --replicas=N   kubectl delete pod PODNOMI   kubectl logs PODNOMI'); return; }
+      if(c==='help'){ p('Available commands:\n  ls | cat Dockerfile | cat deployment.yaml | clear\n  docker build -t NAME:TAG .   docker images   docker run [-d] [-p H:C] [--name N] IMAGE\n  docker ps   docker logs ID   docker stop ID   curl localhost:PORT\n  kubectl apply -f deployment.yaml   kubectl get pods|deployments|services|nodes\n  kubectl scale deployment katalog --replicas=N   kubectl delete pod PODNAME   kubectl logs PODNAME'); return; }
       if(c==='clear'){ out.textContent=''; return; }
       if(c==='ls'){ p('Dockerfile  app.py  requirements.txt  deployment.yaml'); return; }
       if(c==='cat Dockerfile'){ p(DF); return; }
       if(c==='cat deployment.yaml'){ p(YM); return; }
       if((m=c.match(/^docker build (?:-t|--tag) (\S+)( \.)?$/))){
-        if(!m[2]){ p('ERROR: docker build requires exactly 1 argument\nMaslahat: oxiriga kontekst — nuqta (.) qo‘ying: docker build -t katalog:1.0 .'); return; }
+        if(!m[2]){ p('ERROR: docker build requires exactly 1 argument\nTip: put the context, a dot (.), at the end: docker build -t katalog:1.0 .'); return; }
         var nm=m[1].indexOf(':')<0?m[1]+':latest':m[1];
         p('[+] Building 14.2s (10/10) FINISHED\n => [1/5] FROM python:3.12-slim\n => [2/5] WORKDIR /app\n => [3/5] COPY requirements.txt .\n => [4/5] RUN pip install --no-cache-dir -r requirements.txt\n => [5/5] COPY . .\n => exporting to image\n => naming to '+nm);
         st.img[nm]=1; if(nm==='katalog:1.0') mis(1); return; }
-      if(c==='docker build .'||c==='docker build'){ p('Obraz nomsiz yig‘ilsa, uni topish qiyin. -t bilan nom bering: docker build -t katalog:1.0 .'); return; }
-      if(c==='docker images'||c==='docker image ls'){ p('REPOSITORY   TAG       IMAGE ID       SIZE'); var k=Object.keys(st.img); if(!k.length) p('(obraz yo‘q)'); k.forEach(function(x){ var a=x.split(':'); p(pad(a[0],13)+pad(a[1],10)+rnd(12)+'   162MB'); }); return; }
+      if(c==='docker build .'||c==='docker build'){ p('An image built without a name is hard to find. Name it with -t: docker build -t katalog:1.0 .'); return; }
+      if(c==='docker images'||c==='docker image ls'){ p('REPOSITORY   TAG       IMAGE ID       SIZE'); var k=Object.keys(st.img); if(!k.length) p('(no images)'); k.forEach(function(x){ var a=x.split(':'); p(pad(a[0],13)+pad(a[1],10)+rnd(12)+'   162MB'); }); return; }
       if(/^docker run\b/.test(c)){
         var t=c.split(' ').slice(2), d=false, port=null, name=null, img=null;
         for(var i=0;i<t.length;i++){ if(t[i]==='-d'||t[i]==='--detach') d=true; else if(t[i]==='-p'||t[i]==='--publish'){ port=t[++i]; } else if(t[i]==='--name'){ name=t[++i]; } else if(t[i]==='-it'||t[i]==='--rm') {} else img=t[i]; }
-        if(!img){ p('Xato: obraz ko‘rsatilmagan. Namuna: docker run -d -p 8080:80 katalog:1.0'); return; }
+        if(!img){ p('Error: no image specified. Example: docker run -d -p 8080:80 katalog:1.0'); return; }
         if(img.indexOf(':')<0) img+=':latest';
-        if(!st.img[img]){ p("Unable to find image"+img+"' locally\nError response from daemon: pull access denied for "+img.split(':')[0]+"\nMaslahat: avval obrazni yig‘ing (docker build) — nom va teg aynan bir xil bo‘lsin."); return; }
-        if(port&&!/^\d+:\d+$/.test(port)){ p('Xato: port formati HOST:KONTEYNER bo‘lishi kerak, masalan 8080:80'); return; }
+        if(!st.img[img]){ p("Unable to find image '"+img+"' locally\nError response from daemon: pull access denied for "+img.split(':')[0]+"\nTip: build the image first (docker build); the name and tag must match exactly."); return; }
+        if(port&&!/^\d+:\d+$/.test(port)){ p('Error: the port format must be HOST:CONTAINER, for example 8080:80'); return; }
         var id=rnd(12); st.ctr.push({id:id,img:img,port:port,name:name||('ajoyib_'+rnd(4)),on:true});
         if(d) p(id+rnd(20)); else p('INFO:     Uvicorn running on http://0.0.0.0:80 (Press CTRL+C to quit)\n(simulyatorda konteyner fonda qoldirildi; odatda -d bilan ishga tushiriladi)');
-        if(!port) p('Warning: -p not supplied the container is running, but cannot be accessed through the host.');
+        if(!port) p('Note: -p was not given, so the container is running but cannot be reached through the host.');
         if(img==='katalog:1.0'&&port==='8080:80') mis(2); return; }
-      if(c==='docker ps'||c==='docker ps -a'||c==='docker container ls'){ p('The name of the container'); var on=st.ctr.filter(function(x){ return x.on||c==='docker ps -a'; }); if(!on.length) p('(konteyner yo‘q)'); on.forEach(function(x){ p(pad(x.id,15)+pad(x.img,15)+pad(x.on?'Up 1 minute':'Exited (0)',16)+pad(x.port?'0.0.0.0:'+x.port.replace(':','->')+'/tcp':'80/tcp',23)+x.name); }); if(on.length&&st.M[2]) st.ps=1; return; }
-      if((m=c.match(/^docker (logs|stop|rm) (\S+)$/))){ var ct=st.ctr.filter(function(x){ return x.id.indexOf(m[2])===0||x.name===m[2]; })[0]; if(!ct){ p('Error: No such container '+m[2]); return; }
+      if(c==='docker ps'||c==='docker ps -a'||c==='docker container ls'){ p('CONTAINER ID   IMAGE          STATUS          PORTS                  NAMES'); var on=st.ctr.filter(function(x){ return x.on||c==='docker ps -a'; }); if(!on.length) p('(no containers)'); on.forEach(function(x){ p(pad(x.id,15)+pad(x.img,15)+pad(x.on?'Up 1 minute':'Exited (0)',16)+pad(x.port?'0.0.0.0:'+x.port.replace(':','->')+'/tcp':'80/tcp',23)+x.name); }); if(on.length&&st.M[2]) st.ps=1; return; }
+      if((m=c.match(/^docker (logs|stop|rm) (\S+)$/))){ var ct=st.ctr.filter(function(x){ return x.id.indexOf(m[2])===0||x.name===m[2]; })[0]; if(!ct){ p('Error: No such container: '+m[2]); return; }
         if(m[1]==='logs') p('INFO:     Started server process [1]\nINFO:     Uvicorn running on http://0.0.0.0:80\nINFO:     172.17.0.1 - "GET / HTTP/1.1" 200 OK');
         else if(m[1]==='stop'){ ct.on=false; p(m[2]); } else { st.ctr.splice(st.ctr.indexOf(ct),1); p(m[2]); } return; }
       if((m=c.match(/^curl (?:http:\/\/)?localhost:(\d+)\/?$/))){ var hit=st.ctr.filter(function(x){ return x.on&&x.port&&x.port.split(':')[0]===m[1]; })[0];
         if(!hit){ p('curl: (7) Failed to connect to localhost port '+m[1]+': Connection refused'); return; }
         p('{"xizmat":"katalog","versiya":"1.0","mahsulotlar":124,"holat":"ok"}'); if(st.ps) mis(3); return; }
-      if(c==='kubectl apply -f deployment.yaml'){ if(!st.img['katalog:1.0']){ p('deployment.apps/katalog created\nservice/katalog created\nDiqqat: podlar ImagePullBackOff holatiga tushdi — katalog:1.0 obrazi topilmadi. Avval docker build qiling.'); return; }
+      if(c==='kubectl apply -f deployment.yaml'){ if(!st.img['katalog:1.0']){ p('deployment.apps/katalog created\nservice/katalog created\nWarning: pods went into ImagePullBackOff: image katalog:1.0 not found. Run docker build first.'); return; }
         if(st.dep){ p('deployment.apps/katalog unchanged\nservice/katalog unchanged'); return; }
         st.dep=true; st.depT=Date.now(); for(var j=0;j<3;j++) newPod(); p('deployment.apps/katalog created\nservice/katalog created'); mis(4); draw(); return; }
-      if(/^kubectl apply/.test(c)){ p('error: the path "'+(c.split(' ')[3]||'')+'" does not exist\nMaslahat: ls bilan fayl nomini tekshiring.'); return; }
+      if(/^kubectl apply/.test(c)){ p('error: the path "'+(c.split(' ')[3]||'')+'" does not exist\nTip: check the file name with ls.'); return; }
       if(/^kubectl get (pods|pod|po)$/.test(c)){ if(!st.dep){ p('No resources found in default namespace.'); return; } p('NAME                         READY   STATUS              RESTARTS   AGE'); st.pods.forEach(function(x){ p(pad(x.n,29)+pad(x.ready?'1/1':'0/1',8)+pad(x.ready?'Running':'ContainerCreating',20)+pad('0',11)+age(x.t)); }); mis(5); return; }
       if(/^kubectl get (deployments|deployment|deploy)$/.test(c)){ if(!st.dep){ p('No resources found in default namespace.'); return; } var r=st.pods.filter(function(x){ return x.ready; }).length; p('NAME      READY   UP-TO-DATE   AVAILABLE   AGE\nkatalog   '+pad(r+'/'+st.pods.length,8)+pad(st.pods.length,13)+pad(r,12)+age(st.depT)); return; }
       if(/^kubectl get (services|service|svc)$/.test(c)){ p('NAME         TYPE           CLUSTER-IP     EXTERNAL-IP    PORT(S)        AGE\nkubernetes   ClusterIP      10.96.0.1      <none>         443/TCP        12d'); if(st.dep){ p('katalog      LoadBalancer   10.96.41.17    203.0.113.25   80:31544/TCP   '+age(st.depT)); mis(8); } return; }
       if(/^kubectl get (nodes|node|no)$/.test(c)){ p('NAME     STATUS   ROLES    AGE   VERSION\nnode-1   Ready    <none>   12d   v1.3x\nnode-2   Ready    <none>   12d   v1.3x\nnode-3   Ready    <none>   12d   v1.3x'); return; }
       if((m=c.match(/^kubectl scale (?:deployment |deploy |deployment\/|deploy\/)(\S+) --replicas[= ](\d+)$/))){
         if(m[1]!=='katalog'||!st.dep){ p('Error from server (NotFound): deployments.apps "'+m[1]+'" not found'); return; }
-        var n=+m[2]; if(n>20){ p('The limit in the simulator is 20 replicas (quotas).'); return; }
+        var n=+m[2]; if(n>20){ p('Simulator limit: 20 replicas (quota).'); return; }
         while(st.pods.length<n) newPod(); while(st.pods.length>n) st.pods.pop();
         p('deployment.apps/katalog scaled'); if(n>=5) mis(6); draw(); return; }
       if((m=c.match(/^kubectl delete (?:pod|pods|po) (\S+)$/))){ var pd=st.pods.filter(function(x){ return x.n===m[1]; })[0];
-        if(!pd){ p('Error from the server (NotFound): pods "'+m[1]+'" not found\nMaslahat: to‘liq nomni kubectl get pods dan nusxalang.'); return; }
+        if(!pd){ p('Error from server (NotFound): pods "'+m[1]+'" not found\nTip: copy the full name from kubectl get pods.'); return; }
         st.pods.splice(st.pods.indexOf(pd),1); p('pod "'+m[1]+'" deleted'); draw();
-        setTimeout(function(){ var np=newPod(); p('[ReplicaSet] istak: '+(st.pods.length)+' pod, haqiqat: '+(st.pods.length-1)+' → new pod created: '+np.n); draw(); mis(7); },500); return; }
-      if((m=c.match(/^kubectl logs (\S+)$/))){ if(!st.pods.some(function(x){ return x.n===m[1]; })){ p('Error from the server (NotFound): pods "'+m[1]+'" not found'); return; } p('INFO:     Uvicorn running on http://0.0.0.0:80\nINFO:     10.244.1.1 - "GET /mahsulotlar HTTP/1.1" 200 OK'); return; }
+        setTimeout(function(){ var np=newPod(); p('[ReplicaSet] istak: '+(st.pods.length)+' pod(s), actual: '+(st.pods.length-1)+' → new pod created: '+np.n); draw(); mis(7); },500); return; }
+      if((m=c.match(/^kubectl logs (\S+)$/))){ if(!st.pods.some(function(x){ return x.n===m[1]; })){ p('Error from server (NotFound): pods "'+m[1]+'" not found'); return; } p('INFO:     Uvicorn running on http://0.0.0.0:80\nINFO:     10.244.1.1 - "GET /mahsulotlar HTTP/1.1" 200 OK'); return; }
       if(/^kubectl scale/.test(c)){ p('Namuna: kubectl scale deployment katalog --replicas=5'); return; }
-      if(/^(docker|kubectl)\b/.test(c)){ p('This command is not supported in the simulator or it\'s incorrectly typed. see help'); return; }
+      if(/^(docker|kubectl)\b/.test(c)){ p('This command is not supported in the simulator or is mistyped. See help.'); return; }
       p(c.split(' ')[0]+': command not found');
     }
     inp.addEventListener('keydown',function(e){
@@ -1126,7 +1126,7 @@ cpu = int(input())
 maqsad = int(input())
 # shu yerdan davom ettiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"3\n90\n60","out":"Kerakli replikalar: 5","nom":"3 pod, 90% → 60%"},{"in":"4\n30\n60","out":"Kerakli replikalar: 2","nom":"yuklama kamaydi"},{"in":"6\n100\n50","out":"Kerakli replikalar: 10","nom":"max chegarasi"},{"in":"2\n20\n60","out":"Kerakli replikalar: 2","nom":"min chegarasi"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\n90\n60","out":"Kerakli replikalar: 5","nom":"3 pod, 90% → 60%"},{"in":"4\n30\n60","out":"Kerakli replikalar: 2","nom":"load decreased"},{"in":"6\n100\n50","out":"Kerakli replikalar: 10","nom":"max limit"},{"in":"2\n20\n60","out":"Kerakli replikalar: 2","nom":"min limit"}]</script>
     <script type="text/plain" class="yechim">
 import math
 joriy = int(input())
@@ -1180,30 +1180,30 @@ print(f"Kerakli replikalar: {kerakli}")
     <div><span class="e">:ik-talaba:</span><b>University LMS</b>At the start of the semester load on the timetable and grades pages rises — HPA automatically adds pods.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"The container carries the entire operating system kernel inside it.","a":false,"e":"Konteyner host yadrosini bo‘lishadi; ichida faqat ilova va foydalanuvchi qatlami kutubxonalari bor."},
-   {"s":"You can run multiple containers from a single Docker image at the same time.","a":true,"e":"Obraz — shablon; undan yuzlab bir xil konteyner yaratiladi."},
-   {"s":"In Kubernetes, if a pod is manually deleted, Deployment automatically recreates it.","a":true,"e":"ReplicaSet saves the required number it is self-healing."},
-   {"s":"The Service object provides a permanent address that doesn't change when the packages go off.","a":true,"e":"The pods change IP addresses, and the service finds them through a label to distribute traffic."},
-   {"s":"Microservices are always cheaper and faster than monoliths.","a":false,"e":"The monolith is often cheap and fast on a small load: no network calls, simple infrastructure."}]
+  [{"s":"A container carries a full operating system kernel inside it.","a":false,"e":"A container shares the host kernel; inside are only the application and user-space libraries."},
+   {"s":"Many containers can be run at once from one Docker image.","a":true,"e":"An image is a template from which hundreds of identical containers are created."},
+   {"s":"In Kubernetes, if a pod is deleted by hand, the Deployment recreates it automatically.","a":true,"e":"The ReplicaSet keeps the required number: this is self-healing."},
+   {"s":"A Service object provides a permanent address that does not change as pods come and go.","a":true,"e":"Pod IP addresses change, while a Service finds them by label and spreads the traffic."},
+   {"s":"Microservices are always cheaper and faster than a monolith.","a":false,"e":"At low load a monolith is often cheaper and faster: no network calls and simple infrastructure."}]
   </script></div>
   <div class="w-match" data-title="A command and its result"><script type="application/json">
-  [["<code>docker build -t savat:2.0 .</code>","Collect an image from a Dockerfile"],["<code>docker run -d -p 9000:80 savat:2.0</code>","Starting container in the background, connecting port"],["<code>kubectl get pods</code>","List of pods and their status"],["<code>kubectl scale deployment savat --replicas=6</code>","Increase the number of pods to 6"],["<code>kubectl apply -f app.yaml</code>","Apply any state in the manifest to the cluster"]]
+  [["<code>docker build -t savat:2.0 .</code>","Build an image from a Dockerfile"],["<code>docker run -d -p 9000:80 savat:2.0</code>","Run a container in the background with a port mapping"],["<code>kubectl get pods</code>","List pods and their status"],["<code>kubectl scale deployment savat --replicas=6</code>","Bring the number of pods to 6"],["<code>kubectl apply -f app.yaml</code>","Apply the desired state from a manifest to the cluster"]]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 11"><script type="application/json">
-  [{"q":"What is the basic idea behind microservice architecture?","o":["Splitting the application into small, self-hosted services with a single business purpose","Write all code to a single file","Use only one server","Abandon the database"],"a":0,"e":"Each service has its own mission, base and release cycle."},
-   {"q":"In which case would monolithic architecture be more appropriate?","o":["MVP of a small team with unclear requirements","20 large marketplays with teams","A system where the load on each module is very uneven","If you need to write each module in a separate language"],"a":0,"e":"In the beginning, monolithic is simple, cheap and fast."},
-   {"q":"What is the Database per service principle?","o":["Each service has its own database that others only access via an API","All services use the same database","Services do not have a database","The database is stored only in the browser"],"a":0,"e":"This allows independent placement and modification."},
-   {"q":"If 5 services are called consecutively, each with 99.9% availability, what is the approximate availability of a chain?","o":["≈ 99,5%","99,9%","≈ 99,99%","100%"],"a":0,"e":"0.9995 ≈ 0.995 The chain is always lower than the weakest link."},
-   {"q":"What's the difference between a Docker image and a container?","o":["Image read-only template, container working copy created from it","Both are the same","Name of the container register","The image is only available on Kubernetes"],"a":0,"e":"Image recipe and product, container finished dish."},
-   {"q":"<code>docker run -p 8080:80</code> da 80 raqami nima?","o":["Port inside the container","Host porti","Konteynerlar soni","Size of the image (MB)"],"a":0,"e":"HOST:KONTEYNER — 8080 host, 80 konteyner."},
-   {"q":"Container isolation is based on what capabilities of the Linux kernel?","o":["namespaces and groups","BIOS and UEFI","HTTP and DNS","RAID and LVM"],"a":0,"e":"namespaces separates the view, cgroups restricts resources."},
-   {"q":"Where does Kubernetes store the entire state of a cluster?","o":["etcd","kubelet","kube-proxy","Docker Hub"],"a":0,"e":"etcd distributed key-value store, cluster memory."},
-   {"q":"Deployment replicas: 3 written, one pod crashed.","o":["Kubernetes automatically creates a new pod and returns the number to 3","Nothing, that leaves us with 2 flocks.","Stops the entire cluster","Send an SMS to the administrator and they will restore it manually"],"a":0,"e":"It's declarative management and self-healing."},
-   {"q":"HPA: 4 pods, CPU 75%, target 50%; how many pods are you going to need (no limit)?","o":["6","4","8","5"],"a":0,"e":"ceil(4 × 75 / 50) = ceil(6) = 6."}]
+  [{"q":"What is the main idea of a microservice architecture?","o":["Splitting an application into small, independently deployed services, each with one business task","Writing all the code in one file","Using only one server","Giving up databases"],"a":0,"e":"Each service has its own task, its own database and its own release cycle."},
+   {"q":"In which case is a monolithic architecture more suitable?","o":["An MVP by a small team with unclear requirements","A large marketplace with 20 teams","A system with very uneven load across modules","When each module must be written in its own language"],"a":0,"e":"At the start a monolith is simple, cheap and fast."},
+   {"q":"What does the “database per service” principle mean?","o":["Each service has its own database; others access it only through the API","All services use a single database","Services have no database","The database is stored only in the browser"],"a":0,"e":"This allows independent deployment and change."},
+   {"q":"If 5 services, each 99.9% available, are called in sequence, what is the approximate availability of the chain?","o":["≈ 99,5%","99,9%","≈ 99,99%","100%"],"a":0,"e":"0.999⁵ ≈ 0.995: the chain is always even lower than its weakest link."},
+   {"q":"The difference between a Docker image and a container?","o":["An image is a read-only template, a container is a running instance made from it","Both are the same","A container is the name of a registry","An image exists only in Kubernetes"],"a":0,"e":"The image is the recipe and ingredients, the container is the ready dish."},
+   {"q":"What is the number 80 in <code>docker run -p 8080:80</code>?","o":["The port inside the container","Host port","The number of containers","Image size (MB)"],"a":0,"e":"HOST:CONTAINER — 8080 is the host, 80 is the container."},
+   {"q":"On which Linux kernel features is container isolation based?","o":["namespaces and cgroups","BIOS and UEFI","HTTP and DNS","RAID and LVM"],"a":0,"e":"namespaces isolate what is visible, cgroups limit resources."},
+   {"q":"Where is the entire state of a Kubernetes cluster stored?","o":["etcd","kubelet","kube-proxy","Docker Hub"],"a":0,"e":"etcd is a distributed key-value store, the cluster’s “memory”."},
+   {"q":"A Deployment has replicas: 3, and one pod fails. What happens?","o":["Kubernetes automatically creates a new pod and restores the count to 3","Nothing, 2 pods remain","The whole cluster stops","The administrator gets an SMS and restores it by hand"],"a":0,"e":"This is declarative management and self-healing."},
+   {"q":"HPA: 4 pods, CPU 75%, target 50%. How many pods are needed (without limits)?","o":["6","4","8","5"],"a":0,"e":"ceil(4 × 75 / 50) = ceil(6) = 6."}]
   </script></div>
 </section>
 
@@ -1233,7 +1233,7 @@ print(f"Kerakli replikalar: {kerakli}")
     <li>Choose HPA parameters (min, max, target CPU) for the most heavily loaded service and justify them with one worked example.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Online marketplays (similar to that of Uzum Market): catalog, search, basket, payment and delivery","Taxi booking service: finding a driver, calculating the price, map, payment and rating","A mobile payment app (similar to Pay/Click): accounts, transfers, utility bills and notifications","A university information system (similar to HEMIS): students, tables, grades, timetables and reports","Davlat xizmatlari portali (my.gov.uz’ga o‘xshash): ariza, navbat, to‘lov, holat kuzatuvi","Food delivery service: restaurants, menus, ordering by courier and payment","Online cinema: catalog, video streaming, subscriptions, recommendations, and profiles of people who have viewed the film","Shop based on the Telegram bot: bot webhook, directory, order, payment, admin panel","Tracking of public transport in the city: GPS reception, routes, forecast, mobile app API","The clinic has a queue system: doctors, schedule, queue, SMS-notification and electronic card","The online learning platform (LMS): courses, videos, tests, certificates and payment","Airline and hotel booking service: search, prices, booking, payment, tickets"]
+  ["Online marketplace (like Uzum Market): catalog, search, cart, payment, delivery","Taxi ordering service: finding a driver, fare calculation, map, payment, rating","Mobile payment app (like Payme/Click): account, transfers, utility payments, notifications","University information system (like HEMIS): students, timetable, grades, attendance, reports","Government services portal (like my.gov.uz): application, queue, payment, status tracking","Food delivery service: restaurants, menu, order, courier, payment","Online cinema: catalog, video streaming, subscription, recommendations, profile","Store based on a Telegram bot: bot webhook, catalog, order, payment, admin panel","City public transport tracking: GPS intake, routes, forecasting, mobile app API","Clinic queue system: doctors, timetable, queue, SMS reminders, electronic records","Online learning platform (LMS): courses, video, tests, certificates, payment","Flight and hotel booking service: search, prices, booking, payment, tickets"]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1455,7 +1455,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1578,7 +1578,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -677,14 +677,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before you open the card, try to state the definition yourself.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"NoSQL (Not only SQL)","d":"Databases that use data models (document, key-value, column family, graph) other than the relational table model."},
-   {"t":"Document base (DB of the document)","d":"Ma’lumot JSON’ga o‘xshash hujjatlarda saqlanadi; har hujjatning maydonlari har xil bo‘lishi mumkin. Misollar: MongoDB (bulutda MongoDB Atlas), Google Firestore, Azure Cosmos DB, Amazon DocumentDB."},
-   {"t":"The key-value","d":"Each record is stored and read as a unique key the simplest and fastest model. Examples: Redis, Amazon DynamoDB (key-value and document), Memcached."},
-   {"t":"Column family (wide-column)","d":"Qatorlar kalit bo‘yicha guruhlanadi, har qatorda juda ko‘p ustun bo‘lishi mumkin; katta hajmdagi yozish uchun qulay. Misollar: Apache Cassandra, Google Bigtable, HBase."},
-   {"t":"Graf bazasi","d":"Data is stored as nodes and the edges between them: friend networks, recommendations."},
-   {"t":"Partition key or shard key","d":"Yozuv qaysi serverga (bo‘limga) tushishini aniqlaydigan maydon. Yaxshi kalit yuklamani bo‘limlarga bir tekis taqsimlaydi; yomoni «issiq bo‘lim» (hot partition) hosil qiladi."},
-   {"t":"Eventual consistency","d":"The replicas return to the same state after they are written, not instantly, but for a short period of time, during which reading may return the old value. strong will always return the last write."},
-   {"t":"TTL (Time To Live)","d":"The lifetime of a document or key: the database automatically deletes it when it expires. Suitable for sessions, one-time codes, temporary baskets."}
+   {"t":"NoSQL (Not only SQL)","d":"Databases that use data models other than the relational table model (document, key-value, column family, graph). They usually have a flexible schema and scale horizontally."},
+   {"t":"Document database","d":"Data is stored in JSON-like documents; each document can have different fields. Examples: MongoDB (MongoDB Atlas in the cloud), Google Firestore, Azure Cosmos DB, Amazon DocumentDB."},
+   {"t":"Key-value database","d":"Every record is stored and read by a unique key: the simplest and fastest model. Examples: Redis, Amazon DynamoDB (key-value and document), Memcached."},
+   {"t":"Column family (wide-column)","d":"Rows are grouped by key and each row can have a great many columns; good for heavy write loads. Examples: Apache Cassandra, Google Bigtable, HBase."},
+   {"t":"Graph database","d":"Data is stored as nodes and the edges (relationships) between them: friend networks, recommendations. Examples: Neo4j, Amazon Neptune."},
+   {"t":"Partition key (shard key)","d":"The field that determines which server (partition) a record goes to. A good key spreads load evenly across partitions; a bad one creates a “hot partition”."},
+   {"t":"Eventual consistency","d":"After a write the replicas reach the same state not instantly but within a short time. During that window a read may return the old value. Strong consistency always returns the latest write."},
+   {"t":"TTL (Time To Live)","d":"The lifetime of a document or key: when it expires, the database deletes it automatically. Handy for sessions, one-time codes and temporary carts."}
   ]
   </script></div>
 </section>
@@ -715,10 +715,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">The CAP theorem in one line</span><p>If the network of a distributed system is partitioned (P), the system must choose either <b>consistency</b> (C — everyone sees the same data) or <b>availability</b> (A — every request gets a response). Many NoSQL services let you tune the consistency level: for example, in DynamoDB a read can be eventually consistent (default) or strongly consistent; Cosmos DB has several consistency levels.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"In a document database, documents in the same collection may have different fields.","a":true,"e":"The scheme is flexible: the smartphone document has a space of ram, and the shirt has a space of ??size."},
-   {"s":"NoSQL databases don't have the concept of an index.","a":false,"e":"Indexes exist and are very important: an unindexed filter scans the collection ."},
-   {"s":"Choosing the field date as a partition key is always the best option.","a":false,"e":"Today, all entries fall into one section hot section. A key with many different values (such as user_id) is better."},
-   {"s":"In the final sequence, reading immediately after writing may return the old value.","a":true,"e":"Replikalar qisqa vaqt ichida yangilanadi; shu oraliqda eski nusxadan o‘qilishi mumkin."}]
+  [{"s":"In a document database the documents of one collection can have different fields.","a":true,"e":"The schema is flexible: a smartphone document has a “ram” field, a shirt has a “size” field."},
+   {"s":"NoSQL databases have no concept of an index.","a":false,"e":"Indexes exist and are very important: a filter without an index scans the whole collection (collection scan)."},
+   {"s":"Choosing the “date” field as the partition key is always the best option.","a":false,"e":"All of today’s records land in one partition, a “hot partition”. A key with many distinct values (for example, user_id) is better."},
+   {"s":"With eventual consistency a read right after a write may return the old value.","a":true,"e":"Replicas are updated within a short time; during that interval a read may come from an old copy."}]
   </script></div>
 </section>
 
@@ -766,12 +766,12 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a16-sh'); if(!w) return;
     var scr=w.querySelector('.a16-scr'), inp=w.querySelector('.a16-cmd'), ps=w.querySelector('.a16-ps');
-    var SEED=[{_id:1,nom:'Redmi Note 13',kategoriya:'telefon',narx:2900000,xususiyat:{ram:8,xotira:256},ombor:14},{_id:2,nom:'Samsung Galaxy A15',kategoriya:'telefon',narx:2100000,xususiyat:{ram:4,xotira:128},ombor:0},{_id:3,nom:'Paxta ko‘ylak',kategoriya:'kiyim',narx:180000,olcham:['M','L','XL'],ombor:40},{_id:4,nom:'Python darsligi',kategoriya:'kitob',narx:95000,muallif:'A. Karimov',ombor:12},{_id:5,nom:'The Acer Aspire',kategoriya:'noutbuk',narx:6400000,xususiyat:{ram:16,xotira:512},ombor:3},{_id:6,nom:'Sport krossovka',kategoriya:'kiyim',narx:420000,olcham:['41','42','43'],ombor:9}];
+    var SEED=[{_id:1,nom:'Redmi Note 13',kategoriya:'telefon',narx:2900000,xususiyat:{ram:8,xotira:256},ombor:14},{_id:2,nom:'Samsung Galaxy A15',kategoriya:'telefon',narx:2100000,xususiyat:{ram:4,xotira:128},ombor:0},{_id:3,nom:'Paxta ko‘ylak',kategoriya:'kiyim',narx:180000,olcham:['M','L','XL'],ombor:40},{_id:4,nom:'Python textbook',kategoriya:'kitob',narx:95000,muallif:'A. Karimov',ombor:12},{_id:5,nom:'Noutbuk Acer Aspire',kategoriya:'noutbuk',narx:6400000,xususiyat:{ram:16,xotira:512},ombor:3},{_id:6,nom:'Sports sneakers',kategoriya:'kiyim',narx:420000,olcham:['41','42','43'],ombor:9}];
     var DB={uzshop:{mahsulotlar:JSON.parse(JSON.stringify(SEED))},admin:{},local:{}}, IDX={'uzshop.mahsulotlar':['_id_']}, cur='test', hist=[], hi=0, oid=0;
-    var T=[['use','<code>use uzshop</code> Go to the database'],['show','<code>show collections</code> View collections'],['ins1','<code>insertOne</code> Add a new product with name, category and price'],['insM','<code>insertMany</code> at least 2 documents in one order'],['find','<code>find</code> filter by category'],['range','<code>$lt/$gt/$lte/$gte</code> — narx oralig‘i bo‘yicha qidiruv'],['sort','<code>.sort(...).limit(...)</code> — eng qimmat 3 ta mahsulot'],['upd','<code>updateOne</code> — <code>$set</code> yoki <code>$inc</code> bilan yangilash'],['idx','<code>createIndex</code> index to the category field'],['del','<code>deleteOne</code> Delete one document']];
+    var T=[['use','<code>use uzshop</code>: switch to the database'],['show','<code>show collections</code>: view the collections'],['ins1','<code>insertOne</code>: add a new product with a name, category and price'],['insM','<code>insertMany</code>: at least 2 documents in one command'],['find','<code>find</code>: filter by category'],['range','<code>$lt/$gt/$lte/$gte</code>: search by price range'],['sort','<code>.sort(...).limit(...)</code>: the 3 most expensive products'],['upd','<code>updateOne</code>: update with <code>$set</code> or <code>$inc</code>'],['idx','<code>createIndex</code>: an index on the category field'],['del','<code>deleteOne</code>: delete one document']];
     var done={};
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a16-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 10 topshiriq bajarildi — CRUD ko‘nikmasi tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a16-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: All 10 tasks completed: your CRUD skill is ready!'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function lit(s){ s=s.trim(); if(s==='') return undefined;
       s=s.replace(/'([^'\\]*)'/g,function(m,a){return JSON.stringify(a);});
@@ -789,7 +789,7 @@ code{color:var(--accent)}
         if(k==='$gt') return v!==undefined&&v>x; if(k==='$gte') return v!==undefined&&v>=x; if(k==='$lt') return v!==undefined&&v<x; if(k==='$lte') return v!==undefined&&v<=x;
         if(k==='$in') return Array.isArray(x)&&x.some(function(y){return eq(v,y);}); if(k==='$nin') return Array.isArray(x)&&!x.some(function(y){return eq(v,y);});
         if(k==='$exists') return (v!==undefined)===!!x;
-        throw new Error('an operator not supported on the trainer: '+k); }); }
+        throw new Error('operator not supported by the simulator: '+k); }); }
     function match(d,f){ if(!f) return true; return Object.keys(f).every(function(k){ return cond(get(d,k),f[k]); }); }
     function fmt(d){ return JSON.stringify(d).replace(/"([A-Za-z_$][\w$]*)":/g,'$1: ').replace(/,(?=[A-Za-z_$"{\[])/g,', '); }
     function newId(){ oid++; return 'ObjectId(\'65f0c0de'+String(1000+oid)+'a1b2c3d4e5\')'; }
@@ -797,38 +797,38 @@ code{color:var(--accent)}
     function run(c){
       var s=c.trim(); out(cur+'> '+c); if(!s) return;
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('Buyruqlar: show dbs | use NOM | db | show collections | db.createCollection("nom")\n db.T.insertOne({...}) | db.T.insertMany([{...},{...}])\n db.T.find(filtr) [.sort({maydon: 1|-1})] [.limit(n)] | db.T.countDocuments(filtr)\n db.T.updateOne(filtr, {$set|$inc|$unset: {...}}) | db.T.updateMany(...)\n db.T.deleteOne(filtr) | db.T.deleteMany(filtr) | db.T.createIndex({maydon: 1}) | db.T.getIndexes() | db.T.drop()\n Operatorlar: $eq $ne $gt $gte $lt $lte $in $nin $exists');return;}
+      if(s==='help'){out('Commands: show dbs | use NOM | db | show collections | db.createCollection("nom")\n db.T.insertOne({...}) | db.T.insertMany([{...},{...}])\n db.T.find(filtr) [.sort({maydon: 1|-1})] [.limit(n)] | db.T.countDocuments(filtr)\n db.T.updateOne(filtr, {$set|$inc|$unset: {...}}) | db.T.updateMany(...)\n db.T.deleteOne(filtr) | db.T.deleteMany(filtr) | db.T.createIndex({maydon: 1}) | db.T.getIndexes() | db.T.drop()\n Operators: $eq $ne $gt $gte $lt $lte $in $nin $exists');return;}
       if(s==='show dbs'||s==='show databases'){ Object.keys(DB).sort().forEach(function(k){ if(Object.keys(DB[k]).length||k==='admin'||k==='local') out(k+'   '+(k==='uzshop'?'48.00 KiB':'40.00 KiB')); }); return; }
       if(s==='db'){out(cur);return;}
       var m=s.match(/^use\s+([A-Za-z_][\w-]*)$/); if(m){cur=m[1]; ps.textContent=cur+'>'; out('switched to db '+cur); if(cur==='uzshop') ok('use'); return;}
-      if(s==='show collections'||s==='show tables'){ var cs=Object.keys(DB[cur]||{}); out(cs.length?cs.join('\n'):'(to‘plam yo‘q)'); if(cur==='uzshop'&&cs.length) ok('show'); return; }
+      if(s==='show collections'||s==='show tables'){ var cs=Object.keys(DB[cur]||{}); out(cs.length?cs.join('\n'):'(no collections)'); if(cur==='uzshop'&&cs.length) ok('show'); return; }
       m=s.match(/^db\.createCollection\(\s*["']([\w-]+)["']\s*\)$/); if(m){ coll(m[1]); out('{ ok: 1 }'); return; }
       m=s.match(/^db\.([A-Za-z_]\w*)\.(\w+)\(([\s\S]*?)\)((?:\.(?:sort|limit|skip)\([^)]*\))*)\s*;?$/);
-      if(!m){ out('SyntaxError / trenajor bu buyruqni tanimadi. Namuna: db.mahsulotlar.find({kategoriya: "telefon"})  (help)'); return; }
+      if(!m){ out('SyntaxError / the simulator did not recognize this command. Example: db.mahsulotlar.find({kategoriya: "telefon"})  (help)'); return; }
       var tn=m[1], op=m[2], args, chain=m[4]||'';
-      try{ args=split(m[3]).map(lit); }catch(e){ out('SyntaxError: Error in object type. Key: value, rows are adjacent and parentheses should be even.'); return; }
+      try{ args=split(m[3]).map(lit); }catch(e){ out('SyntaxError: the object is written incorrectly. Use key: value, put strings in quotation marks and match the brackets.'); return; }
       var C=coll(tn), key=cur+'.'+tn; if(!IDX[key]) IDX[key]=['_id_'];
       try{
-      if(op==='insertOne'){ var d=args[0]; if(!d||typeof d!=='object'||Array.isArray(d)){out('MongoInvalidArgumentError: insertOne accepts only one object');return;} if(d._id===undefined) d._id=newId(); C.push(d); out('{\n  acknowledged: true,\n  insertedId: '+d._id+'\n}'); if(cur==='uzshop'&&tn==='mahsulotlar'&&d.nom&&typeof d.narx==='number') ok('ins1'); else if(typeof d.narx!=='number') out('(trenajor) Maslahat: narx raqam bo‘lsin (qo‘shtirnoqsiz), aks holda $lt/$gt va saralash noto‘g‘ri ishlaydi.'); return; }
-      if(op==='insertMany'){ var a=args[0]; if(!Array.isArray(a)){out('MongoInvalidArgumentError: insertMany massiv qabul qiladi: [{...}, {...}]');return;} var ids=[]; a.forEach(function(d,i){ if(d._id===undefined) d._id=newId(); C.push(d); ids.push('    \''+i+'\': '+d._id); }); out('{\n  acknowledged: true,\n  insertedIds: {\n'+ids.join(',\n')+'\n  }\n}'); if(a.length>=2) ok('insM'); return; }
+      if(op==='insertOne'){ var d=args[0]; if(!d||typeof d!=='object'||Array.isArray(d)){out('MongoInvalidArgumentError: insertOne takes a single object');return;} if(d._id===undefined) d._id=newId(); C.push(d); out('{\n  acknowledged: true,\n  insertedId: '+d._id+'\n}'); if(cur==='uzshop'&&tn==='mahsulotlar'&&d.nom&&typeof d.narx==='number') ok('ins1'); else if(typeof d.narx!=='number') out('(simulator) Tip: the price should be a number (without quotation marks), otherwise $lt/$gt and sorting work incorrectly.'); return; }
+      if(op==='insertMany'){ var a=args[0]; if(!Array.isArray(a)){out('MongoInvalidArgumentError: insertMany takes an array: [{...}, {...}]');return;} var ids=[]; a.forEach(function(d,i){ if(d._id===undefined) d._id=newId(); C.push(d); ids.push('    \''+i+'\': '+d._id); }); out('{\n  acknowledged: true,\n  insertedIds: {\n'+ids.join(',\n')+'\n  }\n}'); if(a.length>=2) ok('insM'); return; }
       if(op==='find'||op==='findOne'){ var f=args[0], r=C.filter(function(d){return match(d,f);});
         var cm, re=/\.(sort|limit|skip)\(([^)]*)\)/g, hasS=false, hasL=false;
         while((cm=re.exec(chain))){ if(cm[1]==='sort'){ var so=lit(cm[2]); var ks=Object.keys(so); r=r.slice().sort(function(x,y){ for(var i=0;i<ks.length;i++){ var a1=get(x,ks[i]), b1=get(y,ks[i]); if(a1<b1) return -so[ks[i]]; if(a1>b1) return so[ks[i]]; } return 0; }); hasS=true; }
           if(cm[1]==='limit'){ r=r.slice(0,parseInt(cm[2],10)||0); hasL=true; } if(cm[1]==='skip'){ r=r.slice(parseInt(cm[2],10)||0); } }
         if(op==='findOne') r=r.slice(0,1);
-        if(!r.length) out(op==='findOne'?'null':'(hech narsa topilmadi)'); else r.forEach(function(d){out(fmt(d));});
+        if(!r.length) out(op==='findOne'?'null':'(nothing found)'); else r.forEach(function(d){out(fmt(d));});
         if(cur==='uzshop'&&tn==='mahsulotlar'){ var fs=JSON.stringify(f||{});
           if(f&&f.kategoriya!==undefined) ok('find');
           if(/\$(lt|gt|lte|gte)/.test(fs)&&fs.indexOf('narx')>=0) ok('range');
           if(hasS&&hasL&&chain.indexOf('-1')>=0) ok('sort');
-          if(f&&Object.keys(f).length&&!(IDX[key].some(function(i){return Object.keys(f).some(function(k){return i.indexOf(k+'_')===0;});})) && C.length>5) out('(trenajor) Indekssiz filtr: '+C.length+' This is slow in a large collection.'); }
+          if(f&&Object.keys(f).length&&!(IDX[key].some(function(i){return Object.keys(f).some(function(k){return i.indexOf(k+'_')===0;});})) && C.length>5) out('(simulator) Filter without an index: '+C.length+' documents were scanned in full (COLLSCAN). On a large collection this is slow.'); }
         return; }
       if(op==='countDocuments'){ var n=C.filter(function(d){return match(d,args[0]);}).length; out(String(n)); return; }
       if(op==='updateOne'||op==='updateMany'){ var f2=args[0], u=args[1]; if(!u||typeof u!=='object'||!Object.keys(u).length||Object.keys(u)[0][0]!=='$'){out('MongoInvalidArgumentError: Update document requires atomic operators ($set, $inc, $unset)');return;}
         var hit=C.filter(function(d){return match(d,f2);}); if(op==='updateOne') hit=hit.slice(0,1);
-        hit.forEach(function(d){ Object.keys(u).forEach(function(o){ var v=u[o]; Object.keys(v).forEach(function(p){ if(o==='$set') setp(d,p,v[p]); else if(o==='$inc') setp(d,p,(get(d,p)||0)+v[p]); else if(o==='$unset'){ var a2=p.split('.'), t=d; for(var i=0;i<a2.length-1;i++){t=t&&t[a2[i]];} if(t) delete t[a2[a2.length-1]]; } else throw new Error('qo‘llab-quvvatlanmaydi: '+o); }); }); });
-        out('{\n  acknowledged: true,\n  insertedId: null,\n  matchedCount: '+hit.length+',\n  modifiedCount: '+hit.length+',\n  upsertedCount: 0\n}'); if(hit.length&&cur==='uzshop') ok('upd'); else if(!hit.length) out('(trenajor) Filtrga mos hujjat topilmadi — hech narsa o‘zgarmadi.'); return; }
-      if(op==='deleteOne'||op==='deleteMany'){ var f3=args[0]; if(op==='deleteMany'&&(!f3||!Object.keys(f3).length)) out('(trenajor) DIQQAT: bo‘sh filtr bilan deleteMany to‘plamdagi BARCHA hujjatlarni o‘chiradi!');
+        hit.forEach(function(d){ Object.keys(u).forEach(function(o){ var v=u[o]; Object.keys(v).forEach(function(p){ if(o==='$set') setp(d,p,v[p]); else if(o==='$inc') setp(d,p,(get(d,p)||0)+v[p]); else if(o==='$unset'){ var a2=p.split('.'), t=d; for(var i=0;i<a2.length-1;i++){t=t&&t[a2[i]];} if(t) delete t[a2[a2.length-1]]; } else throw new Error('not supported: '+o); }); }); });
+        out('{\n  acknowledged: true,\n  insertedId: null,\n  matchedCount: '+hit.length+',\n  modifiedCount: '+hit.length+',\n  upsertedCount: 0\n}'); if(hit.length&&cur==='uzshop') ok('upd'); else if(!hit.length) out('(simulator) No document matched the filter, so nothing changed.'); return; }
+      if(op==='deleteOne'||op==='deleteMany'){ var f3=args[0]; if(op==='deleteMany'&&(!f3||!Object.keys(f3).length)) out('(simulator) WARNING: deleteMany with an empty filter deletes ALL documents in the collection!');
         var k2=0; for(var i=C.length-1;i>=0;i--){ if(match(C[i],f3)){ if(op==='deleteOne'){ /* birinchisini topish */ } } }
         if(op==='deleteOne'){ for(var j=0;j<C.length;j++){ if(match(C[j],f3)){ C.splice(j,1); k2=1; break; } } }
         else { var keep=C.filter(function(d){return !match(d,f3);}); k2=C.length-keep.length; C.length=0; keep.forEach(function(d){C.push(d);}); }
@@ -836,8 +836,8 @@ code{color:var(--accent)}
       if(op==='createIndex'){ var ix=args[0]; if(!ix||typeof ix!=='object'){out('MongoInvalidArgumentError: createIndex({maydon: 1})');return;} var nm=Object.keys(ix).map(function(k){return k+'_'+ix[k];}).join('_'); if(IDX[key].indexOf(nm)<0) IDX[key].push(nm); out(nm); if(ix.kategoriya!==undefined&&cur==='uzshop') ok('idx'); return; }
       if(op==='getIndexes'){ out('[\n'+IDX[key].map(function(n){return '  { v: 2, key: { '+(n==='_id_'?'_id: 1':n.replace(/_(-?1)(_|$)/g,': $1, ').replace(/, $/,''))+' }, name: \''+n+'\' }';}).join(',\n')+'\n]'); return; }
       if(op==='drop'){ delete DB[cur][tn]; delete IDX[key]; out('true'); return; }
-      if(op==='aggregate'){ out('(trenajor) aggregate bu trenajorda yo‘q — uni haqiqiy mongosh’da sinab ko‘ring. Bu yerda guruhlashni Python topshirig‘ida qilasiz.'); return; }
-      out('TypeError: db.'+tn+'.'+op+' is not a function (trenajor: help)');
+      if(op==='aggregate'){ out('(simulator) aggregate is not available in this simulator: try it in a real mongosh. Here you will do grouping in the Python task.'); return; }
+      out('TypeError: db.'+tn+'.'+op+' is not a function (simulator: help)');
       }catch(e){ out('MongoServerError: '+e.message); }
     }
     function go(){ var v=inp.value; if(v.trim()){hist.push(v); hi=hist.length;} run(v); inp.value=''; inp.focus(); }
@@ -879,16 +879,16 @@ code{color:var(--accent)}
       var bars=q('.a16-bars'); bars.innerHTML=''; bars.style.gridTemplateColumns='repeat('+np+',1fr)';
       var top=Math.max(mx,cap)*1.1;
       load.forEach(function(l,ix){ var d=document.createElement('div'); d.className='a16-bar'; var b=document.createElement('i'); b.style.height=(l/top*150)+'px'; if(l>cap) b.className='hot'; var s=document.createElement('small'); s.textContent='B'+ix+': '+l; d.appendChild(b); d.appendChild(s); bars.appendChild(d); });
-      var line=document.createElement('div'); line.className='a16-cap'; line.style.bottom=(8+18+cap/top*150)+'px'; line.title='capacity of the section: 300 requests / s'; bars.appendChild(line);
-      q('.a16-max').textContent=mx+' so‘rov/s'; q('.a16-thr').textContent=thr+' ('+(thr/rps*100).toFixed(1)+'%)'; q('.a16-okp').textContent=((rps-thr)/rps*100).toFixed(1)+'%';
+      var line=document.createElement('div'); line.className='a16-cap'; line.style.bottom=(8+18+cap/top*150)+'px'; line.title='partition capacity: 300 requests/s'; bars.appendChild(line);
+      q('.a16-max').textContent=mx+' requests/s'; q('.a16-thr').textContent=thr+' ('+(thr/rps*100).toFixed(1)+'%)'; q('.a16-okp').textContent=((rps-thr)/rps*100).toFixed(1)+'%';
       var msg='';
-      if(key==='sana') msg='All messages today have the same key all fall into one section. increasing the number of sections doesn\'t help either: it is a hot section.';
-      else if(key==='kat') msg='The key only has 4 values, and they\'re odd (there are many group boxes), so even if you multiply the sections, more than 4 will be empty.';
-      else if(key==='user') msg='The multi-value key load is almost flat. You can expand the sections by multiplying them as traffic increases.';
-      else msg='The composite key also distributes the old messages of a single user into separate chunks (useful for an active user).';
-      q('.a16-res').innerHTML=(thr===0?'<b style="color:var(--ok)">:ik-ok: Cheklov yo‘q.</b> ':'<b style="color:#DC2626">:ik-ogoh: '+thr+' so‘rov/s cheklanmoqda.</b> ')+msg;
+      if(key==='sana') msg='All of today’s messages have the same key, so they all land in one partition. Adding partitions does not help either: this is a “hot partition”.';
+      else if(key==='kat') msg='The key has only 4 values and they are uneven (there are many group chats). Even if you add partitions, all beyond 4 stay empty.';
+      else if(key==='user') msg='A key with many distinct values: the load is almost even. If traffic grows, you can scale out by adding partitions.';
+      else msg='A composite key also distributes evenly and puts one user’s messages from older months into separate pieces (useful for a very active user).';
+      q('.a16-res').innerHTML=(thr===0?'<b style="color:var(--ok)">:ik-ok: No throttling.</b> ':'<b style="color:#DC2626">:ik-ogoh: '+thr+' requests/s are being throttled.</b> ')+msg;
       if(thr===0 && rps>=2000) found.big=true; if(key==='sana' && np===12) found.sana=true;
-      if(found.big && found.sana) q('.a16-res').innerHTML+='<br><b>:ik-kubok: Tajriba yakunlandi:</b> 2000+ trafikda cheklovsiz kalitni topdingiz va «sana» kalitini bo‘limlar ko‘paytirib ham qutqarib bo‘lmasligini ko‘rdingiz.';
+      if(found.big && found.sana) q('.a16-res').innerHTML+='<br><b>:ik-kubok: The experiment is complete:</b> you found a key with no throttling at 2000+ traffic and saw that the “date” key cannot be rescued even by adding partitions.';
     }
     ['.a16-key','.a16-rps','.a16-np'].forEach(function(s){ q(s).addEventListener('change',calc); });
     calc();
@@ -898,10 +898,10 @@ code{color:var(--accent)}
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"The price has become a row","task":"<p>To‘plamga <code>{nom: \"Daftar\", narx: \"12000\"}</code> qo‘shildi (narx qo‘shtirnoqda). So‘ng <code>find({narx: {$lt: 50000}})</code> bajarildi.</p>","predict":{"q":"Will the notebook work?","o":["Ha, 12000 &lt; 50000","No row and number not compared","An error occurs and the database stops","Yes, but twice."],"a":1},"result":"Chiqmaydi","why":"MongoDB doesn't mix types: the number filter skips a row value.","more":"A schema-free database does not check for types this is done by an application or JSON Schema validator."},
-   {"t":"Indekssiz qidiruv","task":"<p>To‘plamda 5 million hujjat bor, <code>kategoriya</code> maydonida indeks yo‘q. <code>find({kategoriya: \"kitob\"})</code> bajarilmoqda.</p>","predict":{"q":"What does base do?","o":["Find only books instantly","Views all 5 million documents (COLLSCAN)","Reject the request","Automatically creates index"],"a":1},"result":"Full preview","why":"Without an index, there's no other way to find matching documents.","more":"<code>createIndex({kategoriya: 1})</code> dan so‘ng reja IXSCAN bo‘ladi — <code>explain()</code> bilan tekshiriladi."},
-   {"t":"Yakuniy izchillik","task":"<p>A user changed their profile picture in Telegram (the post went to a replica). 100 ms later, the profile was read from another replica.</p>","predict":{"q":"What can hold reading back?","o":["New image only","Old image may also return","Error","Bo‘sh profil"],"a":1},"result":"Could be an old value","why":"In the final sequence, replicas update with a short delay.","more":"Strong sequential reading (e.g., R + W &gt; N quorum) eliminates the problem, but increases latency and cost."},
-   {"t":"TTL indeks","task":"<p>SMS-kodlar to‘plamida <code>yaratilgan</code> maydoniga 300 soniyalik TTL indeks bor. Kod 12:00:00 da yozildi.</p>","predict":{"q":"When will the document expire?","o":["Hech qachon","Taxminan 12:05 dan keyin (fon jarayoni biroz kechikishi mumkin)","Aynan 12:05:00.000 da, millisekundigacha","Darhol"],"a":1},"result":"After a while, the background process","why":"TTL Automatic cleaning: expired documents are deleted in the periodic background process.","more":"Therefore, when checking the code, the app itself should check for expiration."}]
+  [{"t":"The price stayed a string","task":"<p><code>{nom: \"Daftar\", narx: \"12000\"}</code> was added to the collection (the price is in quotation marks). Then <code>find({narx: {$lt: 50000}})</code> was run.</p>","predict":{"q":"Will the notebook appear in the result?","o":["Ha, 12000 &lt; 50000","No: a string and a number are not compared","An error occurs and the database stops","Yes, but twice"],"a":1},"result":"Not returned","why":"MongoDB does not compare across types: a numeric filter skips a string value.","more":"A schemaless database does not check types; that is done by the application or by schema validation (JSON Schema validator)."},
+   {"t":"Search without an index","task":"<p>A collection has 5 million documents and there is no index on the <code>kategoriya</code> field. <code>find({kategoriya: \"kitob\"})</code> is running.</p>","predict":{"q":"What does the database do?","o":["Instantly finds only the books","Scans all 5 million documents (COLLSCAN)","Rejects the query","Creates an index automatically"],"a":1},"result":"Full scan","why":"Without an index there is no other way to find the matching documents.","more":"After <code>createIndex({kategoriya: 1})</code> the plan becomes IXSCAN, which you check with <code>explain()</code>."},
+   {"t":"Eventual consistency","task":"<p>A user changed their profile picture in Telegram (the write went to one replica). 100 ms later the profile was read from another replica.</p>","predict":{"q":"What can the read return?","o":["Only the new picture","The old picture may be returned too","Error","An empty profile"],"a":1},"result":"It may be the old value","why":"With eventual consistency replicas are updated with a short delay.","more":"A strongly consistent read (for example, an R + W &gt; N quorum) removes this problem, but latency and cost grow."},
+   {"t":"TTL index","task":"<p>The SMS codes collection has a 300-second TTL index on the <code>yaratilgan</code> field. A code was written at 12:00:00.</p>","predict":{"q":"When is the document deleted?","o":["Never","Approximately after 12:05 (the background process may lag a little)","At exactly 12:05:00.000, to the millisecond","Immediately"],"a":1},"result":"After expiry, by a background process","why":"TTL is automatic cleanup: expired documents are deleted by a background process that runs periodically.","more":"That is why, when checking a code, the application must also check the expiry itself."}]
   </script></div>
 </section>
 
@@ -911,19 +911,19 @@ code{color:var(--accent)}
 
   <h3>1. The workflow with a document database</h3>
   <div class="w-order" data-title="The sequence of work in MongoDB Atlas"><script type="application/json">
-  ["Create a free cluster (select provider and region)","Create a database user and strong password","Add only your IP address to Network Access","connecting to the monkey via a connection line","use uzshop go to the database","Add documents with insertOne / insertMany","Read by filtering with find and create an index with createIndex","Delete the collection and cluster after completion"]
+  ["Create a free cluster (choose provider and region)","Create a database user and a strong password","Add only your own IP address to Network Access","Connect with mongosh using the connection string","use uzshop: switch to the database","Add documents with insertOne / insertMany","Read with filters using find and create an index with createIndex","After the exercise delete the collection and the cluster"]
   </script></div>
 
   <h3>2. Data ↔ the right NoSQL type</h3>
   <div class="w-match" data-title="Which type suits which data?"><script type="application/json">
-  [["Various grape-specific product cards","Hujjatli baza"],["User session and basket (fast read, TTL)","Key to Value (Redis, DynamoDB)"],["Second-to-second temperature recordings from field datches","The column family (Bigtable, Cassandra)"],["Recommended by people you might know","Graf bazasi"],["Bank transfer: change two accounts in one transaction","Relational (SQL) database is"],["Storage of one-time SMS code for 5 minutes","Key-value with TTL"]]
+  [["Uzum product cards with varying attributes","Document database"],["User session and cart (fast reads, TTL)","Key-value (Redis, DynamoDB)"],["Temperature readings every second from field sensors","Column family (Bigtable, Cassandra)"],["“People you may know” recommendations","Graph database"],["Bank transfer: changing two accounts in one transaction","Relational (SQL) database"],["Keeping a one-time SMS code for 5 minutes","Key-value with TTL"]]
   </script></div>
 
   <h3>3. Choose a partition key</h3>
   <div class="w-quiz" data-title="3. Partition key — 3 situations"><script type="application/json">
-  [{"q":"A transaction table in a Payment-like app. The main query is: User's last 50 payments. Best partition key?","o":["user_id (selection key time)","to‘lov sanasi","valyuta (UZS)","status of payment (successful / rejected)"],"a":0,"e":"user_id is multivalued and the query reads faster than one section per key, sorted by time."},
-   {"q":"The Internet of Things: 10,000 sensors write a value every second, so which key creates the hot section?","o":["current hour (for example, 2026-11-28T10)","datchik_id","datchik_id + day","datchik_id + hour"],"a":0,"e":"All of the entries in that clock fall into one key One section is overloaded."},
-   {"q":"In the university LMS, you have test scores: \"student X's all scores\" and \"Science Y's rating\".","o":["Primary key student_id, additional (secondary) index for the subject query","Key academic year","Key result score","Full scan for both queries"],"a":0,"e":"In NoSQL, the primary query relies on a key and the secondary query relies on its secondary index (GSI)."}]
+  [{"q":"A transactions table in an app like Payme. The main query is “the user’s last 50 payments”. What is the best partition key?","o":["user_id (sort key: time)","payment date","currency (UZS)","payment status (successful / declined)"],"a":0,"e":"user_id has many distinct values and the query goes by exactly this key: it is read quickly from one partition and sorted by time."},
+   {"q":"IoT: 10,000 sensors write a value every second. Which key creates a “hot partition”?","o":["current hour (for example, 2026-11-28T10)","datchik_id","sensor_id + day","sensor_id + hour"],"a":0,"e":"All records of that hour go to a single key, so one partition is overloaded."},
+   {"q":"Test results in a university LMS: there are queries “all results of student X” and “ranking for subject Y”. What is the right approach?","o":["Primary key student_id, an additional (secondary) index for the subject query","Key: academic year","Key: result score","A full scan for both queries"],"a":0,"e":"In NoSQL the main query relies on the key, the second query on a secondary index (GSI, secondary index)."}]
   </script></div>
 
   <h3>4. Filtering documents</h3>
@@ -936,7 +936,7 @@ kat = input().strip()
 maks = int(input())
 # isinstance(d.get("narx"), int) — narx haqiqatan sonmi?
   </script>
-  <script type="application/json" class="testlar">[{"in": "4\n{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000}\n{\"nom\":\"iPhone 15\",\"kategoriya\":\"telefon\",\"narx\":11500000}\ntelefon\n3000000", "out": "Samsung A15 — 2100000\nRedmi Note 13 — 2900000\nJami: 2 ta"}, {"in": "3\n{\"nom\":\"Krossovka\",\"kategoriya\":\"kiyim\",\"narx\":420000}\n{\"nom\":\"Ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000,\"olcham\":[\"M\",\"L\"]}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\nkiyim\n500000", "out": "Ko‘ylak — 180000\nKrossovka — 420000\nJami: 2 ta", "nom":"har xil maydonlar"}, {"in": "2\n{\"nom\":\"Daftar\",\"kategoriya\":\"kitob\",\"narx\":\"12000\"}\n{\"nom\":\"Ruchka\",\"kategoriya\":\"kitob\"}\nkitob\n50000", "out": "Topilmadi", "nom":"narx satr / yo‘q"}, {"in": "3\n{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":10}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":5}\n{\"nom\":\"C\",\"kategoriya\":\"x\",\"narx\":10}\nx\n10", "out": "B — 5\nA — 10\nC — 10\nJami: 3 ta", "nom":"chegara va teng narx"}]</script>
+  <script type="application/json" class="testlar">[{"in": "4\n{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000}\n{\"nom\":\"iPhone 15\",\"kategoriya\":\"telefon\",\"narx\":11500000}\ntelefon\n3000000", "out": "Samsung A15 — 2100000\nRedmi Note 13 — 2900000\nJami: 2 ta"}, {"in": "3\n{\"nom\":\"Krossovka\",\"kategoriya\":\"kiyim\",\"narx\":420000}\n{\"nom\":\"Ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000,\"olcham\":[\"M\",\"L\"]}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\nkiyim\n500000", "out": "Ko‘ylak — 180000\nKrossovka — 420000\nJami: 2 ta", "nom":"different fields"}, {"in": "2\n{\"nom\":\"Daftar\",\"kategoriya\":\"kitob\",\"narx\":\"12000\"}\n{\"nom\":\"Ruchka\",\"kategoriya\":\"kitob\"}\nkitob\n50000", "out": "Topilmadi", "nom":"price is a string / missing"}, {"in": "3\n{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":10}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":5}\n{\"nom\":\"C\",\"kategoriya\":\"x\",\"narx\":10}\nx\n10", "out": "B — 5\nA — 10\nC — 10\nJami: 3 ta", "nom":"boundary and equal price"}]</script>
   <script type="text/plain" class="yechim">
 import json
 n = int(input())
@@ -959,7 +959,7 @@ while True:
     if s[0] == "tamom":
         break
   </script>
-  <script type="application/json" class="testlar">[{"in": "0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom", "out": "4821\n4821\n(nil)", "nom":"SMS-kod 5 daqiqa"}, {"in": "0 SET savat:u1 3ta 60\n10 SET savat:u2 1ta 30\n50 GET savat:u2\n59 GET savat:u1\n70 GET savat:u1\n5 GET yoq\ntamom", "out": "(nil)\n3ta\n(nil)\n(nil)"}, {"in": "0 SET a 1 10\n5 SET a 2 10\n12 GET a\n15 GET a\ntamom", "out": "2\n(nil)", "nom":"qayta SET"}]</script>
+  <script type="application/json" class="testlar">[{"in": "0 SET kod:998901234567 4821 300\n100 GET kod:998901234567\n299 GET kod:998901234567\n300 GET kod:998901234567\ntamom", "out": "4821\n4821\n(nil)", "nom":"SMS code for 5 minutes"}, {"in": "0 SET savat:u1 3ta 60\n10 SET savat:u2 1ta 30\n50 GET savat:u2\n59 GET savat:u1\n70 GET savat:u1\n5 GET yoq\ntamom", "out": "(nil)\n3ta\n(nil)\n(nil)"}, {"in": "0 SET a 1 10\n5 SET a 2 10\n12 GET a\n15 GET a\ntamom", "out": "2\n(nil)", "nom":"repeated SET"}]</script>
   <script type="text/plain" class="yechim">
 baza = {}
 while True:
@@ -985,7 +985,7 @@ def h(s):
     return int(hashlib.md5(s.encode()).hexdigest(), 16) % 360
 tugunlar = input().split()
   </script>
-  <script type="application/json" class="testlar">[{"in":"srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-a (233)\nuser_2 -> srv-a (288)\nchat_77 -> srv-a (163)\nkanal_adu -> srv-a (217)\nhemis -> srv-a (164)","nom":"3 server"},{"in":"srv-a srv-b srv-c srv-d\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-d (233)\nuser_2 -> srv-d (288)\nchat_77 -> srv-d (163)\nkanal_adu -> srv-d (217)\nhemis -> srv-d (164)","nom":"srv-d qo‘shildi"},{"in":"tashkent frankfurt\n3\nhemis\nuzum\npayme","out":"hemis -> tashkent (164)\nuzum -> tashkent (52)\npayme -> frankfurt (257)"},{"in":"n1 n2 n3 n4 n5\n6\na\nb\nc\nd\ne\nf","out":"a -> n1 (217)\nb -> n5 (103)\nc -> n4 (43)\nd -> n1 (213)\ne -> n1 (346)\nf -> n1 (239)","nom":"aylanib o‘tish"}]</script>
+  <script type="application/json" class="testlar">[{"in":"srv-a srv-b srv-c\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-a (233)\nuser_2 -> srv-a (288)\nchat_77 -> srv-a (163)\nkanal_adu -> srv-a (217)\nhemis -> srv-a (164)","nom":"3 server"},{"in":"srv-a srv-b srv-c srv-d\n5\nuser_1\nuser_2\nchat_77\nkanal_adu\nhemis","out":"user_1 -> srv-d (233)\nuser_2 -> srv-d (288)\nchat_77 -> srv-d (163)\nkanal_adu -> srv-d (217)\nhemis -> srv-d (164)","nom":"srv-d added"},{"in":"tashkent frankfurt\n3\nhemis\nuzum\npayme","out":"hemis -> tashkent (164)\nuzum -> tashkent (52)\npayme -> frankfurt (257)"},{"in":"n1 n2 n3 n4 n5\n6\na\nb\nc\nd\ne\nf","out":"a -> n1 (217)\nb -> n5 (103)\nc -> n4 (43)\nd -> n1 (213)\ne -> n1 (346)\nf -> n1 (239)","nom":"wrapping around the ring"}]</script>
   <script type="text/plain" class="yechim">
 import hashlib
 def h(s):
@@ -1065,7 +1065,7 @@ for k in kalitlar:
 for i in range(n - 1):
     print(f"B{i}: {sanoq[i]}")
   </script>
-  <script type="application/json" class="testlar">[{"in": "4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8", "out": "B0: 2\nB1: 2\nB2: 2\nB3: 2"}, {"in": "3\n2026-11-28 2026-11-28 2026-11-28 2026-11-29", "out": "B0: 3\nB1: 1\nB2: 0", "nom":"sana kaliti"}, {"in": "2\na b c d e f", "out": "B0: 3\nB1: 3"}]</script>
+  <script type="application/json" class="testlar">[{"in": "4\nuser_1 user_2 user_3 user_4 user_5 user_6 user_7 user_8", "out": "B0: 2\nB1: 2\nB2: 2\nB3: 2"}, {"in": "3\n2026-11-28 2026-11-28 2026-11-28 2026-11-29", "out": "B0: 3\nB1: 1\nB2: 0", "nom":"date key"}, {"in": "2\na b c d e f", "out": "B0: 3\nB1: 3"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 kalitlar = input().split()
@@ -1102,7 +1102,7 @@ while True:
 f = json.loads(input())
 # ol(hujjat, "a.b") va mos(qiymat, shart) funksiyalarini yozing
     </script>
-    <script type="application/json" class="testlar">[{"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000,\"xususiyat\":{\"ram\":8}}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000,\"xususiyat\":{\"ram\":4}}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Noutbuk Acer\",\"kategoriya\":\"noutbuk\",\"narx\":6400000,\"xususiyat\":{\"ram\":16}}\n---\n{\"xususiyat.ram\":{\"$gte\":8}}", "out": "Redmi Note 13\nNoutbuk Acer\nJami: 2", "nom":"ichki maydon"}, {"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\n---\n{\"kategoriya\":{\"$in\":[\"kiyim\",\"kitob\"]},\"narx\":{\"$lt\":150000}}", "out": "Kitob\nJami: 1", "nom":"$in + $lt"}, {"in": "{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":\"500\"}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":500}\n---\n{\"narx\":{\"$gt\":100}}", "out": "B\nJami: 1", "nom":"satr va son"}, {"in": "{\"nom\":\"A\",\"holat\":\"faol\"}\n{\"nom\":\"B\",\"holat\":\"bloklangan\"}\n{\"nom\":\"C\"}\n---\n{\"holat\":{\"$ne\":\"bloklangan\"}}", "out": "A\nC\nJami: 2", "nom":"$ne va yo‘q maydon"}, {"in": "{\"nom\":\"Redmi\",\"kategoriya\":\"telefon\"}\n{\"nom\":\"Samsung\",\"kategoriya\":\"telefon\"}\n---\n{\"kategoriya\":\"kiyim\"}", "out": "Jami: 0", "nom":"hech narsa"}]</script>
+    <script type="application/json" class="testlar">[{"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000,\"xususiyat\":{\"ram\":8}}\n{\"nom\":\"Samsung A15\",\"kategoriya\":\"telefon\",\"narx\":2100000,\"xususiyat\":{\"ram\":4}}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Noutbuk Acer\",\"kategoriya\":\"noutbuk\",\"narx\":6400000,\"xususiyat\":{\"ram\":16}}\n---\n{\"xususiyat.ram\":{\"$gte\":8}}", "out": "Redmi Note 13\nNoutbuk Acer\nJami: 2", "nom":"nested field"}, {"in": "{\"nom\":\"Redmi Note 13\",\"kategoriya\":\"telefon\",\"narx\":2900000}\n{\"nom\":\"Paxta ko‘ylak\",\"kategoriya\":\"kiyim\",\"narx\":180000}\n{\"nom\":\"Kitob\",\"kategoriya\":\"kitob\",\"narx\":95000}\n---\n{\"kategoriya\":{\"$in\":[\"kiyim\",\"kitob\"]},\"narx\":{\"$lt\":150000}}", "out": "Kitob\nJami: 1", "nom":"$in + $lt"}, {"in": "{\"nom\":\"A\",\"kategoriya\":\"x\",\"narx\":\"500\"}\n{\"nom\":\"B\",\"kategoriya\":\"x\",\"narx\":500}\n---\n{\"narx\":{\"$gt\":100}}", "out": "B\nJami: 1", "nom":"string and number"}, {"in": "{\"nom\":\"A\",\"holat\":\"faol\"}\n{\"nom\":\"B\",\"holat\":\"bloklangan\"}\n{\"nom\":\"C\"}\n---\n{\"holat\":{\"$ne\":\"bloklangan\"}}", "out": "A\nC\nJami: 2", "nom":"$ne and a missing field"}, {"in": "{\"nom\":\"Redmi\",\"kategoriya\":\"telefon\"}\n{\"nom\":\"Samsung\",\"kategoriya\":\"telefon\"}\n---\n{\"kategoriya\":\"kiyim\"}", "out": "Jami: 0", "nom":"nothing"}]</script>
     <script type="text/plain" class="yechim">
 import json
 def ol(d, yol):
@@ -1158,11 +1158,11 @@ print(f"Jami: {k}")
     <div><span class="e">:ik-qulf:</span><b>SMS code</b>The one-time code for signing in to Payme or my.gov.uz is a classic example of a key-value record stored with a TTL.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"What command finds products in the category telephone that cost 3 million less?","o":["db.mahsulotlar.find({kategoriya: \"telefon\", narx: {$lt: 3000000}})","db.mahsulotlar.find({kategoriya: \"telefon\"}, {narx: 3000000})","db.mahsulotlar.select(\"telefon\" < 3000000)","db.mahsulotlar.find(\"telefon\").lt(3000000)"],"a":0,"e":"Filtr obyektida bir nechta shart VA (AND) bilan birlashadi; $lt — kichik."},
-   {"q":"What must the second argument of updateOne be?","o":["$set, $inc kabi yangilash operatori","Full copy of the new document","Faqat _id","SQL so‘rovi"],"a":0,"e":"An unoperated object gives an error in updateOne (there is replaceOne to replace the entire document)."},
-   {"q":"What is the main sign that a partition key has been selected incorrectly?","o":["One section is full, requests are limited, and the rest are empty","All sections loaded equally","Cannot create index","Documents will disappear"],"a":0,"e":"This hot section load is not evenly distributed."},
-   {"q":"N = 3 replikada kuchli izchillik uchun qaysi (W, R) mos?","o":["W = 2, R = 2","W = 1, R = 1","W = 1, R = 2","W = 2, R = 1"],"a":0,"e":"R + W &gt; N: 2 + 2 = 4 &gt; 3. Qolganlarida yig‘indi 3 dan oshmaydi."},
-   {"q":"For what problem is relational (SQL) database better than NoSQL?","o":["Transfer of money between bank accounts (fixed transaction)","Saving sessions for 30 minutes","Recordings of the datasheets per second","Product cards with different characteristics"],"a":0,"e":"Multiple-entry atomic switching and rigid consistency are the strengths of SQL."}]
+  [{"q":"Which command finds products in the “telefon” category cheaper than 3 million?","o":["db.mahsulotlar.find({kategoriya: \"telefon\", narx: {$lt: 3000000}})","db.mahsulotlar.find({kategoriya: \"telefon\"}, {narx: 3000000})","db.mahsulotlar.select(\"telefon\" < 3000000)","db.mahsulotlar.find(\"telefon\").lt(3000000)"],"a":0,"e":"Several conditions in a filter object are combined with AND; $lt means less than."},
+   {"q":"What must the second argument of updateOne contain?","o":["An update operator such as $set or $inc","A full copy of the new document","Only _id","An SQL query"],"a":0,"e":"An object without an operator causes an error in updateOne (to replace the whole document there is replaceOne)."},
+   {"q":"What is the main sign that the partition key was chosen badly?","o":["One partition fills up and requests are throttled while the others sit idle","All partitions are equally loaded","An index cannot be created","Documents get deleted"],"a":0,"e":"This is a “hot partition”: the load is not spread evenly."},
+   {"q":"With N = 3 replicas, which (W, R) gives strong consistency?","o":["W = 2, R = 2","W = 1, R = 1","W = 1, R = 2","W = 2, R = 1"],"a":0,"e":"R + W &gt; N: 2 + 2 = 4 &gt; 3. In the others the sum does not exceed 3."},
+   {"q":"For which problem is a relational (SQL) database more convenient than NoSQL?","o":["Transferring money between bank accounts (a strict transaction)","Keeping sessions for 30 minutes","Per-second records from sensors","Product cards with varying attributes"],"a":0,"e":"Changing several records atomically with strict consistency is SQL’s strong side."}]
   </script></div>
 </section>
 
@@ -1199,7 +1199,7 @@ print(f"Jami: {k}")
   <h2>Independent work</h2>
   <p>Independent study topic from the syllabus: <b>“Cloud databases: comparing SQL and NoSQL technologies”</b> (6 hours). In Lab 15 you did the SQL part of this topic; now analyse the NoSQL side. For the system in your variant: 1) write the 3 main queries (“who reads what and how often”); 2) choose a NoSQL type and cloud service and show the document (or record) structure with a JSON sample; 3) justify the partition key and indexes; 4) choose a consistency level; 5) what you would gain and lose if you built the same system in SQL — a comparison table.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Telegram-bot: history of users, chats and messages.","A grape-like marketplace product catalog (goods with different characteristics).","Smart home: 500 datches recording measurements every 10 seconds.","Online game: player profile, inventory and rating chart.","Taxi service: current coordinates of drivers and travel history.","University LMS: test scores and student activity logs.","Recommendations for the movie-streaming channel (graph).","Internet shopping cart and user sessions (with TTL).","GPS tracks and stop timetables for city buses.","News site: number of articles, tags, comments and views.","Banking application: notifications and push history (transfers are in SQL).","Medical clinic: different test results in the patient card (different structure)."]
+  ["Telegram bot: history of users, chats and messages.","Product catalog of a marketplace like Uzum (goods with varying attributes).","Smart home: measurement records from 500 sensors every 10 seconds.","Online game: player profiles, inventory and leaderboard.","Taxi service: drivers’ current coordinates and trip history.","University LMS: test results and student activity logs.","“You may also like” recommendations in film streaming (graph).","Online store cart and user sessions (with TTL).","GPS tracks of city buses and the stop timetable.","News site: articles, tags, comments and view counts.","Banking app: history of notifications and push messages (money transfers are in SQL).","Medical clinic: various test results in a patient’s record (with differing structures)."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1420,7 +1420,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1543,7 +1543,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

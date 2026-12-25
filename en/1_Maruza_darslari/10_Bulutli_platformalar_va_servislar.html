@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Bulutli platforma","d":"A provider ecosystem that provides compute, storage, networking, database, security, analytics and AI services through a single account, console, API and payment system."},
-   {"t":"Hyperscaler (giperskeyler)","d":"These are giant providers with dozens of regions around the world: AWS, Microsoft Azure, Google Cloud."},
-   {"t":"Instance type","d":"Virtual serverning «o‘lchami»: vCPU soni, RAM hajmi, tarmoq va disk imkoniyatlari. Masalan, <code>t3.micro</code>, <code>Standard_B1s</code>, <code>e2-micro</code>."},
-   {"t":"On-demand narx","d":"The most flexible, but the most expensive option."},
-   {"t":"Reserve / compulsory deduction","d":"Substantial discounts for 1 or 3 years of committed use (Reserved Instances, Savings Plans, Committed Use Discounts)."},
-   {"t":"Spot / preemptible","d":"The free power from the provider comes at a great discount, but can be withdrawn at any time for work that would have to be done if it was restarted."},
-   {"t":"Free tier","d":"Yangi mijozlar yoki kichik hajmlar uchun ma’lum xizmatlarning bepul limiti yoki boshlang‘ich krediti; shartlari provayderga qarab farq qiladi."},
-   {"t":"CLI","d":"Command Line Interface command line tool: <code>aws</code>, <code>az</code>, <code>gcloud</code>. Any action that is clicked on the console can be executed with a command."},
-   {"t":"IaC (as the infrastructure code)","d":"Automatically create resources by describing them with code (Terraform, CloudFormation, Bicep)."},
-   {"t":"Vendor lock-in","d":"It's so tied to the specific services of one provider that switching can be expensive and complicated."}
+   {"t":"Cloud platform","d":"A provider’s ecosystem offering computing, storage, network, database, security, analytics and AI services through a single account, console, API and billing system."},
+   {"t":"Hyperscaler","d":"Giant providers with dozens of regions around the world: AWS, Microsoft Azure, Google Cloud."},
+   {"t":"Instance type","d":"The “size” of a virtual server: number of vCPUs, amount of RAM, network and disk capabilities. For example, <code>t3.micro</code>, <code>Standard_B1s</code>, <code>e2-micro</code>."},
+   {"t":"On-demand price","d":"Payment by the hour (or second) with no commitment. The most flexible but the most expensive option."},
+   {"t":"Reserved / committed-use discount","d":"A considerable discount in return for committing to 1 or 3 years of use (Reserved Instances, Savings Plans, Committed Use Discounts)."},
+   {"t":"Spot / preemptible","d":"The provider’s spare capacity at a big discount, which can be taken back at any time. For work that can tolerate being restarted."},
+   {"t":"Free tier","d":"A free limit on certain services or a starting credit for new customers or small volumes; terms vary by provider."},
+   {"t":"CLI","d":"Command Line Interface: a command-line tool such as <code>aws</code>, <code>az</code>, <code>gcloud</code>. Every action you click in the console can be done with a command."},
+   {"t":"IaC (infrastructure as code)","d":"Describing resources in code (Terraform, CloudFormation, Bicep) and creating them automatically. Repeatable and verifiable."},
+   {"t":"Vendor lock-in","d":"Becoming so tied to one provider’s proprietary services that switching to another is very expensive and complex."}
   ]
   </script></div>
 </section>
@@ -757,11 +757,11 @@ code{color:var(--accent)}
     function $(c){ return w.querySelector(c); }
     function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
     var PR={
-      aws:{n:'AWS',svc:'Amazon EC2',reg:[['eu-central-1','Yevropa (Frankfurt)',1.0],['me-central-1','The Middle East (UAE)',1.08],['ap-south-1','Osiyo (Mumbay)',0.95],['us-east-1','US (Northern Virginia)',0.9]],
+      aws:{n:'AWS',svc:'Amazon EC2',reg:[['eu-central-1','Europe (Frankfurt)',1.0],['me-central-1','Middle East (UAE)',1.08],['ap-south-1','Asia (Mumbai)',0.95],['us-east-1','USA (Northern Virginia)',0.9]],
         typ:[['t3.micro',2,1],['t3.small',2,2],['t3.medium',2,4],['m5.large',2,8],['c5.xlarge',4,8]]},
-      az:{n:'Azure',svc:'Azure virtual machines',reg:[['westeurope','Yevropa (Niderlandiya)',1.0],['germanywestcentral','Germaniya (Frankfurt)',1.05],['uaenorth','BAA (Dubay)',1.08],['centralindia','Hindiston (Pune)',0.95]],
+      az:{n:'Azure',svc:'Azure Virtual Machines',reg:[['westeurope','Europe (Netherlands)',1.0],['germanywestcentral','Germany (Frankfurt)',1.05],['uaenorth','BAA (Dubay)',1.08],['centralindia','Hindiston (Pune)',0.95]],
         typ:[['Standard_B1s',1,1],['Standard_B2s',2,4],['Standard_D2s_v5',2,8],['Standard_F4s_v2',4,8]]},
-      gcp:{n:'Google Cloud',svc:'Compute Engine',reg:[['europe-west1','Yevropa (Belgiya)',0.97],['europe-west3','Yevropa (Frankfurt)',1.05],['me-central1','Middle East (Doha)',1.08],['asia-south1','Osiyo (Mumbay)',0.95]],
+      gcp:{n:'Google Cloud',svc:'Compute Engine',reg:[['europe-west1','Europe (Belgium)',0.97],['europe-west3','Europe (Frankfurt)',1.05],['me-central1','Middle East (Doha)',1.08],['asia-south1','Asia (Mumbai)',0.95]],
         typ:[['e2-micro',2,1],['e2-small',2,2],['e2-medium',2,4],['n2-standard-2',2,8],['c2-standard-4',4,16]]}
     };
     var cur='aws', VMs=[], seq=0;
@@ -777,9 +777,9 @@ code{color:var(--accent)}
     function price(t,img,reg,pay){ var h=(0.0125*t[1]+0.006*t[2]+(img==='win'?0.02*t[1]:0))*reg[2]; return h*(pay==='res'?0.65:pay==='spot'?0.3:1); }
     function cli(){
       var p=PR[cur], r=p.reg[+$('.m10-reg').value][0], t=p.typ[+$('.m10-typ').value][0], img=$('.m10-img').value, pay=$('.m10-pay').value, n=Math.max(1,Math.min(20,+$('.m10-cnt').value||1)), nm=($('.m10-nm').value||'vm1').replace(/[^a-z0-9-]/gi,'').toLowerCase()||'vm1', d=Math.max(10,+$('.m10-disk').value||30);
-      if(cur==='aws') return '$ aws ec2 run-instances \\\n    --region '+r+' \\\n    --image-id ami-0123456789abcdef0 \\\n    --instance-type '+t+' \\\n    --count '+n+' \\\n    --block-device-mappings "DeviceName=/dev/sda1,Ebs={VolumeSize='+d+'}" \\\n    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value='+nm+'}]"'+(pay==='spot'?' \\\n    --instance-market-options MarketType=spot':'')+'\n# ami-… — '+({ubuntu:'Ubuntu 22.04',debian:'Debian 12',win:'Windows Server 2022'})[img]+' image ID (different for each region)';
-      if(cur==='az') return '$ az group create --name adu-rg --location '+r+'\n$ az vm create \\\n    --resource-group adu-rg \\\n    --name '+nm+' \\\n    --image '+({ubuntu:'Ubuntu2204',debian:'Debian:debian-12:12:latest',win:'Win2022Datacenter'})[img]+' \\\n    --size '+t+' \\\n    --os-disk-size-gb '+d+(n>1?' \\\n    --count '+n:'')+(pay==='spot'?' \\\n    --priority Spot':'')+(img==='win'?' \\\n    --admin-username azureuser   # parol so‘raladi':' \\\n    --generate-ssh-keys');
-      return '$ gcloud compute instances create '+nm+(n>1?' # (bir nechta uchun: bulk create yoki instance group)':'')+' \\\n    --zone='+r+'-b \\\n    --machine-type='+t+' \\\n    --image-family='+({ubuntu:'ubuntu-2204-lts',debian:'debian-12',win:'windows-2022'})[img]+' \\\n    --image-project='+({ubuntu:'ubuntu-os-cloud',debian:'debian-cloud',win:'windows-cloud'})[img]+' \\\n    --boot-disk-size='+d+'GB'+(pay==='spot'?' \\\n    --provisioning-model=SPOT':'');
+      if(cur==='aws') return '$ aws ec2 run-instances \\\n    --region '+r+' \\\n    --image-id ami-0123456789abcdef0 \\\n    --instance-type '+t+' \\\n    --count '+n+' \\\n    --block-device-mappings "DeviceName=/dev/sda1,Ebs={VolumeSize='+d+'}" \\\n    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value='+nm+'}]"'+(pay==='spot'?' \\\n    --instance-market-options MarketType=spot':'')+'\n# ami-… — '+({ubuntu:'Ubuntu 22.04',debian:'Debian 12',win:'Windows Server 2022'})[img]+' image ID (different in each region)';
+      if(cur==='az') return '$ az group create --name adu-rg --location '+r+'\n$ az vm create \\\n    --resource-group adu-rg \\\n    --name '+nm+' \\\n    --image '+({ubuntu:'Ubuntu2204',debian:'Debian:debian-12:12:latest',win:'Win2022Datacenter'})[img]+' \\\n    --size '+t+' \\\n    --os-disk-size-gb '+d+(n>1?' \\\n    --count '+n:'')+(pay==='spot'?' \\\n    --priority Spot':'')+(img==='win'?' \\\n    --admin-username azureuser   # you will be asked for a password':' \\\n    --generate-ssh-keys');
+      return '$ gcloud compute instances create '+nm+(n>1?' # (for several: bulk create or instance group)':'')+' \\\n    --zone='+r+'-b \\\n    --machine-type='+t+' \\\n    --image-family='+({ubuntu:'ubuntu-2204-lts',debian:'debian-12',win:'windows-2022'})[img]+' \\\n    --image-project='+({ubuntu:'ubuntu-os-cloud',debian:'debian-cloud',win:'windows-cloud'})[img]+' \\\n    --boot-disk-size='+d+'GB'+(pay==='spot'?' \\\n    --provisioning-model=SPOT':'');
     }
     function upd(){
       var p=PR[cur], t=p.typ[+$('.m10-typ').value], reg=p.reg[+$('.m10-reg').value], img=$('.m10-img').value, pay=$('.m10-pay').value, n=Math.max(1,Math.min(20,+$('.m10-cnt').value||1)), d=Math.max(10,+$('.m10-disk').value||30);
@@ -799,16 +799,16 @@ code{color:var(--accent)}
     function draw(){
       var tb=$('.m10-tb'); tb.innerHTML='';
       VMs.forEach(function(v,i){ var tr=document.createElement('tr');
-        tr.innerHTML='<td><code>'+esc(v.nm)+'</code><br><small style="color:var(--muted)">'+v.ip+'</small></td><td>'+v.p+' / '+v.t+'</td><td>'+v.r+'</td><td class="'+(v.run?'st-run':'st-stop')+'">'+(v.run?'ishlamoqda':'to‘xtatilgan')+'</td><td></td>';
+        tr.innerHTML='<td><code>'+esc(v.nm)+'</code><br><small style="color:var(--muted)">'+v.ip+'</small></td><td>'+v.p+' / '+v.t+'</td><td>'+v.r+'</td><td class="'+(v.run?'st-run':'st-stop')+'">'+(v.run?'ishlamoqda':'stopped')+'</td><td></td>';
         var td=tr.lastChild;
         function bt(t,f){ var b=document.createElement('button'); b.type='button'; b.className='btn sm'; b.style.margin='2px'; b.textContent=t; b.addEventListener('click',f); td.appendChild(b); }
-        bt(v.run?'To‘xtatish':'Start it',function(){ v.run=!v.run; draw(); });
-        bt('O‘chirish (terminate)',function(){ VMs.splice(i,1); draw(); });
+        bt(v.run?'Stopping':'Start it',function(){ v.run=!v.run; draw(); });
+        bt('Delete (terminate)',function(){ VMs.splice(i,1); draw(); });
         tb.appendChild(tr); });
-      if(!VMs.length) tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">No server yet.</td></tr>';
+      if(!VMs.length) tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">No servers yet.</td></tr>';
       var h=0; VMs.forEach(function(v){ h+=(v.run?v.ch:0)+v.dk; });
       var st=VMs.filter(function(v){return !v.run;}).length;
-      $('.m10-bill').innerHTML='The rate of current spending (conditional): <b>'+h.toFixed(4)+' $/soat</b> ≈ <b>'+(h*730).toFixed(2)+' $/oy</b>.'+(st?' Disk fees are also charged for suspended servers Terminate unnecessary ones.':'');
+      $('.m10-bill').innerHTML='Current spending rate (illustrative): <b>'+h.toFixed(4)+' $/hour</b> ≈ <b>'+(h*730).toFixed(2)+' $/oy</b>.'+(st?' Stopped servers are still charged for disks; “Delete (terminate)” the ones you do not need.':'');
     }
     fill(); draw();
   })();
@@ -822,7 +822,7 @@ soat = int(input())
 chegirma = float(input())
 # hisoblang
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.05\n730\n40","out":"On-demand: 36.50 $\nRezerv: 21.90 $","nom":"to‘liq oy, 40%"},{"in":"0.1\n730\n30","out":"On-demand: 73.00 $\nRezerv: 51.10 $","nom":"to‘liq oy, 30%"},{"in":"0.2\n100\n0","out":"On-demand: 20.00 $\nRezerv: 20.00 $","nom":"chegirmasiz"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.05\n730\n40","out":"On-demand: 36.50 $\nRezerv: 21.90 $","nom":"full month, 40%"},{"in":"0.1\n730\n30","out":"On-demand: 73.00 $\nRezerv: 51.10 $","nom":"full month, 30%"},{"in":"0.2\n100\n0","out":"On-demand: 20.00 $\nRezerv: 20.00 $","nom":"no discount"}]</script>
   <script type="text/plain" class="yechim">
 narx = float(input())
 soat = int(input())
@@ -835,10 +835,10 @@ print(f"Rezerv: {rez:.2f} $")
   <div class="callout tip"><span class="ct">Which one pays off?</span><p>The committed price pays off if the server runs <b>all year round</b>. If the server is needed 8 hours a day (only during working hours), running it on demand and stopping it the rest of the time may be cheaper. Try this in the task above by setting the hours to 176 (22 days × 8 hours).</p></div>
 
   <div class="w-tf" data-title="Quick check: Topic 10.1"><script type="application/json">
-  [{"s":"Spot instances are the cheapest, but the provider can take them back at any time.","a":true,"e":"That's why they stop working for endurance."},
-   {"s":"The terms of the free tier for cloud platforms never change.","a":false,"e":"Terms change from time to time Check the official page and set up a budget alert."},
-   {"s":"Terraform can work with multiple cloud providers.","a":true,"e":"There are separate provider plugins for each provider."},
-   {"s":"No fees are charged for a stopped VM.","a":false,"e":"It stops charging, but it continues to charge for the disk connected to it."}]
+  [{"s":"Spot instances are the cheapest, but the provider can take them back at any time.","a":true,"e":"So they are for work that tolerates interruption."},
+   {"s":"The free tier terms of cloud platforms never change.","a":false,"e":"Terms change from time to time: check the official page and set up a budget alert."},
+   {"s":"Terraform can work with several cloud providers.","a":true,"e":"Each provider has its own “provider” plugins."},
+   {"s":"Nothing at all is charged for a stopped VM.","a":false,"e":"Compute charges stop, but you keep paying for the attached disk."}]
   </script></div>
 </section>
 
@@ -889,7 +889,7 @@ $ aws ec2 describe-instances --query "Reservations[].Instances[].[InstanceId,Sta
   <figure class="fig">
     <svg viewBox="0 0 690 170" role="img" aria-label="The Azure hierarchy">
       <g font-family="Plus Jakarta Sans, sans-serif" font-size="12">
-        <rect x="10" y="60" width="140" height="50" rx="12" fill="#E0F2FE" stroke="#0284C7"/><text x="80" y="82" text-anchor="middle" fill="#0C4A6E" font-weight="700">Entra ID tenant</text><text x="80" y="99" text-anchor="middle" fill="#0C4A6E">tashkilot</text>
+        <rect x="10" y="60" width="140" height="50" rx="12" fill="#E0F2FE" stroke="#0284C7"/><text x="80" y="82" text-anchor="middle" fill="#0C4A6E" font-weight="700">Entra ID tenant</text><text x="80" y="99" text-anchor="middle" fill="#0C4A6E">organization</text>
         <rect x="185" y="60" width="140" height="50" rx="12" fill="#E0F2FE" stroke="#0284C7"/><text x="255" y="82" text-anchor="middle" fill="#0C4A6E" font-weight="700">Management group</text><text x="255" y="99" text-anchor="middle" fill="#0C4A6E">a group of policies</text>
         <rect x="360" y="60" width="140" height="50" rx="12" fill="#FFEDD5" stroke="#EA580C"/><text x="430" y="82" text-anchor="middle" fill="#7C2D12" font-weight="700">Subscription</text><text x="430" y="99" text-anchor="middle" fill="#7C2D12">billing unit</text>
         <rect x="535" y="20" width="145" height="40" rx="10" fill="#DCFCE7" stroke="#059669"/><text x="607" y="45" text-anchor="middle" fill="#064E3B" font-weight="700">Resource group: lms-prod</text>
@@ -950,15 +950,15 @@ $ bq query --use_legacy_sql=false "SELECT COUNT(*) FROM `bigquery-public-data.sa
   <h3>Comparing the three platforms: equivalent services</h3>
   <div class="table-wrap"><div class="cap">Table 10.7. One task, three different names</div>
   <table><thead><tr><th>Task</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody>
-    <tr><td>Virtual server</td><td>EC2</td><td>Virtual Machines</td><td>Compute engine</td></tr>
+    <tr><td>Virtual server</td><td>EC2</td><td>Virtual Machines</td><td>Compute Engine</td></tr>
     <tr><td>Serverless function</td><td>Lambda</td><td>Functions</td><td>Cloud Run functions</td></tr>
     <tr><td>Kubernetes</td><td>EKS</td><td>AKS</td><td>GKE</td></tr>
-    <tr><td>Object storage</td><td>S3</td><td>Blob Storage</td><td>The cloud storage</td></tr>
+    <tr><td>Object storage</td><td>S3</td><td>Blob Storage</td><td>Cloud Storage</td></tr>
     <tr><td>Managed SQL</td><td>RDS, Aurora</td><td>Azure SQL Database</td><td>Cloud SQL, AlloyDB</td></tr>
     <tr><td>NoSQL</td><td>DynamoDB</td><td>Cosmos DB</td><td>Firestore, Bigtable</td></tr>
     <tr><td>Analytical warehouse</td><td>Redshift</td><td>Synapse Analytics</td><td>BigQuery</td></tr>
     <tr><td>Virtual network</td><td>VPC</td><td>Virtual Network</td><td>VPC</td></tr>
-    <tr><td>CDN</td><td>The front panel</td><td>Front Door / CDN</td><td>The cloud CDN</td></tr>
+    <tr><td>CDN</td><td>CloudFront</td><td>Front Door / CDN</td><td>Cloud CDN</td></tr>
     <tr><td>Identity</td><td>IAM, IAM Identity Center</td><td>Entra ID</td><td>Cloud IAM, Cloud Identity</td></tr>
     <tr><td>Keys</td><td>KMS</td><td>Key Vault</td><td>Cloud KMS</td></tr>
     <tr><td>Monitoring</td><td>CloudWatch</td><td>Azure Monitor</td><td>Cloud Monitoring</td></tr>
@@ -972,14 +972,14 @@ $ bq query --use_legacy_sql=false "SELECT COUNT(*) FROM `bigquery-public-data.sa
     <tr><td>Geography and latency</td><td>Where is the region closest to users?</td><td>For Central Asia: regions in Europe and the Middle East</td></tr>
     <tr><td>Legislation</td><td>In which country must the data be stored?</td><td>Personal data: a local data centre or a hybrid solution</td></tr>
     <tr><td>Ecosystem and team</td><td>Which technologies does the team know?</td><td>A Windows/.NET team will work faster on Azure</td></tr>
-    <tr><td>Price</td><td>Total cost of ownership (TCO), discounts, outbound traffic</td><td>Compare the same architecture in the calculators</td></tr>
+    <tr><td>Cost</td><td>Total cost of ownership (TCO), discounts, outbound traffic</td><td>Compare the same architecture in the calculators</td></tr>
     <tr><td>Freedom to move</td><td>How easy would it be to switch to another provider later?</td><td>Kubernetes, PostgreSQL, Terraform: portable technologies</td></tr>
     <tr><td>Support</td><td>Technical support, documentation, community, certificates</td><td>Which certificates the job market asks for</td></tr>
   </tbody></table></div>
   <div class="callout note"><span class="ct">About multi-cloud</span><p>Many large companies use several platforms together (for example, the main application on AWS, analytics in BigQuery, employee accounts in Entra ID). This gives opportunities but also increases complexity and cost. We will look at multi-cloud and other trends in Lecture 15.</p></div>
 
   <div class="w-match" data-title="Match the equivalent services"><script type="application/json">
-  [["Amazon EC2","Azure virtual machines"],["Amazon S3","This is Google Cloud Storage ."],["AWS Lambda","Azure Functions"],["Amazon EKS","This is the Google Kubernetes Engine ."],["Amazon DynamoDB","Azure Cosmos DB"],["Amazon Redshift","Google BigQuery"]]
+  [["Amazon EC2","Azure Virtual Machines"],["Amazon S3","Google Cloud Storage"],["AWS Lambda","Azure Functions"],["Amazon EKS","Google Kubernetes Engine"],["Amazon DynamoDB","Azure Cosmos DB"],["Amazon Redshift","Google BigQuery"]]
   </script></div>
 
   <h3>Terminal trainer: aws, az and gcloud</h3>
@@ -1010,45 +1010,45 @@ $ bq query --use_legacy_sql=false "SELECT COUNT(*) FROM `bigquery-public-data.sa
     function esc(s){ return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
     function has(c,re){ return re.test(' '+c+' '); }
     var T=[
-      {d:'<b>This is AWS.</b> <code>adu-lab-2026</code> Create an S3 bucket named',h:'aws s3 mb s3://adu-lab-2026 is the',
-       c:function(x){ return /^aws\s+s3\s+mb\s+s3:\/\/adu-lab-2026\/?$/.test(x); },o:'make_bucket: name-lab-2026'},
-      {d:'<b>This is AWS.</b> List all the S3 buckets in your account.',h:'aws s3 ls',
+      {d:'<b>AWS.</b> Create an S3 bucket named <code>adu-lab-2026</code>.',h:'aws s3 mb s3://adu-lab-2026',
+       c:function(x){ return /^aws\s+s3\s+mb\s+s3:\/\/adu-lab-2026\/?$/.test(x); },o:'make_bucket: adu-lab-2026'},
+      {d:'<b>AWS.</b> List all S3 buckets in your account.',h:'aws s3 ls',
        c:function(x){ return /^aws\s+s3\s+ls$/.test(x); },o:'2026-11-28 10:15:02 adu-lab-2026\n2026-10-02 09:01:44 adu-backup-2026'},
-      {d:'<b>AWS.</b> <code>t3.micro</code> turidagi bitta EC2 instansiya ishga tushiring (obraz ID’si: <code>ami-0123456789abcdef0</code>).',h:'aws ec2 run-instances --image-id ami-0123456789abcdef0 --instance-type t3.micro --count 1',
+      {d:'<b>AWS.</b> Launch one EC2 instance of type <code>t3.micro</code> (image ID: <code>ami-0123456789abcdef0</code>).',h:'aws ec2 run-instances --image-id ami-0123456789abcdef0 --instance-type t3.micro --count 1',
        c:function(x){ return /^aws\s+ec2\s+run-instances\b/.test(x)&&has(x,/\s--image-id[\s=]ami-[0-9a-f]+\s/)&&has(x,/\s--instance-type[\s=]t3\.micro\s/); },o:'{\n  "Instances": [ { "InstanceId": "i-0a1b2c3d4e5f67890", "InstanceType": "t3.micro", "State": { "Name": "pending" } } ]\n}'},
-      {d:'<b>This is Azure.</b> <code>westeurope</code> in region <code>adu-rg</code> Create a resource group called the Resource Group.',h:'az group create --name adu-rg --location westeurope',
+      {d:'<b>Azure.</b> Create a resource group named <code>adu-rg</code> in the <code>westeurope</code> region.',h:'az group create --name adu-rg --location westeurope',
        c:function(x){ return /^az\s+group\s+create\b/.test(x)&&has(x,/\s(--name|-n)[\s=]adu-rg\s/)&&has(x,/\s(--location|-l)[\s=]westeurope\s/); },o:'{\n  "id": "/subscriptions/…/resourceGroups/adu-rg",\n  "location": "westeurope",\n  "properties": { "provisioningState": "Succeeded" }\n}'},
-      {d:'<b>This is Azure.</b> <code>adu-rg</code> in group <code>vm1</code> Create a VM named: image <code>Ubuntu2204</code>, size <code>Standard_B1s</code>.',h:'az vm create --resource-group adu-rg --name vm1 --image Ubuntu2204 --size Standard_B1s --generate-ssh-keys This is the name of the group',
+      {d:'<b>Azure.</b> In the <code>adu-rg</code> group create a VM named <code>vm1</code>: image <code>Ubuntu2204</code>, size <code>Standard_B1s</code>.',h:'az vm create --resource-group adu-rg --name vm1 --image Ubuntu2204 --size Standard_B1s --generate-ssh-keys',
        c:function(x){ return /^az\s+vm\s+create\b/.test(x)&&has(x,/\s(--resource-group|-g)[\s=]adu-rg\s/)&&has(x,/\s(--name|-n)[\s=]vm1\s/)&&has(x,/\s--image[\s=]Ubuntu2204\s/i)&&has(x,/\s--size[\s=]Standard_B1s\s/i); },o:'{\n  "powerState": "VM running",\n  "privateIpAddress": "10.0.0.4",\n  "resourceGroup": "adu-rg"\n}'},
-      {d:'<b>This is Google Cloud.</b> <code>europe-west1-b</code> in the zone <code>e2-micro</code> of the type <code>vm1</code> create a VM named',h:'gcloud compute instances create vm1 --zone=europe-west1-b --machine-type=e2-micro',
+      {d:'<b>Google Cloud.</b> In zone <code>europe-west1-b</code> create a VM named <code>vm1</code> of type <code>e2-micro</code>.',h:'gcloud compute instances create vm1 --zone=europe-west1-b --machine-type=e2-micro',
        c:function(x){ return /^gcloud\s+compute\s+instances\s+create\s+vm1\b/.test(x)&&has(x,/\s--zone[\s=]europe-west1-b\s/)&&has(x,/\s--machine-type[\s=]e2-micro\s/); },o:'Created [https://www.googleapis.com/compute/v1/projects/adu-lab/zones/europe-west1-b/instances/vm1].\nNAME  ZONE            MACHINE_TYPE  STATUS\nvm1   europe-west1-b  e2-micro      RUNNING'},
-      {d:'<b>This is Google Cloud.</b> <code>adu-lab-2026</code> create a Cloud Storage bucket named (<code>gcloud storage</code> by order of the President).',h:'gcloud storage buckets create gs://adu-lab-2026',
+      {d:'<b>Google Cloud.</b> Create a Cloud Storage bucket named <code>adu-lab-2026</code> (with the <code>gcloud storage</code> command).',h:'gcloud storage buckets create gs://adu-lab-2026',
        c:function(x){ return /^gcloud\s+storage\s+buckets\s+create\s+gs:\/\/adu-lab-2026\/?(\s|$)/.test(x)||/^gsutil\s+mb\s+gs:\/\/adu-lab-2026\/?$/.test(x); },o:'Creating gs://adu-lab-2026/...'},
-      {d:'<b>This is Google Cloud.</b> Extract a list of all VMs in the project.',h:'gcloud compute instances list',
+      {d:'<b>Google Cloud.</b> List all VMs in the project.',h:'gcloud compute instances list',
        c:function(x){ return /^gcloud\s+compute\s+instances\s+list\b/.test(x); },o:'NAME  ZONE            MACHINE_TYPE  INTERNAL_IP  STATUS\nvm1   europe-west1-b  e2-micro      10.132.0.2   RUNNING'}
     ];
     var i=0, done={}, scr=$('.m10-scr'), inp=$('.m10-inp');
     function out(h){ scr.innerHTML+=h+'\n'; scr.scrollTop=scr.scrollHeight; }
     function prog(){ var p=$('.m10-prog'); p.innerHTML=''; T.forEach(function(_,k){ var e=document.createElement('i'); if(done[k]) e.className='ok'; else if(k===i) e.className='cur'; p.appendChild(e); }); }
-    function task(){ if(i>=T.length){ $('.m10-task').innerHTML='<b>All the assignments have been completed!</b> Completed: '+Object.keys(done).length+' / '+T.length+'. Endi xuddi shu buyruqlarni provayderlarning Cloud Shell’ida sinab ko‘rishingiz mumkin.'; prog(); return; } $('.m10-task').innerHTML=(i+1)+'/'+T.length+'. '+T[i].d; prog(); }
+    function task(){ if(i>=T.length){ $('.m10-task').innerHTML='<b>All tasks completed!</b> Done: '+Object.keys(done).length+' / '+T.length+'. You can now try the same commands in the providers’ Cloud Shell.'; prog(); return; } $('.m10-task').innerHTML=(i+1)+'/'+T.length+'. '+T[i].d; prog(); }
     function run(raw){
       var x=raw.trim().replace(/\s+/g,' '); out('<span class="hi">$ '+esc(raw)+'</span>'); if(!x) return;
       if(x==='clear'){ scr.innerHTML=''; return; }
-      if(x==='help'){ out('Read the assignment carefully. Configuration: <b>the instrument</b> This is the cloud. <b>and service</b> <b>action</b> <b>-- keys</b>The suggestion button displays the sample.'); return; }
-      if(i>=T.length){ out('All tasks completed. type clear or refresh the page.'); return; }
+      if(x==='help'){ out('Read the task text carefully. Structure: <b>tool</b> (aws/az/gcloud) <b>service</b> <b>action</b> <b>--flags</b>. The hint button shows a sample.'); return; }
+      if(i>=T.length){ out('All tasks are completed. Type “clear” or reload the page.'); return; }
       var t=T[i], tool=x.split(' ')[0];
-      if(t.c(x)){ out('<span class="ok">'+esc(t.o)+'</span>'); out('<span class="ok">To‘g‘ri!</span>'); done[i]=1; i++; task(); return; }
+      if(t.c(x)){ out('<span class="ok">'+esc(t.o)+'</span>'); out('<span class="ok">Correct!</span>'); done[i]=1; i++; task(); return; }
       if(['aws','az','gcloud','gsutil'].indexOf(tool)<0){ out('<span class="er">'+esc(tool)+': command not found</span>'); return; }
       var need=t.h.split(' ')[0];
-      if(tool!==need&&!(need==='gcloud'&&tool==='gsutil')){ out('<span class="er">for this task'+need+'need a tool (you'+esc(tool)+'» yozdingiz).</span>'); return; }
+      if(tool!==need&&!(need==='gcloud'&&tool==='gsutil')){ out('<span class="er">This task needs the «'+need+'» tool (you typed «'+esc(tool)+'» is what you typed).</span>'); return; }
       var xn=(' '+x+' ').replace(/ -g /g,' --resource-group ').replace(/ -n /g,' --name ').replace(/ -l /g,' --location ');
       var miss=t.h.split(' ').filter(function(p){ return p.indexOf('--')===0&&p!=='--generate-ssh-keys'&&p!=='--count'; }).filter(function(p){ return xn.indexOf(' '+p.split('=')[0])<0; });
-      out('<span class="er">Error: The command does not match the task.'+(miss.length?' Yetishmayotgan yoki noto‘g‘ri kalit(lar): '+esc(miss.map(function(p){return p.split('=')[0];}).join(', ')):' Test the service, action or value.')+'</span>');
+      out('<span class="er">Error: the command does not match the task.'+(miss.length?' Missing or incorrect flag(s): '+esc(miss.map(function(p){return p.split('=')[0];}).join(', ')):' Check the service, action or values.')+'</span>');
     }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ run(inp.value); inp.value=''; } });
-    $('.m10-skip').addEventListener('click',function(){ if(i<T.length){ out('<span class="hi">(topshiriq o‘tkazib yuborildi)</span>'); i++; task(); } });
-    $('.m10-hint').addEventListener('click',function(){ if(i<T.length) out('<span class="hi">Maslahat: '+esc(T[i].h)+'</span>'); });
-    out('Welcome to the Cloud Shell Trainer. Read the instruction and type a command.'); task();
+    $('.m10-skip').addEventListener('click',function(){ if(i<T.length){ out('<span class="hi">(task skipped)</span>'); i++; task(); } });
+    $('.m10-hint').addEventListener('click',function(){ if(i<T.length) out('<span class="hi">Tip: '+esc(T[i].h)+'</span>'); });
+    out('Welcome to the Cloud Shell trainer. Read the task and type the command.'); task();
   })();
   </script>
 </section>
@@ -1081,27 +1081,27 @@ $ bq query --use_legacy_sql=false "SELECT COUNT(*) FROM `bigquery-public-data.sa
     <div><span class="e">:ik-grafik:</span><b>A data team</b>Analyses sales data in BigQuery, while the application itself may run on another platform.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"In Azure, each resource belongs to a resource group.","a":true,"e":"Deleting a group deletes all resources within it."},
-   {"s":"Microsoft Entra ID is the new name for Azure Active Directory.","a":true,"e":"Microsoft has renamed its identification service to Entra ID."},
-   {"s":"BigQuery is the analytics repository for AWS.","a":false,"e":"BigQuery — Google Cloud xizmati; AWS’da Redshift."},
-   {"s":"Kubernetes is only supported on Google Cloud.","a":false,"e":"Ochiq kodli; AWS’da EKS, Azure’da AKS, o‘z serverlaringizda ham ishlaydi."},
-   {"s":"Among the first public services of AWS were S3 and EC2.","a":true,"e":"Both were launched in 2006."}]
+  [{"s":"In Azure every resource belongs to some resource group.","a":true,"e":"Deleting the group deletes all resources in it."},
+   {"s":"Microsoft Entra ID is the new name of Azure Active Directory.","a":true,"e":"Microsoft renamed its identity service to Entra ID."},
+   {"s":"BigQuery is AWS’s analytics warehouse.","a":false,"e":"BigQuery is a Google Cloud service; AWS has Redshift."},
+   {"s":"Kubernetes runs only on Google Cloud.","a":false,"e":"It is open source and runs as EKS in AWS, AKS in Azure and on your own servers."},
+   {"s":"S3 and EC2 were among AWS’s first public services.","a":true,"e":"Both were launched in 2006."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 10"><script type="application/json">
-  [{"q":"What is the name of a virtual server service in AWS?","o":["Amazon EC2","Amazon S3","AWS Lambda","Amazon RDS"],"a":0,"e":"S3 is storage, Lambda is serverless, RDS is database."},
-   {"q":"What is used to logically group and delete resources together in Azure?","o":["Resource group","Bucket","Project","Availability zone"],"a":0,"e":"On Google Cloud, Project is much closer to that."},
-   {"q":"Google Cloud is a serverless analytics repository?","o":["BigQuery","Bigtable","Firestore","Cloud SQL"],"a":0,"e":"To parse terabytes of data with SQL."},
-   {"q":"The equivalent of Amazon S3 in Azure?","o":["Azure Blob Storage","Azure Files","Azure SQL Database","Azure Functions"],"a":0,"e":"Both are object storage."},
-   {"q":"What payment model is the cheapest for fail-safe work?","o":["Spot","On-demand","Majburiyatli (rezerv)","Dedicated host"],"a":0,"e":"Spot free power, a big discount, but it can be recovered."},
-   {"q":"The server only needs 8 hours a day, working days. Which approach is usually more economical?","o":["On-demand and off-peak","3 yillik majburiyat","Permanent database on the spot","Kattaroq instansiya"],"a":0,"e":"The mandatory discount is useful for a constant (24/7) load."},
-   {"q":"What is Microsoft ID and SSO?","o":["Microsoft Entra ID has been deleted","Azure Arc","Azure Monitor","Cosmos DB"],"a":0,"e":"The former name is Azure Active Directory."},
-   {"q":"What is the command to create a virtual machine in Google Cloud?","o":["gcloud compute instances create","aws ec2 run-instances","az vm create","kubectl run"],"a":0,"e":"The most common are aws AWS, az Azure, kubectl Kubernetes."},
-   {"q":"What choices can help reduce the risk of vendor lock-in?","o":["Open technologies such as Kubernetes, PostgreSQL and Terraform","Unique services from only one provider","Manually configure everything","Use the free tier"],"a":0,"e":"Open standards make it easy to move."},
-   {"q":"What criteria can be decisive in choosing a platform for the state system that works with personal data of citizens?","o":["Requirement to store data on the territory of the country (legislation)","Konsol dizayni","Provider logo color","CLI command length"],"a":0,"e":"If the law is not followed, other privileges are irrelevant."}]
+  [{"q":"What is the virtual server service in AWS called?","o":["Amazon EC2","Amazon S3","AWS Lambda","Amazon RDS"],"a":0,"e":"S3 is storage, Lambda serverless, RDS a database."},
+   {"q":"What is used in Azure to group resources logically and delete them together?","o":["Resource group","Bucket","Project","Availability zone"],"a":0,"e":"In Google Cloud the closest thing is a Project."},
+   {"q":"What is Google Cloud’s serverless analytics data warehouse?","o":["BigQuery","Bigtable","Firestore","Cloud SQL"],"a":0,"e":"For analyzing terabytes of data with SQL."},
+   {"q":"What is the Azure equivalent of Amazon S3?","o":["Azure Blob Storage","Azure Files","Azure SQL Database","Azure Functions"],"a":0,"e":"Both are object storage."},
+   {"q":"Which pricing model is cheapest for work that tolerates interruption?","o":["Spot","On-demand","Committed (reserved)","Dedicated host"],"a":0,"e":"Spot: spare capacity at a large discount, but it can be taken back."},
+   {"q":"A server is needed only 8 hours a day on working days. Which approach is often more economical?","o":["On-demand with stopping outside working hours","A 3-year commitment","A permanent database on spot","A larger instance"],"a":0,"e":"A commitment discount pays off for a constant (24/7) load."},
+   {"q":"Which is Microsoft’s identity and SSO service?","o":["Microsoft Entra ID","Azure Arc","Azure Monitor","Cosmos DB"],"a":0,"e":"Formerly Azure Active Directory."},
+   {"q":"Which command creates a VM in Google Cloud?","o":["gcloud compute instances create","aws ec2 run-instances","az vm create","kubectl run"],"a":0,"e":"aws is AWS, az is Azure, kubectl is Kubernetes."},
+   {"q":"Which choice helps reduce the risk of vendor lock-in?","o":["Open technologies such as Kubernetes, PostgreSQL, Terraform","Only one provider’s proprietary services","Configuring everything by hand","Using the free tier"],"a":0,"e":"Open standards make migration easier."},
+   {"q":"Which criterion can be decisive when choosing a platform for a government system that handles citizens’ personal data?","o":["The legal requirement to store data within the country","Console design","The color of the provider’s logo","The length of CLI commands"],"a":0,"e":"If the legal requirement is not met, other advantages do not matter."}]
   </script></div>
 </section>
 
@@ -1130,7 +1130,7 @@ $ bq query --use_legacy_sql=false "SELECT COUNT(*) FROM `bigquery-public-data.sa
     <li>Using the table of selection criteria (10.8), give each platform a score from 1 to 5 and write a final recommendation. Also consider the option of a local provider (if personal data is involved).</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["University LMS: 15,000 students, video lessons, peak load on the day of an exam.","Telegram bot food delivery service: 3 cities, 5,000 orders a day.","The online store: 200,000 products, a mobile app and integration with payment systems.","Mobile banking app: strict security and local storage requirement.","The video streaming platform: 50 TB of content, users in the CIS.","The IT Park startup is looking for AI chatbots and generative model APIs.","A logistics company: 2,000 IoT GPS trackers and a real time map.","The focus is on big data analysis and ML model training.","Corporate organization: 800 employees, Microsoft 365, an internal portal and a document flow.","Online play: Players from Europe and Asia, requiring low latency.","Portal of government services: OneID integration, high availability, local storage.","E-daily for schools: 500 schools, mobile app for parents."]
+  ["University LMS: 15,000 students, video lessons, peak load on exam days.","Food delivery service via a Telegram bot: 3 cities, 5,000 orders a day.","Online store: 200,000 products, mobile app, integration with payment systems.","Mobile banking app: strict security and a requirement to store data locally.","Video streaming platform: 50 TB of content, users in CIS countries.","IT Park startup: an AI assistant (chatbot) needing generative model APIs.","Logistics company: 2,000 IoT GPS trackers, real-time map.","Research center: large-scale data analysis and ML model training.","Corporation: 800 employees, Microsoft 365, internal portal and document flow.","Online game: players in Europe and Asia, low latency required.","Government services portal: OneID integration, high availability, local storage.","Electronic gradebook for schools: 500 schools, a mobile app for parents."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1352,7 +1352,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1475,7 +1475,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

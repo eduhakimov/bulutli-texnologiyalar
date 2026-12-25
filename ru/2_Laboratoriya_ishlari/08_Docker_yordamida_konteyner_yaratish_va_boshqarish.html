@@ -684,14 +684,14 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала сами произнесите определение, затем нажмите на карточку и проверьте. Эти термины понадобятся и в лабораторной работе № 18 (Kubernetes).</p>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Obraz (image)","d":"Ilovani ishga tushirish uchun kerak bo‘lgan hamma narsa — fayl tizimi, kutubxonalar, sozlamalar — yig‘ilgan, o‘zgarmas (read-only) shablon. Masalan, <code>nginx:1.27</code>, <code>python:3.12-slim</code>."},
-   {"t":"Konteyner (container)","d":"Obrazdan ishga tushirilgan, alohida jarayon(lar) sifatida ishlayotgan nusxa. Bitta obrazdan o‘nlab konteyner yaratish mumkin; har biri obraz ustiga o‘zining yoziladigan qatlamini oladi."},
-   {"t":"Dockerfile","d":"Текстовый файл , описывающий пошаговую сборку образа: <code>FROM</code>, <code>WORKDIR</code>, <code>COPY</code>, <code>RUN</code>, <code>EXPOSE</code>, <code>CMD</code> и другие команды."},
-   {"t":"Qatlam (layer)","d":"Каждая команда , изменяющая файловую систему в Dockerfile (в основном <code>RUN</code>, <code>COPY</code>, <code>ADD</code>Слои режутся и используются между изображениями."},
-   {"t":"Registr (registry)","d":"Хранилище, в котором хранятся и распространяются изображения: Docker Hub, GitHub Container Registry, реестры облачных провайдеров (Amazon ECR, Azure Container Registry , Google Artifact Registry). <code>docker pull</code> / <code>docker push</code>."},
-   {"t":"Teg (tag)","d":"Obraz versiyasining nomi: <code>nginx:1.27</code> da <code>1.27</code> — teg. Teg yozilmasa, <code>latest</code> olinadi — bu «eng yangi» degani emas, shunchaki standart nom."},
-   {"t":"Картография портов","d":"<code>-p 8080:80</code> — xost kompyuterning 8080-portiga kelgan so‘rovlarni konteynerning 80-portiga yo‘naltirish. Chap tomonda — xost, o‘ngda — konteyner."},
-   {"t":"Hajm (volume)","d":"Постоянное место данных, управляемое Docker и хранящееся вне контейнера. Данные (например, файлы базы данных) сохраняются даже после удаления контейнера: <code>-v botdata:/app/data</code>."}
+   {"t":"Образ (image)","d":"Собранный неизменяемый (read-only) шаблон со всем, что нужно для запуска приложения: файловой системой, библиотеками, настройками. Например, <code>nginx:1.27</code>, <code>python:3.12-slim</code>."},
+   {"t":"Контейнер (container)","d":"Экземпляр, запущенный из образа и работающий как отдельный процесс (или процессы). Из одного образа можно создать десятки контейнеров; каждый получает поверх образа свой записываемый слой."},
+   {"t":"Dockerfile","d":"Текстовый файл с пошаговым описанием сборки образа: <code>FROM</code>, <code>WORKDIR</code>, <code>COPY</code>, <code>RUN</code>, <code>EXPOSE</code>, <code>CMD</code> и другие инструкции."},
+   {"t":"Слой (layer)","d":"Каждая инструкция Dockerfile, меняющая файловую систему (в основном <code>RUN</code>, <code>COPY</code>, <code>ADD</code>), создаёт новый слой. Слои кэшируются и используются повторно в разных образах."},
+   {"t":"Реестр (registry)","d":"Хранилище, где образы держат и распространяют: Docker Hub, GitHub Container Registry, реестры облачных провайдеров (Amazon ECR, Azure Container Registry, Google Artifact Registry). <code>docker pull</code> / <code>docker push</code>."},
+   {"t":"Тег (tag)","d":"Название версии образа: в <code>nginx:1.27</code> часть <code>1.27</code> — это тег. Если тег не указан, берётся <code>latest</code> — это не значит «самый новый», а лишь имя по умолчанию."},
+   {"t":"Проброс портов (port mapping)","d":"<code>-p 8080:80</code> — перенаправление запросов с порта 8080 хоста на порт 80 контейнера. Слева — хост, справа — контейнер."},
+   {"t":"Том (volume)","d":"Место для постоянных данных вне контейнера, которым управляет Docker. Данные (например, файлы базы данных) сохраняются, даже если контейнер удалён: <code>-v botdata:/app/data</code>."}
   ]
   </script></div>
 </section>
@@ -766,11 +766,11 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">Docker и облако</span><p>Docker-образ — это «универсальная упаковка» для доставки приложения в облако. Один и тот же образ можно запустить на ноутбуке, на университетском сервере, на виртуальной машине в Yandex Cloud или AWS, в контейнерных сервисах (например, AWS ECS/Fargate, Azure Container Apps, Google Cloud Run) и в кластере Kubernetes. Поэтому результат почти всех современных процессов CI/CD (лабораторная работа № 20) — это образ, загруженный в реестр.</p></div>
   <div class="w-tf" data-title="Разминка: 5 утверждений"><script type="application/json">
-  [{"s":"Одновременно можно запустить несколько контейнеров из одного символа.","a":true,"e":"Obraz — shablon; har bir konteyner uning ustiga o‘zining yoziladigan qatlamini qo‘shadi."},
-   {"s":"Внутри контейнера находится отдельное ядро ИТ.","a":false,"e":"Контейнеры используют общее ядро хоста. Особое ядро свойство виртуальной машины."},
-   {"s":"<code>-p 8080:80</code> da 8080 — konteyner porti, 80 — xost porti.","a":false,"e":"Teskarisi: chapda xost (8080), o‘ngda konteyner (80). Brauzerda <code>localhost:8080</code> ochiladi."},
-   {"s":"Удаление контейнера также потеряет все файлы, созданные в нем (если объем не используется).","a":true,"e":"Написываемый слой отключается вместе с контейнером."},
-   {"s":"<code>latest</code> Теги всегда означает последнюю стабильную версию.","a":false,"e":"<code>latest</code> — shunchaki standart teg nomi. Ishlab chiqarishda aniq versiya tegini (<code>nginx:1.27</code>) yozing."}]
+  [{"s":"Из одного образа можно одновременно запустить несколько контейнеров.","a":true,"e":"Образ — это шаблон; каждый контейнер добавляет поверх него свой записываемый слой."},
+   {"s":"Внутри контейнера работает собственное отдельное ядро ОС.","a":false,"e":"Контейнеры совместно используют ядро хоста. Отдельное ядро — свойство виртуальной машины."},
+   {"s":"В <code>-p 8080:80</code> 8080 — порт контейнера, 80 — порт хоста.","a":false,"e":"Наоборот: слева хост (8080), справа контейнер (80). В браузере открывают <code>localhost:8080</code>."},
+   {"s":"Если удалить контейнер, созданные внутри него файлы тоже пропадут (если не использовался volume).","a":true,"e":"Записываемый слой удаляется вместе с контейнером. Для постоянных данных нужен volume."},
+   {"s":"Тег <code>latest</code> всегда обозначает самую свежую стабильную версию.","a":false,"e":"<code>latest</code> — просто имя тега по умолчанию. В продакшене указывайте точный тег версии (<code>nginx:1.27</code>)."}]
   </script></div>
 </section>
 
@@ -836,12 +836,12 @@ code{color:var(--accent)}
       'main.py':'import os\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nTOKEN = os.environ["BOT_TOKEN"]   # token kodda emas, muhitdan olinadi\n\nclass Salomatlik(BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\'{"status": "ok", "bot": "ishlayapti"}\')\n\nprint("Bot ishga tushdi, salomatlik porti: 5000")\nHTTPServer(("0.0.0.0", 5000), Salomatlik).serve_forever()',
       'requirements.txt':'python-telegram-bot==21.*\nrequests==2.*','.dockerignore':'.git\n__pycache__\n.env\nvenv/'};
     var imgs=[], cons=[], vols=[], cwd='~', hist=[], hi=0, done={}, chg={code:false,req:false}, built=false, logged=false, pushed={};
-    var T=[['ver','<code>docker version</code> Проверить , что Docker работает'],['hello','<code>docker run hello-world</code> первый контейнер'],['pull','<code>docker pull nginx:1.27</code> — obrazni yuklab oling'],['web','nginx:1.27 ni fonda (<code>-d</code>), <code>-p 8080:80</code>, <code>--name web</code> bilan ishga tushiring'],['curl','<code>curl localhost:8080</code> — sayt javob beryaptimi?'],['logs','<code>docker logs web</code> просмотреть журнал'],['exec','<code>docker exec web ls /usr/share/nginx/html</code> команда внутри контейнера'],['rmweb','сначала веб-сайт <code>docker stop</code>, далее <code>docker rm</code> удаление с помощью'],['build','<code>cd bot</code>, keyin <code>docker build -t bot:1.0 .</code>'],['cache','<code>echo "# v2" &gt;&gt; main.py</code> va qayta build — CACHED qatorlarni kuzating'],['bot','bot:1.0 ni <code>-d --name bot -p 5000:5000 -e BOT_TOKEN=... -v botdata:/app/data</code> bilan ishga tushiring'],['df','<code>docker system df</code> просмотр расхода диска']];
+    var T=[['ver','<code>docker version</code> — проверьте, что Docker работает'],['hello','<code>docker run hello-world</code> — первый контейнер'],['pull','<code>docker pull nginx:1.27</code> — скачайте образ'],['web','Запустите nginx:1.27 в фоне (<code>-d</code>) с <code>-p 8080:80</code> и <code>--name web</code>'],['curl','<code>curl localhost:8080</code> — отвечает ли сайт?'],['logs','<code>docker logs web</code> — посмотрите журнал'],['exec','<code>docker exec web ls /usr/share/nginx/html</code> — команда внутри контейнера'],['rmweb','Удалите web: сначала <code>docker stop</code>, затем <code>docker rm</code>'],['build','<code>cd bot</code>, затем <code>docker build -t bot:1.0 .</code>'],['cache','<code>echo "# v2" &gt;&gt; main.py</code> и снова build — следите за строками CACHED'],['bot','Запустите bot:1.0 с <code>-d --name bot -p 5000:5000 -e BOT_TOKEN=... -v botdata:/app/data</code>'],['df','<code>docker system df</code> — посмотрите расход диска']];
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
     function hex(n){var s='';for(var i=0;i<n;i++)s+='0123456789abcdef'.charAt(Math.floor(Math.random()*16));return s;}
     function pad(s,n){s=String(s);while(s.length<n)s+=' ';return s;}
     function tasks(){var ul=w.querySelector('.a08-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;});
-      if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha 12 topshiriq bajarildi! Terminal va «holat» panelining skrinshotini hisobotga qo‘shing.'; ul.appendChild(li);} }
+      if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Все 12 заданий выполнены! Добавьте в отчёт скриншот терминала и панели «состояние».'; ul.appendChild(li);} }
     function ok(k){ if(!done[k]){done[k]=true; tasks();} }
     function state(){
       w.querySelector('.a08-si').textContent=imgs.length?imgs.map(function(i){return i.repo+':'+i.tag+'  '+i.size;}).join('\n'):'—';
@@ -856,7 +856,7 @@ code{color:var(--accent)}
       if(findImg(s)){ if(!quiet) out(r.tag+': Pulling from library/'+r.repo+'\nDigest: sha256:'+hex(64)+'\nStatus: Image is up to date for '+r.repo+':'+r.tag); if(r.repo==='nginx') ok('pull'); return true; }
       if(pushed[r.repo+':'+r.tag]){ imgs.push({repo:r.repo,tag:r.tag,id:hex(12),size:'162MB'}); out(r.tag+': Pulling from '+r.repo+'\nStatus: Downloaded newer image for '+r.repo+':'+r.tag); return true; }
       if(!KNOWN[r.repo]){ out('Error response from daemon: pull access denied for '+r.repo+', repository does not exist or may require \'docker login\''); return false; }
-      if(KNOWN[r.repo].indexOf(r.tag)<0){ out('Ответ от демона: манифест для '+r.repo+':'+r.tag+' not found: manifest unknown: неизвестный манифест'); return false; }
+      if(KNOWN[r.repo].indexOf(r.tag)<0){ out('Error response from daemon: manifest for '+r.repo+':'+r.tag+' not found: manifest unknown: manifest unknown'); return false; }
       var n=r.repo==='hello-world'?1:4, t=r.tag+': Pulling from library/'+r.repo+'\n'; for(var i=0;i<n;i++) t+=hex(12)+': Pull complete\n';
       t+='Digest: sha256:'+hex(64)+'\nStatus: Downloaded newer image for '+r.repo+':'+r.tag; if(!quiet) t+='\ndocker.io/library/'+r.repo+':'+r.tag; out(t);
       imgs.push({repo:r.repo,tag:r.tag,id:hex(12),size:size(r.repo,r.tag)}); if(r.repo==='nginx') ok('pull'); return true; }
@@ -869,101 +869,101 @@ code{color:var(--accent)}
         else if(a==='-it'||a==='-ti'||a==='-i'||a==='-t') o.it=true;
         else if(a==='-dit'||a==='-itd') {o.d=true;o.it=true;}
         else if(a==='--rm') o.rm=true;
-        else if(a==='-p'||a==='--publish'){ var v=t[++i]; if(!v) return {err:'flag needs an argument: \'p\' in -p'}; var m=v.match(/^(?:\d+\.\d+\.\d+\.\d+:)?(\d+):(\d+)(?:\/tcp)?$/); if(!m) return {err:'формат портов недействителен: '+v+'   (trenajor: XOST:KONTEYNER, masalan 8080:80)'}; o.ports.push([+m[1],+m[2]]); }
-        else if(a==='--name'){ o.name=t[++i]; if(!o.name) return {err:'Флаг нуждается в аргументе: --name'}; }
+        else if(a==='-p'||a==='--publish'){ var v=t[++i]; if(!v) return {err:'flag needs an argument: \'p\' in -p'}; var m=v.match(/^(?:\d+\.\d+\.\d+\.\d+:)?(\d+):(\d+)(?:\/tcp)?$/); if(!m) return {err:'invalid port format: '+v+'   (тренажёр: ХОСТ:КОНТЕЙНЕР, например 8080:80)'}; o.ports.push([+m[1],+m[2]]); }
+        else if(a==='--name'){ o.name=t[++i]; if(!o.name) return {err:'flag needs an argument: --name'}; }
         else if(a.indexOf('--name=')===0) o.name=a.slice(7);
         else if(a==='-e'||a==='--env'){ var e=t[++i]||'', k=e.split('=')[0]; o.env[k]=e.indexOf('=')>0?e.slice(k.length+1):''; }
-        else if(a==='-v'||a==='--volume'){ var vv=t[++i]||''; if(vv.indexOf(':')<0) return {err:'недействительный объем spec: '+vv+'   (trenajor: NOM:/yo‘l, masalan botdata:/app/data)'}; o.vols.push(vv); }
+        else if(a==='-v'||a==='--volume'){ var vv=t[++i]||''; if(vv.indexOf(':')<0) return {err:'invalid volume spec: '+vv+'   (тренажёр: ИМЯ:/путь, например botdata:/app/data)'}; o.vols.push(vv); }
         else if(a==='--restart'){ i++; }
         else if(a.charAt(0)==='-') return {err:'unknown flag: '+a+'   (trenajor: help)'};
         else o.img=a; }
       if(!o.img) return {err:'"docker run" requires at least 1 argument.'}; return o; }
     function startCon(c,o){ var b=base(c.repo);
       var conflict=null; cons.forEach(function(x){ if(x!==c && x.st==='running') x.ports.forEach(function(p){ c.ports.forEach(function(q){ if(p[0]===q[0]) conflict=q[0]; }); }); });
-      if(conflict){ c.st='created'; out('docker: Error response from daemon: driver failed programming external connectivity on endpoint (программирование драйвера не удалось) '+c.name+': Bind for 0.0.0.0:'+conflict+' failed: port is already allocated.\n(trenajor) Bu xost porti band. Boshqa port tanlang yoki band qilgan konteynerni to‘xtating. Konteyner «Created» holatida qoldi.'); return; }
+      if(conflict){ c.st='created'; out('docker: Error response from daemon: driver failed programming external connectivity on endpoint '+c.name+': Bind for 0.0.0.0:'+conflict+' failed: port is already allocated.\n(тренажёр) Этот порт хоста занят. Выберите другой порт или остановите занявший его контейнер. Контейнер остался в состоянии «Created».'); return; }
       c.st='running'; c.code=0;
-      if(b==='hello-world'){ c.logs=['Hello from Docker!','Это сообщение показывает, что ваша установка работает правильно.']; c.st='exited'; out('\nHello from Docker!\nThis message shows that your installation appears to be working correctly.\n\nTo generate this message, Docker took the following steps:\n 1. The Docker client contacted the Docker daemon.\n 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.\n 3. The Docker daemon created a new container from that image which runs the\n    executable that produces the output you are currently reading.\n 4. The Docker daemon streamed that output to the Docker client, which sent it\n    to your terminal.'); ok('hello'); return; }
-      if(b==='bot'){ if(!c.env.BOT_TOKEN){ c.st='exited'; c.code=1; c.logs=['Traceback (most recent call last):','  File "/app/main.py", line 4, in <module>','    TOKEN = os.environ["BOT_TOKEN"]','KeyError: \'BOT_TOKEN\'']; out(o.d?c.id:c.logs.join('\n')); out('(trenajor) Konteyner darhol to‘xtadi (Exited 1). Sababini docker logs '+c.name+' bilan ko‘ring.'); return; }
-        c.logs=['Бот запущен, порт здоровья: 5000']; }
-      else if(b==='postgres'){ if(!c.env.POSTGRES_PASSWORD){ c.st='exited'; c.code=1; c.logs=['Ошибка: База данных не инициализирована и пароль суперпользователя не указан.','       Вы должны указать POSTGRES_PASSWORD на непраздное значение для','       superuser. For example, "-e POSTGRES_PASSWORD=password" on "docker run".']; out(o.d?c.id:c.logs.join('\n')); out('(trenajor) Konteyner to‘xtadi — jurnalni o‘qing.'); return; } c.logs=['PostgreSQL init process complete; ready for start up.','database system is ready to accept connections (система базы данных готова принимать соединения)']; }
-      else if(b==='nginx'){ c.logs=['/docker-entrypoint.sh: Configuration complete; ready for start up','start worker processes (процессы рабочего)']; }
+      if(b==='hello-world'){ c.logs=['Hello from Docker!','This message shows that your installation appears to be working correctly.']; c.st='exited'; out('\nHello from Docker!\nThis message shows that your installation appears to be working correctly.\n\nTo generate this message, Docker took the following steps:\n 1. The Docker client contacted the Docker daemon.\n 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.\n 3. The Docker daemon created a new container from that image which runs the\n    executable that produces the output you are currently reading.\n 4. The Docker daemon streamed that output to the Docker client, which sent it\n    to your terminal.'); ok('hello'); return; }
+      if(b==='bot'){ if(!c.env.BOT_TOKEN){ c.st='exited'; c.code=1; c.logs=['Traceback (most recent call last):','  File "/app/main.py", line 4, in <module>','    TOKEN = os.environ["BOT_TOKEN"]','KeyError: \'BOT_TOKEN\'']; out(o.d?c.id:c.logs.join('\n')); out('(тренажёр) Контейнер сразу остановился (Exited 1). Причину смотрите командой docker logs '+c.name+' .'); return; }
+        c.logs=['Bot ishga tushdi, salomatlik porti: 5000']; }
+      else if(b==='postgres'){ if(!c.env.POSTGRES_PASSWORD){ c.st='exited'; c.code=1; c.logs=['Error: Database is uninitialized and superuser password is not specified.','       You must specify POSTGRES_PASSWORD to a non-empty value for the','       superuser. For example, "-e POSTGRES_PASSWORD=password" on "docker run".']; out(o.d?c.id:c.logs.join('\n')); out('(тренажёр) Контейнер остановился — прочитайте журнал.'); return; } c.logs=['PostgreSQL init process complete; ready for start up.','database system is ready to accept connections']; }
+      else if(b==='nginx'){ c.logs=['/docker-entrypoint.sh: Configuration complete; ready for start up','start worker processes']; }
       else if(b==='httpd'){ c.logs=['Apache/2.4 (Unix) configured -- resuming normal operations']; }
       else if(b==='redis'){ c.logs=['Server initialized','Ready to accept connections tcp']; }
-      else { if(o.it) out('(trenajor) Interaktiv qobiq ochildi: / # ... va exit bilan yopildi.'); else if(o.d) out(c.id); c.st='exited'; c.code=0; c.logs=[]; out('(trenajor) '+b+' нет постоянной службы в образе: основной процесс закончил работу и контейнер остановился (Exited 0). Контейнер живет только до тех пор, пока внутри основный процесс работает.'); return; }
-      if(!o.d){ out(c.logs.join('\n')+'\n^C\n(trenajor) Konteyner oldingi rejimda ishladi va terminalni band qildi. Ctrl+C bosilgandek bo‘ldi — konteyner to‘xtadi. Fonda ishlatish uchun -d qo‘shing.'); c.st='exited'; c.code=0; return; }
+      else { if(o.it) out('(тренажёр) Открылась интерактивная оболочка: / # ... и закрылась по exit.'); else if(o.d) out(c.id); c.st='exited'; c.code=0; c.logs=[]; out('(trenajor) '+b+' — в этом образе нет постоянной службы: главный процесс завершился, и контейнер остановился (Exited 0). Контейнер живёт, только пока работает главный процесс.'); return; }
+      if(!o.d){ out(c.logs.join('\n')+'\n^C\n(тренажёр) Контейнер работал на переднем плане и занял терминал. Как будто нажали Ctrl+C — контейнер остановился. Для фоновой работы добавьте -d.'); c.st='exited'; c.code=0; return; }
       if(!o.quiet) out(c.id);
       if(b==='nginx' && c.name==='web' && c.tag==='1.27' && c.ports.some(function(p){return p[0]===8080&&p[1]===80;})) ok('web');
       if(b==='bot' && !o.quiet){ if(c.name==='bot' && c.ports.some(function(p){return p[0]===5000&&p[1]===5000;}) && c.vols.indexOf('botdata:/app/data')>=0) ok('bot');
-        else out('(trenajor) Bot ishladi. Topshiriq uchun hammasi kerak: --name bot, -p 5000:5000, -e BOT_TOKEN=..., -v botdata:/app/data.'); } }
+        else out('(тренажёр) Бот запустился. Для задания нужно всё: --name bot, -p 5000:5000, -e BOT_TOKEN=..., -v botdata:/app/data.'); } }
     function run(t){ var o=parseRun(t); if(o.err){ out('docker: '+o.err); return; }
       if(!findImg(o.img)){ out('Unable to find image \''+(o.img.indexOf(':')>0?o.img:o.img+':latest')+'\' locally'); if(!pull(o.img,true)) return; }
       var im=findImg(o.img), name=o.name||autoname(), ex=findCon(name);
-      if(ex && ex.name===name){ out('docker: Error response from daemon: Conflict. The container name "/ Не удалось найти имя контейнера'+name+'" is already in use by container " (уже используется контейнером)'+ex.id+'Вы должны удалить (или переименовать) этот контейнер, чтобы иметь возможность повторно использовать это имя.'); return; }
+      if(ex && ex.name===name){ out('docker: Error response from daemon: Conflict. The container name "/'+name+'" is already in use by container "'+ex.id+'". You have to remove (or rename) that container to be able to reuse that name.'); return; }
       o.vols.forEach(function(v){ var s=v.split(':')[0]; if(s.charAt(0)!=='/'&&s.charAt(0)!=='.'&&vols.indexOf(s)<0) vols.push(s); });
       var c={id:hex(64),name:name,repo:im.repo,tag:im.tag,img:im.repo+':'+im.tag,st:'created',code:0,ports:o.ports,env:o.env,vols:o.vols,logs:[]}; cons.push(c);
       startCon(c,o);
-      if(o.rm && c.st==='exited'){ cons.splice(cons.indexOf(c),1); out('(trenajor) --rm: to‘xtagan konteyner avtomatik o‘chirildi.'); } }
+      if(o.rm && c.st==='exited'){ cons.splice(cons.indexOf(c),1); out('(тренажёр) --rm: остановленный контейнер удалён автоматически.'); } }
     function psTable(all){ var rows=[pad('CONTAINER ID',15)+pad('IMAGE',20)+pad('COMMAND',24)+pad('STATUS',22)+pad('PORTS',24)+'NAMES'];
       cons.forEach(function(c){ if(!all && c.st!=='running') return; var st=c.st==='running'?'Up 2 minutes':c.st==='created'?'Created':'Exited ('+c.code+') 1 minute ago';
         rows.push(pad(c.id.slice(0,12),15)+pad(c.img,20)+pad(CMDS[base(c.repo)]||'"sh"',24)+pad(st,22)+pad(c.ports.map(function(p){return '0.0.0.0:'+p[0]+'->'+p[1]+'/tcp';}).join(', '),24)+c.name); });
-      out(rows.join('\n')); if(!all && cons.some(function(c){return c.st!=='running';})) out('(trenajor) To‘xtagan konteynerlar ham bor — ularni ko‘rish uchun docker ps -a'); }
+      out(rows.join('\n')); if(!all && cons.some(function(c){return c.st!=='running';})) out('(тренажёр) Есть и остановленные контейнеры — увидеть их: docker ps -a'); }
     function build(t){ var tg=null, dot=false; for(var i=0;i<t.length;i++){ if(t[i]==='-t'||t[i]==='--tag') tg=t[++i]; else if(t[i]==='.') dot=true; }
-      if(!dot){ out('ERROR: "docker buildx build" requires exactly 1 argument.\n(trenajor) Oxirida kontekstni ko‘rsating: nuqta (.) — joriy papka.'); return; }
-      if(cwd!=='~/bot'){ out('ERROR: failed to solve: failed to read dockerfile: open Dockerfile: no such file or directory\n(trenajor) Joriy papkada Dockerfile yo‘q. Avval: cd bot'); return; }
+      if(!dot){ out('ERROR: "docker buildx build" requires exactly 1 argument.\n(тренажёр) В конце укажите контекст: точка (.) — текущая папка.'); return; }
+      if(cwd!=='~/bot'){ out('ERROR: failed to solve: failed to read dockerfile: open Dockerfile: no such file or directory\n(тренажёр) В текущей папке нет Dockerfile. Сначала: cd bot'); return; }
       var r=ref(tg||'x'), first=!built, st=['[1/5] FROM docker.io/library/python:3.12-slim','[2/5] WORKDIR /app','[3/5] COPY requirements.txt .','[4/5] RUN pip install --no-cache-dir -r requirements.txt','[5/5] COPY . .'];
       var inv=first?0:(chg.req?2:(chg.code?4:9)), tm=first?48.3:(chg.req?46.0:(chg.code?1.9:0.6)), s='[+] Building '+tm.toFixed(1)+'s (10/10) FINISHED\n => [internal] load build definition from Dockerfile\n => [internal] load .dockerignore\n => [internal] load metadata for docker.io/library/python:3.12-slim\n';
       st.forEach(function(x,k){ var cached=!first&&k<inv; s+=' => '+(cached?'CACHED ':'')+x+(cached?'':'   '+(k===3?'44.1s':k===0?'2.8s':'0.3s'))+'\n'; });
       s+=' => exporting to image\n => => naming to docker.io/library/'+(tg?r.repo+':'+r.tag:'<none>'); out(s);
-      if(!tg) out('(trenajor) Teg berilmadi — obraz <none> nomi bilan qoldi. -t bot:1.0 ishlating.');
+      if(!tg) out('(тренажёр) Тег не задан — образ остался с именем <none>. Используйте -t bot:1.0.');
       else { var ex=findImg(tg); if(ex) ex.id=hex(12); else imgs.push({repo:r.repo,tag:r.tag,id:hex(12),size:'162MB'}); }
-      if(!first && chg.code && !chg.req && tg){ out('(trenajor) Ko‘rdingizmi? 1–4-qadamlar CACHED: faqat ilova kodi qatlami qayta yig‘ildi — '+tm+' s. pip install не работает'); ok('cache'); }
-      if(!first && chg.req) out('(trenajor) requirements.txt o‘zgardi — 3-qadamdan boshlab hammasi qayta yig‘ildi (pip install ham).');
-      if(!first && !chg.code && !chg.req) out('(trenajor) Hech narsa o‘zgarmagan — barcha qadamlar keshdan olindi.');
+      if(!first && chg.code && !chg.req && tg){ out('(тренажёр) Видели? Шаги 1–4 — CACHED: пересобрался только слой кода приложения — '+tm+' с. pip install повторно не запускался.'); ok('cache'); }
+      if(!first && chg.req) out('(тренажёр) requirements.txt изменился — всё начиная с шага 3 пересобрано (и pip install).');
+      if(!first && !chg.code && !chg.req) out('(тренажёр) Ничего не изменилось — все шаги взяты из кэша.');
       if(first && tg && r.repo==='bot') ok('build'); if(tg) built=true; chg={code:false,req:false}; }
     function curl(p){ var c=null; cons.forEach(function(x){ if(x.st==='running' && x.ports.some(function(q){return q[0]===p;})) c=x; });
-      if(!c){ out('curl: (7) Failed to connect to localhost port '+p+' after 0 ms: Couldn\'t connect to server'); if(cons.some(function(x){return x.st==='running'&&x.ports.length===0;})) out('(trenajor) Ishlayotgan konteyner bor, lekin uning porti xostga chiqarilmagan (-p yo‘q).'); return; }
+      if(!c){ out('curl: (7) Failed to connect to localhost port '+p+' after 0 ms: Couldn\'t connect to server'); if(cons.some(function(x){return x.st==='running'&&x.ports.length===0;})) out('(тренажёр) Контейнер работает, но его порт не проброшен на хост (нет -p).'); return; }
       var b=base(c.repo);
       if(b==='nginx'){ out('<!DOCTYPE html>\n<html>\n<head>\n<title>Welcome to nginx!</title>\n...\n<h1>Welcome to nginx!</h1>\n<p>If you see this page, the nginx web server is successfully installed and\nworking.</p>\n...'); if(c.name==='web') ok('curl'); }
       else if(b==='httpd') out('<html><body><h1>It works!</h1></body></html>');
       else if(b==='bot') out('{"status": "ok", "bot": "ishlayapti"}');
-      else out('curl: (52) Пустой ответ от сервера'); }
+      else out('curl: (52) Empty reply from server'); }
     function exec(t){ var i=0; while(t[i] && t[i].charAt(0)==='-') i++; if(!t[i]){ out('"docker exec" requires at least 2 arguments.'); return; }
       var c=findCon(t[i]), cmd=t.slice(i+1).join(' ');
       if(!c){ out('Error response from daemon: No such container: '+t[i]); return; }
       if(c.st!=='running'){ out('Error response from daemon: container '+c.id+' is not running'); return; }
       if(!cmd){ out('"docker exec" requires at least 2 arguments.'); return; }
       var b=base(c.repo);
-      if(cmd==='sh'||cmd==='bash'||cmd==='/bin/sh'||cmd==='/bin/bash') out('(trenajor) Konteyner ichidagi qobiq: # whoami → root ... # exit');
+      if(cmd==='sh'||cmd==='bash'||cmd==='/bin/sh'||cmd==='/bin/bash') out('(тренажёр) Оболочка внутри контейнера: # whoami → root ... # exit');
       else if(/^ls( \/usr\/share\/nginx\/html\/?)?$/.test(cmd) && b==='nginx') out(cmd==='ls'?'bin  boot  dev  docker-entrypoint.d  etc  home  lib  proc  root  run  sbin  srv  sys  tmp  usr  var':'50x.html\nindex.html');
       else if(/^ls( \/app\/data\/?)?$/.test(cmd) && b==='bot') out(cmd==='ls'?'Dockerfile  data  main.py  requirements.txt':(c.vols.length?'users.db':''));
       else if(cmd==='cat /etc/os-release') out(c.tag.indexOf('alpine')>=0||b==='alpine'?'NAME="Alpine Linux"\nVERSION_ID=3.20':'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nNAME="Debian GNU/Linux"\nVERSION_ID="12"');
       else if(cmd==='hostname') out(c.id.slice(0,12));
       else if(cmd==='env'||cmd==='printenv'){ var s='PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nHOSTNAME='+c.id.slice(0,12); for(var k in c.env) s+='\n'+k+'='+c.env[k]; out(s); }
-      else out('(trenajor) «'+cmd+'выполнено внутри контейнера (результат упрощен).');
+      else out('(тренажёр) «'+cmd+'» выполнено внутри контейнера (результат упрощён).');
       if(c.name==='web' && b==='nginx') ok('exec'); }
-    function rm(t){ var f=t.indexOf('-f')>=0||t.indexOf('--force')>=0, names=t.filter(function(x){return x.charAt(0)!=='-';}); if(!names.length){ out('"docker rm" требует как минимум 1 аргумента.'); return; }
+    function rm(t){ var f=t.indexOf('-f')>=0||t.indexOf('--force')>=0, names=t.filter(function(x){return x.charAt(0)!=='-';}); if(!names.length){ out('"docker rm" requires at least 1 argument.'); return; }
       names.forEach(function(n){ var c=findCon(n); if(!c){ out('Error response from daemon: No such container: '+n); return; }
-        if(c.st==='running' && !f){ out('Ответ на ошибку от демона: You cannot remove a running container '+c.id+'. Stop the container before attempting removal or force remove'); return; }
+        if(c.st==='running' && !f){ out('Error response from daemon: You cannot remove a running container '+c.id+'. Stop the container before attempting removal or force remove'); return; }
         var wasRun=c.st==='running'; cons.splice(cons.indexOf(c),1); out(n);
-        if(c.name==='web' && base(c.repo)==='nginx'){ if(!wasRun) ok('rmweb'); else out('(trenajor) -f bilan o‘chirildi. Topshiriq uchun to‘g‘ri tartib: avval stop (jarayon ohista yakunlanadi), keyin rm.'); } }); }
-    function rmi(t){ var names=t.filter(function(x){return x.charAt(0)!=='-';}), f=t.indexOf('-f')>=0; if(!names.length){ out('"docker rmi" требует как минимум 1 аргумента.'); return; }
+        if(c.name==='web' && base(c.repo)==='nginx'){ if(!wasRun) ok('rmweb'); else out('(тренажёр) Удалён с -f. Правильный порядок для задания: сначала stop (процесс завершается мягко), потом rm.'); } }); }
+    function rmi(t){ var names=t.filter(function(x){return x.charAt(0)!=='-';}), f=t.indexOf('-f')>=0; if(!names.length){ out('"docker rmi" requires at least 1 argument.'); return; }
       names.forEach(function(n){ var im=findImg(n); if(!im){ out('Error response from daemon: No such image: '+n); return; }
         var u=null; cons.forEach(function(c){ if(c.repo===im.repo&&c.tag===im.tag) u=c; });
-        if(u && !f){ out('Ответ от демона: конфликт: не удалось удалить репозиторий ссылок "'+im.repo+':'+im.tag+'" (must force) - container '+u.id.slice(0,12)+' is using its referenced image (использует свое упомянутое изображение) '+im.id); return; }
+        if(u && !f){ out('Error response from daemon: conflict: unable to remove repository reference "'+im.repo+':'+im.tag+'" (must force) - container '+u.id.slice(0,12)+' is using its referenced image '+im.id); return; }
         imgs.splice(imgs.indexOf(im),1); out('Untagged: '+im.repo+':'+im.tag+'\nDeleted: sha256:'+im.id+hex(52)); }); }
     function go(raw){
       var s=raw.trim().replace(/\s+/g,' '); out(ps.textContent+' '+raw); if(!s) return; hist.push(raw); hi=hist.length;
       var t=s.split(' ');
       if(s==='clear'){ scr.textContent=''; return; }
-      if(s==='help'){ out('Fayllar: ls | cd bot | cd .. | pwd | cat FAYL | echo "..." >> main.py | curl localhost:PORT\nDocker: docker version | docker info | docker pull OBRAZ[:TEG] | docker images\n  docker run [-d] [-p X:K] [--name N] [-e K=V] [-v NOM:/yo‘l] [--rm] [-it] OBRAZ [BUYRUQ]\n  docker ps [-a] | docker logs N | docker exec N BUYRUQ | docker stop|start|restart N\n  docker rm [-f] N | docker rmi OBRAZ | docker build -t NOM:TEG . | docker inspect N\n  docker volume create|ls|rm | docker stats --no-stream | docker system df | docker system prune -f\n  docker tag MANBA YANGI | docker login | docker push NOM:TEG'); return; }
+      if(s==='help'){ out('Файлы: ls | cd bot | cd .. | pwd | cat ФАЙЛ | echo "..." >> main.py | curl localhost:PORT\nDocker: docker version | docker info | docker pull ОБРАЗ[:ТЕГ] | docker images\n  docker run [-d] [-p Х:К] [--name N] [-e K=V] [-v ИМЯ:/путь] [--rm] [-it] ОБРАЗ [КОМАНДА]\n  docker ps [-a] | docker logs N | docker exec N КОМАНДА | docker stop|start|restart N\n  docker rm [-f] N | docker rmi ОБРАЗ | docker build -t ИМЯ:ТЕГ . | docker inspect N\n  docker volume create|ls|rm | docker stats --no-stream | docker system df | docker system prune -f\n  docker tag ИСТОЧНИК НОВЫЙ | docker login | docker push ИМЯ:ТЕГ'); return; }
       if(s==='pwd'){ out(cwd==='~'?'/home/talaba':'/home/talaba/bot'); return; }
       if(t[0]==='ls'){ out(cwd==='~'?'bot':(s==='ls'?'Dockerfile  main.py  requirements.txt':'.dockerignore  Dockerfile  main.py  requirements.txt')); return; }
-      if(s==='cd bot'||s==='cd ~/bot'||s==='cd ./bot'){ if(cwd==='~/bot'&&s!=='cd ~/bot'){ out('bash: cd: bot: Нет такого файла или каталога'); return; } cwd='~/bot'; ps.textContent='talaba@lab:~/bot$'; return; }
+      if(s==='cd bot'||s==='cd ~/bot'||s==='cd ./bot'){ if(cwd==='~/bot'&&s!=='cd ~/bot'){ out('bash: cd: bot: No such file or directory'); return; } cwd='~/bot'; ps.textContent='talaba@lab:~/bot$'; return; }
       if(s==='cd ..'||s==='cd'||s==='cd ~'){ cwd='~'; ps.textContent='talaba@lab:~$'; return; }
       if(t[0]==='cat'){ var f=t[1]||''; if(cwd!=='~/bot'||!FILES[f]){ out('cat: '+f+': No such file or directory'); return; } out(FILES[f]); return; }
-      if(t[0]==='touch'||t[0]==='echo'){ if(/main\.py$/.test(s)||/requirements\.txt$/.test(s)){ if(cwd!=='~/bot'){ out('(trenajor) Avval: cd bot'); return; } if(/main\.py$/.test(s)){ chg.code=true; out('(trenajor) main.py o‘zgardi. Endi docker build -t bot:1.0 . ni qayta bajaring.'); } else { chg.req=true; out('(trenajor) requirements.txt o‘zgardi.'); } } else if(t[0]==='echo') out(s.slice(5).replace(/^"|"$/g,'')); return; }
-      if(t[0]==='curl'){ var m=s.match(/^curl (?:-s )?(?:https?:\/\/)?(?:localhost|127\.0\.0\.1):(\d+)\/?$/); if(!m){ out('(trenajor) Format: curl localhost:8080'); return; } curl(+m[1]); return; }
-      if(t[0]!=='docker'){ out('bash: '+t[0]+': command not found  (trenajor: help)'); return; }
+      if(t[0]==='touch'||t[0]==='echo'){ if(/main\.py$/.test(s)||/requirements\.txt$/.test(s)){ if(cwd!=='~/bot'){ out('(тренажёр) Сначала: cd bot'); return; } if(/main\.py$/.test(s)){ chg.code=true; out('(тренажёр) main.py изменён. Теперь снова выполните docker build -t bot:1.0 .'); } else { chg.req=true; out('(тренажёр) requirements.txt изменён.'); } } else if(t[0]==='echo') out(s.slice(5).replace(/^"|"$/g,'')); return; }
+      if(t[0]==='curl'){ var m=s.match(/^curl (?:-s )?(?:https?:\/\/)?(?:localhost|127\.0\.0\.1):(\d+)\/?$/); if(!m){ out('(тренажёр) Формат: curl localhost:8080'); return; } curl(+m[1]); return; }
+      if(t[0]!=='docker'){ out('bash: '+t[0]+': command not found  (тренажёр: help)'); return; }
       var c=t[1]||'', a=t.slice(2);
       if(c==='container' && (a[0]==='ls'||a[0]==='ps')){ c='ps'; a=a.slice(1); } else if(c==='image' && a[0]==='ls'){ c='images'; a=[]; } else if(c==='container' && a[0]){ c=a[0]; a=a.slice(1); }
       if(c==='version'||c==='--version'||c==='-v'){ if(c==='version') out('Client:\n Version:           27.x (trenajor)\n OS/Arch:           linux/amd64\n\nServer: Docker Engine - Community\n Engine:\n  Version:          27.x (trenajor)\n containerd:\n  Version:          1.7.x'); else out('Docker version 27.x (trenajor)'); ok('ver'); return; }
@@ -972,7 +972,7 @@ code{color:var(--accent)}
       if(c==='images'){ var rows=[pad('REPOSITORY',16)+pad('TAG',14)+pad('IMAGE ID',15)+pad('CREATED',16)+'SIZE']; imgs.forEach(function(i){ rows.push(pad(i.repo,16)+pad(i.tag,14)+pad(i.id,15)+pad('2 weeks ago',16)+i.size); }); out(rows.join('\n')); return; }
       if(c==='run'){ run(a); state(); return; }
       if(c==='ps'){ psTable(a.indexOf('-a')>=0||a.indexOf('--all')>=0); return; }
-      if(c==='logs'){ var n=a.filter(function(x){return x.charAt(0)!=='-';})[0], k=findCon(n||''); if(!n){ out('"docker logs" требует ровно 1 аргумента.'); return; } if(!k){ out('Error response from daemon: No such container: '+n); return; } out(k.logs.length?k.logs.join('\n'):'(jurnal bo‘sh)'); if(k.name==='web'&&base(k.repo)==='nginx') ok('logs'); return; }
+      if(c==='logs'){ var n=a.filter(function(x){return x.charAt(0)!=='-';})[0], k=findCon(n||''); if(!n){ out('"docker logs" requires exactly 1 argument.'); return; } if(!k){ out('Error response from daemon: No such container: '+n); return; } out(k.logs.length?k.logs.join('\n'):'(журнал пуст)'); if(k.name==='web'&&base(k.repo)==='nginx') ok('logs'); return; }
       if(c==='exec'){ exec(a); return; }
       if(c==='stop'||c==='start'||c==='restart'||c==='kill'){ if(!a.length){ out('"docker '+c+'" requires at least 1 argument.'); return; }
         a.forEach(function(n){ var k=findCon(n); if(!k){ out('Error response from daemon: No such container: '+n); return; }
@@ -985,27 +985,27 @@ code{color:var(--accent)}
       if(c==='inspect'){ var k2=findCon(a[0]||''); if(!k2){ var im2=findImg(a[0]||''); if(im2){ out('[\n  {\n    "Id": "sha256:'+im2.id+'...",\n    "RepoTags": ["'+im2.repo+':'+im2.tag+'"],\n    "Size": "'+im2.size+'"\n  }\n]'); return; } out('Error: No such object: '+(a[0]||'')); return; }
         var env=[]; for(var kk in k2.env) env.push('"'+kk+'='+k2.env[kk]+'"');
         out('[\n  {\n    "Id": "'+k2.id+'",\n    "Name": "/'+k2.name+'",\n    "State": { "Status": "'+k2.st+'", "ExitCode": '+k2.code+' },\n    "Config": { "Image": "'+k2.img+'", "Env": ['+env.join(', ')+'] },\n    "HostConfig": { "PortBindings": {'+k2.ports.map(function(p){return '"'+p[1]+'/tcp": [{"HostPort": "'+p[0]+'"}]';}).join(', ')+'} },\n    "Mounts": ['+k2.vols.map(function(v){return '{"Type": "volume", "Name": "'+v.split(':')[0]+'", "Destination": "'+v.split(':')[1]+'"}';}).join(', ')+']\n  }\n]');
-        if(env.length) out('(trenajor) Diqqat: muhit o‘zgaruvchilari (tokenlar ham!) inspect’da ochiq ko‘rinadi. Ishlab chiqarishda maxfiy ma’lumotlar uchun maxsus mexanizmlar (secrets) ishlatiladi.'); return; }
-      if(c==='stats'){ var rr=[pad('CONTAINER ID',15)+pad('NAME',12)+pad('CPU %',9)+pad('MEM USAGE / LIMIT',22)+'NET I/O']; cons.forEach(function(x){ if(x.st==='running') rr.push(pad(x.id.slice(0,12),15)+pad(x.name,12)+pad((Math.random()*2).toFixed(2)+'%',9)+pad((5+Math.random()*30).toFixed(1)+'MiB / 1.9GiB',22)+'1.2kB / 0B'); }); out(rr.join('\n')); if(a.indexOf('--no-stream')<0) out('(trenajor) Haqiqiy docker stats jonli yangilanadi (Ctrl+C bilan chiqiladi). Bir martalik ko‘rish: --no-stream'); return; }
+        if(env.length) out('(тренажёр) Внимание: переменные окружения (и токены тоже!) видны в inspect открыто. В продакшене для секретных данных используют специальные механизмы (secrets).'); return; }
+      if(c==='stats'){ var rr=[pad('CONTAINER ID',15)+pad('NAME',12)+pad('CPU %',9)+pad('MEM USAGE / LIMIT',22)+'NET I/O']; cons.forEach(function(x){ if(x.st==='running') rr.push(pad(x.id.slice(0,12),15)+pad(x.name,12)+pad((Math.random()*2).toFixed(2)+'%',9)+pad((5+Math.random()*30).toFixed(1)+'MiB / 1.9GiB',22)+'1.2kB / 0B'); }); out(rr.join('\n')); if(a.indexOf('--no-stream')<0) out('(тренажёр) Настоящий docker stats обновляется вживую (выход — Ctrl+C). Разовый просмотр: --no-stream'); return; }
       if(c==='volume'){ var sub=a[0];
         if(sub==='create'){ if(!a[1]){ out(hex(64)); return; } if(vols.indexOf(a[1])<0) vols.push(a[1]); out(a[1]); state(); return; }
         if(sub==='ls'){ out('DRIVER    VOLUME NAME'+vols.map(function(v){return '\nlocal     '+v;}).join('')); return; }
-        if(sub==='rm'){ var v=a[1]||'', u=null; cons.forEach(function(x){ x.vols.forEach(function(y){ if(y.split(':')[0]===v) u=x; }); }); if(vols.indexOf(v)<0){ out('Ответ от демона: get '+v+': no such volume'); return; } if(u){ out('Error response from daemon: remove '+v+': volume is in use - ['+u.id+']'); return; } vols.splice(vols.indexOf(v),1); out(v); state(); return; }
+        if(sub==='rm'){ var v=a[1]||'', u=null; cons.forEach(function(x){ x.vols.forEach(function(y){ if(y.split(':')[0]===v) u=x; }); }); if(vols.indexOf(v)<0){ out('Error response from daemon: get '+v+': no such volume'); return; } if(u){ out('Error response from daemon: remove '+v+': volume is in use - ['+u.id+']'); return; } vols.splice(vols.indexOf(v),1); out(v); state(); return; }
         out('(trenajor) docker volume create|ls|rm'); return; }
       if(c==='system' && a[0]==='df'){ var act=cons.filter(function(x){return x.st==='running';}).length, ui=imgs.filter(function(i){return cons.some(function(x){return x.repo===i.repo&&x.tag===i.tag;});}).length;
-        out('TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          '+pad(imgs.length,10)+pad(ui,10)+pad((imgs.length*0.12).toFixed(2)+'GB',10)+'(shartli)\nContainers      '+pad(cons.length,10)+pad(act,10)+pad((cons.length*2)+'kB',10)+(cons.length-act)+' ta to‘xtagan\nLocal Volumes   '+pad(vols.length,10)+pad(vols.length,10)+pad((vols.length*36)+'kB',10)+'0B\nBuild Cache     '+pad(built?8:0,10)+pad(0,10)+(built?'61MB':'0B')); ok('df'); return; }
-      if(c==='system' && a[0]==='prune'){ if(a.indexOf('-f')<0&&a.indexOf('--force')<0){ out('WARNING! This will remove:\n  - all stopped containers\n  - all networks not used by at least one container\n  - all dangling images\n  - unused build cache\n\nAre you sure you want to continue? [y/N]\n(trenajor) Tasdiqlash uchun buyruqni -f bilan qayta yozing.'); return; }
-        var del=cons.filter(function(x){return x.st!=='running';}); cons=cons.filter(function(x){return x.st==='running';}); out('Deleted Containers:\n'+(del.length?del.map(function(x){return x.id;}).join('\n'):'(yo‘q)')+'\n\nTotal reclaimed space: '+(del.length*2)+'kB'); state(); return; }
+        out('TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          '+pad(imgs.length,10)+pad(ui,10)+pad((imgs.length*0.12).toFixed(2)+'GB',10)+'(условно)\nContainers      '+pad(cons.length,10)+pad(act,10)+pad((cons.length*2)+'kB',10)+(cons.length-act)+' остановлено\nLocal Volumes   '+pad(vols.length,10)+pad(vols.length,10)+pad((vols.length*36)+'kB',10)+'0B\nBuild Cache     '+pad(built?8:0,10)+pad(0,10)+(built?'61MB':'0B')); ok('df'); return; }
+      if(c==='system' && a[0]==='prune'){ if(a.indexOf('-f')<0&&a.indexOf('--force')<0){ out('WARNING! This will remove:\n  - all stopped containers\n  - all networks not used by at least one container\n  - all dangling images\n  - unused build cache\n\nAre you sure you want to continue? [y/N]\n(тренажёр) Для подтверждения введите команду заново с -f.'); return; }
+        var del=cons.filter(function(x){return x.st!=='running';}); cons=cons.filter(function(x){return x.st==='running';}); out('Deleted Containers:\n'+(del.length?del.map(function(x){return x.id;}).join('\n'):'(нет)')+'\n\nTotal reclaimed space: '+(del.length*2)+'kB'); state(); return; }
       if(c==='tag'){ var src=findImg(a[0]||''); if(!src||!a[1]){ out('Error response from daemon: No such image: '+(a[0]||'')); return; } var r2=ref(a[1]); if(!findImg(a[1])) imgs.push({repo:r2.repo,tag:r2.tag,id:src.id,size:src.size}); state(); return; }
-      if(c==='login'){ logged=true; out('(trenajor) Login Succeeded\nHaqiqiy Docker foydalanuvchi nomi va parol (yaxshisi — Docker Hub’da yaratilgan kirish tokeni) so‘raydi.'); return; }
-      if(c==='push'){ var im3=findImg(a[0]||''); if(!im3){ out('Изображение не существует локально с тегом: '+(a[0]||'')); return; } if(im3.repo.indexOf('/')<0||!logged){ out('The push refers to repository [docker.io/library/'+im3.repo+']\ndenied: requested access to the resource is denied\n(trenajor) Obraz nomi FOYDALANUVCHI/NOM ko‘rinishida bo‘lishi (docker tag bot:1.0 talaba/bot:1.0) va avval docker login qilingan bo‘lishi kerak.'); return; }
+      if(c==='login'){ logged=true; out('(тренажёр) Login Succeeded\nНастоящий Docker спросит имя пользователя и пароль (лучше — токен доступа, созданный в Docker Hub).'); return; }
+      if(c==='push'){ var im3=findImg(a[0]||''); if(!im3){ out('An image does not exist locally with the tag: '+(a[0]||'')); return; } if(im3.repo.indexOf('/')<0||!logged){ out('The push refers to repository [docker.io/library/'+im3.repo+']\ndenied: requested access to the resource is denied\n(тренажёр) Имя образа должно иметь вид ПОЛЬЗОВАТЕЛЬ/ИМЯ (docker tag bot:1.0 talaba/bot:1.0), и сначала нужно выполнить docker login.'); return; }
         pushed[im3.repo+':'+im3.tag]=true; out('The push refers to repository [docker.io/'+im3.repo+']\n'+hex(12)+': Pushed\n'+hex(12)+': Mounted from library/python\n'+im3.tag+': digest: sha256:'+hex(64)+' size: 1789'); return; }
-      if(c==='compose'){ out('(trenajor) docker compose bu trenajorda yo‘q. U bir nechta konteynerni bitta compose.yaml fayli bilan boshqaradi — Boss level’da uning rejasini Python’da tahlil qilasiz.'); return; }
+      if(c==='compose'){ out('(тренажёр) docker compose в этом тренажёре нет. Он управляет несколькими контейнерами одним файлом compose.yaml — в Boss level вы разберёте его план на Python.'); return; }
       out('docker: \''+c+'\' is not a docker command.\nSee \'docker --help\'   (trenajor: help)'); }
     function enter(){ go(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') enter(); else if(e.key==='ArrowUp'){ if(hi>0){hi--; inp.value=hist[hi];} e.preventDefault(); } else if(e.key==='ArrowDown'){ if(hi<hist.length-1){hi++; inp.value=hist[hi];} else {hi=hist.length; inp.value='';} e.preventDefault(); } });
     w.querySelector('.a08-run').addEventListener('click',enter);
-    out('Тренер Docker. Ничего не будет установлено здесь на ваш компьютер. Помощь: help'); tasks(); state();
+    out('Тренажёр Docker. Здесь ничего не устанавливается на ваш компьютер. Помощь: help'); tasks(); state();
   })();
   </script>
   <div class="callout tip"><span class="ct">Выводы из тренажёра</span><p>Попробуйте намеренно ошибиться: 1) запустите и второй nginx с <code>-p 8080:80</code> — «port is already allocated»; 2) выполните <code>docker rm</code> для работающего контейнера; 3) запустите бота без <code>-e BOT_TOKEN</code> и прочитайте <code>docker logs</code>; 4) <code>docker run alpine</code> — почему он сразу остановился? 5) <code>docker inspect bot</code> — где оказался виден токен? Каждое сообщение об ошибке — готовый диагноз, нужно лишь прочитать его.</p></div>
@@ -1037,12 +1037,12 @@ code{color:var(--accent)}
     var D={FROM:{t:function(b){return 'FROM '+b;},s:0},WORK:{t:function(){return 'WORKDIR /app';},s:0.1},ALL:{t:function(){return 'COPY . .';},s:0.8},REQ:{t:function(){return 'COPY requirements.txt .';},s:0.2},PIP:{t:function(){return 'RUN pip install --no-cache-dir -r requirements.txt';},s:45},CMD:{t:function(){return 'CMD ["python", "main.py"]';},s:0}};
     var BASE={'python:3.12':{pull:25,size:1020,pip:40},'python:3.12-slim':{pull:6,size:150,pip:45},'python:3.12-alpine':{pull:3,size:58,pip:90}};
     var START=['FROM','WORK','ALL','REQ','PIP','CMD'], order=START.slice(), prev=null, M={first:false,fast:false,small:false,err:false};
-    var MIS=[['first','Запустить первую сборку'],['err','переставить pip install перед всеми COPY и проверить ошибку'],['fast','main.py o‘zgarganda build 5 s dan tez bo‘lsin'],['small','Размер изображения не должен превышать 300 МБ (с компоновкой)']];
+    var MIS=[['first','Выполните первую сборку'],['err','Поставьте pip install раньше всех COPY и посмотрите на ошибку'],['fast','Сборка после изменения main.py должна занимать меньше 5 с'],['small','Размер образа должен быть меньше 300 МБ (со сборкой)']];
     function q(s){return w.querySelector(s);}
     function base(){return q('.a08-base').value;}
     function text(k){return D[k].t(base());}
     function draw(){ var ol=q('.a08-df'); ol.innerHTML=''; order.forEach(function(k,i){ var li=document.createElement('li'); li.innerHTML='<code></code><button type="button" data-u="'+i+'" aria-label="yuqoriga">↑</button><button type="button" data-d="'+i+'" aria-label="pastga">↓</button>'; li.querySelector('code').textContent=text(k); ol.appendChild(li); }); }
-    function mis(){ var ul=q('.a08-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=M[m[0]]?'ok':''; li.textContent=(M[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(M[m[0]])c++; }); if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.textContent=':ik-kubok: Zo‘r! Siz qatlamlar keshidan to‘g‘ri foydalanadigan Dockerfile tuzdingiz.'; ul.appendChild(li);} }
+    function mis(){ var ul=q('.a08-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=M[m[0]]?'ok':''; li.textContent=(M[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(M[m[0]])c++; }); if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.textContent=':ik-kubok: Отлично! Вы составили Dockerfile, который правильно использует кэш слоёв.'; ul.appendChild(li);} }
     function res(items){ var ul=q('.a08-res'); ul.innerHTML=''; items.forEach(function(x){ var li=document.createElement('li'); li.className=x[0]; li.textContent=x[1]; ul.appendChild(li); }); }
     q('.a08-df').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var i,j;
       if(b.hasAttribute('data-u')){ i=+b.getAttribute('data-u'); j=i-1; } else { i=+b.getAttribute('data-d'); j=i+1; }
@@ -1051,21 +1051,21 @@ code{color:var(--accent)}
     q('.a08-reset').addEventListener('click',function(){ order=START.slice(); prev=null; q('.a08-chg').value='none'; draw(); res([['','Сборка ещё не выполнялась.']]); q('.a08-t').textContent='—'; q('.a08-n').textContent='—'; q('.a08-sz').textContent='—'; });
     q('.a08-build').addEventListener('click',function(){
       var B=BASE[base()], chg=q('.a08-chg').value, cur=order.map(text), items=[];
-      if(order[0]!=='FROM'){ res([['e','ОБЛАСТЬ: Докерфайл должен начинаться с команды FROM (основное изображение в первом ряду).']]); return; }
+      if(order[0]!=='FROM'){ res([['e','ERROR: Dockerfile должен начинаться с инструкции FROM (базовый образ в первой строке).']]); return; }
       var pi=order.indexOf('PIP'), ci=Math.min(order.indexOf('REQ'),order.indexOf('ALL'));
-      if(pi<ci){ res([['c','FROM ...'],['e','RUN pip install ... → ERROR: Could not open requirements file: [Errno 2] No such file or directory: \'requirements.txt\''],['e','Sabab: pip ishlaganda requirements.txt hali konteynerga nusxalanmagan.']]); M.err=true; mis(); return; }
+      if(pi<ci){ res([['c','FROM ...'],['e','RUN pip install ... → ERROR: Could not open requirements file: [Errno 2] No such file or directory: \'requirements.txt\''],['e','Причина: в момент запуска pip файл requirements.txt ещё не скопирован в контейнер.']]); M.err=true; mis(); return; }
       var inv=false, time=0, n=0, have={req:false,all:false};
       order.forEach(function(k,i){
         var why='';
-        if(!inv){ if(!prev) { inv=true; why='birinchi build'; } else if(prev[i]!==cur[i]) { inv=true; why='команда или процедура изменилась'; }
-          else if(k==='ALL' && chg!=='none'){ inv=true; why=(chg==='code'?'main.py':'requirements.txt')+' o‘zgardi'; }
-          else if(k==='REQ' && chg==='req'){ inv=true; why='requirements.txt o‘zgardi'; } }
-        else why='предыдущий слой изменился';
+        if(!inv){ if(!prev) { inv=true; why='birinchi build'; } else if(prev[i]!==cur[i]) { inv=true; why='изменилась инструкция или порядок'; }
+          else if(k==='ALL' && chg!=='none'){ inv=true; why=(chg==='code'?'main.py':'requirements.txt')+' изменено'; }
+          else if(k==='REQ' && chg==='req'){ inv=true; why='requirements.txt изменён'; } }
+        else why='потому что изменился предыдущий слой';
         var s=k==='FROM'?B.pull:(k==='PIP'?B.pip:D[k].s);
         if(inv){ n++; time+=s; items.push(['r','[qayta] '+cur[i]+'   '+s.toFixed(1)+' s — '+why]); }
         else items.push(['c','CACHED '+cur[i]]); });
-      if(order[order.length-1]!=='CMD') items.push(['e','Предупреждение: CMD обычно записывается на последней строке (работает, но трудно читается).']);
-      if(order.indexOf('REQ')>order.indexOf('PIP')) items.push(['e','Maslahat: COPY requirements.txt pip install’dan keyin turibdi — u hech narsa bermayapti.']);
+      if(order[order.length-1]!=='CMD') items.push(['e','Предупреждение: CMD обычно пишут последней строкой (работает, но читать трудно).']);
+      if(order.indexOf('REQ')>order.indexOf('PIP')) items.push(['e','Подсказка: COPY requirements.txt стоит после pip install — толку от него нет.']);
       res(items); var size=B.size+60+1;
       q('.a08-t').textContent=time.toFixed(1)+' s'; q('.a08-n').textContent=n+' / '+order.length; q('.a08-sz').textContent=size+' MB';
       if(!prev) M.first=true; if(prev && chg==='code' && time<5) M.fast=true; if(size<300) M.small=true;
@@ -1077,10 +1077,10 @@ code{color:var(--accent)}
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Запуск без фонового режима","task":"<p>Talaba <code>docker run -p 8080:80 nginx</code> yozdi (<code>-d</code> yo‘q). Terminal jurnal satrlarini chiqarib, «qotib qoldi». U Ctrl+C bosdi.</p>","predict":{"q":"Что происходит с контейнером?","o":["Продолжает работать в фонде","To‘xtaydi (Exited)","Исключается , и изображение тоже исчезает","Перезагрузка"],"a":1},"result":"Выход контейнера","why":"<code>-d</code>Вы подключены к контейнерному терминалу: Ctrl+C посылает сигнал остановки основному процессу.","more":"Serverlar va botlar uchun doim <code>-d</code>; jurnal esa <code>docker logs</code> bilan ko‘riladi."},
-   {"t":"Volume’siz ma’lumot","task":"<p>Bot foydalanuvchilar ro‘yxatini konteyner ichidagi <code>/app/data/users.db</code> fayliga yozadi. Volume ulanmagan. Yangi versiya chiqqanda <code>docker rm -f bot</code> va yangi obrazdan qayta <code>docker run</code> qilindi.</p>","predict":{"q":"users.db bilan nima bo‘ladi?","o":["Saqlanib qoladi","Yo‘qoladi","Автоматически переносится в новый контейнер","Записать в изображение"],"a":1},"result":"Ma’lumot yo‘qoladi","why":"Изменения внутри контейнера были в его записывающем слое, который исчез вместе с ним.","more":"Для постоянной информации: <code>-v botdata:/app/data</code>. Объем живет независимо от контейнера."},
-   {"t":"Port band","task":"<p><code>web1</code> konteyneri <code>-p 8080:80</code> bilan ishlab turibdi. Talaba <code>docker run -d -p 8080:80 --name web2 nginx</code> yozdi.</p>","predict":{"q":"Natija?","o":["Оба работают на 8080","port is already allocated ошибка, web2 не запускается","автоматически останавливает web1","web2 выберет другой порт"],"a":1},"result":"Xato: <code>Bind for 0.0.0.0:8080 failed: port is already allocated</code>","why":"Один порт хоста может быть прослушан только одним процессом, а порты контейнера (80) находятся в каждом отдельном контейнере они не сталкиваются.","more":"Yechim: <code>-p 8081:80</code>. Ko‘p konteynerni bitta port orqali chiqarish uchun oldiga teskari proksi yoki load balancer qo‘yiladi (12-laboratoriya)."},
-   {"t":"Teg yozilmagan","task":"<p>В докерном файле <code>FROM python</code> На протяжении года картина несколько раз перестраивалась.</p>","predict":{"q":"Какая есть опасность?","o":["Никакой опасности нет","Каждый раз, когда появляется новая версия Python, приложение может неожиданно сломаться.","Build ishlamaydi","Размер изображения равен нулю"],"a":1},"result":"Takrorlanmaydigan build","why":"Никаких тегов <code>latest</code>Он может отобразить другую версию со временем.","more":"Aniq teg yozing: <code>FROM python:3.12-slim</code>. Yanada qat’iyroq — digest bilan (<code>@sha256:…</code>)."}]
+  [{"t":"Запуск без фонового режима","task":"<p>Студент набрал <code>docker run -p 8080:80 nginx</code> (без <code>-d</code>). Терминал вывел строки журнала и «завис». Он нажал Ctrl+C.</p>","predict":{"q":"Что будет с контейнером?","o":["Продолжит работать в фоне","Остановится (Exited)","Удалится, и образ тоже удалится","Перезапустится"],"a":1},"result":"Контейнер остановится (Exited)","why":"Без <code>-d</code> контейнер привязан к терминалу: Ctrl+C посылает главному процессу сигнал остановки.","more":"Для серверов и ботов всегда <code>-d</code>, а журнал смотрят через <code>docker logs</code>."},
+   {"t":"Данные без volume","task":"<p>Бот пишет список пользователей в файл <code>/app/data/users.db</code> внутри контейнера. Volume не подключён. Когда вышла новая версия, выполнили <code>docker rm -f bot</code> и заново <code>docker run</code> из нового образа.</p>","predict":{"q":"Что будет с users.db?","o":["Сохраняется","Исчезнет","Автоматически переедет в новый контейнер","Останется записанным в образе"],"a":1},"result":"Данные теряются","why":"Изменения внутри контейнера были в его записываемом слое, а он удалён вместе с контейнером.","more":"Для постоянных данных: <code>-v botdata:/app/data</code>. Volume живёт независимо от контейнера."},
+   {"t":"Порт занят","task":"Контейнер <p><code>web1</code> работает с <code>-p 8080:80</code>. Студент набрал <code>docker run -d -p 8080:80 --name web2 nginx</code>.</p>","predict":{"q":"Результат?","o":["Оба заработают на 8080","Ошибка «port is already allocated», web2 не запустится","web1 автоматически остановится","web2 сам выберет другой порт"],"a":1},"result":"Ошибка: <code>Bind for 0.0.0.0:8080 failed: port is already allocated</code>","why":"Один порт хоста может слушать только один процесс. А порты контейнеров (80) у каждого свои — они не конфликтуют.","more":"Решение: <code>-p 8081:80</code>. Чтобы вывести много контейнеров через один порт, перед ними ставят обратный прокси или load balancer (лабораторная 12)."},
+   {"t":"Тег не указан","task":"<p>В Dockerfile написано <code>FROM python</code>. За год образ пересобирали несколько раз.</p>","predict":{"q":"Какая есть опасность?","o":["Никакой опасности нет","Каждый раз может прийти другая версия Python, и приложение неожиданно сломается","Сборка не работает","Размер образа станет нулевым"],"a":1},"result":"Невоспроизводимая сборка","why":"Тега нет — значит <code>latest</code>. Со временем он может указывать на другую версию.","more":"Указывайте точный тег: <code>FROM python:3.12-slim</code>. Ещё строже — по digest (<code>@sha256:…</code>)."}]
   </script></div>
 </section>
 
@@ -1090,12 +1090,12 @@ code{color:var(--accent)}
 
   <h3>1. Жизненный цикл контейнера</h3>
   <div class="w-order" data-title="Правильная последовательность работы с контейнером веб-сервера"><script type="application/json">
-  ["docker pull nginx:1.27 — obrazni registrdan yuklab olish","docker run -d -p 8080:80 --name web nginx:1.27 — konteyner yaratish va ishga tushirish","проверить , работает ли docker ps","curl localhost:8080 — xizmat javob berayotganini tekshirish","docker logs web просмотр журнала","docker stop web остановить контейнер","удалить контейнер docker rm web","docker rmi nginx:1.27 — keraksiz obrazni o‘chirish"]
+  ["docker pull nginx:1.27 — скачать образ из реестра","docker run -d -p 8080:80 --name web nginx:1.27 — создать и запустить контейнер","docker ps — проверить, что он работает","curl localhost:8080 — проверить, что служба отвечает","docker logs web — посмотреть журнал","docker stop web — остановить контейнер","docker rm web — удалить контейнер","docker rmi nginx:1.27 — удалить ненужный образ"]
   </script></div>
 
   <h3>2. Команда ↔ назначение</h3>
   <div class="w-match" data-title="Сопоставьте команду Docker с её назначением"><script type="application/json">
-  [["docker images","Список локальных символов"],["docker ps -a","Список всех контейнеров (включая остановленные)"],["docker exec -it web sh","Открыть оболочку в текущем контейнере"],["docker logs bot","Контейнерный журнал (stdout/stderr)"],["docker build -t bot:1.0 .","Сбор изображений из докер- файла"],["docker volume create botdata (объем создания бота данных)","Создать объем для постоянных данных"],["docker push talaba/bot:1.0","Загрузить изображение в регистр"],["докерная система df","Просмотр занимаемого докером дискового пространства"]]
+  [["docker images","Список локальных образов"],["docker ps -a","Список всех контейнеров (и остановленных)"],["docker exec -it web sh","Открыть оболочку внутри работающего контейнера"],["docker logs bot","Журнал контейнера (stdout/stderr)"],["docker build -t bot:1.0 .","Собрать образ из Dockerfile"],["docker volume create botdata","Создать том для постоянных данных"],["docker push talaba/bot:1.0","Загрузить образ в реестр"],["docker system df","Посмотреть, сколько диска занимает Docker"]]
   </script></div>
 
   <h3>3. Чтение проброса портов</h3>
@@ -1104,7 +1104,7 @@ code{color:var(--accent)}
 s = input().strip()
 qismlar = s.split(":")
   </script>
-  <script type="application/json" class="testlar">[{"in":"8080:80","out":"Xost 8080 -> konteyner 80"},{"in":"5000:5000","out":"Xost 5000 -> konteyner 5000"},{"in":"127.0.0.1:5432:5432","out":"Xost 127.0.0.1:5432 -> konteyner 5432","nom":"IP bilan"},{"in":"80","out":"Xost tasodifiy port -> konteyner 80","nom":"faqat konteyner porti"},{"in":"3000:3000","out":"Xost 3000 -> konteyner 3000"}]</script>
+  <script type="application/json" class="testlar">[{"in":"8080:80","out":"Xost 8080 -> konteyner 80"},{"in":"5000:5000","out":"Xost 5000 -> konteyner 5000"},{"in":"127.0.0.1:5432:5432","out":"Xost 127.0.0.1:5432 -> konteyner 5432","nom":"с IP"},{"in":"80","out":"Xost tasodifiy port -> konteyner 80","nom":"только порт контейнера"},{"in":"3000:3000","out":"Xost 3000 -> konteyner 3000"}]</script>
   <script type="text/plain" class="yechim">
 s = input().strip()
 qismlar = s.split(":")
@@ -1121,7 +1121,7 @@ else:
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n74.8\n0.1\n58.5\n1.2","out":"Jami: 134.6 MB\nEng katta qatlam: 1 (74.8 MB)"},{"in":"3\n7.8\n120.4\n0.5","out":"Jami: 128.7 MB\nEng katta qatlam: 2 (120.4 MB)"},{"in":"2\n10\n10","out":"Jami: 20.0 MB\nEng katta qatlam: 1 (10.0 MB)","nom":"teng hajmlar"},{"in":"1\n13.3","out":"Jami: 13.3 MB\nEng katta qatlam: 1 (13.3 MB)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n74.8\n0.1\n58.5\n1.2","out":"Jami: 134.6 MB\nEng katta qatlam: 1 (74.8 MB)"},{"in":"3\n7.8\n120.4\n0.5","out":"Jami: 128.7 MB\nEng katta qatlam: 2 (120.4 MB)"},{"in":"2\n10\n10","out":"Jami: 20.0 MB\nEng katta qatlam: 1 (10.0 MB)","nom":"равные размеры"},{"in":"1\n13.3","out":"Jami: 13.3 MB\nEng katta qatlam: 1 (13.3 MB)"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 jami = 0
@@ -1141,7 +1141,7 @@ print(f"Eng katta qatlam: {eng_i} ({eng:.1f} MB)")
 ishlayapti = 0
 toxtagan = []
   </script>
-  <script type="application/json" class="testlar">[{"in":"web Up\nbot Exited\ndb Up\ntest Created\ntamom","out":"Ishlayapti: 2\nTo‘xtagan: 2\nO‘chirish uchun: bot test"},{"in":"web Up\ntamom","out":"Ishlayapti: 1\nTo‘xtagan: 0\nO‘chirish uchun: yo‘q"},{"in":"a Exited\nb Exited\ntamom","out":"Ishlayapti: 0\nTo‘xtagan: 2\nO‘chirish uchun: a b"},{"in":"tamom","out":"Ishlayapti: 0\nTo‘xtagan: 0\nO‘chirish uchun: yo‘q","nom":"bo‘sh ro‘yxat"}]</script>
+  <script type="application/json" class="testlar">[{"in":"web Up\nbot Exited\ndb Up\ntest Created\ntamom","out":"Ishlayapti: 2\nTo‘xtagan: 2\nO‘chirish uchun: bot test"},{"in":"web Up\ntamom","out":"Ishlayapti: 1\nTo‘xtagan: 0\nO‘chirish uchun: yo‘q"},{"in":"a Exited\nb Exited\ntamom","out":"Ishlayapti: 0\nTo‘xtagan: 2\nO‘chirish uchun: a b"},{"in":"tamom","out":"Ishlayapti: 0\nTo‘xtagan: 0\nO‘chirish uchun: yo‘q","nom":"пустой список"}]</script>
   <script type="text/plain" class="yechim">
 ishlayapti = 0
 toxtagan = []
@@ -1169,7 +1169,7 @@ ram = int(input())
 zaxira = int(input())
 limit = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\n1\n256","out":"Sig‘adi: 12 ta konteyner"},{"in":"8\n2\n512","out":"Sig‘adi: 12 ta konteyner"},{"in":"2\n1\n300","out":"Sig‘adi: 3 ta konteyner"},{"in":"1\n1\n128","out":"Server yetmaydi","nom":"zaxira hammasini oladi"},{"in":"16\n2\n1000","out":"Sig‘adi: 14 ta konteyner"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\n1\n256","out":"Sig‘adi: 12 ta konteyner"},{"in":"8\n2\n512","out":"Sig‘adi: 12 ta konteyner"},{"in":"2\n1\n300","out":"Sig‘adi: 3 ta konteyner"},{"in":"1\n1\n128","out":"Server yetmaydi","nom":"резерв забирает всё"},{"in":"16\n2\n1000","out":"Sig‘adi: 14 ta konteyner"}]</script>
   <script type="text/plain" class="yechim">
 ram = int(input())
 zaxira = int(input())
@@ -1187,7 +1187,7 @@ else:
 t = input().split()
 # t[0] == "docker", t[1] == "run"
   </script>
-  <script type="application/json" class="testlar">[{"in":"docker run -d -p 8080:80 --name web nginx:1.27","out":"Rejim: fon\nNom: web\nPortlar: 8080->80\nObraz: nginx:1.27"},{"in":"docker run hello-world","out":"Rejim: oldingi\nNom: avtomatik\nPortlar: yo‘q\nObraz: hello-world:latest"},{"in":"docker run --rm -p 80:80 -p 443:443 -e TZ=Asia/Tashkent httpd","out":"Rejim: oldingi\nNom: avtomatik\nPortlar: 80->80, 443->443\nObraz: httpd:latest","nom":"ikki port, -e"},{"in":"docker run -d --name bot -v botdata:/app/data -e BOT_TOKEN=abc -p 5000:5000 bot:1.0","out":"Rejim: fon\nNom: bot\nPortlar: 5000->5000\nObraz: bot:1.0"}]</script>
+  <script type="application/json" class="testlar">[{"in":"docker run -d -p 8080:80 --name web nginx:1.27","out":"Rejim: fon\nNom: web\nPortlar: 8080->80\nObraz: nginx:1.27"},{"in":"docker run hello-world","out":"Rejim: oldingi\nNom: avtomatik\nPortlar: yo‘q\nObraz: hello-world:latest"},{"in":"docker run --rm -p 80:80 -p 443:443 -e TZ=Asia/Tashkent httpd","out":"Rejim: oldingi\nNom: avtomatik\nPortlar: 80->80, 443->443\nObraz: httpd:latest","nom":"два порта, -e"},{"in":"docker run -d --name bot -v botdata:/app/data -e BOT_TOKEN=abc -p 5000:5000 bot:1.0","out":"Rejim: fon\nNom: bot\nPortlar: 5000->5000\nObraz: bot:1.0"}]</script>
   <script type="text/plain" class="yechim">
 t = input().split()
 fon = False
@@ -1232,7 +1232,7 @@ while True:
     if s and not s.startswith("#"):
         qatorlar.append(s)
   </script>
-  <script type="application/json" class="testlar">[{"in":"FROM python\nWORKDIR /app\nADD . .\nRUN pip install -r requirements.txt\nEND","out":"Ogohlantirish: aniq teg yozing\nOgohlantirish: ADD o‘rniga COPY\nOgohlantirish: CMD yo‘q\nQatlamlar: 2"},{"in":"# bot obrazi\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .\nCMD [\"python\", \"main.py\"]\nEND","out":"Qatlamlar: 3","nom":"toza Dockerfile"},{"in":"RUN apt-get update\nFROM ubuntu:24.04\nEND","out":"Xato: FROM birinchi bo‘lishi kerak"},{"in":"from nginx:latest\n\ncopy index.html /usr/share/nginx/html/\nEND","out":"Ogohlantirish: aniq teg yozing\nOgohlantirish: CMD yo‘q\nQatlamlar: 1","nom":"kichik harflar, latest"},{"in":"FROM alpine:3.20\nADD a.tar.gz /opt\nADD b.txt /opt\nENTRYPOINT [\"sh\"]\nEND","out":"Ogohlantirish: ADD o‘rniga COPY\nOgohlantirish: ADD o‘rniga COPY\nQatlamlar: 2","nom":"ENTRYPOINT bor"}]</script>
+  <script type="application/json" class="testlar">[{"in":"FROM python\nWORKDIR /app\nADD . .\nRUN pip install -r requirements.txt\nEND","out":"Ogohlantirish: aniq teg yozing\nOgohlantirish: ADD o‘rniga COPY\nOgohlantirish: CMD yo‘q\nQatlamlar: 2"},{"in":"# bot obrazi\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .\nCMD [\"python\", \"main.py\"]\nEND","out":"Qatlamlar: 3","nom":"чистый Dockerfile"},{"in":"RUN apt-get update\nFROM ubuntu:24.04\nEND","out":"Xato: FROM birinchi bo‘lishi kerak"},{"in":"from nginx:latest\n\ncopy index.html /usr/share/nginx/html/\nEND","out":"Ogohlantirish: aniq teg yozing\nOgohlantirish: CMD yo‘q\nQatlamlar: 1","nom":"строчные буквы, latest"},{"in":"FROM alpine:3.20\nADD a.tar.gz /opt\nADD b.txt /opt\nENTRYPOINT [\"sh\"]\nEND","out":"Ogohlantirish: ADD o‘rniga COPY\nOgohlantirish: ADD o‘rniga COPY\nQatlamlar: 2","nom":"ENTRYPOINT есть"}]</script>
   <script type="text/plain" class="yechim">
 qatorlar = []
 while True:
@@ -1289,7 +1289,7 @@ for p in tartib:
 if not topildi:
     print("Konfliktlar yo‘q")
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nweb 8080:80\nadmin 8080:8080\nbot 5000:5000","out":"Konflikt: 8080 (web, admin)"},{"in":"2\nweb 8080:80\nbot 5000:5000","out":"Konfliktlar yo‘q"},{"in":"4\na 80:80\nb 81:80\nc 80:8000\nd 81:81","out":"Konflikt: 80 (a, c)\nKonflikt: 81 (b, d)","nom":"bir xil konteyner porti — konflikt emas"},{"in":"3\nx 3000:3000\ny 3000:3001\nz 3000:3002","out":"Konflikt: 3000 (x, y, z)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nweb 8080:80\nadmin 8080:8080\nbot 5000:5000","out":"Konflikt: 8080 (web, admin)"},{"in":"2\nweb 8080:80\nbot 5000:5000","out":"Konfliktlar yo‘q"},{"in":"4\na 80:80\nb 81:80\nc 80:8000\nd 81:81","out":"Konflikt: 80 (a, c)\nKonflikt: 81 (b, d)","nom":"одинаковый порт контейнера — не конфликт"},{"in":"3\nx 3000:3000\ny 3000:3001\nz 3000:3002","out":"Konflikt: 3000 (x, y, z)"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 band = {}
@@ -1326,7 +1326,7 @@ if not topildi:
     <script type="text/plain" class="kod">
 # «tamom» kelguncha xizmatlarni o‘qing
     </script>
-    <script type="application/json" class="testlar">[{"in":"web nginx:1.27 8080:80\nbot bot:1.0 5000:5000\ndb postgres:16 -\ncache redis:7 -\ntamom","out":"web: nginx:1.27 -> http://localhost:8080\nbot: bot:1.0 -> http://localhost:5000\ndb: postgres:16 -> ichki\ncache: redis:7 -> ichki\nXizmatlar: 4\nOchiq portlar: 8080, 5000\nHolat: tayyor"},{"in":"web nginx 8080:80\ndb postgres:16 -\ntamom","out":"web: nginx:latest -> http://localhost:8080\ndb: postgres:16 -> ichki\nXizmatlar: 2\nOchiq portlar: 8080\nHolat: ogohlantirish (latest teg)","nom":"tegsiz obraz"},{"in":"web nginx:1.27 8080:80\nadmin httpd:2.4 8080:80\nbot bot:1.0 5000:5000\napi bot:1.0 5000:8000\ntamom","out":"web: nginx:1.27 -> http://localhost:8080\nadmin: httpd:2.4 -> http://localhost:8080\nbot: bot:1.0 -> http://localhost:5000\napi: bot:1.0 -> http://localhost:5000\nXizmatlar: 4\nOchiq portlar: 8080, 5000\nKonflikt: 8080\nKonflikt: 5000\nHolat: xato (port konflikti)","nom":"ikki konflikt"},{"in":"db postgres:latest -\ncache redis:7 -\ntamom","out":"db: postgres:latest -> ichki\ncache: redis:7 -> ichki\nXizmatlar: 2\nOchiq portlar: yo‘q\nHolat: ogohlantirish (latest teg)","nom":"ochiq port yo‘q"},{"in":"a nginx 80:80\nb nginx 80:8080\ntamom","out":"a: nginx:latest -> http://localhost:80\nb: nginx:latest -> http://localhost:80\nXizmatlar: 2\nOchiq portlar: 80\nKonflikt: 80\nHolat: xato (port konflikti)","nom":"konflikt ustun"}]</script>
+    <script type="application/json" class="testlar">[{"in":"web nginx:1.27 8080:80\nbot bot:1.0 5000:5000\ndb postgres:16 -\ncache redis:7 -\ntamom","out":"web: nginx:1.27 -> http://localhost:8080\nbot: bot:1.0 -> http://localhost:5000\ndb: postgres:16 -> ichki\ncache: redis:7 -> ichki\nXizmatlar: 4\nOchiq portlar: 8080, 5000\nHolat: tayyor"},{"in":"web nginx 8080:80\ndb postgres:16 -\ntamom","out":"web: nginx:latest -> http://localhost:8080\ndb: postgres:16 -> ichki\nXizmatlar: 2\nOchiq portlar: 8080\nHolat: ogohlantirish (latest teg)","nom":"образ без тега"},{"in":"web nginx:1.27 8080:80\nadmin httpd:2.4 8080:80\nbot bot:1.0 5000:5000\napi bot:1.0 5000:8000\ntamom","out":"web: nginx:1.27 -> http://localhost:8080\nadmin: httpd:2.4 -> http://localhost:8080\nbot: bot:1.0 -> http://localhost:5000\napi: bot:1.0 -> http://localhost:5000\nXizmatlar: 4\nOchiq portlar: 8080, 5000\nKonflikt: 8080\nKonflikt: 5000\nHolat: xato (port konflikti)","nom":"два конфликта"},{"in":"db postgres:latest -\ncache redis:7 -\ntamom","out":"db: postgres:latest -> ichki\ncache: redis:7 -> ichki\nXizmatlar: 2\nOchiq portlar: yo‘q\nHolat: ogohlantirish (latest teg)","nom":"открытых портов нет"},{"in":"a nginx 80:80\nb nginx 80:8080\ntamom","out":"a: nginx:latest -> http://localhost:80\nb: nginx:latest -> http://localhost:80\nXizmatlar: 2\nOchiq portlar: 80\nKonflikt: 80\nHolat: xato (port konflikti)","nom":"конфликт важнее"}]</script>
     <script type="text/plain" class="yechim">
 xizmatlar = 0
 portlar = []
@@ -1400,11 +1400,11 @@ else:
     <div><span class="e">:ik-robot:</span><b>Telegram-бот</b>Соберите образ бота один раз, проверьте на ноутбуке и разверните тот же самый образ на сервере в облаке — фраза «а у меня работало» исчезнет.</div>
   </div>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"<code>docker run -d -p 8080:80 nginx</code> buyrug‘idan keyin sayt qaysi manzilda ochiladi?","o":["http://localhost:8080","http://localhost:80","http://localhost:8080:80","http://nginx"],"a":0,"e":"Порт слева порт хоста. 80-й порт контейнера отображен на 8080-м порту хоста."},
-   {"q":"Что нужно для сохранения файлов базы данных после удаления контейнера?","o":["Объем (<code>-v pgdata:/var/lib/postgresql/data</code>)","<code>--rm</code> bayrog‘i","<code>-d</code> bayrog‘i","Складывать изображение"],"a":0,"e":"Volume konteynerdan mustaqil saqlanadi; <code>--rm</code> esa aksincha, to‘xtagan konteynerni o‘chiradi."},
-   {"q":"Какая последовательность в Dockerfile использует лучший кэш сборки?","o":["COPY requirements.txt → RUN pip install → COPY . .","COPY . → RUN pip install","RUN pip install → COPY .","CMD → COPY . . → FROM"],"a":0,"e":"Список соединений мало изменяется он и pip install остаются в кэше, при изменении кода только последний COPY выполняется заново."},
-   {"q":"<code>docker rm web</code> Ошибка \"You cannot remove a running container\". Какой путь правильный?","o":["Сначала <code>docker stop web</code>, далее <code>docker rm web</code>","<code>docker rmi web</code>","<code>docker pull web</code>","Выключить и включить компьютер"],"a":0,"e":"Работающий контейнер первоначально остановляется (или сознательно <code>rm -f</code>)."},
-   {"q":"Какой наиболее безопасный способ передачи бот-токена в образец?","o":["При запуске <code>-e</code> / env-file или через службу конфиденциальных данных","Dockerfile’da <code>ENV BOT_TOKEN=…</code>","main.py ichiga yozib qo‘yish","Добавить в название профиля"],"a":0,"e":"Dockerfile va kod obraz qatlamlariga tushadi; sirlar faqat ishga tushirish vaqtida beriladi."}]
+  [{"q":"По какому адресу откроется сайт после команды <code>docker run -d -p 8080:80 nginx</code>?","o":["http://localhost:8080","http://localhost:80","http://localhost:8080:80","http://nginx"],"a":0,"e":"Левый порт — порт хоста. Порт 80 контейнера отображён на порт 8080 хоста."},
+   {"q":"Что нужно, чтобы файлы базы данных сохранились даже после удаления контейнера?","o":["Том (<code>-v pgdata:/var/lib/postgresql/data</code>)","Флаг <code>--rm</code>","Флаг <code>-d</code>","Пересборка образа"],"a":0,"e":"Volume хранится независимо от контейнера; а <code>--rm</code>, наоборот, удаляет остановленный контейнер."},
+   {"q":"Какой порядок в Dockerfile лучше всего использует кэш сборки?","o":["COPY requirements.txt → RUN pip install → COPY . .","COPY . . → RUN pip install","RUN pip install → COPY . .","CMD → COPY . . → FROM"],"a":0,"e":"Список зависимостей меняется редко — он и pip install остаются в кэше, при изменении кода повторяется только последний COPY."},
+   {"q":"<code>docker rm web</code> выдал ошибку «You cannot remove a running container». Как поступить правильно?","o":["Сначала <code>docker stop web</code>, далее <code>docker rm web</code>","<code>docker rmi web</code>","<code>docker pull web</code>","Выключить и включить компьютер"],"a":0,"e":"Работающий контейнер сначала останавливают (или осознанно делают <code>rm -f</code>)."},
+   {"q":"Какой самый безопасный способ передать токен бота в образ?","o":["При запуске через <code>-e</code> / env-file или службу секретов","<code>ENV BOT_TOKEN=…</code> в Dockerfile","Записать прямо в main.py","Добавить в имя образа"],"a":0,"e":"Dockerfile и код попадают в слои образа; секреты передают только при запуске."}]
   </script></div>
 </section>
 
@@ -1441,7 +1441,7 @@ else:
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Изучение контейнерных технологий на основе Docker и Kubernetes»</b> (6 часов). Подготовьте план контейнеризации приложения из своего варианта: 1) из каких сервисов состоит приложение (веб, бот, база, кэш…); 2) для каждого сервиса базовый образ (с точным тегом) и Dockerfile; 3) таблица портов, переменных окружения и volume; 4) проект <code>compose.yaml</code>; 5) краткое рассуждение о том, какой сервис в скольких копиях (replica) должен работать, если приложение позже перенести в Kubernetes (Kubernetes — 11-я лекция и лабораторная работа № 18). Если установлен настоящий Docker, запустите хотя бы один сервис и приложите скриншот <code>docker ps</code>.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Университетская библиотека: веб-сайт Flask + PostgreSQL + Redis cache (поиск книг).","Запуск IT- парка: бот Telegram (Python) + файл SQLite в объеме + панель администратора (индекс статического сайта).","Onlayn do‘kon (Uzum’da do‘koni bor brend): Node.js API + MongoDB + nginx teskari proksi.","Поликлиника: сайт очереди (Джанго) + PostgreSQL + контейнер для ежедневного резервного копирования.","Школа: Портал домашних задач (PHP + Apache) + MySQL + phpMyAdmin (только внутренний порт).","Сервис такси: API водителей (Go) + Redis (очередины) + PostgreSQL.","Фермерское хозяйство: Брокер SQL, принимающий данные с датчиков + Python Collector + InfluxDB и Grafana.","Спортивный клуб: система членства (Laravel) + MySQL + nginx + контейнер задач cron.","Turizm agentligi: bron qilish sayti (Next.js) + PostgreSQL + MinIO (rasmlar uchun obyekt saqlash).","Соседство: обращения Telegram-бот + отчеты PostgreSQL + Metabase.","Студенческое жилье: веб-приложение для распределения комнат (FastAPI) + PostgreSQL + Adminer (только внутреннее).","Кафе: сайт с QR-меню (статический nginx) + заказный API (Python) + Redis + служба уведомлений Telegram."]
+  ["Библиотека университета: веб-сайт на Flask + PostgreSQL + кэш Redis (поиск книг).","Стартап IT Park: Telegram-бот (Python) + файл SQLite в volume + панель администратора (статический сайт nginx).","Интернет-магазин (бренд с магазином на Uzum): API на Node.js + MongoDB + обратный прокси nginx.","Поликлиника: сайт записи в очередь (Django) + PostgreSQL + контейнер ежедневного резервного копирования.","Школа: портал домашних заданий (PHP + Apache) + MySQL + phpMyAdmin (только внутренний порт).","Служба такси: API водителей (Go) + Redis (очереди) + PostgreSQL.","Фермерское хозяйство: MQTT-брокер, принимающий данные датчиков + сборщик на Python + InfluxDB и Grafana.","Спортклуб: система членства (Laravel) + MySQL + nginx + контейнер cron-задач.","Турагентство: сайт бронирования (Next.js) + PostgreSQL + MinIO (объектное хранилище для изображений).","Махалля: Telegram-бот обращений + PostgreSQL + отчёты Metabase.","Студенческое общежитие: веб-приложение распределения комнат (FastAPI) + PostgreSQL + Adminer (только внутри).","Кафе: сайт QR-меню (статический nginx) + API заказов (Python) + Redis + служба уведомлений в Telegram."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (самостоятельная работа)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1662,7 +1662,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1785,7 +1785,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

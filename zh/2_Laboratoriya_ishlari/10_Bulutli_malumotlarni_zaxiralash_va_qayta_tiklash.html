@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/10_Bulutli_malumotlarni_zaxiralash_va_qayta_tiklash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/10_Bulutli_malumotlarni_zaxiralash_va_qayta_tiklash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/10_Bulutli_malumotlarni_zaxiralash_va_qayta_tiklash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/10_Bulutli_malumotlarni_zaxiralash_va_qayta_tiklash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/10_Bulutli_malumotlarni_zaxiralash_va_qayta_tiklash.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A10", "kind": "laboratoriya", "num": 10, "prog": "bulut", "title": "云数据的备份与恢复", "lead": "需要备份的那一天从不提前打招呼：磁盘烧坏、有人误删了表、勒索软件（ransomware）锁住服务器，或者整个区域中断。今天你将在模拟器中用“灾难”检验<b>3-2-1规则</b>、<b>RPO和RTO</b>以及完全、增量和差异备份，并在终端练习器中练习<b>restic</b>和磁盘快照。", "duration": "2 个学时（80 分钟）", "goals": ["解释3-2-1和3-2-1-1-0规则，并据此评估给定的备份方案", "根据业务需求确定RPO和RTO指标，并将其与备份计划和恢复速度联系起来", "从存储容量和恢复链方面比较完全备份、增量备份和差异备份", "配置保留期限（retention）和GFS轮换，并计算最早的恢复点", "在模拟器中演示不可变（immutable）备份和跨区域复制如何防范勒索软件和区域中断", "使用restic、rclone和云快照执行备份的创建、列出和恢复命令", "开展恢复测试，并将结果整理成报告"], "plan": ["云数据的备份与恢复"], "file": "10_Bulutli_malumotlarni_zaxiralash_va_qayta_tiklash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A10", "kind": "laboratoriya", "num": 10, "prog": "bulut", "title": "云数据的备份与恢复", "lead": "需要备份的那一天从不提前打招呼：磁盘烧坏、有人误删了表、勒索软件（ransomware）锁住服务器，或者整个区域中断。今天你将在模拟器中用“灾难”检验<b>3-2-1规则</b>、<b>RPO和RTO</b>以及完全、增量和差异备份，并在终端练习器中练习<b>restic</b>和磁盘快照。", "duration": "2课时（80分钟）", "goals": ["解释3-2-1和3-2-1-1-0规则，并据此评估给定的备份方案", "根据业务需求确定RPO和RTO指标，并将其与备份计划和恢复速度联系起来", "从存储容量和恢复链方面比较完全备份、增量备份和差异备份", "配置保留期限（retention）和GFS轮换，并计算最早的恢复点", "在模拟器中演示不可变（immutable）备份和跨区域复制如何防范勒索软件和区域中断", "使用restic、rclone和云快照执行备份的创建、列出和恢复命令", "开展恢复测试，并将结果整理成报告"], "plan": ["云数据的备份与恢复"], "file": "10_Bulutli_malumotlarni_zaxiralash_va_qayta_tiklash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -686,14 +686,14 @@ code{color:var(--accent)}
   <p class="lead-p">先自己说出定义，再翻开卡片。这些术语会在今天的模拟器和终端中反复出现。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"备份的时间","d":"数据的副本，可以与原始系统分开存储并可在需要时恢复. 同步不是备份：删除文件也会从同步副本中删除."},
-   {"t":"恢复点目标 （RPO）","d":"Ruxsat etilgan eng katta ma’lumot yo‘qotilishi, vaqt bilan o‘lchanadi. RPO = 1 soat — halokatda ko‘pi bilan oxirgi 1 soatlik o‘zgarishlar yo‘qolishi mumkin. Zaxira oralig‘i RPO dan katta bo‘lmasligi kerak."},
-   {"t":"恢复时间目标 （RTO）","d":"事故发生后服务需要恢复的最长时间取决于恢复速度，链条的长度和预制计划."},
-   {"t":"完整备份（full backup）","d":"所有数据的完整副本. 恢复是最简单的 （一个副本），但也是最耗费时间和空间的."},
-   {"t":"增量备份（incremental）","d":"最后一个是任何 （完全或增量） 备份之后的变化. 小而快速，但需要完整 + 所有后续增量的链接来恢复."},
-   {"t":"差异备份（differential）","d":"每天都会变大，但恢复只需要两个副本：完整+最后的微分."},
-   {"t":"Snapshot（瞬时副本）","d":"磁盘或虚拟机在特定时刻的状态. 在云端通常是增量存储和快速创建，但当你在某个帐户中使用快照时，它不应该是唯一的备份."},
-   {"t":"不变备份","d":"没有任何人，即使是管理员也无法在特定时间内更改或删除的对象锁 （WORM）. 基本防护勒索病毒."}
+   {"t":"备份（backup）","d":"与原系统分开保存、需要时可以恢复的数据副本。同步（sync）不是备份：删除的文件在同步副本中也会被删除。"},
+   {"t":"RPO（Recovery Point Objective，恢复点目标）","d":"以时间衡量的可接受最大数据丢失量。RPO = 1 小时表示灾难中最多丢失最近 1 小时的改动。备份间隔不应超过 RPO。"},
+   {"t":"RTO（Recovery Time Objective，恢复时间目标）","d":"灾难后服务必须恢复运行的最长时间。取决于恢复速度、链条长度和预案是否完备。"},
+   {"t":"完整备份（full backup）","d":"全部数据的完整副本。恢复最简单（一份副本），但占用空间和时间最多。"},
+   {"t":"增量备份（incremental）","d":"自上一次任意备份（完整或增量）以来的改动。体积小、速度快，但恢复需要完整备份加之后所有增量组成的链条。"},
+   {"t":"差异备份（differential）","d":"自上次完整备份以来的全部改动。它逐日增大，但恢复只需两份：完整备份和最新的差异备份。"},
+   {"t":"Snapshot（瞬时副本）","d":"磁盘或虚拟机在某一时刻的状态。在云中通常增量保存、创建很快。但放在同一账户内的快照不应是唯一备份。"},
+   {"t":"不可变备份（immutable backup）","d":"在规定期限内任何人（包括管理员）都不能修改或删除的副本（WORM、Object Lock）。抵御勒索软件的主要手段。"}
   ]
   </script></div>
 </section>
@@ -738,10 +738,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">云端备份工具</span><p>大型服务商提供集中式备份服务：例如 <b>AWS Backup</b>、<b>Azure Backup</b>，Google Cloud 中的磁盘快照与 Backup and DR 服务；Yandex Cloud 和本地服务商也提供磁盘快照与对象存储。开源工具有：<b>restic</b>（加密、去重备份）、<b>rclone</b>（与云存储之间复制和同步）、<b>rsync</b>（高效复制文件）。企业领域中专用备份平台（如 Veeam）也很普及。具体功能和价格请查阅服务商文档。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"与 Google Drive 或 OneDrive 同步的文件将被视为具有完整值的备份.","a":false,"e":"同步还可以同步解禁和加密. 版本历史记录有助，但需要独立的备份."},
-   {"s":"RPO = 4 soat bo‘lsa, zaxira kamida har 4 soatda olinishi kerak.","a":true,"e":"两个储备之间的间隔是事故中最严重的损失，不应超过RPO."},
-   {"s":"需要所有的差异副本才能从差别备份中恢复.","a":false,"e":"只有最后一个完整的和最后一个微分的副本是需要的.所有的链条都属于增量方法."},
-   {"s":"Administrator kaliti o‘g‘irlansa, oddiy zaxiralar ham o‘chirilishi mumkin; o‘zgarmas zaxira esa saqlanib qoladi.","a":true,"e":"目标锁 （合规模式） 不允许任何人删除，直到指定时间过去了."}]
+  [{"s":"与 Google Drive 或 OneDrive 同步的文件夹算得上合格的备份。","a":false,"e":"同步会把删除和加密也一并“同步”过去。版本历史有帮助，但仍需要单独、独立的备份。"},
+   {"s":"如果 RPO = 4 小时，就必须至少每 4 小时备份一次。","a":true,"e":"两次备份之间的间隔就是灾难中的最坏损失，它不应超过 RPO。"},
+   {"s":"用差异备份恢复需要所有的差异副本。","a":false,"e":"只需要最后一份完整备份和最后一份差异备份。需要全部环节链条的是增量方式。"},
+   {"s":"管理员密钥被盗后，普通备份也可能被删除，而不可变备份会保留下来。","a":true,"e":"Object Lock（compliance 模式）在规定期限到期前不允许任何人删除。"}]
   </script></div>
 </section>
 
@@ -816,13 +816,13 @@ code{color:var(--accent)}
     var w=document.getElementById('a10-sim'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var FULL=200, CH=10, SPEED=400, PRICE=0.02;
-    var MIS=[['m1','在磁盘故障中恢复丢失的数据不超过 1 小时'],['m2','在勒索软件攻击后恢复数据'],['m3','在区域中断时恢复服务 （RTO ≤ 4 小时）'],['m4','恢复已删除5天的文件'],['m5','Ransomware’dan tiklaning va oylik narx 20 $ dan oshmasin (shartli)'],['m6','只需一个设置即可从4种类型的故障恢复']];
+    var MIS=[['m1','从磁盘故障中恢复，数据丢失不超过 1 小时'],['m2','在勒索软件攻击后恢复数据'],['m3','区域中断时在 4 小时内恢复服务（RTO ≤ 4 小时）'],['m4','找回 5 天前删除的文件夹'],['m5','从勒索软件中恢复，且月费用不超过 20 $（假设）'],['m6','用同一套配置应对全部四类灾难']];
     var done={}, cfgWins={};
     function S(){return {sch:q('.a10-sch').value,R:+q('.a10-ret').value,dis:q('.a10-dis').value,xr:q('.a10-xr').checked,im:q('.a10-im').checked,H:+q('.a10-h').value};}
     function last(s,t){ if(t<0) return -1; return s.sch==='hi'?Math.floor(t):Math.floor(t/24)*24; }
     function chain(s,p){ var ws=Math.floor(p/168)*168, d=(p-ws)/24, c=[];
-      if(s.sch==='fd'){ c.push({n:'To‘liq ('+(p/24+1)+'-kun)',gb:FULL,o:0.1}); return c; }
-      c.push({n:'To‘liq ('+(ws/24+1)+'-kun)',gb:FULL,o:0.1});
+      if(s.sch==='fd'){ c.push({n:'完整备份（'+(p/24+1)+'-kun)',gb:FULL,o:0.1}); return c; }
+      c.push({n:'完整备份（'+(ws/24+1)+'-kun)',gb:FULL,o:0.1});
       if(s.sch==='wi'){ for(var k=1;k<=d;k++) c.push({n:'Ink '+(ws/24+1+k)+'-kun',gb:CH,o:0.1}); }
       if(s.sch==='wd' && d>0){ c.push({n:'Diff '+(ws/24+1+d)+'-kun ('+(d*CH)+' GB)',gb:d*CH,o:0.1}); }
       if(s.sch==='hi'){ var h=p-ws; for(var j=1;j<=h;j++) c.push({n:'Ink '+j+'-soat',gb:CH/24,o:0.02}); }
@@ -834,7 +834,7 @@ code{color:var(--accent)}
       else if(s.sch==='wd') g=(wk+1)*FULL+wk*210;
       else g=(wk+1)*FULL+s.R*CH+s.R*24*0.05;
       return s.xr?g*2:g; }
-    function cname(c){ if(c.length<=6) return c.map(function(x){return x.n;}).join(' + '); return c[0].n+' + '+(c.length-1)+' ta inkremental ('+c[1].n+' … '+c[c.length-1].n+')'; }
+    function cname(c){ if(c.length<=6) return c.map(function(x){return x.n;}).join(' + '); return c[0].n+' + '+(c.length-1)+' 个增量备份（'+c[1].n+' … '+c[c.length-1].n+')'; }
     function hrs(x){ return x.toFixed(1)+' soat'; }
     function dayname(h){ var D=['dushanba','seshanba','chorshanba','payshanba','juma','shanba','yakshanba']; var d=Math.floor(h/24); return '('+(d+1)+'-kun, '+D[d%7]+', '+(h%24)+':00)'; }
     function marks(s,H,p){ var tl=q('.a10-tl'), hs=''; function pos(t){return (t/336*100).toFixed(2)+'%';}
@@ -843,23 +843,23 @@ code{color:var(--accent)}
       if(p!==null && p>=0) hs+='<i class="p" style="left:'+pos(p)+'"></i>';
       hs+='<i class="x" style="left:'+pos(H)+'"></i>'; tl.innerHTML=hs; }
     function mis(){ var ul=q('.a10-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){ var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]]) c++; });
-      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.textContent=':ik-kubok: Barcha missiyalar bajarildi! Yakuniy sozlamani hisobotga yozing.'; ul.appendChild(li);} }
+      if(c===MIS.length){ var li=document.createElement('li'); li.className='ok'; li.textContent=':ik-kubok: 所有任务已完成！把最终配置写进报告。'; ul.appendChild(li);} }
     function upd(){ var s=S(); q('.a10-hr').textContent=s.H; q('.a10-day').textContent=dayname(s.H); var g=store(s); q('.a10-gb').textContent=g.toFixed(0)+' GB'; q('.a10-usd').textContent=(g*PRICE).toFixed(2)+' $'; marks(s,s.H,null); }
     function go(){ var s=S(), H=s.H, v=q('.a10-ver'), p=null, loss=null, rto=null, ok=false, txt='';
       var cost=store(s)*PRICE;
       if(s.dis==='disk'){ p=last(s,H); var c=chain(s,p); loss=H-p; rto=rt(c); ok=true;
-        txt=':ik-ok: Disk almashtirildi, ma’lumot zaxiradan tiklandi.\nTiklash nuqtasi: '+p+'需要的链条是： '+cname(c)+' ('+c.length+' ta nusxa).'; }
-      else if(s.dis==='del'){ if(H<121){ v.className='a10-ver bad'; v.textContent='关闭时间为 5 天 （120 小时） 前. 请设置灾难时钟至少为 121 .'; return; }
+        txt=':ik-ok: 磁盘已更换，数据已从备份恢复。\n恢复点： '+p+'小时处。所需链条： '+cname(c)+' ('+c.length+' 份副本）。'; }
+      else if(s.dis==='del'){ if(H<121){ v.className='a10-ver bad'; v.textContent='删除发生在 5 天（120 小时）前。请把灾难时刻至少设为 121。'; return; }
         p=last(s,H-120); var age=H-p;
-        if(age>s.R*24){ txt=':ik-xato: Kerakli nusxa saqlash muddati tugagani uchun allaqachon o‘chirilgan ('+Math.ceil(age/24)+' 需要每天的副本， retention '+s.R+' kun). Papka butunlay yo‘qoldi.\nSaboq: xatolar ko‘pincha kechikib aniqlanadi — retention shuni qoplashi kerak.'; p=null; }
-        else { var c2=chain(s,p); loss=(H-120)-p; rto=0.3; ok=true; txt=':ik-ok: Papka o‘chirilishidan oldingi holatda ('+p+'-soat) alohida tiklandi.\nZanjir: '+cname(c2)+'. Faqat bitta papka tiklangani uchun vaqt qisqa.'; } }
-      else if(s.dis==='ransom'){ if(!s.im){ txt=':ik-xato: Hujumchi administrator kaliti bilan avval zaxira omborini'+(s.xr?' 其他地区的副本':'')+' o‘chirdi, keyin ma’lumotlarni shifrladi. Tiklash imkonsiz.\nSaboq: boshqa regiondagi nusxa yetarli emas — u o‘zgarmas (immutable) bo‘lishi kerak.'; }
+        if(age>s.R*24){ txt=':ik-xato: 所需副本因保存期限到期已被删除（'+Math.ceil(age/24)+' 天前的副本是需要的，而 retention 为 '+s.R+' 天）。文件夹彻底丢失。\n教训：错误常常发现得很晚，retention 必须能覆盖这一点。'; p=null; }
+        else { var c2=chain(s,p); loss=(H-120)-p; rto=0.3; ok=true; txt=':ik-ok: 文件夹已恢复到删除前的状态（'+p+'时）已单独恢复。\n链条： '+cname(c2)+'。由于只恢复了一个文件夹，用时很短。'; } }
+      else if(s.dis==='ransom'){ if(!s.im){ txt=':ik-xato: 攻击者用管理员密钥首先对备份仓库'+(s.xr?' 以及另一区域中的副本':'')+' 下手并全部删除，然后加密了数据。无法恢复。\n教训：只在另一区域放副本还不够，副本必须是不可变的（immutable）。'; }
         else { p=last(s,H-30);
-          if(p<0){ txt=':ik-xato: Virus kuzatuv boshlanishidan oldin kirgan — toza nusxa yo‘q. Halokat soatini oshiring.'; p=null; }
-          else if(H-p>s.R*24){ txt=':ik-xato: Toza nusxa qulf muddati va retention tugagani uchun o‘chirilgan. Retentionni oshiring.'; p=null; }
-          else { var c3=chain(s,p); loss=H-p; rto=rt(c3)+2; ok=true; txt=':ik-ok: Zaxiralarni o‘chirishga urinish rad etildi (Object Lock). Virus 30 soat yashirin turgani uchun undan oldingi toza nusxa tanlandi: '+p+'-soat.\nZanjir: '+cname(c3)+'. Toza muhit tayyorlash uchun +2 soat qo‘shildi.'; } } }
-      else if(s.dis==='region'){ if(!s.xr){ p=null; rto=36; txt=':ik-xato: Asosiy region uzildi, zaxiralar ham o‘sha regionda. Region qayta ishlashini kutishga to‘g‘ri keladi (shartli 36+ soat). SLA buzildi.\nSaboq: kamida bitta nusxa boshqa regionda bo‘lsin.'; }
-        else { p=last(s,H-1); var c4=chain(s,p); loss=H-p; rto=rt(c4)+1; ok=true; txt=':ik-ok: Ikkinchi regiondagi nusxadan yangi server ko‘tarildi, DNS yangi manzilga yo‘naltirildi (+1 soat).\nNusxalash ~1 soat kechikadi, shuning uchun tiklash nuqtasi: '+p+'-soat. Zanjir: '+cname(c4)+'.'; } }
+          if(p<0){ txt=':ik-xato: 病毒在开始监控之前就已侵入，没有干净副本。请增大灾难时刻。'; p=null; }
+          else if(H-p>s.R*24){ txt=':ik-xato: 干净副本因锁定期和 retention 到期已被删除。请增大 retention。'; p=null; }
+          else { var c3=chain(s,p); loss=H-p; rto=rt(c3)+2; ok=true; txt=':ik-ok: 删除备份的企图被拒绝（Object Lock）。由于病毒潜伏了 30 小时，选用了更早的干净副本： '+p+'-soat.\nZanjir: '+cname(c3)+'。为准备干净环境增加了 2 小时。'; } } }
+      else if(s.dis==='region'){ if(!s.xr){ p=null; rto=36; txt=':ik-xato: 主区域中断，备份也在同一区域。只能等区域恢复（假设 36 小时以上）。SLA 被违反。\n教训：至少要有一份副本在其他区域。'; }
+        else { p=last(s,H-1); var c4=chain(s,p); loss=H-p; rto=rt(c4)+1; ok=true; txt=':ik-ok: 已用第二区域的副本启动新服务器，DNS 指向新地址（+1 小时）。\n复制约滞后 1 小时，因此恢复点为： '+p+'时。链条： '+cname(c4)+'.'; } }
       q('.a10-loss').textContent=loss===null?'—':(loss+' soat'); q('.a10-rto').textContent=rto===null?'—':hrs(rto)+(ok?'':'+');
       v.className='a10-ver '+(ok?'ok':'bad'); v.textContent=txt; marks(s,H,p);
       if(ok){ if(s.dis==='disk' && loss<=1) done.m1=true; if(s.dis==='ransom'){ done.m2=true; if(cost<=20) done.m5=true; } if(s.dis==='region' && rto<=4) done.m3=true; if(s.dis==='del') done.m4=true;
@@ -883,80 +883,80 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a10-cli'); if(!w) return;
     var scr=w.querySelector('.a10-scr'), inp=w.querySelector('.a10-cmd');
-    var T=[['init','<code>restic -r /mnt/zaxira/hemis init</code> 创建一个仓库'],['b1','<code>restic -r … backup /var/lib/hemis</code> 第一个备份'],['b2','再一次 <code>backup</code> 查看复制'],['snap','<code>restic -r … snapshots</code> 副本列表'],['rest','<code>restic -r … restore latest --target /tmp/tiklash</code>'],['forget','<code>restic -r … forget --keep-daily 7 --keep-weekly 4 --prune</code>'],['check','<code>restic -r … check</code> 仓库整体性'],['csnap','<code>aws ec2 create-snapshot --volume-id vol-0a1b2c3d4e5f60718</code>'],['copy','<code>aws ec2 copy-snapshot --source-region eu-central-1 --source-snapshot-id SNAP --region eu-north-1</code>']];
+    var T=[['init','<code>restic -r /mnt/zaxira/hemis init</code> 创建一个仓库'],['b1','<code>restic -r … backup /var/lib/hemis</code> — 第一次备份'],['b2','再执行一次 <code>backup</code>，观察去重'],['snap','<code>restic -r … snapshots</code> — 副本列表'],['rest','<code>restic -r … restore latest --target /tmp/tiklash</code>'],['forget','<code>restic -r … forget --keep-daily 7 --keep-weekly 4 --prune</code>'],['check','<code>restic -r … check</code> — 仓库完整性'],['csnap','<code>aws ec2 create-snapshot --volume-id vol-0a1b2c3d4e5f60718</code>'],['copy','<code>aws ec2 copy-snapshot --source-region eu-central-1 --source-snapshot-id SNAP --region eu-north-1</code>']];
     var done={}, repo=null, snaps=[], sid=null, n=0;
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a10-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Hammasi bajarildi — zaxira, tiklash va regionlararo nusxa tayyor!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a10-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 全部完成，备份、恢复和跨区域副本均已就绪！'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function hex(k){var s='',h='0123456789abcdef'; for(var i=0;i<k;i++) s+=h[Math.floor(Math.random()*16)]; return s;}
     function opt(a,name){var i=a.indexOf(name); return i>=0&&i+1<a.length?a[i+1]:null;}
     function restic(a,raw){
       if(a[1]==='version'){out('restic 0.17.x compiled with go (trenajor)');return;}
       var r=opt(a,'-r')||opt(a,'--repo');
-      if(!r){out('致命： 请指定仓库位置 （-r 或 --repository-file）');return;}
+      if(!r){out('Fatal: Please specify repository location (-r or --repository-file)');return;}
       var rest=a.filter(function(x,i){return !(x==='-r'||x==='--repo'||a[i-1]==='-r'||a[i-1]==='--repo');});
       var cmd=rest[1];
-      if(cmd==='init'){ if(repo===r){out('在Fatal： 创建存储库 '+r+' 失败了：配置文件已经存在');return;}
-        if(!/^(\/|s3:|rclone:|sftp:|[A-Za-z]:\\)/.test(r)){out('(trenajor) Ombor manzili mutlaq yo‘l (/mnt/…) yoki s3:, rclone:, sftp: bilan boshlansin.');return;}
-        repo=r; out('创建了复式存储库 '+hex(10)+' at '+r+'\n\nPlease note that knowledge of your password is required to access\nthe repository. Losing your password means that your data is\nirrecoverably lost.'); ok('init'); return; }
-      if(repo!==r){out('致命：无法打开配置文件 '+r+'/config: no such file or directory\nIs there a repository at the following location?\n'+r);return;}
-      if(cmd==='backup'){ var p=rest[2]; if(!p||p.charAt(0)!=='/'){out('致命：没有备份，请指定源文件/地址');return;}
+      if(cmd==='init'){ if(repo===r){out('Fatal: create repository at '+r+' failed: config file already exists');return;}
+        if(!/^(\/|s3:|rclone:|sftp:|[A-Za-z]:\\)/.test(r)){out('（模拟器）仓库地址应为绝对路径（/mnt/…），或以 s3:、rclone:、sftp: 开头。');return;}
+        repo=r; out('created restic repository '+hex(10)+' at '+r+'\n\nPlease note that knowledge of your password is required to access\nthe repository. Losing your password means that your data is\nirrecoverably lost.'); ok('init'); return; }
+      if(repo!==r){out('Fatal: unable to open config file: Stat: stat '+r+'/config: no such file or directory\nIs there a repository at the following location?\n'+r);return;}
+      if(cmd==='backup'){ var p=rest[2]; if(!p||p.charAt(0)!=='/'){out('Fatal: nothing to backup, please specify source files/dirs');return;}
         var id=hex(8); n++;
         if(n===1){out('no parent snapshot found, will read all files\n\nFiles:        1240 new,     0 changed,     0 unmodified\nDirs:           86 new,     0 changed,     0 unmodified\nAdded to the repository: 2.143 GiB (1.507 GiB stored)\n\nprocessed 1240 files, 2.381 GiB in 0:41\nsnapshot '+id+' saved'); ok('b1');}
-        else {out('使用父快照 '+snaps[snaps.length-1].id+'\n\nFiles:           3 new,    12 changed,  1225 unmodified\nDirs:            0 new,     4 changed,    82 unmodified\nAdded to the repository: 18.412 MiB (9.871 MiB stored)\n\nprocessed 1240 files, 2.390 GiB in 0:03\nsnapshot '+id+' saved\n(trenajor) Diqqat: faqat o‘zgargan qismlar qo‘shildi — bu deduplikatsiya.'); ok('b2');}
+        else {out('using parent snapshot '+snaps[snaps.length-1].id+'\n\nFiles:           3 new,    12 changed,  1225 unmodified\nDirs:            0 new,     4 changed,    82 unmodified\nAdded to the repository: 18.412 MiB (9.871 MiB stored)\n\nprocessed 1240 files, 2.390 GiB in 0:03\nsnapshot '+id+' saved\n（模拟器）注意：只添加了发生变化的部分，这就是去重。'); ok('b2');}
         snaps.push({id:id,t:'2026-11-2'+(Math.min(n,9))+' 0'+(n%10)+':00:00',p:p}); return; }
       if(cmd==='snapshots'){ if(!snaps.length){out('repository '+r+' opened\nNo snapshots found.');return;}
         var s='ID        Time                 Host        Tags        Paths\n---------------------------------------------------------------\n';
         snaps.forEach(function(x){s+=x.id+'  '+x.t+'  hemis-db                '+x.p+'\n';}); s+='---------------------------------------------------------------\n'+snaps.length+' snapshots'; out(s); ok('snap'); return; }
       if(cmd==='restore'){ var which=rest[2], tg=opt(rest,'--target');
-        if(!which){out('致命：没有指定的快照ID，指定快照ID或使用特殊ID"最新"');return;}
+        if(!which){out('Fatal: no snapshot ID specified, specify snapshot ID or use special ID "latest"');return;}
         var f=null; if(which==='latest') f=snaps[snaps.length-1]; else snaps.forEach(function(x){ if(x.id.indexOf(which)===0) f=x; });
-        if(!f){out('致命：未能找到快照：没有匹配的ID为前 "'+which+'"');return;}
-        if(!tg){out('致命： 请指定一个要恢复的目录到 （--target）');return;}
-        if(tg===f.p){out('(trenajor) To‘xtang! Asl papka ustiga tiklash hozirgi ma’lumotlarni ustidan yozadi. Avval alohida papkaga tiklang, masalan --target /tmp/tiklash.');return;}
-        out('restoring <Snapshot '+f.id+' of ['+f.p+'] at '+f.t+'> to '+tg+'\nSummary: Restored 1326 files/dirs (2.390 GiB) in 0:37\n(trenajor) Endi asl va tiklangan papkani solishtiring: diff -r yoki sha256sum.'); ok('rest'); return; }
+        if(!f){out('Fatal: failed to find snapshot: no matching ID found for prefix "'+which+'"');return;}
+        if(!tg){out('Fatal: Please specify a directory to restore to (--target)');return;}
+        if(tg===f.p){out('（模拟器）停！恢复到原文件夹会覆盖现有数据。请先恢复到单独的文件夹，如 --target /tmp/tiklash。');return;}
+        out('restoring <Snapshot '+f.id+' of ['+f.p+'] at '+f.t+'> to '+tg+'\nSummary: Restored 1326 files/dirs (2.390 GiB) in 0:37\n（模拟器）现在比较原文件夹和恢复的文件夹：diff -r 或 sha256sum。'); ok('rest'); return; }
       if(cmd==='forget'){ var keep=rest.filter(function(x){return /^--keep-(last|hourly|daily|weekly|monthly|yearly)$/.test(x);});
-        if(!keep.length){out('(trenajor) forget uchun saqlash siyosati kerak: --keep-daily 7 --keep-weekly 4 --keep-monthly 12 …');return;}
-        var bad=keep.some(function(k){var v=opt(rest,k); return !v||!/^[0-9]+$/.test(v);}); if(bad){out('Fatal： invalid参数： --keep-* 值必须是一个整数');return;}
-        out('应用策略： keep '+keep.map(function(k){return opt(rest,k)+' '+k.replace('--keep-','');}).join(', ')+' snapshots\nkeep '+snaps.length+' snapshots\n'+(rest.indexOf('--prune')>=0?'\n[0:00] 100.00%  pack files checked\nthis removes 0 B of unused data\n':'(trenajor) --prune qo‘shilmasa, keraksiz ma’lumot diskdan o‘chirilmaydi — faqat ro‘yxatdan chiqadi.'));
+        if(!keep.length){out('（模拟器）forget 需要保留策略：--keep-daily 7 --keep-weekly 4 --keep-monthly 12 …');return;}
+        var bad=keep.some(function(k){var v=opt(rest,k); return !v||!/^[0-9]+$/.test(v);}); if(bad){out('Fatal: invalid argument: --keep-* 的值必须是整数');return;}
+        out('Applying Policy: keep '+keep.map(function(k){return opt(rest,k)+' '+k.replace('--keep-','');}).join(', ')+' snapshots\nkeep '+snaps.length+' snapshots\n'+(rest.indexOf('--prune')>=0?'\n[0:00] 100.00%  pack files checked\nthis removes 0 B of unused data\n':'（模拟器）不加 --prune，无用数据不会从磁盘删除，只是从列表中移除。'));
         if(rest.indexOf('--prune')>=0) ok('forget'); return; }
       if(cmd==='check'){out('using temporary cache\nload indexes\ncheck all packs\ncheck snapshots, trees and blobs\n[0:01] 100.00%  '+snaps.length+' / '+snaps.length+' snapshots\nno errors were found'); ok('check'); return; }
-      out('(trenajor) restic buyrug‘i tanilmadi: init, backup, snapshots, restore, forget, check, version.');
+      out('（模拟器）无法识别的 restic 命令。可用：init、backup、snapshots、restore、forget、check、version。');
     }
     function aws(a){
-      if(a[1]!=='ec2'){out('(trenajor) Faqat aws ec2 create-snapshot / describe-snapshots / copy-snapshot buyruqlari mavjud.');return;}
-      if(a[2]==='create-snapshot'){ var v=opt(a,'--volume-id'); if(!v){out('aws： error： 需要以下参数： --volume-id');return;}
-        if(!/^vol-[0-9a-f]{8,17}$/.test(v)){out('发生错误 （无效参数值）： Value （'+v+') for parameter volumeId is invalid. Expected: \'vol-...\'.');return;}
-        sid='snap-0'+hex(16); out('{\n    "Description": "",\n    "SnapshotId": "'+sid+'",\n    "VolumeId": "'+v+'",\n    "State": "pending",\n    "VolumeSize": 50,\n    "Encrypted": true\n}\n(trenajor) SnapshotId ni nusxalab oling — copy-snapshot uchun kerak.'); ok('csnap'); return; }
+      if(a[1]!=='ec2'){out('（模拟器）仅支持 aws ec2 create-snapshot / describe-snapshots / copy-snapshot 命令。');return;}
+      if(a[2]==='create-snapshot'){ var v=opt(a,'--volume-id'); if(!v){out('aws: error: the following arguments are required: --volume-id');return;}
+        if(!/^vol-[0-9a-f]{8,17}$/.test(v)){out('An error occurred (InvalidParameterValue): Value ('+v+') for parameter volumeId is invalid. Expected: \'vol-...\'.');return;}
+        sid='snap-0'+hex(16); out('{\n    "Description": "",\n    "SnapshotId": "'+sid+'",\n    "VolumeId": "'+v+'",\n    "State": "pending",\n    "VolumeSize": 50,\n    "Encrypted": true\n}\n（模拟器）请复制 SnapshotId，copy-snapshot 要用到它。'); ok('csnap'); return; }
       if(a[2]==='describe-snapshots'){ if(!sid){out('{\n    "Snapshots": []\n}');return;} out('{\n    "Snapshots": [\n        {\n            "SnapshotId": "'+sid+'",\n            "State": "completed",\n            "Progress": "100%",\n            "VolumeSize": 50,\n            "Encrypted": true\n        }\n    ]\n}'); return; }
       if(a[2]==='copy-snapshot'){ var sr=opt(a,'--source-region'), ss=opt(a,'--source-snapshot-id'), rg=opt(a,'--region');
-        if(!sr||!ss){out('aws：错误：需要以下参数： --source-region， --source-snapshot-id');return;}
+        if(!sr||!ss){out('aws: error: the following arguments are required: --source-region, --source-snapshot-id');return;}
         if(!sid||ss!==sid){out('An error occurred (InvalidSnapshot.NotFound): The snapshot \''+ss+'\' does not exist.');return;}
-        if(!rg){out('(trenajor) Nusxa qaysi regionga borishini --region bilan ko‘rsating (masalan, eu-north-1).');return;}
-        if(rg===sr){out('(trenajor) Nusxa o‘sha regionga qilinyapti — region uzilishidan himoya bermaydi. Boshqa region tanlang.');return;}
-        out('{\n    "SnapshotId": "snap-0'+hex(16)+'"\n}\n(trenajor) Nusxa '+rg+' 现在我们已经完成了3-2-1中的"1在其他地方".'); ok('copy'); return; }
-      out('(trenajor) Bu ec2 buyrug‘i trenajorda yo‘q.');
+        if(!rg){out('（模拟器）请用 --region 指定副本要放到哪个区域（如 eu-north-1）。');return;}
+        if(rg===sr){out('（模拟器）副本复制到了同一区域，无法防范区域中断。请选择其他区域。');return;}
+        out('{\n    "SnapshotId": "snap-0'+hex(16)+'"\n}\n(trenajor) Nusxa '+rg+' 区域中正在创建副本。现在 3-2-1 中的“1 份异地”已经做到。'); ok('copy'); return; }
+      out('（模拟器）模拟器中没有该 ec2 命令。');
     }
     function run(c){ out('admin@hemis-db:~$ '+c); var s=c.trim().replace(/\s+/g,' '); if(!s) return;
       var a=s.split(' ').map(function(x){return x.replace(/^["']|["']$/g,'');});
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('restic -r OMBOR init | backup /YO‘L | snapshots | restore latest|ID --target PAPKA | forget --keep-daily N [--keep-weekly N] --prune | check | restic version\naws ec2 create-snapshot --volume-id vol-… | aws ec2 describe-snapshots --owner-ids self | aws ec2 copy-snapshot --source-region R1 --source-snapshot-id snap-… --region R2\nclear');return;}
+      if(s==='help'){out('restic -r 仓库 init | backup /路径 | snapshots | restore latest|ID --target 文件夹 | forget --keep-daily N [--keep-weekly N] --prune | check | restic version\naws ec2 create-snapshot --volume-id vol-… | aws ec2 describe-snapshots --owner-ids self | aws ec2 copy-snapshot --source-region R1 --source-snapshot-id snap-… --region R2\nclear');return;}
       if(a[0]==='restic'){restic(a,s);return;} if(a[0]==='aws'){aws(a);return;}
       if(a[0]==='ls'){out('hemis  backup.log');return;}
-      out('bash: '+a[0]+': command not found  (trenajor: help)'); }
+      out('bash: '+a[0]+': command not found  （模拟器：help）'); }
     function go(){ run(inp.value); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
     w.querySelector('.a10-run').addEventListener('click',go);
-    out('备份训练器. 服务器： hemis-db （有条件）. 按顺序执行任务. 帮助： help'); tasks();
+    out('备份模拟器。服务器：hemis-db（假设）。请按顺序完成任务。帮助：help'); tasks();
   })();
   </script>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"同步和删除","task":"<p>学生将自己的论文写入笔记本电脑的文件，该文件会自动同步到云端.有一天他错误地删除了整个文件.</p>","predict":{"q":"云端的副本呢？","o":["它会存储在云端，因为它是备份.","也可以从云端关闭 （但可能会暂时存储 Savat/版本历史）","自动拒绝云关闭","云端副本增长一倍"],"a":1},"result":"同步复制也可以删除","why":"同步将两个位置保持在相同的状态中. 删除也会被移动. 只能暂时保存篮子和版本历史记录.","more":"因此，除了同步之外，还需要独立的版本备份 （比较实验室9）."},
-   {"t":"增量链中断","task":"<p>星期天是全备份，周一到周六是增量备份. 星期日的增量备份文件有问题 （无法读取）. 星期五是一场灾难.</p>","predict":{"q":"如何才能恢复安全？","o":["Juma holatigacha","Seshanba holatigacha","仅限周日状态","没有状态"],"a":1},"result":"截至周二末","why":"增量副本链：如果没有星期三的节点，周四和周五的副本将无法使用.","more":"在微分图表中，星期四的微分是不依赖于周三的. <code>check</code> 恢复测试可以预测链条的破裂."},
-   {"t":"Snapshot qayerda?","task":"<p>公司每小时都会拍摄一个磁盘快照，然后将其存储在特定区域的云计算帐户中.</p>","predict":{"q":"Snapshotlar xavfsizmi?","o":["是的，无法删除快照","不，使用管理员权限也可以删除它们","只有偶数小时才会关闭","截图只能在提供者允许的情况下删除"],"a":1},"result":"Xavf ostida","why":"简单的快照可能会被帐户所有者 （或窃取密钥的人） 删除.","more":"解决方案：单独备份，删除保护 （如对象锁，备份保险库锁），MFA和最小权限."},
-   {"t":"RPO hisob-kitobi","task":"<p>Payme-ga o‘xshash to‘lov xizmatining hisobot bazasi har 6 soatda zaxiralanadi: 00:00, 06:00, 12:00, 18:00. Server 17:40 da ishdan chiqdi.</p>","predict":{"q":"有多少时间的数据会丢失？","o":["40 daqiqa","5 soat 40 daqiqa","6 soat","Hech qancha"],"a":1},"result":"5 soat 40 daqiqa (12:00 dan 17:40 gacha)","why":"Oxirgi zaxira 12:00 da olingan; undan keyingi hamma o‘zgarish yo‘qoladi.","more":"最糟糕的情况是损失等于备份时间 （6小时）. 支付系统不接受这一点，因为它们使用交易日志和同步复制."}]
+  [{"t":"同步与删除","task":"<p>学生在笔记本的一个文件夹中写毕业论文，该文件夹自动同步到云盘。一天他误删了整个文件夹。</p>","predict":{"q":"云端的副本会怎样？","o":["会留在云端，因为那是备份","云端也会删除（但可能暂时留在回收站或版本历史中）","云端自动拒绝删除","云端副本增加一倍"],"a":1},"result":"同步副本也会被删除","why":"同步让两处保持一致，删除也会传递。只有回收站和版本历史能暂时补救。","more":"因此除了同步，还需要单独的带版本备份（与实验课 9 对比）。"},
+   {"t":"增量链断裂","task":"<p>周日做完整备份，周一到周六做增量备份。周三的增量文件损坏（无法读取）。周五发生了灾难。</p>","predict":{"q":"最多能可靠恢复到哪个状态？","o":["恢复到周五的状态","恢复到周二的状态","只能到周日的状态","任何状态都不行"],"a":1},"result":"到周二结束时的状态","why":"增量副本是链式的：缺少周三这一环，周四和周五的副本就无法应用。","more":"在差异备份方案中，周四的差异备份不依赖周三。定期执行 <code>check</code> 和恢复测试能提前发现链条损坏。"},
+   {"t":"快照在哪里？","task":"<p>公司每小时做一次磁盘快照。快照保存在同一云账户、同一区域。攻击者盗取了管理员密钥。</p>","predict":{"q":"快照安全吗？","o":["安全，快照无法删除","不安全，有管理员权限也能删除它们","只有偶数小时的会被删除","快照只有经提供商许可才能删除"],"a":1},"result":"处于风险中","why":"普通快照可以被账户所有者（或盗走密钥的人）删除。","more":"解决办法：复制到单独的备份账户、防删除保护（如 Object Lock、backup vault lock）、MFA 和最小权限。"},
+   {"t":"RPO 计算","task":"<p>一个类似 Payme 的支付服务，其报表数据库每 6 小时备份一次：00:00、06:00、12:00、18:00。服务器在 17:40 发生故障。</p>","predict":{"q":"会丢失多长时间的数据？","o":["40 分钟","5 小时 40 分钟","6 小时","一点也不会"],"a":1},"result":"5 小时 40 分钟（从 12:00 到 17:40）","why":"最后一次备份在 12:00 完成，此后的所有改动都会丢失。","more":"最坏情况下丢失量等于备份间隔（6 小时）。支付系统无法接受，那里使用事务日志和同步复制。"}]
   </script></div>
 </section>
 
@@ -966,12 +966,12 @@ code{color:var(--accent)}
 
   <h3>1. 灾难后的恢复步骤</h3>
   <div class="w-order" data-title="勒索软件攻击后的正确恢复顺序"><script type="application/json">
-  ["从网络中断受损服务器 （隔离）","取消攻击者使用的密码和密钥并创建新的","确定感染的时间并选择之前的清洁备份","在清洁环境 （新的机器或新帐户） 中恢复备份","检查恢复数据的完整性","重新向用户开放服务并加强监控","创建事件报告并更新备份计划"]
+  ["把受感染的服务器从网络中隔离","吊销攻击者使用过的密钥和密码并创建新的","确定感染开始时间，选择此前的干净备份","在干净环境（新虚拟机或新账户）中恢复备份","检查恢复数据的完整性和完备性","重新向用户开放服务并加强监控","撰写事件报告并更新备份计划"]
   </script></div>
 
   <h3>2. 术语 ↔ 定义</h3>
   <div class="w-match" data-title="找出匹配的组合"><script type="application/json">
-  [["RPO","我们同意数据丢失的时间"],["RTO","服务需要多长时间才能恢复"],["Inkremental zaxira","最后备份之后的更改"],["Differensial zaxira","自最后一个完整备份以来的所有更改"],["Object Lock","在过期之前无法删除副本"],["GFS aylanishi","存储日期，周日和月份的不同期限"],["Snapshot","磁盘或VM当前状态"],["restic 忘记 --prune 在","删除非策略副本以释放空间"]]
+  [["RPO","我们能接受丢失多长时间的数据"],["RTO","服务必须多久恢复运行"],["增量备份","自上一次任意备份以来的改动"],["差异备份","自上次完整备份以来的全部改动"],["Object Lock","期限届满前副本无法删除"],["GFS 轮换","按不同期限保存每日、每周和每月副本"],["快照（Snapshot）","磁盘或虚拟机某一时刻的状态"],["restic forget --prune","删除策略之外的副本并释放空间"]]
   </script></div>
 
   <h3>3. 实际损失与 RPO</h3>
@@ -981,7 +981,7 @@ n = int(input())
 t = int(input())
 r = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"60\n135\n60","out":"Yo‘qotildi: 15 daqiqa\nEng yomon holat: 60 daqiqa\nRPO bajariladi"},{"in":"360\n1060\n60","out":"Yo‘qotildi: 340 daqiqa\nEng yomon holat: 360 daqiqa\nRPO buzilishi mumkin"},{"in":"30\n90\n60","out":"Yo‘qotildi: 0 daqiqa\nEng yomon holat: 30 daqiqa\nRPO bajariladi","nom":"aynan zaxira paytida"},{"in":"240\n239\n240","out":"Yo‘qotildi: 239 daqiqa\nEng yomon holat: 240 daqiqa\nRPO bajariladi","nom":"chegara N = R"}]</script>
+  <script type="application/json" class="testlar">[{"in":"60\n135\n60","out":"Yo‘qotildi: 15 daqiqa\nEng yomon holat: 60 daqiqa\nRPO bajariladi"},{"in":"360\n1060\n60","out":"Yo‘qotildi: 340 daqiqa\nEng yomon holat: 360 daqiqa\nRPO buzilishi mumkin"},{"in":"30\n90\n60","out":"Yo‘qotildi: 0 daqiqa\nEng yomon holat: 30 daqiqa\nRPO bajariladi","nom":"恰在备份时刻"},{"in":"240\n239\n240","out":"Yo‘qotildi: 239 daqiqa\nEng yomon holat: 240 daqiqa\nRPO bajariladi","nom":"边界值 N = R"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 t = int(input())
@@ -1001,7 +1001,7 @@ f = int(input())
 c = int(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n10\n6","out":"Inkremental: 260 GB\nDifferensial: 410 GB"},{"in":"50\n5\n0","out":"Inkremental: 50 GB\nDifferensial: 50 GB","nom":"faqat to‘liq"},{"in":"1000\n20\n29","out":"Inkremental: 1580 GB\nDifferensial: 9700 GB","nom":"oylik zanjir"},{"in":"80\n4\n1","out":"Inkremental: 84 GB\nDifferensial: 84 GB","nom":"1 kun — farq yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n10\n6","out":"Inkremental: 260 GB\nDifferensial: 410 GB"},{"in":"50\n5\n0","out":"Inkremental: 50 GB\nDifferensial: 50 GB","nom":"仅完全备份"},{"in":"1000\n20\n29","out":"Inkremental: 1580 GB\nDifferensial: 9700 GB","nom":"月度备份链"},{"in":"80\n4\n1","out":"Inkremental: 84 GB\nDifferensial: 84 GB","nom":"1 天——没有区别"}]</script>
   <script type="text/plain" class="yechim">
 f = int(input())
 c = int(input())
@@ -1016,7 +1016,7 @@ print(f"Differensial: {f + c * n * (n + 1) // 2} GB")
 d = int(input())
 tur = input().strip()
   </script>
-  <script type="application/json" class="testlar">[{"in":"4\ninc","out":"Kerak: F, I2, I3, I4\nSoni: 4"},{"in":"4\ndiff","out":"Kerak: F, D4\nSoni: 2"},{"in":"1\ninc","out":"Kerak: F\nSoni: 1","nom":"faqat to‘liq"},{"in":"1\ndiff","out":"Kerak: F\nSoni: 1"},{"in":"7\ninc","out":"Kerak: F, I2, I3, I4, I5, I6, I7\nSoni: 7"},{"in":"2\ndiff","out":"Kerak: F, D2\nSoni: 2"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4\ninc","out":"Kerak: F, I2, I3, I4\nSoni: 4"},{"in":"4\ndiff","out":"Kerak: F, D4\nSoni: 2"},{"in":"1\ninc","out":"Kerak: F\nSoni: 1","nom":"仅完全备份"},{"in":"1\ndiff","out":"Kerak: F\nSoni: 1"},{"in":"7\ninc","out":"Kerak: F, I2, I3, I4, I5, I6, I7\nSoni: 7"},{"in":"2\ndiff","out":"Kerak: F, D2\nSoni: 2"}]</script>
   <script type="text/plain" class="yechim">
 d = int(input())
 tur = input().strip()
@@ -1036,7 +1036,7 @@ print(f"Soni: {len(kerak)}")
   <script type="text/plain" class="kod">
 d, w, m, y = map(int, input().split())
   </script>
-  <script type="application/json" class="testlar">[{"in":"7 4 12 0","out":"Jami nuqtalar: 23\nEng eski nuqta: 360 kun"},{"in":"14 0 0 0","out":"Jami nuqtalar: 14\nEng eski nuqta: 14 kun","nom":"faqat kunlik"},{"in":"7 4 0 0","out":"Jami nuqtalar: 11\nEng eski nuqta: 28 kun"},{"in":"7 4 12 3","out":"Jami nuqtalar: 26\nEng eski nuqta: 1095 kun"},{"in":"30 8 6 1","out":"Jami nuqtalar: 45\nEng eski nuqta: 365 kun"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7 4 12 0","out":"Jami nuqtalar: 23\nEng eski nuqta: 360 kun"},{"in":"14 0 0 0","out":"Jami nuqtalar: 14\nEng eski nuqta: 14 kun","nom":"仅每日备份"},{"in":"7 4 0 0","out":"Jami nuqtalar: 11\nEng eski nuqta: 28 kun"},{"in":"7 4 12 3","out":"Jami nuqtalar: 26\nEng eski nuqta: 1095 kun"},{"in":"30 8 6 1","out":"Jami nuqtalar: 45\nEng eski nuqta: 365 kun"}]</script>
   <script type="text/plain" class="yechim">
 d, w, m, y = map(int, input().split())
 print(f"Jami nuqtalar: {d + w + m + y}")
@@ -1051,7 +1051,7 @@ hajm = int(input())
 tezlik = int(input())
 rto = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n100\n1","out":"Tiklash vaqti: 0 soat 35 daqiqa\nRTO bajariladi"},{"in":"500\n50\n2","out":"Tiklash vaqti: 2 soat 51 daqiqa\nRTO buziladi"},{"in":"1024\n200\n4","out":"Tiklash vaqti: 1 soat 28 daqiqa\nRTO bajariladi"},{"in":"60\n1024\n1","out":"Tiklash vaqti: 0 soat 1 daqiqa\nRTO bajariladi","nom":"juda tez kanal"},{"in":"450\n128\n1","out":"Tiklash vaqti: 1 soat 0 daqiqa\nRTO bajariladi","nom":"aynan 60 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n100\n1","out":"Tiklash vaqti: 0 soat 35 daqiqa\nRTO bajariladi"},{"in":"500\n50\n2","out":"Tiklash vaqti: 2 soat 51 daqiqa\nRTO buziladi"},{"in":"1024\n200\n4","out":"Tiklash vaqti: 1 soat 28 daqiqa\nRTO bajariladi"},{"in":"60\n1024\n1","out":"Tiklash vaqti: 0 soat 1 daqiqa\nRTO bajariladi","nom":"超高速链路"},{"in":"450\n128\n1","out":"Tiklash vaqti: 1 soat 0 daqiqa\nRTO bajariladi","nom":"恰好 60 分钟"}]</script>
   <script type="text/plain" class="yechim">
 import math
 hajm = int(input())
@@ -1070,7 +1070,7 @@ else:
   <script type="text/plain" class="kod">
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"3\nasl ssd lokal\nsnapshot ssd lokal\nbucket obyekt tashqi","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: ha\nNatija: 3-2-1 bajarildi"},{"in":"2\nasl ssd lokal\nnusxa ssd lokal","out":"3 nusxa: yo‘q\n2 xil media: yo‘q\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"bir serverda ikki papka"},{"in":"3\nasl ssd lokal\nusb hdd lokal\nnas hdd lokal","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"hammasi bir binoda"},{"in":"4\nasl ssd tashqi\nb1 ssd tashqi\nb2 ssd tashqi\nb3 ssd tashqi","out":"3 nusxa: ha\n2 xil media: yo‘q\n1 tashqi: ha\nNatija: bajarilmadi","nom":"bir xil media"}]</script>
+  <script type="application/json" class="testlar">[{"in":"3\nasl ssd lokal\nsnapshot ssd lokal\nbucket obyekt tashqi","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: ha\nNatija: 3-2-1 bajarildi"},{"in":"2\nasl ssd lokal\nnusxa ssd lokal","out":"3 nusxa: yo‘q\n2 xil media: yo‘q\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"一台服务器上的两个文件夹"},{"in":"3\nasl ssd lokal\nusb hdd lokal\nnas hdd lokal","out":"3 nusxa: ha\n2 xil media: ha\n1 tashqi: yo‘q\nNatija: bajarilmadi","nom":"全部在同一栋楼里"},{"in":"4\nasl ssd tashqi\nb1 ssd tashqi\nb2 ssd tashqi\nb3 ssd tashqi","out":"3 nusxa: ha\n2 xil media: yo‘q\n1 tashqi: ha\nNatija: bajarilmadi","nom":"相同的存储介质"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 medialar = set()
@@ -1112,7 +1112,7 @@ sekund = hajm * 1000 / tezlik
 daqiqa = sekund // 60
 print(f"Tiklash: {daqiqa} daqiqa")
   </script>
-  <script type="application/json" class="testlar">[{"in":"200\n100","out":"Tiklash: 35 daqiqa"},{"in":"10\n1024","out":"Tiklash: 1 daqiqa","nom":"10 soniya ham 1 daqiqa"},{"in":"60\n60","out":"Tiklash: 18 daqiqa"}]</script>
+  <script type="application/json" class="testlar">[{"in":"200\n100","out":"Tiklash: 35 daqiqa"},{"in":"10\n1024","out":"Tiklash: 1 daqiqa","nom":"10 秒也算 1 分钟"},{"in":"60\n60","out":"Tiklash: 18 daqiqa"}]</script>
   <script type="text/plain" class="yechim">
 import math
 hajm = int(input())
@@ -1138,7 +1138,7 @@ print(f"Tiklash: {daqiqa} daqiqa")
 n = int(input())
 # har bir nusxani o‘qib, 5 ta qoidani tekshiring
     </script>
-    <script type="application/json" class="testlar">[{"in":"4\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi ha 0\nnas hdd lokal yoq 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"},{"in":"3\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi yoq 2","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: yo‘q\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"2\nasl ssd lokal yoq 0\npapka ssd lokal yoq 0","out":"3 nusxa: yo‘q\n2 media: yo‘q\n1 tashqi: yo‘q\n1 o‘zgarmas: yo‘q\n0 xato: ha\nBall: 1/5\nXulosa: xavfli","nom":"bir serverda ikki papka"},{"in":"3\nasl ssd tashqi yoq 0\nb1 ssd tashqi ha 0\nb2 ssd tashqi ha 1","out":"3 nusxa: ha\n2 media: yo‘q\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"5\nasl ssd lokal yoq 0\nb1 obyekt tashqi ha 0\nb2 lenta lokal yoq 0\nb3 hdd tashqi yoq 0\nb4 obyekt tashqi ha 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"}]</script>
+    <script type="application/json" class="testlar">[{"in":"4\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi ha 0\nnas hdd lokal yoq 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"},{"in":"3\nasl ssd lokal yoq 0\nsnapshot ssd lokal yoq 0\nbucket obyekt tashqi yoq 2","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: yo‘q\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"2\nasl ssd lokal yoq 0\npapka ssd lokal yoq 0","out":"3 nusxa: yo‘q\n2 media: yo‘q\n1 tashqi: yo‘q\n1 o‘zgarmas: yo‘q\n0 xato: ha\nBall: 1/5\nXulosa: xavfli","nom":"一台服务器上的两个文件夹"},{"in":"3\nasl ssd tashqi yoq 0\nb1 ssd tashqi ha 0\nb2 ssd tashqi ha 1","out":"3 nusxa: ha\n2 media: yo‘q\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: yo‘q\nBall: 3/5\nXulosa: yaxshilash kerak"},{"in":"5\nasl ssd lokal yoq 0\nb1 obyekt tashqi ha 0\nb2 lenta lokal yoq 0\nb3 hdd tashqi yoq 0\nb4 obyekt tashqi ha 0","out":"3 nusxa: ha\n2 media: ha\n1 tashqi: ha\n1 o‘zgarmas: ha\n0 xato: ha\nBall: 5/5\nXulosa: ishonchli"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 medialar = set()
@@ -1185,11 +1185,11 @@ else:
     <div><span class="e">:ik-pul:</span><b>Click和Payme</b>支付系统中一笔交易都不能丢：除备份外，它们还使用同时写入多处的复制技术。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"备份每4个小时一次，最坏的情况是数据丢失多长时间？","o":["Taxminan 4 soat","4 daqiqa","24 soat","Hech qancha"],"a":0,"e":"如果灾难发生在下一个存储之前，几乎整个间隔都会消失."},
-   {"q":"在每周的全 + 每日增量模式中，我们需要什么来恢复星期六？","o":["周日全额 + 所有星期一至周六的增量","只有星期六的增量","周日全额 + 星期六增量","只有周日可以全程"],"a":0,"e":"增加的副本形成了一个链，每一个节点都需要."},
-   {"q":"勒索软件还试图删除备份.","o":["固定的备份 （对象锁 / 地库锁）","将备份放在同一个服务器的另一个文件中","重命名备份文件","增加磁盘容量"],"a":0,"e":"即使是管理员也无法在该副本到期之前删除它."},
-   {"q":"<code>restic forget --keep-daily 7</code> 现在，我们已经用完了磁盘空间.","o":["--prune qo‘shilmagan","Parol noto‘g‘ri","restic 没有复制","快照不是固定的"],"a":0,"e":"忘记将对副本进行清理，并且删除不需要的数据片."},
-   {"q":"为什么要将部分备份复制到不同的区域？","o":["为了在整个区域中断时恢复","为了更快地备份","不需要加密","为了减少保留"],"a":0,"e":"一个区域内的所有物种都会在一个地区的灾难中消失."}]
+  [{"q":"每 4 小时备份一次。最坏情况下会丢失多长时间的数据？","o":["大约 4 小时","4 分钟","24 小时","一点也不会"],"a":0,"e":"如果灾难恰好发生在下次备份之前，几乎整个间隔的数据都会丢失。"},
+   {"q":"在“每周完整 + 每日增量”方案中，周六恢复需要什么？","o":["周日的完整备份 + 周一到周六的所有增量","只要周六的增量","周日的完整备份 + 周六的增量","只要周日的完整备份"],"a":0,"e":"增量副本构成链条，每一环都不可缺。"},
+   {"q":"勒索软件还试图删除备份。哪项措施最有效？","o":["不可变备份（Object Lock / vault lock）","把备份放到同一服务器的另一个文件夹","重命名备份文件","扩大磁盘容量"],"a":0,"e":"期限届满前，即使管理员也无法删除不可变副本。"},
+   {"q":"执行 <code>restic forget --keep-daily 7</code> 后磁盘空间没有释放。原因是什么？","o":["没有加 --prune","口令输入错误","restic 不做去重","快照并非不可变"],"a":0,"e":"forget 把副本从列表中移除，无用的数据块由 prune 删除。"},
+   {"q":"为什么要把部分备份复制到另一个区域？","o":["即使整个区域中断也能恢复","为了更快完成备份","为了不必加密","为了缩短 retention"],"a":0,"e":"同一区域内的所有副本会在区域性灾难中一起丢失。"}]
   </script></div>
 </section>
 
@@ -1225,7 +1225,7 @@ else:
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“云数据存储技术与现代 Cloud Storage 服务的使用”</b>（6 学时）。本实验深入学习该题目中的备份与恢复部分。请为你所分配变体中的组织编写<b>备份与恢复计划</b>：1）需备份的数据清单及容量（假设值）；2）RPO 和 RTO 及其依据；3）备份类型、计划和 GFS 保留策略；4）按 3-2-1-1-0 安排副本位置（何种存储类型、哪个区域、哪份副本不可变）；5）按假设价格计算的月度存储费用；6）恢复手册（runbook）——6–10 个步骤。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["大学：与HEMIS集成的学院报告库 （在会议期间进行密集记录）.","一个IT公园居民创业公司：一个通过Telegrambot接收订单的服务数据库和图像文件.","私人诊所：患者电子卡和X光图像 （机密医疗数据）.","在线商店 （也在乌兹别克斯坦销售的品牌）：自己的网站，订单数据库和产品图片.","小付款聚合器：交易日志和报告 （几乎需要零RPO）.","学校：一个学生的电子杂志和家庭作业门户网站.","城市图书馆：电子书库 （大，变化较小）.","物流公司：货物跟踪系统和GPS数据 （每分钟更新）.","当地新闻网站：文章库，视频和图片档案.","会计师事务所：客户报告和1C数据库 （法律要求长期保存）.","农户合作社：田间数据和收获记录.","旅游局：预订系统和客户护照副本 （个人数据）."]
+  ["大学：与 HEMIS 集成的学院报表数据库（考试期间写入密集）。","IT Park 入驻初创公司：通过 Telegram 机器人接单服务的数据库和图片文件。","私立诊所：患者电子病历和 X 光影像（机密医疗数据）。","网店（同时在 Uzum 销售的品牌）：自有网站、订单数据库和商品图片。","小型支付聚合商：事务日志和报表（要求 RPO 接近零）。","中小学：学生电子成绩册和作业门户。","市图书馆：电子书馆藏（体量大、很少变动）。","物流公司：货物追踪系统和 GPS 数据（每分钟更新）。","地方新闻网站：文章数据库、视频和图片归档。","会计事务所：客户报表和 1C 数据库（依法需长期保存）。","农场合作社：田间传感器数据和收成记录。","旅行社：预订系统和客户护照复印件（个人数据）。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1423,7 +1423,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1437,7 +1437,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1446,7 +1446,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1569,7 +1569,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

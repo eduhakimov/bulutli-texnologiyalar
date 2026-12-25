@@ -611,7 +611,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/bulutli-texnologiyalar/en/2_Laboratoriya_ishlari/17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/bulutli-texnologiyalar/ru/2_Laboratoriya_ishlari/17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/bulutli-texnologiyalar/zh/2_Laboratoriya_ishlari/17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/bulutli-texnologiyalar/2_Laboratoriya_ishlari/17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html">
 </head>
 <body data-prog="bulut">
-<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "laboratoriya", "num": 17, "prog": "bulut", "title": "在 AWS、Microsoft Azure 或 Google Cloud 平台上创建虚拟服务器", "lead": "三大提供商——AWS、Microsoft Azure和Google Cloud——创建虚拟服务器的步骤几乎相同，只是按钮和术语叫法不同。今天你将在三种控制台的模拟器中把同一个任务做三遍：创建服务器、用SSH密钥连接、用安全规则只开放必要端口、发布网页。然后在终端练习器中用<b>aws</b>、<b>az</b>和<b>gcloud</b>命令重复同样的操作。", "duration": "2 个学时（80 分钟）", "goals": ["比较在AWS EC2、Azure Virtual Machines和Google Compute Engine中创建虚拟服务器的步骤和术语", "按任务选择区域、可用区、服务器类型（规格）、镜像和磁盘参数", "正确配置SSH密钥对认证和安全组（NSG、防火墙）规则", "用cloud-init（user-data）在服务器启动时自动安装软件", "用aws ec2、az vm和gcloud compute命令创建、查看和删除服务器", "用Python按负载选择服务器规格（right-sizing）并计算费用"], "plan": ["在 AWS、Microsoft Azure 或 Google Cloud 平台上创建虚拟服务器"], "file": "17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "laboratoriya", "num": 17, "prog": "bulut", "title": "在 AWS、Microsoft Azure 或 Google Cloud 平台上创建虚拟服务器", "lead": "三大提供商——AWS、Microsoft Azure和Google Cloud——创建虚拟服务器的步骤几乎相同，只是按钮和术语叫法不同。今天你将在三种控制台的模拟器中把同一个任务做三遍：创建服务器、用SSH密钥连接、用安全规则只开放必要端口、发布网页。然后在终端练习器中用<b>aws</b>、<b>az</b>和<b>gcloud</b>命令重复同样的操作。", "duration": "2课时（80分钟）", "goals": ["比较在AWS EC2、Azure Virtual Machines和Google Compute Engine中创建虚拟服务器的步骤和术语", "按任务选择区域、可用区、服务器类型（规格）、镜像和磁盘参数", "正确配置SSH密钥对认证和安全组（NSG、防火墙）规则", "用cloud-init（user-data）在服务器启动时自动安装软件", "用aws ec2、az vm和gcloud compute命令创建、查看和删除服务器", "用Python按负载选择服务器规格（right-sizing）并计算费用"], "plan": ["在 AWS、Microsoft Azure 或 Google Cloud 平台上创建虚拟服务器"], "file": "17_AWS_Microsoft_Azure_yoki_Google_Cloud_platformasida_virtual_s.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">BT</span><span>云技术</span></a>
@@ -686,14 +686,14 @@ code{color:var(--accent)}
   <p class="lead-p">翻开卡片之前，先试着自己说出定义。注意每个术语在三家提供商中的名称。</p>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Virtual server xizmati","d":"AWS — Amazon EC2 (instance), Azure — Virtual Machines (VM), Google Cloud — Compute Engine (VM instance). Hammasi IaaS: siz OT va undagi dasturlarni boshqarasiz."},
-   {"t":"Server turi / o‘lchami (instance type, VM size, machine type)","d":"vCPU va RAM miqdorini belgilaydi. Nom namunalari: AWS t3.micro, Azure Standard_B1s, Google e2-micro. Turi qanchalik katta bo‘lsa, soatlik narx shuncha yuqori."},
-   {"t":"Obraz (AMI, image)","d":"Serverning boshlang‘ich diski: OT va oldindan o‘rnatilgan dasturlar. AWS’da AMI, Azure va Google’da image (masalan, Ubuntu Server 24.04 LTS, Debian 12, Windows Server)."},
-   {"t":"SSH密钥对","d":"Ochiq kalit serverga joylanadi, yopiq kalit faqat sizning kompyuteringizda saqlanadi. Linux serverga parolsiz va xavfsizroq kirish usuli. Yaratish: <code>ssh-keygen -t ed25519</code>."},
-   {"t":"Xavfsizlik guruhi / NSG / firewall qoidasi","d":"Serverga qaysi port va qaysi IP manzillardan ulanish mumkinligini belgilovchi qoidalar. AWS — Security Group, Azure — Network Security Group, Google — VPC firewall rules."},
-   {"t":"Ommaviy IP (public / external IP)","d":"Serverga internetdan murojaat qilish uchun manzil. Odatda server qayta ishga tushganda o‘zgarishi mumkin; doimiy manzil alohida olinadi (Elastic IP, static IP) va ko‘pincha alohida to‘lanadi."},
-   {"t":"cloud-init (user-data, custom data, startup script)","d":"Server birinchi marta yonganda avtomatik bajariladigan sozlash skripti: paketlarni o‘rnatish, foydalanuvchi yaratish, xizmatni yoqish."},
-   {"t":"Right-sizing","d":"Server turini haqiqiy yuklamaga moslash: doim 10% band bo‘lgan katta serverni kichraytirish, 90% band bo‘lganini kattalashtirish. Bulutda pul tejashning eng samarali usullaridan biri."}
+   {"t":"虚拟服务器服务","d":"AWS 是 Amazon EC2 (instance)，Azure 是 Virtual Machines (VM)，Google Cloud 是 Compute Engine (VM instance)。它们都是 IaaS：操作系统及其上的软件由你管理。"},
+   {"t":"服务器类型 / 规格 (instance type, VM size, machine type)","d":"决定 vCPU 和 RAM 的数量。名称示例：AWS t3.micro、Azure Standard_B1s、Google e2-micro。规格越大，每小时价格越高。"},
+   {"t":"镜像（AMI，image）","d":"服务器的初始磁盘：操作系统和预装软件。在 AWS 中叫 AMI，在 Azure 和 Google 中叫 image（例如 Ubuntu Server 24.04 LTS、Debian 12、Windows Server）。"},
+   {"t":"SSH密钥对","d":"公钥放到服务器上，私钥只保存在你的电脑上。这是登录 Linux 服务器的免密码且更安全的方式。生成命令：<code>ssh-keygen -t ed25519</code>。"},
+   {"t":"安全组 / NSG / 防火墙规则","d":"规定可以从哪些 IP 地址连接服务器哪个端口的规则。AWS 是 Security Group，Azure 是 Network Security Group，Google 是 VPC firewall rules。"},
+   {"t":"公网 IP（public / external IP）","d":"从互联网访问服务器的地址。服务器重启后通常可能改变；固定地址需单独申请（Elastic IP、static IP），且往往另行收费。"},
+   {"t":"cloud-init (user-data, custom data, startup script)","d":"服务器首次启动时自动执行的配置脚本：安装软件包、创建用户、启用服务。"},
+   {"t":"Right-sizing","d":"让服务器规格匹配实际负载：把总是只用 10% 的大服务器调小，把用到 90% 的调大。这是云上最有效的省钱方法之一。"}
   ]
   </script></div>
 </section>
@@ -730,10 +730,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">免费层级与学生计划</span><p>三家提供商都向新用户提供免费层级或试用额度，小型服务器类型在一定限额内可能免费。条款（哪种类型、哪个区域、几个月）经常变化——注册前请阅读官方页面，并像实验课 1 那样开启预算告警。</p></div>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"Azure’dagi Network Security Group AWS’dagi Security Group bilan bir xil vazifani bajaradi.","a":true,"e":"Ikkalasi ham port va manzil bo‘yicha kiruvchi/chiquvchi trafikni filtrlovchi virtual firewall."},
-   {"s":"SSH kalit juftligida yopiq kalit serverga yuklanadi.","a":false,"e":"Aksincha: ochiq kalit serverga joylanadi, yopiq kalit faqat sizda qoladi."},
-   {"s":"Server to‘xtatilib qayta yoqilganda oddiy ommaviy IP manzil o‘zgarishi mumkin.","a":true,"e":"Doimiy manzil uchun Elastic IP / static IP alohida olinadi."},
-   {"s":"Firewall’da 22-portni 0.0.0.0/0 ga ochish — eng qulay va xavfsiz usul.","a":false,"e":"Qulay, lekin xavfli: butun internetdan parol/kalit terish urinishlari boshlanadi. Faqat o‘z IP manzilingizni /32 bilan oching."}]
+  [{"s":"Azure 的 Network Security Group 与 AWS 的 Security Group 作用相同。","a":true,"e":"两者都是按端口和地址过滤入站/出站流量的虚拟防火墙。"},
+   {"s":"在 SSH 密钥对中，上传到服务器的是私钥。","a":false,"e":"恰恰相反：公钥放到服务器上，私钥只留在你手里。"},
+   {"s":"服务器停止再启动后，普通公网 IP 地址可能改变。","a":true,"e":"要固定地址，需单独申请 Elastic IP / static IP。"},
+   {"s":"在防火墙中向 0.0.0.0/0 开放 22 端口是最方便、最安全的做法。","a":false,"e":"方便但危险：整个互联网都会来尝试密码/密钥。只对你自己的 IP（/32）开放。"}]
   </script></div>
 </section>
 
@@ -774,7 +774,7 @@ code{color:var(--accent)}
       <div><label class="a17-l-name">名称</label><input type="text" class="a17-name" value="web-lab-01"></div>
       <div><label>地域</label><select class="a17-reg"></select></div>
       <div><label class="a17-l-type">Instance type</label><select class="a17-type"></select></div>
-      <div><label class="a17-l-img">AMI (obraz)</label><select class="a17-img"><option value="ubuntu">Ubuntu Server 24.04 LTS</option><option value="debian">Debian 12</option><option value="win">Windows Server 2022</option></select></div>
+      <div><label class="a17-l-img">AMI（镜像）</label><select class="a17-img"><option value="ubuntu">Ubuntu Server 24.04 LTS</option><option value="debian">Debian 12</option><option value="win">Windows Server 2022</option></select></div>
       <div><label>身份认证</label><select class="a17-auth"><option value="key">SSH 公钥（id_ed25519.pub）</option><option value="pass">用户名和密码</option></select></div>
       <div><label>磁盘，GB</label><input type="number" class="a17-disk" min="8" max="500" value="20"></div>
     </div>
@@ -799,31 +799,31 @@ code{color:var(--accent)}
     var w=document.getElementById('a17-wiz'); if(!w) return;
     function q(s){return w.querySelector(s);} function qa(s){return w.querySelectorAll(s);}
     var PR={
-      aws:{nm:'AWS',title:'EC2 · Launch instance',type:'Instance type',img:'AMI (obraz)',fw:'Security Group：入站规则',ci:'User data',name:'Name tag',
-        reg:[['eu-central-1','Frankfurt'],['eu-north-1','Stokgolm'],['us-east-1','Shimoliy Virjiniya']],
+      aws:{nm:'AWS',title:'EC2 · Launch instance',type:'Instance type',img:'AMI（镜像）',fw:'Security Group：入站规则',ci:'User data',name:'Name tag',
+        reg:[['eu-central-1','Frankfurt'],['eu-north-1','Stokgolm'],['us-east-1','弗吉尼亚北部']],
         types:[['t3.nano','2 vCPU, 0.5 GB',0.006],['t3.micro','2 vCPU, 1 GB',0.012],['t3.small','2 vCPU, 2 GB',0.024],['m5.large','2 vCPU, 8 GB',0.11]],
-        user:{ubuntu:'ubuntu',debian:'admin',win:'Administrator'},del:'Terminate'},
+        user:{ubuntu:'ubuntu',debian:'admin',win:'管理员'},del:'Terminate'},
       az:{nm:'Azure',title:'Virtual machines · Create',type:'VM size',img:'Image',fw:'Network Security Group (NSG): inbound port rules',ci:'Custom data',name:'Virtual machine name',
         reg:[['germanywestcentral','Germany West Central'],['swedencentral','Sweden Central'],['eastus','East US']],
         types:[['Standard_B1ls','1 vCPU, 0.5 GB',0.006],['Standard_B1s','1 vCPU, 1 GB',0.012],['Standard_B2s','2 vCPU, 4 GB',0.048],['Standard_D2s_v5','2 vCPU, 8 GB',0.11]],
         user:{ubuntu:'azureuser',debian:'azureuser',win:'azureuser'},del:'Delete'},
-      gcp:{nm:'Google Cloud',title:'Compute Engine · Create an instance',type:'Machine type',img:'Boot disk image',fw:'VPC firewall rules (tarmoq teglari)',ci:'Startup script / user-data',name:'Instance name',
+      gcp:{nm:'Google Cloud',title:'Compute Engine · Create an instance',type:'Machine type',img:'Boot disk image',fw:'VPC firewall rules（网络标记）',ci:'Startup script / user-data',name:'Instance name',
         reg:[['europe-west3','Frankfurt'],['europe-north1','Finlandiya'],['us-central1','Ayova']],
-        types:[['e2-micro','2 vCPU (ulushli), 1 GB',0.01],['e2-small','2 vCPU (ulushli), 2 GB',0.02],['e2-medium','2 vCPU (ulushli), 4 GB',0.04],['n2-standard-2','2 vCPU, 8 GB',0.11]],
+        types:[['e2-micro','2 vCPU（共享型），1 GB',0.01],['e2-small','2 vCPU（共享型），2 GB',0.02],['e2-medium','2 vCPU（共享型），4 GB',0.04],['n2-standard-2','2 vCPU, 8 GB',0.11]],
         user:{ubuntu:'talaba',debian:'talaba',win:'talaba'},del:'Delete'}};
     var cur='aws', vms=[], n=0, done={}, made={};
-    var MIS=[['AWS','AWS’da Linux server yarating'],['AZ','Azure’da Linux server yarating'],['GCP','Google Cloud’da Linux server yarating'],['SSH','SSH kalit bilan, 22-port faqat sizning IP’ga ochiq serverga ulaning'],['WEB','cloud-init bilan o‘rnatilgan veb-sahifani brauzerda oching'],['CLEAN','Kamida 3 ta server yaratgach, hammasini o‘chiring']];
+    var MIS=[['AWS','在 AWS 中创建一台 Linux 服务器'],['AZ','在 Azure 中创建一台 Linux 服务器'],['GCP','在 Google Cloud 中创建一台 Linux 服务器'],['SSH','用 SSH 密钥连接 22 端口只对你的 IP 开放的服务器'],['WEB','在浏览器中打开由 cloud-init 安装的网页'],['CLEAN','创建至少 3 台服务器后，全部删除']];
     function log(t){var l=q('.a17-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=q('.a17-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
-      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Uchala konsolni egalladingiz! Jadval va jurnalni skrinshot qiling.'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 三个控制台你都掌握了！请把表格和日志截图。'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('任务完成： '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function fill(){ var p=PR[cur]; q('.a17-title').textContent=':ik-bulut: '+p.title; q('.a17-l-type').textContent=p.type; q('.a17-l-img').textContent=p.img; q('.a17-l-fw').textContent=p.fw; q('.a17-l-ci').textContent=p.ci; q('.a17-l-name').textContent=p.name;
       q('.a17-reg').innerHTML=p.reg.map(function(r){return '<option value="'+r[0]+'">'+r[0]+' · '+r[1]+'</option>';}).join('');
       q('.a17-type').innerHTML=p.types.map(function(t,i){return '<option value="'+i+'"'+(i===1?' selected':'')+'>'+t[0]+' · '+t[1]+'</option>';}).join(''); quote(); }
     function quote(){ var p=PR[cur], t=p.types[+q('.a17-type').value], win=q('.a17-img').value==='win'; var d=Math.max(8,+q('.a17-disk').value||8);
-      var h=t[2]+(win?0.01:0)+d*0.00012; q('.a17-quote').textContent=p.nm+' · '+t[0]+': '+h.toFixed(4)+' $/soat ≈ '+(h*730).toFixed(2)+' $/oy (shartli, disk '+d+' GB bilan'+(win?', Windows litsenziyasi bilan':'')+')'; }
+      var h=t[2]+(win?0.01:0)+d*0.00012; q('.a17-quote').textContent=p.nm+' · '+t[0]+': '+h.toFixed(4)+' $/小时 ≈ '+(h*730).toFixed(2)+' $/月（假设值，磁盘 '+d+' GB'+(win?'，含 Windows 许可证':'')+')'; }
     function st(s){return s==='run'?'<span class="a17-st run">running</span>':s==='stop'?'<span class="a17-st stop">stopped</span>':s==='del'?'<span class="a17-st del">deleted</span>':'<span class="a17-st stop">'+s+'</span>';}
-    function table(){ var tb=q('.a17-tb'); tb.innerHTML=''; if(!vms.length){tb.innerHTML='<tr><td colspan="6" style="color:var(--muted)">Hali server yo‘q</td></tr>';return;}
+    function table(){ var tb=q('.a17-tb'); tb.innerHTML=''; if(!vms.length){tb.innerHTML='<tr><td colspan="6" style="color:var(--muted)">尚无服务器</td></tr>';return;}
       vms.forEach(function(v,i){ var tr=document.createElement('tr'); var b='';
         if(v.st==='run') b='<button class="btn sm" data-a="ssh" data-i="'+i+'" type="button">SSH</button> <button class="btn sm" data-a="http" data-i="'+i+'" type="button">HTTP</button> <button class="btn sm" data-a="stop" data-i="'+i+'" type="button">Stop</button> ';
         else if(v.st==='stop') b='<button class="btn sm" data-a="start" data-i="'+i+'" type="button">Start</button> ';
@@ -833,31 +833,31 @@ code{color:var(--accent)}
     ['.a17-type','.a17-img','.a17-disk'].forEach(function(s){ q(s).addEventListener('change',quote); q(s).addEventListener('input',quote); });
     q('.a17-launch').addEventListener('click',function(){
       var p=PR[cur], nm=q('.a17-name').value.trim();
-      if(!/^[a-z][a-z0-9-]{1,40}$/.test(nm)){log('Nom: kichik lotin harfi bilan boshlansin; faqat a–z, 0–9 va chiziqcha (Google Cloud va Azure talabiga mos).');return;}
+      if(!/^[a-z][a-z0-9-]{1,40}$/.test(nm)){log('名称须以小写拉丁字母开头；只能含 a–z、0–9 和连字符（符合 Google Cloud 和 Azure 的要求）。');return;}
       var v={p:cur,name:nm,reg:q('.a17-reg').value,type:p.types[+q('.a17-type').value][0],img:q('.a17-img').value,auth:q('.a17-auth').value,r22me:q('.a17-r22me').checked,r22all:q('.a17-r22all').checked,r80:q('.a17-r80').checked,r443:q('.a17-r443').checked,r3389:q('.a17-r3389').checked,ci:q('.a17-ci').checked,st:'pending'};
       n++; v.ip='198.51.100.'+(10+n);
-      if(v.img==='win' && v.auth==='key') log('Eslatma: Windows serverga odatda RDP (3389) va parol bilan kiriladi; SSH kaliti Linux uchun.');
-      if(v.r22all) log('XAVF: 22-port butun internetga ochiq. Bir necha daqiqada avtomatik skanerlar parol/kalit terishni boshlaydi.');
-      if(v.r3389) log('XAVF: RDP 3389 hammaga ochiq — Windows serverlarga eng ko‘p hujum qilinadigan portlardan biri.');
-      if(v.auth==='pass') log('Ogohlantirish: parol bilan kirish kalitdan zaifroq. Azure parolga murakkablik talabini qo‘yadi, AWS Linux obrazlari odatda faqat kalitni qabul qiladi.');
-      vms.push(v); table(); log(p.nm+': '+nm+' yaratilmoqda ('+v.type+', '+v.reg+', '+(v.img==='ubuntu'?'Ubuntu 24.04':v.img==='debian'?'Debian 12':'Windows Server 2022')+')...');
-      setTimeout(function(){ if(v.st!=='pending') return; v.st='run'; table(); log(nm+' ishga tushdi. Ommaviy IP: '+v.ip+(v.ci?' · cloud-init: nginx o‘rnatildi':'')); if(v.img!=='win') ok(v.p==='aws'?'AWS':v.p==='az'?'AZ':'GCP'); made[v.p]=true; },900);
+      if(v.img==='win' && v.auth==='key') log('说明：Windows 服务器通常用 RDP (3389) 和密码登录；SSH 密钥用于 Linux。');
+      if(v.r22all) log('危险：22 端口向整个互联网开放。几分钟内自动扫描器就会开始尝试密码/密钥。');
+      if(v.r3389) log('危险：RDP 3389 向所有人开放——这是 Windows 服务器上最常被攻击的端口之一。');
+      if(v.auth==='pass') log('警告：密码登录比密钥弱。Azure 对密码复杂度有要求，AWS 的 Linux 镜像通常只接受密钥。');
+      vms.push(v); table(); log(p.nm+': '+nm+' 正在创建（'+v.type+', '+v.reg+', '+(v.img==='ubuntu'?'Ubuntu 24.04':v.img==='debian'?'Debian 12':'Windows Server 2022')+')...');
+      setTimeout(function(){ if(v.st!=='pending') return; v.st='run'; table(); log(nm+' 已启动。公网 IP： '+v.ip+(v.ci?' · cloud-init：nginx 已安装':'')); if(v.img!=='win') ok(v.p==='aws'?'AWS':v.p==='az'?'AZ':'GCP'); made[v.p]=true; },900);
     });
     q('.a17-tb').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var v=vms[+b.getAttribute('data-i')], a=b.getAttribute('data-a'), user=PR[v.p].user[v.img];
       if(a==='ssh'){ log('$ ssh -i ~/.ssh/id_ed25519 '+user+'@'+v.ip);
-        if(v.img==='win'){log('Windows serverga RDP (mstsc) orqali ulaning — SSH xizmati standart obrazda yoqilmagan bo‘lishi mumkin.');return;}
-        if(!v.r22me && !v.r22all){log('ssh: connect to host '+v.ip+' port 22: Connection timed out\n(firewall 22-portni yopib turibdi — qoidalar ro‘yxatida SSH yo‘q)');return;}
-        if(v.auth==='pass'){log('Ulanildi (parol bilan). Ishlaydi, lekin kalit bilan qayta yarating — missiya kalitli kirishni talab qiladi.');return;}
+        if(v.img==='win'){log('请通过 RDP (mstsc) 连接 Windows 服务器——标准镜像中 SSH 服务可能未启用。');return;}
+        if(!v.r22me && !v.r22all){log('ssh: connect to host '+v.ip+' port 22: Connection timed out\n（防火墙挡住了 22 端口——规则列表中没有 SSH）');return;}
+        if(v.auth==='pass'){log('已连接（使用密码）。虽然可用，但请改用密钥重新创建——任务要求密钥登录。');return;}
         log('Welcome to '+(v.img==='ubuntu'?'Ubuntu 24.04 LTS':'Debian GNU/Linux 12')+' (simulyatsiya)\n'+user+'@'+v.name+':~$ uname -r && df -h /\n6.x.x-cloud-amd64\n/dev/root   '+(Math.round(+q('.a17-disk').value)||20)+'G  1.9G  ...  /');
-        if(v.r22all) log('Ulandingiz, lekin 22-port hammaga ochiq — missiya uchun faqat «mening IP» qoidasi qolsin.'); else ok('SSH'); }
+        if(v.r22all) log('已连接，但 22 端口向所有人开放——完成任务需只保留“我的 IP”规则。'); else ok('SSH'); }
       if(a==='http'){ log('$ curl -I http://'+v.ip);
-        if(!v.r80){log('curl: (28) Connection timed out — firewall 80-portga ruxsat bermagan.'); q('.a17-page').style.display='none'; return;}
-        if(!v.ci||v.img==='win'){log('curl: (7) Failed to connect: Connection refused — port ochiq, lekin serverda veb-server ishlamayapti (cloud-init yo‘q).'); q('.a17-page').style.display='none'; return;}
+        if(!v.r80){log('curl: (28) Connection timed out——防火墙未放行 80 端口。'); q('.a17-page').style.display='none'; return;}
+        if(!v.ci||v.img==='win'){log('curl: (7) Failed to connect: Connection refused——端口开放，但服务器上没有运行 Web 服务器（未用 cloud-init）。'); q('.a17-page').style.display='none'; return;}
         log('HTTP/1.1 200 OK\nServer: nginx'); var pg=q('.a17-page'); pg.style.display='block'; pg.querySelector('.a17-bar').textContent='http://'+v.ip+'/';
-        pg.querySelector('.a17-body').innerHTML='<b>Salom, ADU!</b><br>Bu sahifa '+PR[v.p].nm+' dagi <code>'+v.name+'</code> serveridan, cloud-init o‘rnatgan nginx orqali kelmoqda.'; ok('WEB'); }
-      if(a==='stop'){ v.st='stop'; log(v.name+' to‘xtatildi: hisoblash uchun to‘lov to‘xtadi, disk uchun davom etadi. Qayta yoqilganda ommaviy IP o‘zgarishi mumkin.'); }
-      if(a==='start'){ v.st='run'; n++; v.ip='198.51.100.'+(10+n); log(v.name+' qayta yondi. Yangi ommaviy IP: '+v.ip+' (doimiy IP kerak bo‘lsa — Elastic/static IP).'); }
-      if(a==='del'){ v.st='del'; log(v.name+' o‘chirildi ('+PR[v.p].del+'). Disk ham o‘chirilganini tekshiring.'); if(vms.length>=3 && vms.every(function(x){return x.st==='del';})) ok('CLEAN'); }
+        pg.querySelector('.a17-body').innerHTML='<b>你好，ADU！</b><br>本页面 '+PR[v.p].nm+' 中的 <code>'+v.name+'</code> 服务器，经由 cloud-init 安装的 nginx 返回。'; ok('WEB'); }
+      if(a==='stop'){ v.st='stop'; log(v.name+' 已停止：计算费用停止，磁盘费用照收。重新启动后公网 IP 可能改变。'); }
+      if(a==='start'){ v.st='run'; n++; v.ip='198.51.100.'+(10+n); log(v.name+' 已重新启动。新的公网 IP： '+v.ip+' （如需固定 IP，请用 Elastic/static IP）。'); }
+      if(a==='del'){ v.st='del'; log(v.name+' 已删除（'+PR[v.p].del+'）。请确认磁盘也已删除。'); if(vms.length>=3 && vms.every(function(x){return x.st==='del';})) ok('CLEAN'); }
       table(); });
     fill(); table(); mis();
   })();
@@ -875,71 +875,71 @@ code{color:var(--accent)}
   (function(){
     var w=document.getElementById('a17-cli'); if(!w) return;
     var scr=w.querySelector('.a17-scr'), inp=w.querySelector('.a17-cmd'), hist=[], hi=0;
-    var T=[['key','<code>ssh-keygen -t ed25519</code> — kalit juftligi'],['awsrun','<code>aws ec2 run-instances</code> — --image-id, --instance-type, --key-name'],['awsdesc','<code>aws ec2 describe-instances</code> — holat va IP'],['azgrp','<code>az group create --name … --location …</code>'],['azvm','<code>az vm create</code> — guruh, nom, image, size, --generate-ssh-keys'],['azport','<code>az vm open-port … --port 80</code>'],['gcvm','<code>gcloud compute instances create … --zone --machine-type --image-family --image-project</code>'],['gcfw','<code>gcloud compute firewall-rules create … --allow=tcp:80</code>'],['ssh','<code>ssh -i KALIT foydalanuvchi@IP</code> — yaratilgan serverga'],['clean','Uchala provayderdagi serverlarni o‘chiring (terminate / delete)']];
+    var T=[['key','<code>ssh-keygen -t ed25519</code>——密钥对'],['awsrun','<code>aws ec2 run-instances</code> — --image-id, --instance-type, --key-name'],['awsdesc','<code>aws ec2 describe-instances</code>——状态和 IP'],['azgrp','<code>az group create --name … --location …</code>'],['azvm','<code>az vm create</code>——资源组、名称、image、size、--generate-ssh-keys'],['azport','<code>az vm open-port … --port 80</code>'],['gcvm','<code>gcloud compute instances create … --zone --machine-type --image-family --image-project</code>'],['gcfw','<code>gcloud compute firewall-rules create … --allow=tcp:80</code>'],['ssh','<code>ssh -i KALIT foydalanuvchi@IP</code>——登录到创建的服务器'],['clean','删除三家云服务商上的服务器 (terminate / delete)']];
     var done={}, key=false, aws=[], azg={}, azv={}, gcv={}, ips={}, cnt=0;
     function out(t){scr.textContent+=t+'\n'; scr.scrollTop=scr.scrollHeight;}
-    function tasks(){var ul=w.querySelector('.a17-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Uchta CLI’ni ham egalladingiz!'; ul.appendChild(li);} }
+    function tasks(){var ul=w.querySelector('.a17-tasks'); ul.innerHTML=''; var c=0; T.forEach(function(t){var li=document.createElement('li'); li.className=done[t[0]]?'ok':''; li.innerHTML=(done[t[0]]?'✓ ':'○ ')+t[1]; ul.appendChild(li); if(done[t[0]])c++;}); if(c===T.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: 三种 CLI 你都掌握了！'; ul.appendChild(li);} }
     function ok(k){done[k]=true; tasks();}
     function fl(tk){ var f={_:[]}; for(var i=0;i<tk.length;i++){ var t=tk[i]; if(t.indexOf('--')===0){ var e=t.indexOf('='); if(e>0){f[t.slice(2,e)]=t.slice(e+1);} else if(i+1<tk.length && tk[i+1].indexOf('-')!==0){f[t.slice(2)]=tk[i+1]; i++;} else f[t.slice(2)]=true; } else if(t.length===2&&t[0]==='-'&&/[a-z]/i.test(t[1])){ if(i+1<tk.length){f[t]=tk[i+1]; i++;} else f[t]=true; } else f._.push(t); } return f; }
     function ip(){ cnt++; return '198.51.100.'+(40+cnt); }
-    function cleanCheck(){ var a=aws.length&&aws.every(function(x){return x.st==='terminated';}), z=Object.keys(azv).length&&Object.keys(azv).every(function(k){return azv[k].del;}), g=Object.keys(gcv).length&&Object.keys(gcv).every(function(k){return gcv[k].del;}); if(a&&z&&g) ok('clean'); else out('(trenajor) Tozalash holati: AWS '+(a?'✓':'✗')+' · Azure '+(z?'✓':'✗')+' · Google '+(g?'✓':'✗'));}
+    function cleanCheck(){ var a=aws.length&&aws.every(function(x){return x.st==='terminated';}), z=Object.keys(azv).length&&Object.keys(azv).every(function(k){return azv[k].del;}), g=Object.keys(gcv).length&&Object.keys(gcv).every(function(k){return gcv[k].del;}); if(a&&z&&g) ok('clean'); else out('（模拟器）清理状态：AWS '+(a?'✓':'✗')+' · Azure '+(z?'✓':'✗')+' · Google '+(g?'✓':'✗'));}
     function run(c){ var s=c.trim().replace(/\s+/g,' '); out('talaba@lab:~$ '+c); if(!s) return;
       var tk=s.match(/"[^"]*"|\S+/g).map(function(x){return x.replace(/^"|"$/g,'');});
       if(s==='clear'){scr.textContent='';return;}
-      if(s==='help'){out('Namunalar:\n ssh-keygen -t ed25519 -C "talaba@adu"\n aws ec2 run-instances --image-id ami-0abc1234def567890 --instance-type t3.micro --key-name lab-key --count 1\n aws ec2 describe-instances\n aws ec2 terminate-instances --instance-ids i-...\n az group create --name rg-lab --location germanywestcentral\n az vm create --resource-group rg-lab --name vm-lab --image Ubuntu2404 --size Standard_B1s --admin-username azureuser --generate-ssh-keys\n az vm open-port --resource-group rg-lab --name vm-lab --port 80\n az vm delete --resource-group rg-lab --name vm-lab --yes   (yoki az group delete --name rg-lab --yes)\n gcloud compute instances create vm-lab --zone=europe-west3-a --machine-type=e2-micro --image-family=debian-12 --image-project=debian-cloud\n gcloud compute firewall-rules create allow-http --allow=tcp:80\n gcloud compute instances list | gcloud compute instances delete vm-lab --zone=europe-west3-a\n ssh -i ~/.ssh/id_ed25519 ubuntu@IP');return;}
-      if(tk[0]==='ssh-keygen'){ var f0=fl(tk.slice(1)); if(f0['-t']!=='ed25519'&&f0['-t']!=='rsa'){out('(trenajor) Kalit turini ko‘rsating: -t ed25519 (tavsiya) yoki -t rsa');return;} key=true; out('Generating public/private '+f0['-t']+' key pair.\nYour identification has been saved in /home/talaba/.ssh/id_'+f0['-t']+'\nYour public key has been saved in /home/talaba/.ssh/id_'+f0['-t']+'.pub\nThe key fingerprint is: SHA256:Xr3k...(trenajor)'); ok('key'); return; }
+      if(s==='help'){out('示例：\n ssh-keygen -t ed25519 -C "talaba@adu"\n aws ec2 run-instances --image-id ami-0abc1234def567890 --instance-type t3.micro --key-name lab-key --count 1\n aws ec2 describe-instances\n aws ec2 terminate-instances --instance-ids i-...\n az group create --name rg-lab --location germanywestcentral\n az vm create --resource-group rg-lab --name vm-lab --image Ubuntu2404 --size Standard_B1s --admin-username azureuser --generate-ssh-keys\n az vm open-port --resource-group rg-lab --name vm-lab --port 80\n az vm delete --resource-group rg-lab --name vm-lab --yes   (或 az group delete --name rg-lab --yes)\n gcloud compute instances create vm-lab --zone=europe-west3-a --machine-type=e2-micro --image-family=debian-12 --image-project=debian-cloud\n gcloud compute firewall-rules create allow-http --allow=tcp:80\n gcloud compute instances list | gcloud compute instances delete vm-lab --zone=europe-west3-a\n ssh -i ~/.ssh/id_ed25519 ubuntu@IP');return;}
+      if(tk[0]==='ssh-keygen'){ var f0=fl(tk.slice(1)); if(f0['-t']!=='ed25519'&&f0['-t']!=='rsa'){out('（模拟器）请指定密钥类型：-t ed25519（推荐）或 -t rsa');return;} key=true; out('Generating public/private '+f0['-t']+' key pair.\nYour identification has been saved in /home/talaba/.ssh/id_'+f0['-t']+'\nYour public key has been saved in /home/talaba/.ssh/id_'+f0['-t']+'.pub\nThe key fingerprint is: SHA256:Xr3k...(trenajor)'); ok('key'); return; }
       if(tk[0]==='aws'&&tk[1]==='ec2'){ var f=fl(tk.slice(3)), sub=tk[2];
-        if(sub==='run-instances'){ var e=[]; if(!/^ami-[0-9a-f]{8,17}$/.test(f['image-id']||'')) e.push('--image-id ami-… (AMI identifikatori, masalan ami-0abc1234def567890)'); if(!/^(t3|t3a|t2|t4g|m5|c5)\.(nano|micro|small|medium|large)$/.test(f['instance-type']||'')) e.push('--instance-type (masalan, t3.micro)'); if(!f['key-name']) e.push('--key-name (kalit juftligi nomi; aks holda SSH bilan kira olmaysiz)');
-          if(e.length){out('aws: error: quyidagilar yetishmaydi yoki noto‘g‘ri:\n  '+e.join('\n  '));return;}
+        if(sub==='run-instances'){ var e=[]; if(!/^ami-[0-9a-f]{8,17}$/.test(f['image-id']||'')) e.push('--image-id ami-…（AMI 标识符，例如 ami-0abc1234def567890）'); if(!/^(t3|t3a|t2|t4g|m5|c5)\.(nano|micro|small|medium|large)$/.test(f['instance-type']||'')) e.push('--instance-type（例如 t3.micro）'); if(!f['key-name']) e.push('--key-name（密钥对名称；否则无法用 SSH 登录）');
+          if(e.length){out('aws: error: 以下内容缺失或错误：\n  '+e.join('\n  '));return;}
           var id='i-0'+(Math.random().toString(16).slice(2,12)+'0000000000').slice(0,16); var x={id:id,type:f['instance-type'],st:'running',ip:ip()}; aws.push(x); ips[x.ip]='ubuntu';
           out('{\n    "Instances": [\n        {\n            "InstanceId": "'+id+'",\n            "InstanceType": "'+x.type+'",\n            "KeyName": "'+f['key-name']+'",\n            "State": { "Code": 0, "Name": "pending" }\n        }\n    ]\n}'); ok('awsrun'); return; }
         if(sub==='describe-instances'){ if(!aws.length){out('{\n    "Reservations": []\n}');return;} out(JSON.stringify({Reservations:[{Instances:aws.map(function(x){return {InstanceId:x.id,InstanceType:x.type,State:{Name:x.st},PublicIpAddress:x.st==='running'?x.ip:undefined};})}]},null,4)); ok('awsdesc'); return; }
-        if(sub==='terminate-instances'){ var ids=f['instance-ids']; var x2=aws.filter(function(a){return a.id===ids;})[0]; if(!x2){out('An error occurred (InvalidInstanceID.NotFound): The instance ID \''+(ids||'')+'\' does not exist\n(trenajor: ID’ni describe-instances natijasidan nusxalang)');return;} x2.st='terminated'; delete ips[x2.ip]; out('{\n    "TerminatingInstances": [ { "InstanceId": "'+x2.id+'", "CurrentState": { "Name": "shutting-down" } } ]\n}'); cleanCheck(); return; }
-        if(sub==='stop-instances'){ out('(trenajor) Stop — to‘lovni to‘liq to‘xtatmaydi (disk qoladi). Tozalash uchun terminate-instances.'); return; }
-        out('(trenajor) aws ec2 '+sub+' bu trenajorda yo‘q. help'); return; }
+        if(sub==='terminate-instances'){ var ids=f['instance-ids']; var x2=aws.filter(function(a){return a.id===ids;})[0]; if(!x2){out('An error occurred (InvalidInstanceID.NotFound): The instance ID \''+(ids||'')+'\' does not exist\n（模拟器：请从 describe-instances 的结果中复制 ID）');return;} x2.st='terminated'; delete ips[x2.ip]; out('{\n    "TerminatingInstances": [ { "InstanceId": "'+x2.id+'", "CurrentState": { "Name": "shutting-down" } } ]\n}'); cleanCheck(); return; }
+        if(sub==='stop-instances'){ out('（模拟器）Stop 并不会完全停止计费（磁盘仍在）。彻底清理请用 terminate-instances。'); return; }
+        out('（模拟器）aws ec2 '+sub+' 在本模拟器中不可用。help'); return; }
       if(tk[0]==='az'){ var f2=fl(tk.slice(2)), rg=f2['resource-group']||f2['-g'], nm=f2['name']||f2['-n'];
-        if(tk[1]==='login'){out('(trenajor) Brauzer ochildi... You have logged in.');return;}
-        if(tk[1]==='group'&&tk[2]==='create'){ var loc=f2['location']||f2['-l']; if(!nm||!loc){out('az group create: --name va --location majburiy');return;} azg[nm]=loc; out('{\n  "id": "/subscriptions/0000.../resourceGroups/'+nm+'",\n  "location": "'+loc+'",\n  "name": "'+nm+'",\n  "properties": { "provisioningState": "Succeeded" }\n}'); ok('azgrp'); return; }
-        if(tk[1]==='group'&&tk[2]==='delete'){ if(!azg[nm]){out('(ResourceGroupNotFound) Resource group \''+nm+'\' could not be found.');return;} if(!f2['yes']&&!f2['-y']) out('(trenajor) Tasdiqsiz rejim uchun --yes qo‘shiladi; bu yerda bajarildi deb hisoblaymiz.'); Object.keys(azv).forEach(function(k){ if(azv[k].rg===nm){azv[k].del=true; delete ips[azv[k].ip];} }); delete azg[nm]; out('(guruh va undagi barcha resurslar o‘chirildi)'); cleanCheck(); return; }
-        if(tk[1]==='vm'&&tk[2]==='create'){ var e2=[]; if(!rg) e2.push('--resource-group'); else if(!azg[rg]) e2.push('Resource group \''+rg+'\' topilmadi — avval az group create'); if(!nm) e2.push('--name'); if(!/^(Ubuntu2404|Ubuntu2204|Debian11|Debian12|Win2022Datacenter|Canonical:.+)$/.test(f2['image']||'')) e2.push('--image (masalan, Ubuntu2404 yoki Debian12)'); if(f2['size']&&!/^Standard_[A-Z][\w]+$/.test(f2['size'])) e2.push('--size (masalan, Standard_B1s)');
-          if(!f2['generate-ssh-keys']&&!f2['ssh-key-values']&&!f2['admin-password']) e2.push('--generate-ssh-keys yoki --ssh-key-values (kalit bilan kirish uchun)');
+        if(tk[1]==='login'){out('（模拟器）浏览器已打开…… You have logged in.');return;}
+        if(tk[1]==='group'&&tk[2]==='create'){ var loc=f2['location']||f2['-l']; if(!nm||!loc){out('az group create: 必须指定 --name 和 --location');return;} azg[nm]=loc; out('{\n  "id": "/subscriptions/0000.../resourceGroups/'+nm+'",\n  "location": "'+loc+'",\n  "name": "'+nm+'",\n  "properties": { "provisioningState": "Succeeded" }\n}'); ok('azgrp'); return; }
+        if(tk[1]==='group'&&tk[2]==='delete'){ if(!azg[nm]){out('(ResourceGroupNotFound) Resource group \''+nm+'\' could not be found.');return;} if(!f2['yes']&&!f2['-y']) out('（模拟器）免确认模式需加 --yes；这里视为已执行。'); Object.keys(azv).forEach(function(k){ if(azv[k].rg===nm){azv[k].del=true; delete ips[azv[k].ip];} }); delete azg[nm]; out('（资源组及其中所有资源已删除）'); cleanCheck(); return; }
+        if(tk[1]==='vm'&&tk[2]==='create'){ var e2=[]; if(!rg) e2.push('--resource-group'); else if(!azg[rg]) e2.push('Resource group \''+rg+'\' 未找到——请先执行 az group create'); if(!nm) e2.push('--name'); if(!/^(Ubuntu2404|Ubuntu2204|Debian11|Debian12|Win2022Datacenter|Canonical:.+)$/.test(f2['image']||'')) e2.push('--image（例如 Ubuntu2404 或 Debian12）'); if(f2['size']&&!/^Standard_[A-Z][\w]+$/.test(f2['size'])) e2.push('--size (masalan, Standard_B1s)');
+          if(!f2['generate-ssh-keys']&&!f2['ssh-key-values']&&!f2['admin-password']) e2.push('--generate-ssh-keys 或 --ssh-key-values（用于密钥登录）');
           if(e2.length){out('ERROR: '+e2.join('; '));return;}
           var x3={rg:rg,ip:ip(),user:f2['admin-username']||'azureuser'}; azv[nm]=x3; ips[x3.ip]=x3.user;
-          out('{\n  "powerState": "VM running",\n  "publicIpAddress": "'+x3.ip+'",\n  "resourceGroup": "'+rg+'",\n  "location": "'+azg[rg]+'"\n}'+(f2['size']?'':'\n(trenajor) --size berilmadi — standart o‘lcham tanlandi; laboratoriyada Standard_B1s kabi kichigini aniq ko‘rsating.')); ok('azvm'); return; }
-        if(tk[1]==='vm'&&tk[2]==='open-port'){ if(!azv[nm]||azv[nm].rg!==rg){out('ERROR: VM topilmadi (--resource-group va --name ni tekshiring).');return;} if(!f2['port']){out('ERROR: --port majburiy');return;} out('NSG qoidasi qo‘shildi: port '+f2['port']+' ← Any'+(f2['port']==='22'?'\n(trenajor) 22-portni hammaga ochmang; --source-address-prefixes bilan cheklash afzal.':'')); if(f2['port']==='80') ok('azport'); return; }
+          out('{\n  "powerState": "VM running",\n  "publicIpAddress": "'+x3.ip+'",\n  "resourceGroup": "'+rg+'",\n  "location": "'+azg[rg]+'"\n}'+(f2['size']?'':'\n（模拟器）未指定 --size——已选默认规格；实验中请明确指定 Standard_B1s 之类的小规格。')); ok('azvm'); return; }
+        if(tk[1]==='vm'&&tk[2]==='open-port'){ if(!azv[nm]||azv[nm].rg!==rg){out('ERROR: 未找到 VM（请检查 --resource-group 和 --name）。');return;} if(!f2['port']){out('ERROR: --port 为必填项');return;} out('已添加 NSG 规则：端口 '+f2['port']+' ← Any'+(f2['port']==='22'?'\n（模拟器）不要向所有人开放 22 端口；最好用 --source-address-prefixes 限制。':'')); if(f2['port']==='80') ok('azport'); return; }
         if(tk[1]==='vm'&&tk[2]==='list'){ var ks=Object.keys(azv).filter(function(k){return !azv[k].del;}); out(ks.length?'Name     ResourceGroup    Location\n'+ks.map(function(k){return k+'   '+azv[k].rg+'   '+azg[azv[k].rg];}).join('\n'):'[]'); return; }
-        if(tk[1]==='vm'&&tk[2]==='delete'){ if(!azv[nm]||azv[nm].rg!==rg||azv[nm].del){out('ERROR: VM topilmadi.');return;} azv[nm].del=true; delete ips[azv[nm].ip]; out('(VM o‘chirildi. Diqqat: disk, NIC va IP alohida resurs bo‘lib qolishi mumkin — az group delete eng toza usul.)'); cleanCheck(); return; }
-        out('(trenajor) Bu az buyrug‘i trenajorda yo‘q. help'); return; }
+        if(tk[1]==='vm'&&tk[2]==='delete'){ if(!azv[nm]||azv[nm].rg!==rg||azv[nm].del){out('ERROR: 未找到 VM。');return;} azv[nm].del=true; delete ips[azv[nm].ip]; out('（VM 已删除。注意：磁盘、NIC 和 IP 可能作为独立资源保留——用 az group delete 清理最彻底。）'); cleanCheck(); return; }
+        out('（模拟器）模拟器中没有该 az 命令。help'); return; }
       if(tk[0]==='gcloud'&&tk[1]==='compute'){ var f3=fl(tk.slice(4)), nm3=f3._[0];
-        if(tk[2]==='instances'&&tk[3]==='create'){ var e3=[]; if(!nm3) e3.push('instance nomi'); if(!/^[a-z]+-[a-z]+\d-[a-z]$/.test(f3['zone']||'')) e3.push('--zone (masalan, europe-west3-a — region emas, zona!)'); if(!/^(e2-(micro|small|medium)|n2-standard-2|n1-standard-1)$/.test(f3['machine-type']||'')) e3.push('--machine-type (masalan, e2-micro)');
-          var fam=f3['image-family']||'', prj=f3['image-project']||''; if(!((fam==='debian-12'&&prj==='debian-cloud')||(/^ubuntu-2(2|4)04-lts(-amd64)?$/.test(fam)&&prj==='ubuntu-os-cloud'))) e3.push('--image-family va --image-project juftligi (debian-12 + debian-cloud yoki ubuntu-2404-lts-amd64 + ubuntu-os-cloud)');
+        if(tk[2]==='instances'&&tk[3]==='create'){ var e3=[]; if(!nm3) e3.push('实例名称'); if(!/^[a-z]+-[a-z]+\d-[a-z]$/.test(f3['zone']||'')) e3.push('--zone（例如 europe-west3-a——是可用区，不是区域！）'); if(!/^(e2-(micro|small|medium)|n2-standard-2|n1-standard-1)$/.test(f3['machine-type']||'')) e3.push('--machine-type（例如 e2-micro）');
+          var fam=f3['image-family']||'', prj=f3['image-project']||''; if(!((fam==='debian-12'&&prj==='debian-cloud')||(/^ubuntu-2(2|4)04-lts(-amd64)?$/.test(fam)&&prj==='ubuntu-os-cloud'))) e3.push('--image-family 与 --image-project 配对（debian-12 + debian-cloud 或 ubuntu-2404-lts-amd64 + ubuntu-os-cloud）');
           if(e3.length){out('ERROR: (gcloud.compute.instances.create) '+e3.join('; '));return;}
           var x4={zone:f3['zone'],ip:ip()}; gcv[nm3]=x4; ips[x4.ip]='talaba';
           out('Created [https://www.googleapis.com/compute/v1/projects/adu-bulut-lab/zones/'+x4.zone+'/instances/'+nm3+'].\nNAME     ZONE            MACHINE_TYPE  INTERNAL_IP  EXTERNAL_IP    STATUS\n'+nm3+'   '+x4.zone+'  '+f3['machine-type']+'      10.156.0.2   '+x4.ip+'  RUNNING'); ok('gcvm'); return; }
-        if(tk[2]==='firewall-rules'&&tk[3]==='create'){ if(!nm3||!f3['allow']){out('ERROR: qoida nomi va --allow=tcp:PORT majburiy');return;} out('Creating firewall...done.\nNAME        NETWORK  DIRECTION  PRIORITY  ALLOW   DENY\n'+nm3+'  default  INGRESS    1000      '+f3['allow']+'\n'+(f3['source-ranges']?'':'(trenajor) --source-ranges berilmasa, manba 0.0.0.0/0 bo‘ladi: HTTP uchun normal, SSH uchun emas.')); if(f3['allow']==='tcp:80') ok('gcfw'); return; }
+        if(tk[2]==='firewall-rules'&&tk[3]==='create'){ if(!nm3||!f3['allow']){out('ERROR: 必须指定规则名称和 --allow=tcp:PORT');return;} out('Creating firewall...done.\nNAME        NETWORK  DIRECTION  PRIORITY  ALLOW   DENY\n'+nm3+'  default  INGRESS    1000      '+f3['allow']+'\n'+(f3['source-ranges']?'':'（模拟器）不指定 --source-ranges 时来源为 0.0.0.0/0：对 HTTP 正常，对 SSH 不行。')); if(f3['allow']==='tcp:80') ok('gcfw'); return; }
         if(tk[2]==='instances'&&tk[3]==='list'){ var ks2=Object.keys(gcv).filter(function(k){return !gcv[k].del;}); out(ks2.length?'NAME  ZONE  EXTERNAL_IP  STATUS\n'+ks2.map(function(k){return k+'  '+gcv[k].zone+'  '+gcv[k].ip+'  RUNNING';}).join('\n'):'Listed 0 items.'); return; }
-        if(tk[2]==='instances'&&tk[3]==='delete'){ if(!gcv[nm3]||gcv[nm3].del){out('ERROR: instance topilmadi');return;} if(f3['zone']!==gcv[nm3].zone){out('ERROR: --zone='+gcv[nm3].zone+' ni ko‘rsating');return;} gcv[nm3].del=true; delete ips[gcv[nm3].ip]; out('Deleted [.../zones/'+f3['zone']+'/instances/'+nm3+'].'); cleanCheck(); return; }
-        out('(trenajor) Bu gcloud buyrug‘i trenajorda yo‘q. help'); return; }
+        if(tk[2]==='instances'&&tk[3]==='delete'){ if(!gcv[nm3]||gcv[nm3].del){out('ERROR: 未找到 instance');return;} if(f3['zone']!==gcv[nm3].zone){out('ERROR: --zone='+gcv[nm3].zone+' 必须指定');return;} gcv[nm3].del=true; delete ips[gcv[nm3].ip]; out('Deleted [.../zones/'+f3['zone']+'/instances/'+nm3+'].'); cleanCheck(); return; }
+        out('（模拟器）模拟器中没有该 gcloud 命令。help'); return; }
       if(tk[0]==='ssh'){ var f5=fl(tk.slice(1)), tgt=f5._[0]||''; var m=tgt.match(/^([\w.-]+)@([\d.]+)$/);
         if(!m){out('usage: ssh -i KALIT foydalanuvchi@IP');return;}
-        if(!ips[m[2]]){out('ssh: connect to host '+m[2]+' port 22: Connection timed out\n(trenajor: bu IP’da ishlayotgan server yo‘q — yaratilgan serverlar IP’sini tekshiring)');return;}
-        if(!f5['-i']&&!key){out(m[1]+'@'+m[2]+': Permission denied (publickey).\n(trenajor: avval ssh-keygen yoki -i bilan kalit faylini ko‘rsating)');return;}
+        if(!ips[m[2]]){out('ssh: connect to host '+m[2]+' port 22: Connection timed out\n（模拟器：该 IP 上没有运行中的服务器——请核对已创建服务器的 IP）');return;}
+        if(!f5['-i']&&!key){out(m[1]+'@'+m[2]+': Permission denied (publickey).\n（模拟器：请先执行 ssh-keygen，或用 -i 指定密钥文件）');return;}
         if(m[1]!==ips[m[2]]&&ips[m[2]]!=='talaba'){out(m[1]+'@'+m[2]+': Permission denied (publickey).\n(trenajor: bu serverdagi foydalanuvchi — '+ips[m[2]]+')');return;}
-        out('Welcome to Linux (simulyatsiya)\n'+m[1]+'@vm:~$ (chiqish: exit)'); ok('ssh'); return; }
-      out('bash: '+tk[0]+': command not found  (trenajor: help)'); }
+        out('Welcome to Linux (simulyatsiya)\n'+m[1]+'@vm:~$（退出：exit）'); ok('ssh'); return; }
+      out('bash: '+tk[0]+': command not found  （模拟器：help）'); }
     function go(){ var v=inp.value; if(v.trim()){hist.push(v); hi=hist.length;} run(v); inp.value=''; inp.focus(); }
     inp.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); else if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1); inp.value=hist[hi]; e.preventDefault();} else if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1); inp.value=hist[hi]||''; e.preventDefault();} });
     w.querySelector('.a17-run').addEventListener('click',go);
-    out('Uchta CLI trenajori (aws, az, gcloud). Avval: help'); tasks();
+    out('三个 CLI 模拟器（aws、az、gcloud）。请先输入：help'); tasks();
   })();
   </script>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="先说出结果"><script type="application/json">
-  [{"t":"Timeout yoki refused","task":"<p>Firewall’da 80-port ochiq, lekin serverga hech qanday veb-server o‘rnatilmagan. Brauzerda <code>http://IP</code> ochildi.</p>","predict":{"q":"Qanday xato chiqadi?","o":["Connection timed out","Connection refused","404 Not Found","200 OK"],"a":1},"result":"Connection refused","why":"Paket serverga yetdi (firewall ruxsat berdi), lekin 80-portda tinglayotgan dastur yo‘q — OT darhol rad javobini qaytaradi.","more":"Timeout esa odatda firewall paketni jim tashlab yuborganini bildiradi."},
-   {"t":"Stop → Start","task":"<p>Elastic/static IP biriktirilmagan server to‘xtatildi va ertasi kuni qayta yoqildi. Telegram-bot webhook’i eski IP’ga yo‘naltirilgan.</p>","predict":{"q":"Bot ishlaydimi?","o":["Ha, IP o‘zgarmaydi","Yo‘q — ommaviy IP o‘zgargan bo‘lishi mumkin","Ha, DNS avtomatik yangilanadi","Faqat HTTPS orqali"],"a":1},"result":"Ehtimol ishlamaydi","why":"Oddiy ommaviy IP server to‘xtaganda bo‘shatiladi va qayta yoqilganda yangisi beriladi.","more":"Doimiy manzil — Elastic IP / static IP yoki domen + DNS."},
-   {"t":"Noto‘g‘ri foydalanuvchi","task":"<p>Ubuntu AMI’dan yaratilgan EC2 serverga <code>ssh -i lab-key.pem root@IP</code> buyrug‘i berildi.</p>","predict":{"q":"Natija?","o":["Root sifatida kiradi","Kirish rad etiladi yoki «ubuntu foydalanuvchisi bilan kiring» degan xabar chiqadi","Server qayta yuklanadi","Kalit o‘chib ketadi"],"a":1},"result":"Root bilan kirib bo‘lmaydi","why":"Bulut obrazlarida to‘g‘ridan-to‘g‘ri root kirishi o‘chirilgan; Ubuntu AMI’da standart foydalanuvchi — ubuntu, keyin sudo ishlatiladi.","more":"Azure’da foydalanuvchi nomini yaratishda o‘zingiz berasiz (ko‘pincha azureuser)."},
-   {"t":"Kalit fayl ruxsatlari","task":"<p>Linux yoki macOS’da yuklab olingan <code>lab-key.pem</code> fayli hamma o‘qiy oladigan (644) ruxsatlar bilan turibdi.</p>","predict":{"q":"ssh nima qiladi?","o":["Muammosiz ulanadi","«UNPROTECTED PRIVATE KEY FILE» deb kalitni ishlatishdan bosh tortadi","Kalitni avtomatik o‘chiradi","Parol so‘raydi va kiradi"],"a":1},"result":"Kalit rad etiladi","why":"OpenSSH yopiq kalit boshqalarga ochiq bo‘lsa, uni xavfli deb ishlatmaydi.","more":"Yechim: <code>chmod 400 lab-key.pem</code> (Windows’da fayl ruxsatlarini faqat o‘zingizga qoldiring)."}]
+  [{"t":"Timeout 或 refused","task":"<p>防火墙开放了 80 端口，但服务器上没有安装任何 Web 服务器。在浏览器中打开 <code>http://IP</code>。</p>","predict":{"q":"会出现什么错误？","o":["Connection timed out","Connection refused","404 Not Found","200 OK"],"a":1},"result":"Connection refused","why":"数据包到达了服务器（防火墙放行），但 80 端口没有监听程序——操作系统立即返回拒绝。","more":"而 timeout 通常表示防火墙悄悄丢弃了数据包。"},
+   {"t":"Stop → Start","task":"<p>一台未绑定 Elastic/static IP 的服务器被停止，第二天又启动。Telegram 机器人的 webhook 指向旧 IP。</p>","predict":{"q":"机器人能运行吗？","o":["能，IP 不会变","不能——公网 IP 可能已改变","能，DNS 会自动更新","只能通过 HTTPS"],"a":1},"result":"很可能无法运行","why":"普通公网 IP 在服务器停止时被释放，重新启动时分配新的。","more":"固定地址：Elastic IP / static IP，或域名 + DNS。"},
+   {"t":"用户名错误","task":"<p>对一台由 Ubuntu AMI 创建的 EC2 服务器执行了命令 <code>ssh -i lab-key.pem root@IP</code>。</p>","predict":{"q":"结果是什么？","o":["以 root 身份登录","登录被拒绝，或提示“请用 ubuntu 用户登录”","服务器重启","密钥会被删除"],"a":1},"result":"不能用 root 登录","why":"云镜像中禁用了 root 直接登录；Ubuntu AMI 的默认用户是 ubuntu，之后用 sudo。","more":"在 Azure 中，用户名由你在创建时自行指定（常用 azureuser）。"},
+   {"t":"密钥文件权限","task":"<p>在 Linux 或 macOS 上，下载的 <code>lab-key.pem</code> 文件权限为所有人可读 (644)。</p>","predict":{"q":"ssh 会怎么做？","o":["顺利连接","提示“UNPROTECTED PRIVATE KEY FILE”并拒绝使用密钥","自动删除密钥","询问密码后登录"],"a":1},"result":"密钥被拒绝","why":"如果私钥对他人开放，OpenSSH 视其为不安全而拒绝使用。","more":"解决办法：<code>chmod 400 lab-key.pem</code>（在 Windows 中只保留你自己的文件权限）。"}]
   </script></div>
 </section>
 
@@ -949,12 +949,12 @@ code{color:var(--accent)}
 
   <h3>1. 创建服务器的步骤</h3>
   <div class="w-order" data-title="在任一提供商处创建 Linux 服务器的顺序"><script type="application/json">
-  ["Kompyuterda SSH kalit juftligini yaratish (ssh-keygen -t ed25519)","Konsolda virtual server bo‘limini ochish va regionni tanlash","Obraz (Ubuntu/Debian) va eng kichik mos server turini tanlash","Autentifikatsiya uchun ochiq kalitni qo‘shish","Firewall: SSH faqat o‘z IP’dan, HTTP hamma uchun","Disk hajmi va cloud-init (user-data) skriptini kiritish","Serverni yaratish va ommaviy IP orqali ssh bilan ulanish","Ish tugagach serverni o‘chirish va Billing’ni tekshirish"]
+  ["在电脑上生成 SSH 密钥对 (ssh-keygen -t ed25519)","在控制台打开虚拟服务器页面并选择区域","选择镜像 (Ubuntu/Debian) 和满足需要的最小服务器类型","添加用于认证的公钥","防火墙：SSH 仅限自己的 IP，HTTP 对所有人开放","填写磁盘容量和 cloud-init (user-data) 脚本","创建服务器并通过公网 IP 用 ssh 连接","用完后删除服务器并检查 Billing"]
   </script></div>
 
   <h3>2. 提供商“对照词典”</h3>
   <div class="w-match" data-title="将 AWS 术语与其在 Azure 或 Google Cloud 中的对应项连起来"><script type="application/json">
-  [["AWS Security Group","Azure Network Security Group (NSG)"],["AWS AMI","Google Cloud image family / image"],["AWS EBS volume","Google Cloud Persistent Disk"],["AWS Elastic IP","Azure Static Public IP"],["AWS user data","Azure custom data (cloud-init)"],["AWS t3.micro","Azure Standard_B1s, Google e2-micro (kichik turlar)"],["aws ec2 run-instances","gcloud compute instances create"]]
+  [["AWS Security Group","Azure Network Security Group (NSG)"],["AWS AMI","Google Cloud image family / image"],["AWS EBS volume","Google Cloud Persistent Disk"],["AWS Elastic IP","Azure Static Public IP"],["AWS user data","Azure custom data (cloud-init)"],["AWS t3.micro","Azure Standard_B1s、Google e2-micro（小规格）"],["aws ec2 run-instances","gcloud compute instances create"]]
   </script></div>
 
   <h3>3. 最便宜的方案</h3>
@@ -962,7 +962,7 @@ code{color:var(--accent)}
   <script type="text/plain" class="kod">
 soat = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"720\nProvayder-A 0.012\nProvayder-B 0.011\nProvayder-C 0.010","out":"Provayder-A: 8.64 $\nProvayder-B: 7.92 $\nProvayder-C: 7.20 $\nEng arzon: Provayder-C"},{"in":"100\nA 1.2\nB 0.9\nC 1.1","out":"A: 120.00 $\nB: 90.00 $\nC: 110.00 $\nEng arzon: B","nom":"GPU serverlar"},{"in":"8\nX 0.05\nY 0.05\nZ 0.06","out":"X: 0.40 $\nY: 0.40 $\nZ: 0.48 $\nEng arzon: X","nom":"teng narx"}]</script>
+  <script type="application/json" class="testlar">[{"in":"720\nProvayder-A 0.012\nProvayder-B 0.011\nProvayder-C 0.010","out":"Provayder-A: 8.64 $\nProvayder-B: 7.92 $\nProvayder-C: 7.20 $\nEng arzon: Provayder-C"},{"in":"100\nA 1.2\nB 0.9\nC 1.1","out":"A: 120.00 $\nB: 90.00 $\nC: 110.00 $\nEng arzon: B","nom":"GPU 服务器"},{"in":"8\nX 0.05\nY 0.05\nZ 0.06","out":"X: 0.40 $\nY: 0.40 $\nZ: 0.48 $\nEng arzon: X","nom":"价格相等"}]</script>
   <script type="text/plain" class="yechim">
 soat = int(input())
 eng_nom, eng_summa = "", None
@@ -1000,7 +1000,7 @@ print("Natija: xavfsiz" if xavf == 0 else f"Natija: {xavf} ta xavfli qoida")
 import ipaddress
 tarmoq = ipaddress.ip_network(input().strip(), strict=False)
   </script>
-  <script type="application/json" class="testlar">[{"in":"203.0.113.0/24\n3\n203.0.113.25\n198.51.100.7\n203.0.113.255","out":"203.0.113.25: ruxsat\n198.51.100.7: rad (timeout)\n203.0.113.255: ruxsat"},{"in":"203.0.113.25/32\n2\n203.0.113.25\n203.0.113.26","out":"203.0.113.25: ruxsat\n203.0.113.26: rad (timeout)","nom":"/32 — bitta manzil"},{"in":"10.0.0.0/16\n3\n10.0.5.4\n10.1.0.1\n192.168.1.10","out":"10.0.5.4: ruxsat\n10.1.0.1: rad (timeout)\n192.168.1.10: rad (timeout)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"203.0.113.0/24\n3\n203.0.113.25\n198.51.100.7\n203.0.113.255","out":"203.0.113.25: ruxsat\n198.51.100.7: rad (timeout)\n203.0.113.255: ruxsat"},{"in":"203.0.113.25/32\n2\n203.0.113.25\n203.0.113.26","out":"203.0.113.25: ruxsat\n203.0.113.26: rad (timeout)","nom":"/32——单个地址"},{"in":"10.0.0.0/16\n3\n10.0.5.4\n10.1.0.1\n192.168.1.10","out":"10.0.5.4: ruxsat\n10.1.0.1: rad (timeout)\n192.168.1.10: rad (timeout)"}]</script>
   <script type="text/plain" class="yechim">
 import ipaddress
 tarmoq = ipaddress.ip_network(input().strip(), strict=False)
@@ -1040,7 +1040,7 @@ cpu = int(input())
 ram = float(input())
 n = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"2\n4\n4\nmicro 2 1 0.01\nsmall 2 2 0.02\nmedium 2 4 0.04\nlarge 2 8 0.08","out":"Tavsiya: medium (0.04 $/soat)"},{"in":"1\n0.5\n3\nnano 2 0.5 0.005\nmicro 2 1 0.01\nsmall 2 2 0.02","out":"Tavsiya: nano (0.005 $/soat)"},{"in":"8\n32\n2\nmedium 2 4 0.04\nlarge 4 16 0.17","out":"Mos tur yo‘q"},{"in":"4\n16\n3\nA 4 16 0.20\nB 8 16 0.15\nC 4 32 0.25","out":"Tavsiya: B (0.15 $/soat)","nom":"kattaroq, lekin arzonroq"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2\n4\n4\nmicro 2 1 0.01\nsmall 2 2 0.02\nmedium 2 4 0.04\nlarge 2 8 0.08","out":"Tavsiya: medium (0.04 $/soat)"},{"in":"1\n0.5\n3\nnano 2 0.5 0.005\nmicro 2 1 0.01\nsmall 2 2 0.02","out":"Tavsiya: nano (0.005 $/soat)"},{"in":"8\n32\n2\nmedium 2 4 0.04\nlarge 4 16 0.17","out":"Mos tur yo‘q"},{"in":"4\n16\n3\nA 4 16 0.20\nB 8 16 0.15\nC 4 32 0.25","out":"Tavsiya: B (0.15 $/soat)","nom":"更大但更便宜"}]</script>
   <script type="text/plain" class="yechim">
 cpu = int(input())
 ram = float(input())
@@ -1065,7 +1065,7 @@ narx = float(input())
 kun = int(input())
 soat = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.04\n22\n8","out":"Doim yoqilgan: 28.80 $\nJadval bo‘yicha: 7.04 $\nTejaladi: 76%"},{"in":"0.0104\n30\n24","out":"Doim yoqilgan: 7.49 $\nJadval bo‘yicha: 7.49 $\nTejaladi: 0%","nom":"doim kerak"},{"in":"1.2\n5\n3","out":"Doim yoqilgan: 864.00 $\nJadval bo‘yicha: 18.00 $\nTejaladi: 98%","nom":"GPU sinov"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.04\n22\n8","out":"Doim yoqilgan: 28.80 $\nJadval bo‘yicha: 7.04 $\nTejaladi: 76%"},{"in":"0.0104\n30\n24","out":"Doim yoqilgan: 7.49 $\nJadval bo‘yicha: 7.49 $\nTejaladi: 0%","nom":"始终需要"},{"in":"1.2\n5\n3","out":"Doim yoqilgan: 864.00 $\nJadval bo‘yicha: 18.00 $\nTejaladi: 98%","nom":"GPU 试验"}]</script>
   <script type="text/plain" class="yechim">
 narx = float(input())
 kun = int(input())
@@ -1130,7 +1130,7 @@ print(f"ssh -i ~/.ssh/id_ed25519 {user}@{ip}")
 n = int(input())
 tejov = 0.0
     </script>
-    <script type="application/json" class="testlar">[{"in":"3\nweb-1 0.17 12 15 9 18 11\ndb-1 0.34 85 90 88 79 92\nbot-1 0.02 40 55 35 60 45","out":"web-1: o‘rtacha 13.0%, eng yuqori 18% -> kichraytirish\ndb-1: o‘rtacha 86.8%, eng yuqori 92% -> kattalashtirish\nbot-1: o‘rtacha 47.0%, eng yuqori 60% -> mos\nOylik tejov: 62.05 $"},{"in":"2\na 0.1 5 6 7\nb 0.2 10 96 12","out":"a: o‘rtacha 6.0%, eng yuqori 7% -> kichraytirish\nb: o‘rtacha 39.3%, eng yuqori 96% -> kattalashtirish\nOylik tejov: 36.50 $","nom":"qisqa cho‘qqi"},{"in":"1\ntest 0.04 30 20 25","out":"test: o‘rtacha 25.0%, eng yuqori 30% -> mos\nOylik tejov: 0.00 $"}]</script>
+    <script type="application/json" class="testlar">[{"in":"3\nweb-1 0.17 12 15 9 18 11\ndb-1 0.34 85 90 88 79 92\nbot-1 0.02 40 55 35 60 45","out":"web-1: o‘rtacha 13.0%, eng yuqori 18% -> kichraytirish\ndb-1: o‘rtacha 86.8%, eng yuqori 92% -> kattalashtirish\nbot-1: o‘rtacha 47.0%, eng yuqori 60% -> mos\nOylik tejov: 62.05 $"},{"in":"2\na 0.1 5 6 7\nb 0.2 10 96 12","out":"a: o‘rtacha 6.0%, eng yuqori 7% -> kichraytirish\nb: o‘rtacha 39.3%, eng yuqori 96% -> kattalashtirish\nOylik tejov: 36.50 $","nom":"短时高峰"},{"in":"1\ntest 0.04 30 20 25","out":"test: o‘rtacha 25.0%, eng yuqori 30% -> mos\nOylik tejov: 0.00 $"}]</script>
     <script type="text/plain" class="yechim">
 n = int(input())
 tejov = 0.0
@@ -1168,11 +1168,11 @@ print(f"Oylik tejov: {tejov:.2f} $")
     <div><span class="e">:ik-talaba:</span><b>毕业设计</b>可以用免费层的小服务器向公众展示你的项目——只是别忘了设预算告警。</div>
   </div>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"Google Cloud’da AWS Security Group’ning muqobili nima?","o":["VPC firewall rules","Persistent Disk","Image family","Cloud Shell"],"a":0,"e":"Google’da firewall qoidalari VPC darajasida va tarmoq teglari orqali serverlarga qo‘llanadi."},
-   {"q":"Brauzerda <code>http://IP</code> ochilganda «Connection timed out». Eng ehtimolli sabab?","o":["Firewall 80-portga ruxsat bermagan","nginx o‘rnatilmagan","SSH kalit xato","Disk to‘lgan"],"a":0,"e":"Paket jim tashlab yuborilgan — odatda firewall yopiq. Xizmat yo‘q bo‘lsa «refused» chiqardi."},
-   {"q":"Qaysi buyruq Azure’da kalit bilan Linux VM yaratadi?","o":["az vm create --resource-group rg-lab --name vm-lab --image Ubuntu2404 --size Standard_B1s --generate-ssh-keys","az vm start --name vm-lab","az group delete --name rg-lab","az login --vm"],"a":0,"e":"--generate-ssh-keys kalit juftligini yaratib (yoki mavjudini olib) VM’ga ochiq kalitni joylaydi."},
-   {"q":"<code>gcloud compute instances create</code> da <code>--zone=europe-west3</code> yozildi. Nima noto‘g‘ri?","o":["Bu region nomi; zona europe-west3-a kabi harf bilan tugaydi","Zona kerak emas","europe-west3 mavjud emas","Faqat --region ishlatiladi"],"a":0,"e":"Zona — region ichidagi alohida joy: europe-west3-a, -b, -c."},
-   {"q":"Server doim o‘rtacha 8% CPU ishlatadi, eng yuqori 20%. To‘g‘ri qaror?","o":["Kichikroq turga o‘tkazish (right-sizing)","Kattaroq turga o‘tkazish","Ikkinchi server qo‘shish","Hech narsa qilmaslik — bu ideal"],"a":0,"e":"Resurs ortiqcha — kichikroq tur xuddi shu yuklamani arzonroq ko‘taradi."}]
+  [{"q":"Google Cloud 中与 AWS Security Group 对应的是什么？","o":["VPC firewall rules","Persistent Disk","Image family","Cloud Shell"],"a":0,"e":"在 Google 中，防火墙规则定义在 VPC 层，并通过网络标签应用到服务器。"},
+   {"q":"在浏览器中打开 <code>http://IP</code> 时出现“Connection timed out”。最可能的原因是什么？","o":["防火墙未放行 80 端口","未安装 nginx","SSH 密钥错误","磁盘已满"],"a":0,"e":"数据包被悄悄丢弃——通常是防火墙没开。若只是没有服务，会显示“refused”。"},
+   {"q":"在 Azure 中用哪条命令创建带密钥的 Linux VM？","o":["az vm create --resource-group rg-lab --name vm-lab --image Ubuntu2404 --size Standard_B1s --generate-ssh-keys","az vm start --name vm-lab","az group delete --name rg-lab","az login --vm"],"a":0,"e":"--generate-ssh-keys 生成密钥对（或使用已有的），并把公钥放到 VM 上。"},
+   {"q":"在 <code>gcloud compute instances create</code> 中写了 <code>--zone=europe-west3</code>。哪里错了？","o":["这是区域名；可用区以字母结尾，如 europe-west3-a","不需要可用区","europe-west3 不存在","只能用 --region"],"a":0,"e":"可用区是区域内相互独立的位置：europe-west3-a、-b、-c。"},
+   {"q":"一台服务器 CPU 长期平均 8%，最高 20%。正确的做法是什么？","o":["换成更小的规格 (right-sizing)","换成更大的规格","增加第二台服务器","什么都不做——这很理想"],"a":0,"e":"资源过剩——更小的规格能以更低价格承担同样负载。"}]
   </script></div>
 </section>
 
@@ -1209,7 +1209,7 @@ print(f"Oylik tejov: {tejov:.2f} $")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“AWS、Microsoft Azure 与 Google Cloud 平台服务的对比分析”</b>（6 学时）。请按你所选变体中的服务类型比较三个平台：1）各平台上该服务的名称和主要功能；2）术语“对照词典”；3）创建步骤和 CLI 命令示例；4）免费层级 / 试用条款（取自官网，并注明日期）；5）对乌兹别克斯坦用户哪个更方便、为什么（区域、支付、语言、文档）。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Virtual serverlar: EC2, Azure Virtual Machines, Compute Engine.","Obyektli saqlash: Amazon S3, Azure Blob Storage, Cloud Storage.","Boshqariladigan SQL: Amazon RDS, Azure SQL Database, Cloud SQL.","NoSQL: DynamoDB, Azure Cosmos DB, Firestore.","Konteyner orkestratsiyasi: Amazon EKS, AKS, GKE.","Serverless funksiyalar: AWS Lambda, Azure Functions, Cloud Run functions.","Identifikatsiya va kirish: AWS IAM, Microsoft Entra ID + Azure RBAC, Google Cloud IAM.","Monitoring: Amazon CloudWatch, Azure Monitor, Cloud Monitoring.","Tarmoq: Amazon VPC, Azure Virtual Network, Google VPC.","CDN: Amazon CloudFront, Azure Front Door, Cloud CDN.","Sun’iy intellekt platformalari: Amazon Bedrock/SageMaker, Azure AI Foundry, Vertex AI.","CI/CD vositalari: AWS CodePipeline, Azure Pipelines, Cloud Build."]
+  ["虚拟服务器：EC2、Azure Virtual Machines、Compute Engine。","对象存储：Amazon S3、Azure Blob Storage、Cloud Storage。","托管 SQL：Amazon RDS、Azure SQL Database、Cloud SQL。","NoSQL: DynamoDB, Azure Cosmos DB, Firestore.","容器编排：Amazon EKS、AKS、GKE。","无服务器函数：AWS Lambda、Azure Functions、Cloud Run functions。","身份与访问：AWS IAM、Microsoft Entra ID + Azure RBAC、Google Cloud IAM。","Monitoring: Amazon CloudWatch, Azure Monitor, Cloud Monitoring.","网络：Amazon VPC、Azure Virtual Network、Google VPC。","CDN: Amazon CloudFront, Azure Front Door, Cloud CDN.","人工智能平台：Amazon Bedrock/SageMaker、Azure AI Foundry、Vertex AI。","CI/CD 工具：AWS CodePipeline、Azure Pipelines、Cloud Build。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（自主作业）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1407,7 +1407,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1421,7 +1421,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1430,7 +1430,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1553,7 +1553,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

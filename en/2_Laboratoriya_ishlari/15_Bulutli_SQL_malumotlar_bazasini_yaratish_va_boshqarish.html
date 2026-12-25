@@ -682,14 +682,14 @@ code{color:var(--accent)}
   <p class="lead-p">Before you open the card, try to state the definition yourself. These terms appear both in the console simulator and in real provider dashboards.</p>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Managed MB (managed database, DBaaS)","d":"A service that takes care of the provider server, operating system, MBBT updates, backups and recovery from failures. Examples include: Google Cloud SQL, Amazon RDS, Azure SQL Database, Yandex Managed Service for PostgreSQL."},
-   {"t":"The DB instance","d":"Separate database server in the cloud: it runs an MBBT engine (PostgreSQL, MySQL, SQL Server) and can host multiple databases. Instance class (tier) vCPU and RAM size"},
-   {"t":"High Availability (HA)","d":"A synchronous copy a standby server in another zone. If the main server fails, an automatic failover is performed in seconds or minutes. In AWS it's called Multi-AZ."},
-   {"t":"Read replica","d":"A read-only instance that is copied asynchronously from the master database. Removes reports and multiple SELECT queries from the master server. There may be a slight replication lag."},
-   {"t":"Automatic backup and PITR","d":"The provider can back up daily and keep transaction logs. PITR (Point-in-Time Recovery) Ability to restore the database at any time within a storage period."},
-   {"t":"Snapshot","d":"A complete copy of the database, made manually. Unlike automatic backups, it's stored until you delete it (and charges a fee for storage)."},
-   {"t":"Connection string","d":"Ilova bazaga ulanishi uchun kerakli ma’lumotlar bir qatorda: protokol, foydalanuvchi, host (endpoint), port, baza nomi, SSL rejimi. Masalan: postgresql://app@10.0.2.5:5432/hemis?sslmode=require"},
-   {"t":"Authorized networks","d":"Bazaga ulanishga ruxsat berilgan IP manzillar diapazonlari (CIDR). 0.0.0.0/0 — butun internet, bu xavfli. Eng yaxshisi — bazani faqat xususiy tarmoqda (private IP) qoldirish."}
+   {"t":"Managed database (DBaaS)","d":"A service in which the provider takes on the server, operating system, DBMS updates, backups and failure recovery. Examples: Google Cloud SQL, Amazon RDS, Azure SQL Database, Yandex Managed Service for PostgreSQL."},
+   {"t":"Instance (DB instance)","d":"A separate database server in the cloud: it runs a DBMS engine (PostgreSQL, MySQL, SQL Server) and can hold several databases. The instance class (tier) is the amount of vCPU and RAM."},
+   {"t":"High Availability (HA)","d":"A synchronous copy in another zone, a standby server. If the primary server fails, an automatic switchover (failover) takes a few seconds or minutes. In AWS it is called Multi-AZ."},
+   {"t":"Read replica","d":"An instance copied asynchronously from the primary database and used only for reading. It takes reports and heavy SELECT traffic off the primary server. It may lag slightly (replication lag)."},
+   {"t":"Automatic backups and PITR","d":"The provider takes a backup daily and keeps the transaction logs. PITR (Point-in-Time Recovery) is the ability to restore the database to any minute within the retention period."},
+   {"t":"Snapshot","d":"A full copy of the database taken manually. Unlike automatic backups, it is kept until you delete it (and storage is charged)."},
+   {"t":"Connection string","d":"All the data an application needs to connect to a database in one line: protocol, user, host (endpoint), port, database name, SSL mode. For example: postgresql://app@10.0.2.5:5432/hemis?sslmode=require"},
+   {"t":"Authorized networks","d":"IP address ranges (CIDR) allowed to connect to the database. 0.0.0.0/0 is the whole internet, which is dangerous. It is best to keep the database only in a private network (private IP)."}
   ]
   </script></div>
 </section>
@@ -737,10 +737,10 @@ code{color:var(--accent)}
   </figure>
   <div class="callout info"><span class="ct">HA and a replica are not the same thing</span><p>A <b>standby</b> does not answer queries: it only waits to take over if the primary server fails (synchronous, so no data is lost). A <b>replica</b> does answer SELECT queries, but it is asynchronous and may lag a few seconds behind. Use HA for reliability and a replica to spread the load.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The provider is also responsible for the speed of indexes and queries in a managed database.","a":false,"e":"The provider manages the infrastructure, updates and backups. Schema, index and query quality customer's responsibility."},
-   {"s":"An instance with YES enabled is typically more expensive than an instance without YES.","a":true,"e":"There's another server in the other zone (standby) about twice as much computing cost."},
-   {"s":"You can send an INSERT request to a read replica.","a":false,"e":"The replica is read-only. All writing goes to the main server."},
-   {"s":"With PITR, the database can be restored to any moment within its lifetime.","a":true,"e":"Thanks to the daily backup + transaction logs, it will be restored to its original state up to the required minute."}]
+  [{"s":"In a managed database the provider is also responsible for indexes and query speed.","a":false,"e":"The provider manages infrastructure, updates and backups. Schema, indexes and query quality are the customer’s responsibility."},
+   {"s":"An instance with HA enabled usually costs more than one without HA.","a":true,"e":"Another server (standby) runs in a different zone, so compute costs roughly double."},
+   {"s":"An INSERT query can be sent to a read replica.","a":false,"e":"A replica is read-only. All writes go to the primary server."},
+   {"s":"With PITR the database can be restored to any minute within the retention period.","a":true,"e":"Thanks to daily backups plus transaction logs the state at the required minute is restored."}]
   </script></div>
 </section>
 
@@ -753,7 +753,7 @@ code{color:var(--accent)}
   <table><thead><tr><th>Tool</th><th>Purpose</th><th>Mandatory?</th></tr></thead><tbody>
     <tr><td>Computer + a modern browser</td><td>The textbook’s console simulator and SQL editor (SQLite runs in the browser)</td><td>Yes</td></tr>
     <tr><td>An SQL client: <code>psql</code>, DBeaver or pgAdmin</td><td>Connecting to a real database and sending queries</td><td>For homework</td></tr>
-    <tr><td>Docker Desktop (not included)<code>docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:16</code>)</td><td>Practising with PostgreSQL on your own computer, without the cloud</td><td>Optional</td></tr>
+    <tr><td>Docker Desktop (<code>docker run -e POSTGRES_PASSWORD=... -p 5432:5432 postgres:16</code>)</td><td>Practising with PostgreSQL on your own computer, without the cloud</td><td>Optional</td></tr>
     <tr><td>A cloud account (free tier or student programme): Cloud SQL, Amazon RDS, Azure Database, Yandex Managed PostgreSQL or a local provider</td><td>A real managed instance</td><td>Optional: the simulator is enough in class</td></tr>
   </tbody></table></div>
   <div class="callout warn"><span class="ct">Money and security rules</span><p>A managed database is one of the cloud resources that “quietly gets expensive”: it runs 24 hours a day even when you are not using it. In a real account choose the smallest tier, enable HA and replicas only briefly for testing, and at the end of the work <b>delete</b> the instance along with any snapshots you do not need. Never write the database password into your code.</p></div>
@@ -808,57 +808,57 @@ code{color:var(--accent)}
     var w=document.getElementById('a15-con'); if(!w) return;
     function q(s){return w.querySelector(s);}
     var P=null, reps=[], snaps=0, done={}, nrep=0;
-    var MIS=[['NEW','Create a PostgreSQL instance with no public IP or only one IP (/32) permission, with at least 7 days of backup'],['HA','Run failover test with YES enabled (pause less than 1 minute)'],['REP','Add a read replica for reports'],['SNAP','Take a snapshot manually'],['PITR','Restore the database to 10 minutes ago with PITR'],['DEL','Delete protection and delete the primary instance with the final snapshot']];
+    var MIS=[['NEW','Create a PostgreSQL instance without a public IP or with access for a single IP (/32) only, with backups of at least 7 days'],['HA','With HA enabled, run a failover test (downtime under 1 minute)'],['REP','Add a read replica for reports'],['SNAP','Take a manual snapshot'],['PITR','Use PITR to restore the database to its state 10 minutes ago'],['DEL','Turn off protection and delete the primary instance with a final snapshot']];
     function log(t){var l=q('.a15-log'); l.textContent+='\n> '+t; l.scrollTop=l.scrollHeight;}
     function mis(){var ul=q('.a15-mis'); ul.innerHTML=''; var c=0; MIS.forEach(function(m){var li=document.createElement('li'); li.className=done[m[0]]?'ok':''; li.textContent=(done[m[0]]?'✓ ':'○ ')+m[1]; ul.appendChild(li); if(done[m[0]])c++;});
-      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: Barcha missiyalar bajarildi! Konsol holatini skrinshot qilib hisobotga qo‘shing.'; ul.appendChild(li);} }
-    function ok(k){ if(!done[k]){done[k]=true; log('MISSIYA BAJARILDI: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
+      if(c===MIS.length){var li=document.createElement('li'); li.className='ok'; li.innerHTML=':ik-kubok: All missions completed! Take a screenshot of the console and add it to your report.'; ul.appendChild(li);} }
+    function ok(k){ if(!done[k]){done[k]=true; log('MISSION ACCOMPLISHED: '+MIS.filter(function(m){return m[0]===k;})[0][1]);} mis(); }
     function form(){var e=q('.a15-eng').value.split('|'), t=q('.a15-tier').value.split('|');
       return {name:q('.a15-name').value.trim(),eng:e[0],port:+e[1],lic:+e[2],tier:t[0],spec:t[1],tp:+t[2],gb:Math.max(10,parseInt(q('.a15-gb').value,10)||10),ret:+q('.a15-ret').value,ha:q('.a15-ha').checked,pub:q('.a15-pub').checked,cidr:q('.a15-cidr').value.trim(),prot:q('.a15-prot').checked};}
     function hourly(f){ if(!f) return 0; return (f.tp+f.lic)*(f.ha?2:1)+f.gb*0.00017*(f.ha?2:1)+(f.ret>0?f.gb*0.00004:0); }
     function total(){ var c=0; if(P && P.st!=='del') c+=hourly(P); reps.forEach(function(r){ if(r.st!=='del') c+=r.tp+r.gb*0.00017; }); c+=snaps*0.002; return c; }
     function kpi(){var h=total(); q('.a15-ph').textContent=h.toFixed(3)+' $'; q('.a15-pm').textContent=(h*730).toFixed(2)+' $'; q('.a15-sn').textContent=snaps; q('.a15-rn').textContent=reps.filter(function(r){return r.st!=='del';}).length;}
-    function quote(){var f=form(); q('.a15-quote').textContent='Narx (shartli): '+hourly(f).toFixed(3)+' $/soat ≈ '+(hourly(f)*730).toFixed(2)+' $/oy · '+f.spec+(f.ha?' · HA: hisoblash x2':'')+' · port '+f.port;}
+    function quote(){var f=form(); q('.a15-quote').textContent='Price (notional): '+hourly(f).toFixed(3)+' $/hour ≈ '+(hourly(f)*730).toFixed(2)+' $/oy · '+f.spec+(f.ha?' · HA: compute x2':'')+' · port '+f.port;}
     function ep(x){return x.pub?(x.name+'.db.bulut.example (ommaviy: 198.51.100.'+(20+x.n)+')'):(x.name+'.private (10.0.2.'+(5+x.n)+')');}
-    function st(s){return s==='run'?'<span class="a15-st run">ishlamoqda</span>':s==='del'?'<span class="a15-st del">o‘chirilgan</span>':'<span class="a15-st wait">'+s+'</span>';}
+    function st(s){return s==='run'?'<span class="a15-st run">running</span>':s==='del'?'<span class="a15-st del">deleted</span>':'<span class="a15-st wait">'+s+'</span>';}
     function table(){var tb=q('.a15-tb'); tb.innerHTML=''; var all=(P?[P]:[]).concat(reps);
       if(!all.length){tb.innerHTML='<tr><td colspan="5" style="color:var(--muted)">No instance yet</td></tr>';kpi();return;}
       all.forEach(function(x){var tr=document.createElement('tr'); tr.innerHTML='<td>'+x.name+'</td><td>'+(x.role==='p'?'main'+(x.ha?' + standby':''):'replika')+'</td><td>'+x.eng+' / '+x.tier+'</td><td>'+st(x.st)+'</td><td class="a15-ep">'+(x.st==='del'?'—':ep(x))+'</td>'; tb.appendChild(tr);}); kpi();}
     function safeNet(f){ return !f.pub || /\/32$/.test(f.cidr); }
     function cidrOk(c){ return /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(c); }
-    function netWarn(f){ if(f.pub && f.cidr==='0.0.0.0/0') log('XAVF: baza butun internetdan ulanishga ochiq (0.0.0.0/0)! Botlar 5432/3306 portlarini doimiy skanerlaydi. Faqat o‘z IP manzilingizni /32 bilan qo‘shing yoki ommaviy IP’ni o‘chiring.'); }
+    function netWarn(f){ if(f.pub && f.cidr==='0.0.0.0/0') log('DANGER: the database is open to connections from the whole internet (0.0.0.0/0)! Bots constantly scan ports 5432/3306. Add only your own IP address with /32 or remove the public IP.'); }
     function live(){ return P && P.st==='run'; }
     q('.a15-create').addEventListener('click',function(){
-      var f=form(); if(P && P.st!=='del'){log('For this exercise, you only need one master instance. Delete it first or use Apply Settings .');return;}
-      if(!/^[a-z][a-z0-9-]{2,40}$/.test(f.name)){log('Name: Begins with a lowercase Latin letter, 341 characters, only az, 09 and dash.');return;}
-      if(f.pub && !cidrOk(f.cidr)){log('Ruxsat etilgan tarmoq CIDR formatida bo‘lishi kerak, masalan 203.0.113.25/32.');return;}
-      f.n=1; f.role='p'; f.st='yaratilmoqda'; P=f; reps=[]; table(); log(f.name+' yaratilmoqda: '+f.eng+', '+f.spec+', '+f.gb+' GB, zaxira '+(f.ret?f.ret+' kun':'O‘CHIQ')+(f.ha?', HA':'')+'.'); netWarn(f);
-      if(!f.ret) log('Warning: Automatic open backup PITR does not work, and cannot be recovered if data is lost.');
-      setTimeout(function(){ if(P!==f) return; f.st='run'; table(); log(f.name+' tayyor. Endpoint: '+ep(f)+', port '+f.port+'.'); if(f.eng.indexOf('PostgreSQL')===0 && safeNet(f) && f.ret>=7) ok('NEW'); },1200);
+      var f=form(); if(P && P.st!=='del'){log('One primary instance is enough for this exercise. Delete it first or use “Apply settings”.');return;}
+      if(!/^[a-z][a-z0-9-]{2,40}$/.test(f.name)){log('Name: starts with a lowercase Latin letter, 3–41 characters, only a–z, 0–9 and hyphens.');return;}
+      if(f.pub && !cidrOk(f.cidr)){log('The authorized network must be in CIDR format, for example 203.0.113.25/32.');return;}
+      f.n=1; f.role='p'; f.st='yaratilmoqda'; P=f; reps=[]; table(); log(f.name+' is being created: '+f.eng+', '+f.spec+', '+f.gb+' GB, backup '+(f.ret?f.ret+' kun':'OFF')+(f.ha?', HA':'')+'.'); netWarn(f);
+      if(!f.ret) log('Warning: automatic backup is off, so PITR will not work and lost data cannot be restored.');
+      setTimeout(function(){ if(P!==f) return; f.st='run'; table(); log(f.name+' ready. Endpoint: '+ep(f)+', port '+f.port+'.'); if(f.eng.indexOf('PostgreSQL')===0 && safeNet(f) && f.ret>=7) ok('NEW'); },1200);
     });
-    q('.a15-mod').addEventListener('click',function(){ if(!live()){log('You need an existing instance.');return;} var f=form();
-      if(f.pub && !cidrOk(f.cidr)){log('CIDR formati noto‘g‘ri: masalan, 203.0.113.25/32');return;}
-      if(f.gb<P.gb){log('The disk size cannot be reduced (only increased). '+P.gb+' GB qoldi.'); f.gb=P.gb; q('.a15-gb').value=P.gb;}
+    q('.a15-mod').addEventListener('click',function(){ if(!live()){log('A running instance is needed first.');return;} var f=form();
+      if(f.pub && !cidrOk(f.cidr)){log('Invalid CIDR format: for example, 203.0.113.25/32');return;}
+      if(f.gb<P.gb){log('Disk size cannot be reduced (only increased). '+P.gb+' GB left.'); f.gb=P.gb; q('.a15-gb').value=P.gb;}
       var ch=[]; ['tier','ha','ret','pub','cidr','prot','gb'].forEach(function(k){ if(P[k]!==f[k]) ch.push(k); });
-      if(!ch.length){log('O‘zgarish yo‘q.');return;}
-      ['tier','spec','tp','ha','ret','pub','cidr','prot','gb'].forEach(function(k){P[k]=f[k];}); table(); log('Sozlamalar qo‘llandi: '+ch.join(', ')+(ch.indexOf('tier')>=0?' (sinf o‘zgarishi qisqa qayta ishga tushishni talab qiladi)':'')+'.'); netWarn(P);
+      if(!ch.length){log('No changes.');return;}
+      ['tier','spec','tp','ha','ret','pub','cidr','prot','gb'].forEach(function(k){P[k]=f[k];}); table(); log('Settings applied: '+ch.join(', ')+(ch.indexOf('tier')>=0?' (changing the class requires a short restart)':'')+'.'); netWarn(P);
       if(P.eng.indexOf('PostgreSQL')===0 && safeNet(P) && P.ret>=7) ok('NEW'); });
-    q('.a15-fail').addEventListener('click',function(){ if(!live()){log('There is no running parent instance.');return;}
-      if(P.ha){ log('Zone A is out of order... the endpoint has been put on standby (zone B). Application pause ~40 seconds. No data loss (synchronous replication).'); ok('HA'); }
-      else log('Zone A is down. YES No: The database will not work until the provider resets the instance (conditional: 1530 minutes or more). Select YES on the form and click Apply Settings.'); });
-    q('.a15-rep').addEventListener('click',function(){ if(!live()){log('A replica is only obtained from a running parent instance.');return;}
-      if(P.ret===0){log('Automatic backup (transaction logs) must be enabled to create a replica.');return;}
-      nrep++; var r={name:P.name+'-replica-'+nrep,role:'r',eng:P.eng,tier:P.tier,tp:P.tp,gb:P.gb,pub:false,n:10+nrep,st:'yaratilmoqda'}; reps.push(r); table(); log(r.name+' is being created (asynchronous copy, read only).');
-      setTimeout(function(){ if(r.st==='del') return; r.st='run'; table(); log(r.name+' tayyor. Hisobot so‘rovlarini shu endpoint’ga yo‘naltiring. Replikatsiya kechikishi: ~0.4 s.'); ok('REP'); },1000); });
-    q('.a15-snap').addEventListener('click',function(){ if(!live()){log('You need a running instance for the snapshot.');return;} snaps++; kpi(); log('Snapshot '+P.name+'-snap-'+snaps+' olindi ('+P.gb+' It is stored until you delete it, and charges a fee for storage.'); ok('SNAP'); });
-    q('.a15-pitr').addEventListener('click',function(){ if(!live()){log('PITR needs a working instance.');return;}
-      if(!P.ret){log('PITR not enabled: automatic backup is disabled. Even if you don\'t like the backup, it won\'t be possible to restore to its OLD state from when it was initiated.');return;}
-      log('PITR: a new instance '+P.name+'-restored was created 10 minutes ago with the original database unchanged. After checking, you can connect to it or move any tables that you need.'); ok('PITR'); });
+    q('.a15-fail').addEventListener('click',function(){ if(!live()){log('There is no running primary instance.');return;}
+      if(P.ha){ log('Zone A failed... the endpoint was redirected to the standby (zone B). Downtime for the application ~40 seconds. No data was lost (synchronous replication).'); ok('HA'); }
+      else log('Zone A failed. There is no HA: the database is down until the provider restores the instance (illustrative: 15–30 minutes or more). Select HA in the form and press “Apply settings”.'); });
+    q('.a15-rep').addEventListener('click',function(){ if(!live()){log('A replica is taken only from a running primary instance.');return;}
+      if(P.ret===0){log('To create a replica, automatic backup (transaction logs) must be enabled.');return;}
+      nrep++; var r={name:P.name+'-replica-'+nrep,role:'r',eng:P.eng,tier:P.tier,tp:P.tp,gb:P.gb,pub:false,n:10+nrep,st:'yaratilmoqda'}; reps.push(r); table(); log(r.name+' is being created (asynchronous copy, read-only).');
+      setTimeout(function(){ if(r.st==='del') return; r.st='run'; table(); log(r.name+' is ready. Send report queries to this endpoint. Replication lag: ~0.4 s.'); ok('REP'); },1000); });
+    q('.a15-snap').addEventListener('click',function(){ if(!live()){log('A running instance is needed for a snapshot.');return;} snaps++; kpi(); log('Snapshot '+P.name+'-snap-'+snaps+' taken ('+P.gb+' GB). It is kept until you delete it, and storage is charged.'); ok('SNAP'); });
+    q('.a15-pitr').addEventListener('click',function(){ if(!live()){log('A running instance is needed for PITR.');return;}
+      if(!P.ret){log('PITR is impossible: automatic backup is off. Even if you enable it, the state from BEFORE the moment of enabling cannot be restored.');return;}
+      log('PITR: a new instance, '+P.name+'-restored, was created with the state from 10 minutes ago (the original database is unchanged). After checking it, you point the application to it or copy over the tables you need.'); ok('PITR'); });
     q('.a15-del').addEventListener('click',function(){ if(!P||P.st==='del'){log('There is no primary instance to delete.');return;}
-      if(P.st!=='run'){log('The instance isn\'t ready yet.');return;}
-      if(P.prot){log('Denied: deletion protection is enabled. Tick the form and click Apply changes.');return;}
+      if(P.st!=='run'){log('The instance is not ready yet.');return;}
+      if(P.prot){log('Refused: deletion protection is on. Clear the checkbox in the form and press “Apply settings”.');return;}
       var fin=q('.a15-final').checked; if(fin){snaps++;}
-      P.st='del'; reps.forEach(function(r){r.st='del';}); table(); log(P.name+' And the replicas have been deleted.'+(fin?' The final snapshot is saved.':' Final snapshot NOT obtained Cannot retrieve the data.'));
+      P.st='del'; reps.forEach(function(r){r.st='del';}); table(); log(P.name+' and its replicas were deleted.'+(fin?' A final snapshot was saved.':' NO final snapshot was taken: the data cannot be recovered.'));
       if(fin && done.NEW) ok('DEL'); });
     ['.a15-eng','.a15-tier','.a15-gb','.a15-ret','.a15-ha','.a15-pub','.a15-cidr'].forEach(function(s){ q(s).addEventListener('change',quote); q(s).addEventListener('input',quote); });
     quote(); mis(); kpi();
@@ -887,15 +887,15 @@ code{color:var(--accent)}
     function upd(){ var e=q('.a15-c-eng').value.split('|'), u=q('.a15-c-user').value.trim(), h=q('.a15-c-host').value.trim(), p=q('.a15-c-port').value.trim(), d=q('.a15-c-db').value.trim(), s=q('.a15-c-ssl').value;
       var url=e[0]+'://'+u+'@'+h+':'+p+'/'+d+(e[0]==='postgresql'?'?sslmode='+s:'?ssl-mode='+(s==='disable'?'DISABLED':s==='require'?'REQUIRED':'VERIFY_IDENTITY'));
       var m=[];
-      if(u==='postgres'||u==='root'||u==='admin'||u==='sa') m.push(['bad','Ilova administrator ('+u+'Don\'t link from the name of a user (e.g., hemis_app): create a separate, restricted user (e.g. hemis_app).']);
-      else if(!u) m.push(['bad','The username is empty.']); else m.push(['ok','A separate user for the app is fine.']);
-      if(s==='disable') m.push(['bad','Open SSL: passwords and data are transmitted over the network unencrypted.']); else m.push(['ok','Connection is encrypted (SSL: '+s+').']);
-      if(!/^\d+$/.test(p)) m.push(['bad','The port must be a number.']); else if(+p!==+e[1]) m.push(['bad','Attention: the default port for the selected engine '+e[1]+'.']); else m.push(['ok','Port standart: '+p+'.']);
-      if(/\.private$|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) m.push(['ok','Private address: the database is not accessible online.']); else m.push(['bad','Ommaviy host: xususiy endpoint (masalan, hemis-lab-db.private yoki 10.0.2.5) afzal.']);
-      if(!/^[a-z_][a-z0-9_]*$/.test(d)) m.push(['bad','Use only lowercase Latin letters, numbers and underscores in the base name.']); else m.push(['ok','The database name is correct.']);
+      if(u==='postgres'||u==='root'||u==='admin'||u==='sa') m.push(['bad','Application administrator ('+u+'): the application should not connect under this account. Create a separate user with limited rights (for example, hemis_app).']);
+      else if(!u) m.push(['bad','The user name is empty.']); else m.push(['ok','A separate user for the application: good.']);
+      if(s==='disable') m.push(['bad','SSL is off: the password and data travel over the network unencrypted.']); else m.push(['ok','The connection is encrypted (SSL: '+s+').']);
+      if(!/^\d+$/.test(p)) m.push(['bad','The port must be a number.']); else if(+p!==+e[1]) m.push(['bad','Note: the default port for the selected engine is '+e[1]+'.']); else m.push(['ok','Default port: '+p+'.']);
+      if(/\.private$|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(h)) m.push(['ok','Private address: the database is not open to the internet.']); else m.push(['bad','Public host: a private endpoint (for example, hemis-lab-db.private or 10.0.2.5) is preferable.']);
+      if(!/^[a-z_][a-z0-9_]*$/.test(d)) m.push(['bad','Use only lowercase Latin letters, digits and underscores in the database name.']); else m.push(['ok','The database name is correct.']);
       var o=q('.a15-out'); o.innerHTML=''; var a=document.createElement('div'); a.textContent=url; o.appendChild(a);
       var good=0; m.forEach(function(x){var d2=document.createElement('div'); d2.className=x[0]==='ok'?'a15-ok':'a15-bad'; d2.textContent=(x[0]==='ok'?'✓ ':'✗ ')+x[1]; o.appendChild(d2); if(x[0]==='ok') good++;});
-      if(good===m.length){var f=document.createElement('div'); f.className='a15-ok'; f.innerHTML=':ik-kubok: Xavfsiz ulanish satri tayyor! Uni hisobotga ko‘chiring.'; o.appendChild(f);} }
+      if(good===m.length){var f=document.createElement('div'); f.className='a15-ok'; f.innerHTML=':ik-kubok: A secure connection string is ready! Copy it into your report.'; o.appendChild(f);} }
     w.querySelectorAll('input,select').forEach(function(x){x.addEventListener('input',upd); x.addEventListener('change',upd);});
     q('.a15-c-eng').addEventListener('change',function(){ q('.a15-c-port').value=q('.a15-c-eng').value.split('|')[1]; upd(); });
     upd();
@@ -904,10 +904,10 @@ code{color:var(--accent)}
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Failure of zone without HA","task":"<p>The station is in one zone, and the power to the data center has been cut.</p>","predict":{"q":"What about the attachment?","o":["Nothing is detected","Unavailable until the base instance is restored","The replica will automatically become primary and accept the write","The data will be automatically deleted"],"a":1},"result":"The database is temporarily down","why":"No standby There is no server to replace. The provider will restore the instance, but this may take a few minutes.","more":"Ma’lumotlar odatda disk va zaxirada saqlanib qoladi; muammo — <b>mavjudlik</b>, yo‘qotish emas."},
-   {"t":"Replikaga yozish","task":"<p>The programmer mistakenly redirected all application requests to the read replication endpoint. The student clicked SubmitRequest (INSERT).</p>","predict":{"q":"Natija qanday?","o":["Ariza saqlanadi","Returns a read-only error","The application is saved twice","Replica becomes the primary server"],"a":1},"result":"Read-only error","why":"The replica is read-only: In PostgreSQL, for example, the message cannot execute INSERT in a read-only transaction appears.","more":"Writing requests are sent to the primary endpoint, and reports to the replica."},
-   {"t":"Zaxira o‘chiq","task":"<p>Instansiya avtomatik zaxirasiz yaratilgan. Kecha kimdir <code>DELETE FROM baholar;</code> buyrug‘ini WHERE’siz bajardi. Bugun zaxirani yoqdingiz.</p>","predict":{"q":"Can PITR restore the state as it was last night?","o":["Yes, at any given time.","None No state prior to backup","Yes, but only for 1 hour.","Provider support service will restore automatically"],"a":1},"result":"Tiklab bo‘lmaydi","why":"PITR only works during the backup and logging phases, when it's not activated, nothing is saved.","more":"Therefore, the backup will be activated from the first moment that an instance is created."},
-   {"t":"0.0.0.0/0","task":"<p>Ommaviy IP berilgan, ruxsat etilgan tarmoq: <code>0.0.0.0/0</code>, administrator paroli <code>123456</code>.</p>","predict":{"q":"Most likely consequence?","o":["No one can find it","Automatically detects and retrieves the password within a short time.","Provider blocks the connection","Connection will be possible only from Uzbekistan"],"a":1},"result":"Hujumga ochiq","why":"Internet bots are constantly scanning certain ports (5432, 3306, 1433) and trying out common passwords.","more":"Private IP, /32 access, strong password and SSL are the four simple steps."}]
+  [{"t":"A zone failure without HA","task":"<p>The instance is in a single zone with HA off. The power supply at the data centre was cut.</p>","predict":{"q":"What happens to the application?","o":["Nothing is noticeable","The database is down until the instance is restored","A replica automatically becomes primary and accepts writes","The data is certainly lost"],"a":1},"result":"The database is temporarily down","why":"There is no standby, so no server can take over. The provider restores the instance, but that takes minutes.","more":"The data usually survives on disk and in backups; the problem is <b>availability</b>, not loss."},
+   {"t":"Writing to a replica","task":"<p>A developer mistakenly pointed all of the application’s queries to the read replica endpoint. A student pressed the “Submit application” button (INSERT).</p>","predict":{"q":"What is the result?","o":["The application is saved","A “read-only” error is returned","The application is saved twice","The replica becomes the primary server"],"a":1},"result":"A read-only mode error","why":"A replica is read-only: in PostgreSQL, for example, you get the message “cannot execute INSERT in a read-only transaction”.","more":"Write queries are sent to the primary endpoint, reports to the replica."},
+   {"t":"Backup is off","task":"<p>The instance was created without automatic backups. Yesterday someone ran <code>DELETE FROM baholar;</code> without WHERE. Today you enabled backups.</p>","predict":{"q":"Can yesterday’s state be restored with PITR?","o":["Yes, to any minute","No: there is no state from before backups were enabled","Yes, but only by 1 hour","The provider’s support will definitely restore it"],"a":1},"result":"It cannot be restored","why":"PITR works only within the period for which backups and logs were written. While backup was off, nothing was saved.","more":"That is why backup is enabled from the very first minute an instance is created."},
+   {"t":"0.0.0.0/0","task":"<p>A public IP is assigned, authorized network: <code>0.0.0.0/0</code>, administrator password <code>123456</code>.</p>","predict":{"q":"Most likely consequence?","o":["No one will be able to find it","Automated scanners soon find it and start trying passwords","The provider blocks the connection itself","Connection will be possible only from Uzbekistan"],"a":1},"result":"Open to attack","why":"Bots on the internet constantly scan well-known ports (5432, 3306, 1433) and try simple passwords.","more":"Private IP, /32 access, a strong password and SSL are four simple measures."}]
   </script></div>
 </section>
 
@@ -917,12 +917,12 @@ code{color:var(--accent)}
 
   <h3>1. Steps for creating an instance</h3>
   <div class="w-order" data-title="The order for launching a managed SQL database"><script type="application/json">
-  ["Select the engine and version (e.g., PostgreSQL 16)","Set the instance name and administrator password","Select class (vCPU/RAM) and disk size","Enable YES and auto-backup","Network configuration: allow private IP or only required IP, SSL mandatory","Create an instance and connect through the endpoint","Create a separate user, database and tables for the application","Delete the instance with the final snapshot by removing protection when it is done"]
+  ["Choose the engine and version (for example, PostgreSQL 16)","Set the instance name and administrator password","Choose the class (vCPU/RAM) and disk size","Turn on HA and automatic backup (retention period)","Configure the network: private IP or access for the required IP only, SSL mandatory","Create the instance and connect through the endpoint","Create a separate user for the application, the database and tables","When finished, turn off protection and delete the instance with a final snapshot"]
   </script></div>
 
   <h3>2. Concept ↔ task</h3>
   <div class="w-match" data-title="Match the pairs"><script type="application/json">
-  [["Automatically switch to a copy in another zone when the main server crashes","Yes (Multi-AZ) and failover"],["Get the deanery reports without loading the main server","Read replica"],["Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish","PITR"],["Full manual copy before upgrading","Snapshot"],["Connecting to some from the university IP address only","Authorized networks (CIDR)"],["Storage space to be used instead of password in the app code","Secret Manager and Key Vault"]]
+  [["Automatic switch to a copy in another zone when the primary server goes down","HA (Multi-AZ) and failover"],["Getting dean’s office reports without loading the primary server","Read replica"],["Bringing back the state before yesterday’s erroneous DELETE at 14:05","PITR"],["A full manual copy before upgrading to a new version","Snapshot"],["Connecting to the database only from the university’s IP address","Authorized networks (CIDR)"],["The storage used instead of a password in application code","Secrets service (Secret Manager, Key Vault)"]]
   </script></div>
 
   <h3>3. Creating an attendance table (DDL)</h3>
@@ -1057,7 +1057,7 @@ ha = input().strip()
 gb = int(input())
 rep = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"0.03\nyoq\n20\n0","out":"Hisoblash: 21.90 $\nDisk: 2.00 $\nJami: 23.90 $","nom":"oddiy"},{"in":"0.03\nha\n20\n1","out":"Hisoblash: 65.70 $\nDisk: 6.00 $\nJami: 71.70 $","nom":"HA + 1 replika"},{"in":"0.13\nha\n100\n2","out":"Hisoblash: 379.60 $\nDisk: 40.00 $\nJami: 419.60 $"},{"in":"0.012\nyoq\n10\n0","out":"Hisoblash: 8.76 $\nDisk: 1.00 $\nJami: 9.76 $","nom":"eng kichik"}]</script>
+  <script type="application/json" class="testlar">[{"in":"0.03\nyoq\n20\n0","out":"Hisoblash: 21.90 $\nDisk: 2.00 $\nJami: 23.90 $","nom":"ordinary"},{"in":"0.03\nha\n20\n1","out":"Hisoblash: 65.70 $\nDisk: 6.00 $\nJami: 71.70 $","nom":"HA + 1 replica"},{"in":"0.13\nha\n100\n2","out":"Hisoblash: 379.60 $\nDisk: 40.00 $\nJami: 419.60 $"},{"in":"0.012\nyoq\n10\n0","out":"Hisoblash: 8.76 $\nDisk: 1.00 $\nJami: 9.76 $","nom":"the smallest"}]</script>
   <script type="text/plain" class="yechim">
 narx = float(input())
 ha = input().strip()
@@ -1118,7 +1118,7 @@ if soat < muddat * 60:
 else:
     print("Tiklab bo‘lmaydi")
   </script>
-  <script type="application/json" class="testlar">[{"in":"7\n168","out":"Tiklash mumkin","nom":"aynan chegara"},{"in":"7\n200","out":"Tiklab bo‘lmaydi"},{"in":"0\n0","out":"Tiklab bo‘lmaydi","nom":"zaxira o‘chiq"},{"in":"1\n5","out":"Tiklash mumkin"}]</script>
+  <script type="application/json" class="testlar">[{"in":"7\n168","out":"Tiklash mumkin","nom":"exactly the boundary"},{"in":"7\n200","out":"Tiklab bo‘lmaydi"},{"in":"0\n0","out":"Tiklab bo‘lmaydi","nom":"backup is off"},{"in":"1\n5","out":"Tiklash mumkin"}]</script>
   <script type="text/plain" class="yechim">
 muddat = int(input())
 soat = int(input())
@@ -1185,11 +1185,11 @@ ORDER BY orta DESC;
     <div><span class="e">:ik-robot:</span><b>Telegram bot</b>For a small bot the smallest class and daily backups are enough — HA comes later, when there are more users.</div>
   </div>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"In a managed SQL database, what work does the client (you) still have to do?","o":["Optimize indexes and queries","Installation of the UNS safety patches","Replacing server disks","Cool down the data center"],"a":0,"e":"The infrastructure is on the provider, but the schematics and query quality are on the client."},
-   {"q":"What setting do you need to continue writing if the main server crashes?","o":["YES (standby in other zone)","Read replica","Qo‘lda snapshot","Kattaroq disk"],"a":0,"e":"Standby is a synchronous copy that takes on the primary role in failover."},
-   {"q":"Kecha 14:05 dagi xato DELETE’dan oldingi holatni qaytarish uchun nima ishlatiladi?","o":["PITR (restore to time point)","Replikani o‘chirish","Sinfni kattalashtirish","SSL’ni yoqish"],"a":0,"e":"PITR will restore any minute based on the backup and logs (within the storage period)."},
-   {"q":"Which connection line is the most secure?","o":["postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=verify-full","postgresql://postgres@203.0.113.7:5432/hemis?sslmode=disable","mysql://root@db.example:3306/hemis","postgresql://admin:123456@0.0.0.0:5432/hemis"],"a":0,"e":"Alohida foydalanuvchi, xususiy manzil, sertifikatni tekshiruvchi SSL; parol satrda yo‘q."},
-   {"q":"How many servers are charged to compute 1 instance of a replica, when YES is enabled?","o":["3 ta","1 ta","2 ta","4 ta"],"a":0,"e":"Asosiy + standby + replika = 3 nusxa."}]
+  [{"q":"In a managed SQL database, which job still remains with the customer (you)?","o":["Optimizing indexes and queries","Installing DBMS security patches","Replacing server disks","Cooling the data centre"],"a":0,"e":"The infrastructure is the provider’s, but schema and query quality are the customer’s."},
+   {"q":"Which option is needed to keep writing when the primary server goes down?","o":["HA (standby in another zone)","Read replica","Manual snapshot","A larger disk"],"a":0,"e":"The standby is a synchronous copy and takes over the primary role during failover."},
+   {"q":"What is used to bring back the state before yesterday’s erroneous DELETE at 14:05?","o":["PITR (point-in-time recovery)","Deleting the replica","Enlarging the class","Enabling SSL"],"a":0,"e":"PITR restores any minute from backups and logs (within the retention period)."},
+   {"q":"Which connection string is the safest?","o":["postgresql://hemis_app@10.0.2.5:5432/hemis?sslmode=verify-full","postgresql://postgres@203.0.113.7:5432/hemis?sslmode=disable","mysql://root@db.example:3306/hemis","postgresql://admin:123456@0.0.0.0:5432/hemis"],"a":0,"e":"A separate user, a private address, SSL that verifies the certificate; no password in the string."},
+   {"q":"For an instance with HA enabled and 1 replica, how many servers do you pay compute charges for?","o":["3 ta","1 ta","2 ta","4 ta"],"a":0,"e":"Primary + standby + replica = 3 copies."}]
   </script></div>
 </section>
 
@@ -1226,7 +1226,7 @@ ORDER BY orta DESC;
   <h2>Independent work</h2>
   <p>Independent study topic from the syllabus: <b>“Cloud databases: comparing SQL and NoSQL technologies”</b> (6 hours). In this lab you worked with the SQL side. For the system in your variant: 1) a data model — at least 4 tables, their columns and relationships (ER diagram); 2) the parameters of a managed SQL instance (engine, tier, HA, backup period, whether a replica is needed) with justification; 3) your guess about which part of this system would be better served by a NoSQL database (the topic of the next lab); 4) a monthly cost calculation at illustrative prices.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["It's like a university HEMIS system: students, subjects, grades and attendance.","A small shop in the Uzoum Market: products, orders, customers, warehouses.","The city polyclinic: patients, doctors, queues and diagnoses.","The library: books, authors, students and rentals.","The bus fleet: routes, buses, drivers and flights.","Delivery of food by Telegram-bot: menus, orders, couriers and addresses.","Fitness club: members, subscriptions, coaches, training schedule.","A simplified model of a payment system similar to Pay/Click: wallets, transactions, merchants.","An electronic school diary: students, classes, subjects and grades.","The hotel: rooms, guests, bookings, fees.","A directory of residents of the IT Park: companies, projects, employees, reports.","Car rental: cars, customers, contracts and fines."]
+  ["A system like the university’s HEMIS: students, subjects, grades, attendance.","A small store on Uzum Market: products, orders, customers, warehouses.","City clinic: patients, doctors, appointments, diagnoses.","Library: books, authors, readers, loans.","Bus depot: routes, buses, drivers, trips.","Food delivery through a Telegram bot: menu, orders, couriers, addresses.","Fitness club: members, memberships, coaches, class timetable.","A simplified model of a payment system like Payme/Click: wallets, transactions, merchants.","School electronic diary: pupils, classes, subjects, grades.","Hotel: rooms, guests, bookings, payments.","Register of IT Park residents: companies, projects, employees, reports.","Car rental: cars, customers, contracts, fines."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (independent work)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1447,7 +1447,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1570,7 +1570,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
